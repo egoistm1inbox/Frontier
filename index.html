@@ -43,7 +43,7 @@
       <section class="panel-section">
         <div class="section-header">
           <span>Surfel GI &amp; Shadow Modes</span>
-          <span>Keys 1–8</span>
+          <span>Keys 1–9</span>
         </div>
         <div class="mode-grid" id="mode-grid"></div>
         <div class="control-row" id="split-wipe-row" style="display:none; margin-top:4px;">
@@ -92,12 +92,39 @@
 
       <section class="panel-section">
         <div class="section-header">
-          <span>3D Surfel Density &amp; Baking</span>
-          <span id="surfel-budget-pill" class="header-pill">-- / 49.2k</span>
+          <span>Adaptive Surfel LOD · Toroidal Clipmap</span>
+          <span id="lod-mode-pill" class="header-pill">--</span>
         </div>
         <div class="control-row">
           <div class="control-label">
-            <span>Global Surfel Density</span>
+            <span>LOD Detail (error threshold)</span>
+            <span id="lod-detail-val">1.00x</span>
+          </div>
+          <input type="range" id="lod-detail-slider" min="0.50" max="2.00" step="0.05" value="1.00" />
+        </div>
+        <label class="toggle-row">
+          <span>Freeze LOD Cut &amp; Clipmap (inspect)</span>
+          <input type="checkbox" id="toggle-freeze-lod" />
+        </label>
+        <div class="lod-stats" id="lod-stats">
+          <div class="lod-stat-line"><span>Resident / Pool</span><strong id="lod-resident">--</strong></div>
+          <div class="lod-stat-line"><span>Last Stream (split / merge)</span><strong id="lod-stream">--</strong></div>
+          <div class="lod-stat-line"><span>Residency Update</span><strong id="lod-update-ms">--</strong></div>
+          <div class="subsection-title"><span>Resident Surfels by LOD Level</span><span>L0 = finest</span></div>
+          <div class="lod-histogram" id="lod-level-hist"></div>
+          <div class="subsection-title"><span>Resident Surfels by Clipmap Ring</span><span>0.4 m · 2^L cells</span></div>
+          <div class="lod-histogram" id="lod-ring-hist"></div>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-header">
+          <span>3D Surfel Density &amp; Baking</span>
+          <span id="surfel-budget-pill" class="header-pill">-- / 65.5k</span>
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>Global Surfel Density (finest LOD)</span>
             <span id="global-density-val">1.00x</span>
           </div>
           <input type="range" id="global-density-slider" min="0.40" max="2.20" step="0.05" value="1.00" />
@@ -210,7 +237,7 @@
       </section>
 
       <div class="controls-hint">
-        <strong>Navigation:</strong> Left-drag Orbit · Right/Shift-drag Pan · Wheel Zoom · <strong>WASD</strong> Drive Hero Car (live 3D Surfel + TLAS4 sync)
+        <strong>Navigation:</strong> Left-drag Orbit · Right/Shift-drag Pan · Wheel Zoom · <strong>WASD</strong> Drive Hero Car (live 3D Surfel + TLAS4 sync) · <strong>9</strong> Surfel LOD view (zoom in to watch surfels split)
       </div>
     </aside>
 

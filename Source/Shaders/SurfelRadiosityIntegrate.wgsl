@@ -8,6 +8,9 @@
 //   >  0.5 : Warmup bounce burst (runs all surfels, 8 stratified R2 rays/bounce + coplanar spatial diffusion)
 //   < -0.5 : Dynamic scene change (WASD car drive / live luminaire edit — caps sampleCount at 10 for responsive GI!)
 //   == 0.0 : Static steady-state (1/4 staggered update, progressive 1/N convergence up to 240 samples -> 0.00% flicker!)
+//
+// Adaptive LOD pool: slots with radius 0 are free / retired (zeroed, never gathered). Freshly streamed surfels with a
+// short history (< 8 samples, e.g. split children seeded from their parent) bypass the 1/4 stagger until they settle.
 
 @group(0) @binding(7) var<storage, read_write> sSurfelIrradianceWrite : array<vec4f>;
 
@@ -27,7 +30,8 @@ fn csMain(@builtin(global_invocation_id) gid: vec3u) {
   let iBase = surfelIdx * 4u;
 
   // Steady-state 1/4th staggered surfel update (never reset by 2D camera cuts — 3D Surfel Cloud lives in world space!)
-  if (!isWarmup && ((surfelIdx & 3u) != (frameIdx & 3u))) {
+  let isFreshSurfel = sSurfelIrradianceRead[iBase + 0u].w < 8.0;
+  if (!isWarmup && !isFreshSurfel && ((surfelIdx & 3u) != (frameIdx & 3u))) {
     sSurfelIrradianceWrite[iBase + 0u] = sSurfelIrradianceRead[iBase + 0u];
     sSurfelIrradianceWrite[iBase + 1u] = sSurfelIrradianceRead[iBase + 1u];
     sSurfelIrradianceWrite[iBase + 2u] = sSurfelIrradianceRead[iBase + 2u];
@@ -42,10 +46,18 @@ fn csMain(@builtin(global_invocation_id) gid: vec3u) {
 
   let sPos   = g0.xyz;
   let sRad   = g0.w;
+  if (sRad <= 0.0) {
+    // Free / retired LOD pool slot
+    sSurfelIrradianceWrite[iBase + 0u] = vec4f(0.0);
+    sSurfelIrradianceWrite[iBase + 1u] = vec4f(0.0);
+    sSurfelIrradianceWrite[iBase + 2u] = vec4f(0.0);
+    sSurfelIrradianceWrite[iBase + 3u] = vec4f(0.0);
+    return;
+  }
   let sNorm  = normalize(g1.xyz);
   let diffReflectance = g2.xyz;
   let metaWord = bitcast<u32>(g2.w);
-  let matSlot  = metaWord & 0xffffu;
+  let matSlot  = metaWord & 0x0fffu;
   let sInst    = metaWord >> 16u;
   let sMat     = LoadMaterial(matSlot);
 

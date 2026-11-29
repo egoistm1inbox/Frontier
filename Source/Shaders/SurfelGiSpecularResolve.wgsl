@@ -123,7 +123,7 @@ fn csMain(@builtin(global_invocation_id) gid: vec3u) {
   let enableRefl       = (flagsMask & 2u) != 0u;
   let enableContactRay = (flagsMask & 4u) != 0u;
 
-  let needDiscVis = (renderModeUniform == 4u) || (renderModeUniform == 7u);
+  let needDiscVis = (renderModeUniform == 4u) || (renderModeUniform == 7u) || (renderModeUniform == 8u);
   let stbnPhase = frameIdx & 15u;
   let bnContact = SampleBlueNoise2D(gid.xy, stbnPhase);
   let bnStatic  = SampleBlueNoise2D(gid.xy, 0u);
@@ -340,6 +340,21 @@ fn csMain(@builtin(global_invocation_id) gid: vec3u) {
         let covNorm = clamp(surfelGather.coverage / 3.5, 0.0, 1.0);
         let heat = HeatmapTurbo(covNorm);
         outColor = select(heat * (0.45 + 0.55 * scalarShadowVis), vec3f(4.0, 0.0, 4.0), surfelGather.activeCount == 0u);
+      }
+    }
+    case 8u: {
+      // Mode 8: Adaptive Surfel LOD Levels (disc tint = LOD level, red = finest) over the toroidal clipmap cell lattice
+      if (isThinGlass) {
+        outColor = glassTransmitted * 0.45;
+      } else {
+        let cref = LocateClipmapCell(worldPos + geomN * 0.010);
+        var checker : f32 = 1.0;
+        if (cref.level >= 0) {
+          let parity = (cref.cell.x + cref.cell.y + cref.cell.z) & 1;
+          checker = select(1.0, 0.82, parity == 1);
+        }
+        let shade = 0.55 + 0.45 * max(0.0, dot(shadeN, normalize(vec3f(0.35, 0.85, 0.40))));
+        outColor = surfelGather.discVisColor * checker * shade;
       }
     }
     default: {

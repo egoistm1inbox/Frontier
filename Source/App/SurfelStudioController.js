@@ -14,7 +14,14 @@ const RenderModes = [
   { id: 5, label: "6 · BVH4 Reflections" },
   { id: 6, label: "7 · Coverage Audit" },
   { id: 7, label: "8 · Split A/B Wipe" },
+  { id: 8, label: "9 · Surfel LOD Levels" },
 ];
+
+// Same hue ramp as SurfelLodLevelColor() in CommonSurfelCloud.wgsl (L0 = red = finest)
+function lodLevelCss(level) {
+  const h = Math.min(1, Math.max(0, level / 7)) * 0.80 * 360;
+  return `hsl(${h.toFixed(0)}, 85%, 58%)`;
+}
 
 const HeroPaintSwatches = [
   { name: "Obsidian Gloss", hex: 0x111319, metal: 0.84, rough: 0.12 },
@@ -95,18 +102,64 @@ export async function bootSurfelStudioApp() {
   const resetObjDensityBtn = document.getElementById("reset-obj-density-btn");
   const globalDensityInput = document.getElementById("global-density-slider");
   const globalDensityVal   = document.getElementById("global-density-val");
+  const objDensityMetaEls  = [];
+  const lodModePillEl      = document.getElementById("lod-mode-pill");
+  const lodResidentEl      = document.getElementById("lod-resident");
+  const lodStreamEl        = document.getElementById("lod-stream");
+  const lodUpdateMsEl      = document.getElementById("lod-update-ms");
+  const lodLevelHistEl     = document.getElementById("lod-level-hist");
+  const lodRingHistEl      = document.getElementById("lod-ring-hist");
+
+  function renderHistogram(container, values, labelFn, colorFn) {
+    const max = Math.max(1, ...values);
+    if (container.childElementCount !== values.length) {
+      container.innerHTML = "";
+      values.forEach((_, i) => {
+        const row = document.createElement("div");
+        row.className = "lod-hist-row";
+        row.innerHTML = `<span>${labelFn(i)}</span><div class="lod-hist-bar"><div class="lod-hist-fill"></div></div><span class="lod-hist-count"></span>`;
+        row.querySelector(".lod-hist-fill").style.background = colorFn(i);
+        container.appendChild(row);
+      });
+    }
+    values.forEach((v, i) => {
+      const row = container.children[i];
+      row.querySelector(".lod-hist-fill").style.width = `${(100 * v / max).toFixed(1)}%`;
+      row.querySelector(".lod-hist-count").textContent = v.toLocaleString();
+    });
+  }
+
+  function updateLodTelemetry() {
+    const lod = engine.metrics.lod;
+    if (!lod) return;
+    lodModePillEl.textContent = lod.mode === "worker" ? "Worker · async" : "Main thread";
+    const autoNote = lod.autoLodScale < 0.999 ? ` · budget ${lod.autoLodScale.toFixed(2)}x` : "";
+    lodResidentEl.textContent = `${lod.resident.toLocaleString()} / ${lod.capacity.toLocaleString()}${autoNote}`;
+    lodStreamEl.textContent = `+${lod.added.toLocaleString()} (${lod.refined.toLocaleString()} / ${lod.merged.toLocaleString()}) −${lod.removed.toLocaleString()}`;
+    lodUpdateMsEl.textContent = `${lod.updateMs.toFixed(1)} ms · #${lod.updates}`;
+    const levels = lod.levelHistogram.slice(0, 7);
+    while (levels.length > 1 && levels[levels.length - 1] === 0) levels.pop();
+    renderHistogram(lodLevelHistEl, levels, (i) => `L${i}`, lodLevelCss);
+    renderHistogram(lodRingHistEl, lod.ringHistogram.slice(0, 6), (i) => `R${i}`, () => "var(--accent-cyan)");
+    for (const m of objDensityMetaEls) {
+      m.el.innerHTML = `${m.countText()} · <strong>${m.getMult().toFixed(2)}x</strong>`;
+    }
+    updateBakeAndBudgetIndicators(lastBakeNote);
+  }
+  let lastBakeNote = null;
 
   function updateBakeAndBudgetIndicators(customNote = null) {
     const total = engine.metrics.totalSurfels || 0;
-    surfelBudgetPillEl.textContent = `${(total / 1000).toFixed(1)}k / 49.2k`;
+    surfelBudgetPillEl.textContent = `${(total / 1000).toFixed(1)}k / ${(engine.surfelPoolCapacity / 1000).toFixed(1)}k`;
     if (customNote) {
+      lastBakeNote = customNote;
       bakeStatusNoteEl.textContent = customNote;
     } else if (engine.settings.freezeBakedSurfels) {
       bakeStatusNoteEl.textContent = `Frozen Baked GI · ${total.toLocaleString()} surfels (0.0 ms Pass 2)`;
     } else {
       const b = engine.metrics.lastBakeBounces || 7;
       const r = engine.metrics.lastBakeRays || 8;
-      bakeStatusNoteEl.textContent = `Baked ${b} bounces (${r}r) + live progressive SH1`;
+      bakeStatusNoteEl.textContent = `Baked ${b} bounces (${r}r) + live progressive SH1 · adaptive LOD`;
     }
   }
 
@@ -129,9 +182,10 @@ export async function bootSurfelStudioApp() {
   }
 
   function renderObjectDensityOutliner() {
-    if (!objDensityListEl || !engine.surfelState) return;
+    if (!objDensityListEl || !engine.surfelObjectBreakdown) return;
     objDensityListEl.innerHTML = "";
-    const breakdown = engine.surfelState.objectBreakdown || [];
+    const breakdown = engine.surfelObjectBreakdown || [];
+    objDensityMetaEls.length = 0;
     breakdown.forEach((item) => {
       const row = document.createElement("div");
       row.className = "obj-density-item";
@@ -147,7 +201,10 @@ export async function bootSurfelStudioApp() {
       const metaSpan = document.createElement("span");
       metaSpan.className = "obj-density-meta";
       const curMult = Number(engine.settings.objectSurfelDensity[item.key] ?? item.multiplier ?? 1.0);
-      metaSpan.innerHTML = `${item.surfelCount.toLocaleString()} · <strong>${curMult.toFixed(2)}x</strong>`;
+      const countText = () => `${(item.residentCount || 0).toLocaleString()} / ${item.leafCount.toLocaleString()}`;
+      metaSpan.title = "resident surfels (current LOD cut) / finest-LOD surfels";
+      metaSpan.innerHTML = `${countText()} · <strong>${curMult.toFixed(2)}x</strong>`;
+      objDensityMetaEls.push({ el: metaSpan, countText, getMult: () => Number(engine.settings.objectSurfelDensity[item.key] ?? item.multiplier ?? 1.0) });
 
       top.append(nameSpan, metaSpan);
 
@@ -161,7 +218,7 @@ export async function bootSurfelStudioApp() {
 
       slider.addEventListener("input", () => {
         const v = parseFloat(slider.value);
-        metaSpan.innerHTML = `${item.surfelCount.toLocaleString()} · <strong>${v.toFixed(2)}x</strong>`;
+        metaSpan.innerHTML = `${countText()} · <strong>${v.toFixed(2)}x</strong>`;
       });
       slider.addEventListener("change", async () => {
         const v = parseFloat(slider.value);
@@ -216,7 +273,9 @@ export async function bootSurfelStudioApp() {
     });
 
     renderObjectDensityOutliner();
+    lastBakeNote = null;
     updateBakeAndBudgetIndicators();
+    updateLodTelemetry();
   }
 
   // Lobby Tabs
@@ -342,7 +401,16 @@ export async function bootSurfelStudioApp() {
 
   document.getElementById("toggle-freeze-bake").addEventListener("change", (e) => {
     engine.settings.freezeBakedSurfels = e.target.checked;
+    lastBakeNote = null;
     updateBakeAndBudgetIndicators();
+  });
+
+  // Adaptive Surfel LOD (runtime, no recompile)
+  bindSlider("lod-detail-slider", "lod-detail-val", (v) => {
+    engine.settings.lodDetail = v;
+  }, (v) => `${v.toFixed(2)}x`);
+  document.getElementById("toggle-freeze-lod").addEventListener("change", (e) => {
+    engine.settings.freezeLod = e.target.checked;
   });
 
   // GI Ray Trace & Solver Knobs
@@ -409,7 +477,7 @@ export async function bootSurfelStudioApp() {
   window.addEventListener("keydown", (e) => {
     if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
     keysDown.add(e.code);
-    if (e.code >= "Digit1" && e.code <= "Digit8") {
+    if (e.code >= "Digit1" && e.code <= "Digit9") {
       engine.settings.renderMode = Number(e.code.slice(5)) - 1;
       updateModeButtons();
     }
@@ -470,6 +538,7 @@ export async function bootSurfelStudioApp() {
     fpsCount++;
     if (fpsCount >= 15) {
       syncTelemetryLabels(`${Math.round(fpsAcc / fpsCount)} FPS (${engine.metrics.frameCpuMs.toFixed(1)} ms)`);
+      updateLodTelemetry();
       fpsAcc = 0;
       fpsCount = 0;
     }

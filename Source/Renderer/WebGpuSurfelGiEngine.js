@@ -5,10 +5,14 @@
 //
 // Frame Graph:
 //   Pass 1 (Hardware Raster) : VisibilityGBuffer -> 32B MRT (PosMat, ShadingNormDepth, GeomNormRough) + Depth32Float
+//   Pass 2a (Compute, 64)    : SurfelLodTransfer -> radiance inheritance for surfels streamed in by the adaptive LOD residency
 //   Pass 2 (Compute, 64)     : SurfelRadiosityIntegrate -> NEE over all Area/Tube/IES Emitters + BVH4 Multi-Bounce SH1 Radiosity
 //   Pass 3 (Compute, 8x8)    : EmissiveDirectShadow -> Per-pixel AreaQuad/LinearTube/IES BVH4 Shadows + PCSS Blocker Ratio
 //   Pass 4 (Compute, 8x8)    : BlockerPenumbraFilter -> Motion-reprojected Contact-Hardening Coplanar Penumbra Filter
-//   Pass 5 (Compute, 8x8)    : SurfelGiSpecularResolve -> Two-Cascade 3D Surfel SH1 Gather + Sub-Surfel Contact Ray + BVH4 Reflections
+//   Pass 5 (Compute, 8x8)    : SurfelGiSpecularResolve -> Toroidal-Clipmap Adaptive Surfel SH1 Gather + Contact Ray + BVH4 Reflections
+//
+// Adaptive surfels: SurfelResidencyHost (Web Worker) walks a Nanite-style surfel LOD forest against a camera-centred
+// toroidal clipmap and streams deltas (new/retired pool slots, partial CSR uploads, radiance transfer records).
 //   Pass 6 (Fullscreen Draw) : DisplayPresentOverlay -> AgX Studio Neutral Tonemap + Depth-Occluded 3D Dust Motes + Split Wipe
 
 import { StudioMaterialRegister, SrgbHexToLinearRgb } from "../Levels/StudioMaterialPalette.js";
@@ -17,7 +21,10 @@ import { buildMeshBlas4, assembleTwoLevelSceneBvh } from "../Geometry/WideBoundi
 import { buildPhotometricCatalog } from "../Lighting/PhotometricCatalog.js";
 import { packUnifiedMaterialsAndLightsBuffer } from "../Lighting/EmissiveLightHierarchy.js";
 import { buildLobbyByIndex, buildVehicleOpticLuminaires } from "../Levels/AutoSpaceLobbyBuilder.js";
-import { buildVehicleLocalSurfelTemplate, compileLobbyWorldSurfels } from "../SurfelGI/WorldSurfelCompiler.js";
+import { SurfelResidencyHost } from "../SurfelGI/SurfelResidencyHost.js";
+import { SurfelPoolCapacity, ClipmapBaseCellSize, ClipmapLevels, TransferRecordWords } from "../SurfelGI/ToroidalSurfelClipmap.js";
+
+const UniformBufferBytes = 512;
 
 /*------------------------------------------------------------------------------------------------------------------------------------
   COLUMN-MAJOR 4x4 MATRIX MATH (WebGPU Right-Handed Y-Up, [0 .. 1] Z Clip Space)
@@ -124,7 +131,6 @@ export class WebGpuSurfelGiEngine {
     // Shared assets & prebuilt vehicle BLAS4 / Surfel template
     this.vehicleMesh = null;
     this.vehicleBlas = null;
-    this.vehicleSurfelTemplate = null;
     this.iesCatalog = null;
     this.blueNoiseBuffer = null;
 
@@ -134,8 +140,15 @@ export class WebGpuSurfelGiEngine {
     this.staticBlas = null;
     this.tlasState = null;
     this.lightPack = null;
-    this.surfelState = null;
-    this.gridState = null;
+
+    // Adaptive surfel LOD residency (worker-streamed) + GPU pool state
+    this.surfelHost = new SurfelResidencyHost();
+    this.surfelPoolCapacity = SurfelPoolCapacity;
+    this.surfelHighWater = 0;
+    this.surfelHeaderWordCount = 0;
+    this.surfelObjectBreakdown = [];
+    this.clipmapOrigins = new Int32Array(ClipmapLevels * 4);
+    this.transferRecordCapacity = 0;
 
     // Interactive lighting, 3D Surfel Density/Baking & GI Trace controls
     this.settings = {
@@ -153,6 +166,9 @@ export class WebGpuSurfelGiEngine {
       objectSurfelDensity: {},     // key -> per-object density multiplier (0.25 .. 2.50)
       bakeBounceCount: 7,
       freezeBakedSurfels: false,   // When true, skips real-time Pass 2 compute (0.0ms static baked 3D Surfel GI!)
+      // Adaptive (Nanite-style) surfel LOD over the toroidal clipmap
+      lodDetail: 1.0,              // runtime error-threshold scale: >1 = finer surfels at every distance (no recompile)
+      freezeLod: false,            // lock the clipmap & LOD cut (fly away to inspect the frozen LOD distribution)
       // GI Ray Trace & Solver Knobs
       giRaysPerSurfel: 4,
       giMaxTraceDist: 45.0,
@@ -174,10 +190,11 @@ export class WebGpuSurfelGiEngine {
     };
     this.prevViewProj = null;
 
-    // Uniform buffer scratch (92 x 4 = 368 bytes, padded to 384 bytes for 16B alignment)
-    this.uniformArrayBuffer = new ArrayBuffer(384);
+    // Uniform buffer scratch (124 x 4 = 496 bytes incl. clipmap meta + 6 window origins, padded to 512 bytes)
+    this.uniformArrayBuffer = new ArrayBuffer(UniformBufferBytes);
     this.uniformF32 = new Float32Array(this.uniformArrayBuffer);
     this.uniformU32 = new Uint32Array(this.uniformArrayBuffer);
+    this.uniformI32 = new Int32Array(this.uniformArrayBuffer);
 
     // Telemetry
     this.metrics = {
@@ -189,6 +206,7 @@ export class WebGpuSurfelGiEngine {
       activeLuminaires: 0,
       totalSurfels: 0,
       csrEntries: 0,
+      lod: null,
     };
   }
 
@@ -236,10 +254,9 @@ export class WebGpuSurfelGiEngine {
     this.vehicleMesh = vehicleMesh;
     this.iesCatalog = iesCatalog;
 
-    onProgress("Building shared 64B 4-Wide Vehicle BLAS4 & 3D Local Surfel Template...");
+    onProgress("Building shared 64B 4-Wide Vehicle BLAS4...");
     this.baseVehicleMaterialPalette = new StudioMaterialRegister();
     this.vehicleBlas = buildMeshBlas4(this.vehicleMesh, this.baseVehicleMaterialPalette.materials);
-    this.vehicleSurfelTemplate = buildVehicleLocalSurfelTemplate(this.vehicleMesh, this.baseVehicleMaterialPalette.materials, 1.0);
 
     // Upload BlueNoise (padded to at least 16KB)
     const bnU32 = new Uint32Array(Math.max(4096, Math.ceil(blueNoiseBytes.byteLength / 4)));
@@ -255,7 +272,12 @@ export class WebGpuSurfelGiEngine {
 
     this.uniformBuffer = this.device.createBuffer({
       label: "FrameUniforms",
-      size: 384,
+      size: UniformBufferBytes,
+      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    });
+    this.transferParamsBuffer = this.device.createBuffer({
+      label: "SurfelLodTransferParams",
+      size: 16,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
 
@@ -276,6 +298,7 @@ export class WebGpuSurfelGiEngine {
       "CommonSurfelCloud.wgsl",
       "VisibilityGBuffer.wgsl",
       "SurfelRadiosityIntegrate.wgsl",
+      "SurfelLodTransfer.wgsl",
       "EmissiveDirectShadow.wgsl",
       "BlockerPenumbraFilter.wgsl",
       "SurfelGiSpecularResolve.wgsl",
@@ -309,9 +332,10 @@ export class WebGpuSurfelGiEngine {
 
     this.device.pushErrorScope("validation");
 
-    const [gbufMod, surfelMod, directMod, filterMod, resolveMod, presentMod] = await Promise.all([
+    const [gbufMod, surfelMod, transferMod, directMod, filterMod, resolveMod, presentMod] = await Promise.all([
       this._compileShaderChecked("VisibilityGBuffer", commonRay + s["VisibilityGBuffer.wgsl"]),
       this._compileShaderChecked("SurfelRadiosityIntegrate", commonSurfel + s["SurfelRadiosityIntegrate.wgsl"]),
+      this._compileShaderChecked("SurfelLodTransfer", s["SurfelLodTransfer.wgsl"]),
       this._compileShaderChecked("EmissiveDirectShadow", commonRay + s["EmissiveDirectShadow.wgsl"]),
       this._compileShaderChecked("BlockerPenumbraFilter", commonRay + s["BlockerPenumbraFilter.wgsl"]),
       this._compileShaderChecked("SurfelGiSpecularResolve", commonSurfel + s["SurfelGiSpecularResolve.wgsl"]),
@@ -358,6 +382,11 @@ export class WebGpuSurfelGiEngine {
       label: "SurfelRadiosityIntegratePipeline",
       layout: "auto",
       compute: { module: surfelMod, entryPoint: "csMain" },
+    });
+    this.surfelTransferPipeline = this.device.createComputePipeline({
+      label: "SurfelLodTransferPipeline",
+      layout: "auto",
+      compute: { module: transferMod, entryPoint: "csMain" },
     });
     this.emissiveShadowPipeline = this.device.createComputePipeline({
       label: "EmissiveDirectShadowPipeline",
@@ -529,38 +558,11 @@ export class WebGpuSurfelGiEngine {
       "MaterialsAndLights"
     );
 
-    // 4. World-Complete Lattice 3D Surfel Cloud + Two-Cascade Collision-Free CSR Grid!
-    const vehMult = Number(this.settings.objectSurfelDensity["__vehicles__"] ?? 1.0);
-    this.vehicleSurfelTemplate = buildVehicleLocalSurfelTemplate(
-      this.vehicleMesh,
-      this.baseVehicleMaterialPalette.materials,
-      this.settings.globalSurfelDensity * vehMult
-    );
-    this.surfelState = compileLobbyWorldSurfels(this.lobby, this.vehicleSurfelTemplate, {
-      globalDensity: this.settings.globalSurfelDensity,
-      objectDensityMap: this.settings.objectSurfelDensity,
-    });
-    this.gridState = this.surfelState.initialGrid;
-
-    this.surfelGeomBuffer = this._createBufferWithData(
-      this.surfelState.surfelGeometryF32,
-      GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-      "SurfelGeometry"
-    );
-    const gridCapBytes = Math.ceil(this.gridState.packedGridWords.byteLength * 1.25 / 4) * 4;
-    this.surfelGridBuffer = this.device.createBuffer({
-      label: "SurfelGrid",
-      size: gridCapBytes,
-      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-    });
-    this.device.queue.writeBuffer(this.surfelGridBuffer, 0, this.gridState.packedGridWords);
-
-    const irrBytes = Math.max(64, this.surfelState.totalSurfels * 4 * 16);
-    this.surfelIrrA = this.device.createBuffer({ label: "SurfelIrrA", size: irrBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
-    this.surfelIrrB = this.device.createBuffer({ label: "SurfelIrrB", size: irrBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
-
-    // Apply hero camera preset
+    // Apply hero camera preset first: the adaptive surfel LOD cut is selected around the starting camera
     this.applyCameraPreset(0);
+
+    // 4. Adaptive Surfel LOD Forest + Toroidal Clipmap Residency (built off-thread in the residency worker)
+    await this._initAdaptiveSurfels();
 
     this.historyValid = false;
     this.pingPong = 0;
@@ -574,8 +576,6 @@ export class WebGpuSurfelGiEngine {
     this.metrics.totalTriangles = this.lobby.staticMesh.triangleCount + this.lobby.vehicles.length * this.vehicleMesh.triangleCount;
     this.metrics.wideNodeCount = this.staticBlas.wideNodeCount + this.vehicleBlas.wideNodeCount;
     this.metrics.activeLuminaires = this.lightPack.activeCount;
-    this.metrics.totalSurfels = this.surfelState.totalSurfels;
-    this.metrics.csrEntries = this.gridState.totalEntries;
     this.metrics.lastBakeBounces = initBounces;
     this.metrics.lastBakeRays = Math.max(8, this.settings.giRaysPerSurfel);
     } finally {
@@ -604,35 +604,9 @@ export class WebGpuSurfelGiEngine {
       const retiredBuffers = ["surfelGeomBuffer", "surfelGridBuffer", "surfelIrrA", "surfelIrrB"]
         .map((k) => this[k])
         .filter(Boolean);
+      for (const k of ["surfelGeomBuffer", "surfelGridBuffer", "surfelIrrA", "surfelIrrB"]) this[k] = null;
 
-      const vehMult = Number(this.settings.objectSurfelDensity["__vehicles__"] ?? 1.0);
-      this.vehicleSurfelTemplate = buildVehicleLocalSurfelTemplate(
-        this.vehicleMesh,
-        this.baseVehicleMaterialPalette.materials,
-        this.settings.globalSurfelDensity * vehMult
-      );
-      this.surfelState = compileLobbyWorldSurfels(this.lobby, this.vehicleSurfelTemplate, {
-        globalDensity: this.settings.globalSurfelDensity,
-        objectDensityMap: this.settings.objectSurfelDensity,
-      });
-      this.gridState = this.surfelState.initialGrid;
-
-      this.surfelGeomBuffer = this._createBufferWithData(
-        this.surfelState.surfelGeometryF32,
-        GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-        "SurfelGeometry"
-      );
-      const gridCapBytes = Math.ceil(this.gridState.packedGridWords.byteLength * 1.25 / 4) * 4;
-      this.surfelGridBuffer = this.device.createBuffer({
-        label: "SurfelGrid",
-        size: gridCapBytes,
-        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-      });
-      this.device.queue.writeBuffer(this.surfelGridBuffer, 0, this.gridState.packedGridWords);
-
-      const irrBytes = Math.max(64, this.surfelState.totalSurfels * 4 * 16);
-      this.surfelIrrA = this.device.createBuffer({ label: "SurfelIrrA", size: irrBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
-      this.surfelIrrB = this.device.createBuffer({ label: "SurfelIrrB", size: irrBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+      await this._initAdaptiveSurfels();
 
       this.pingPong = 0;
       this._rebuildBindGroups();
@@ -650,12 +624,10 @@ export class WebGpuSurfelGiEngine {
         try { oldBuf.destroy(); } catch {}
       }
 
-      this.metrics.totalSurfels = this.surfelState.totalSurfels;
-      this.metrics.csrEntries = this.gridState.totalEntries;
       this.metrics.lastBakeBounces = nBounces;
       this.metrics.lastBakeRays = usedRays;
       this.metrics.lastBakeMs = performance.now() - t0;
-      return this.surfelState.objectBreakdown;
+      return this.surfelObjectBreakdown;
     } finally {
       this._loadingLobby = false;
     }
@@ -682,6 +654,161 @@ export class WebGpuSurfelGiEngine {
       this.metrics.lastBakeMs = performance.now() - t0;
     } finally {
       this._loadingLobby = false;
+    }
+  }
+
+  /**
+   * (Re)builds the adaptive surfel LOD forest for the active lobby + density settings, allocates the fixed-capacity GPU
+   * surfel pool and uploads the initial LOD cut selected around the current camera.
+   */
+  async _initAdaptiveSurfels() {
+    const initDelta = await this.surfelHost.init({
+      lobby: this.lobby,
+      vehicleMesh: this.vehicleMesh,
+      vehicleMaterials: this.baseVehicleMaterialPalette.materials,
+      density: { globalDensity: this.settings.globalSurfelDensity, objectDensityMap: this.settings.objectSurfelDensity },
+      camera: { position: this.camera.position, lodDetail: this.settings.lodDetail },
+    });
+
+    const cap = this.surfelPoolCapacity;
+    this.surfelGeomBuffer = this.device.createBuffer({
+      label: "SurfelGeometryPool",
+      size: cap * 48,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
+    this.surfelGridBuffer = this.device.createBuffer({
+      label: "SurfelClipmapGrid",
+      size: Math.ceil(initDelta.gridTotalWords * 1.25) * 4,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
+    const irrBytes = cap * 4 * 16;
+    this.surfelIrrA = this.device.createBuffer({ label: "SurfelIrrA", size: irrBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+    this.surfelIrrB = this.device.createBuffer({ label: "SurfelIrrB", size: irrBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST });
+    this._ensureTransferRecordCapacity(4096);
+
+    this.surfelObjectBreakdown = initDelta.objectBreakdown || [];
+    this.metrics.lodCompileMs = initDelta.compileMs || 0;
+    this.metrics.lodForestNodes = initDelta.forestNodes || 0;
+    this.pingPong = 0;
+    // Pool buffers are zero-initialised, so the initial delta's transfer records (all source-less) are skipped
+    this._applyResidencyDelta(initDelta, { skipTransfer: true });
+    this._rebuildBindGroups();
+  }
+
+  _ensureTransferRecordCapacity(records) {
+    if (this.transferRecordBuffer && records <= this.transferRecordCapacity) return false;
+    if (this.transferRecordBuffer) this.transferRecordBuffer.destroy();
+    this.transferRecordCapacity = Math.max(4096, Math.ceil(records * 1.5));
+    this.transferRecordBuffer = this.device.createBuffer({
+      label: "SurfelLodTransferRecords",
+      size: this.transferRecordCapacity * TransferRecordWords * 4,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
+    return true;
+  }
+
+  /**
+   * Applies one residency delta: partial pool geometry + toroidal CSR uploads, clipmap origins, and (in its own submit,
+   * strictly ordered) the radiance-inheritance transfer pass for every newly streamed surfel.
+   */
+  _applyResidencyDelta(delta, { skipTransfer = false } = {}) {
+    const q = this.device.queue;
+    let rebind = false;
+
+    if (delta.geometry && delta.geometry.data.length) {
+      q.writeBuffer(this.surfelGeomBuffer, delta.geometry.minSlot * 48, delta.geometry.data);
+    }
+
+    const neededGridBytes = delta.gridTotalWords * 4;
+    if (neededGridBytes > this.surfelGridBuffer.size) {
+      // Only happens on a CSR relayout, which always ships a full upload
+      this.surfelGridBuffer.destroy();
+      this.surfelGridBuffer = this.device.createBuffer({
+        label: "SurfelClipmapGrid",
+        size: Math.ceil(delta.gridTotalWords * 1.25) * 4,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+      });
+      rebind = true;
+    }
+    for (const u of delta.gridUploads) {
+      if (u.data.length) q.writeBuffer(this.surfelGridBuffer, u.wordOffset * 4, u.data);
+    }
+
+    this.surfelHighWater = delta.highWater;
+    this.surfelHeaderWordCount = delta.headerWordCount;
+    this.clipmapOrigins.set(delta.origins);
+
+    if (!skipTransfer && delta.transferCount > 0) {
+      if (this._ensureTransferRecordCapacity(delta.transferCount)) rebind = true;
+    }
+    if (rebind) this._rebuildBindGroups();
+
+    if (!skipTransfer && delta.transferCount > 0) {
+      q.writeBuffer(this.transferRecordBuffer, 0, delta.transferWords);
+      // Latest radiance lives in the buffer the next integrate pass reads: A when pingPong == 0, else B
+      q.writeBuffer(this.transferParamsBuffer, 0, new Uint32Array([delta.transferCount, this.pingPong === 1 ? 1 : 0, 0, 0]));
+      const enc = this.device.createCommandEncoder({ label: "SurfelLodTransfer" });
+      const pass = enc.beginComputePass({ label: "SurfelLodTransferPass" });
+      pass.setPipeline(this.surfelTransferPipeline);
+      pass.setBindGroup(0, this.surfelTransferBg);
+      pass.dispatchWorkgroups(Math.ceil(delta.transferCount / 64), 1, 1);
+      pass.end();
+      q.submit([enc.finish()]);
+    }
+
+    const st = delta.stats;
+    this.metrics.totalSurfels = st.resident;
+    this.metrics.csrEntries = st.gridEntries;
+    const perObj = new Map(delta.residentByObject);
+    for (const item of this.surfelObjectBreakdown) {
+      item.residentCount = perObj.get(item.objIdx) || 0;
+    }
+    this.metrics.lod = {
+      mode: this.surfelHost.mode,
+      resident: st.resident,
+      capacity: st.capacity,
+      added: st.added,
+      removed: st.removed,
+      refined: st.refined,
+      merged: st.merged,
+      updateMs: st.updateMs,
+      updates: st.updates,
+      autoLodScale: st.autoLodScale,
+      levelHistogram: st.levelHistogram,
+      ringHistogram: st.ringHistogram,
+      gridEntries: st.gridEntries,
+      totalNodes: this.metrics.lodForestNodes,
+      seq: delta.seq,
+    };
+  }
+
+  /** Posts the camera / vehicles to the residency worker and applies every delta that has arrived (in order). */
+  _pumpAdaptiveSurfels() {
+    for (const d of this.surfelHost.takeDeltas()) this._applyResidencyDelta(d);
+    this.surfelHost.requestUpdate({
+      cameraPos: this.camera.position,
+      lodDetail: this.settings.lodDetail,
+      freezeLod: this.settings.freezeLod,
+      vehicles: this.lobby.vehicles,
+    });
+  }
+
+  /**
+   * Synchronises the adaptive surfel LOD cut with the current camera right now (posts the camera, waits for the
+   * residency worker and applies every resulting delta). Used by tooling / captures; the interactive loop streams.
+   */
+  async settleAdaptiveSurfels() {
+    if (!this.lobby || !this.surfelGeomBuffer) return;
+    for (let pass = 0; pass < 2; pass++) {
+      this.surfelHost.requestUpdate({
+        cameraPos: this.camera.position,
+        lodDetail: this.settings.lodDetail,
+        freezeLod: this.settings.freezeLod,
+        vehicles: this.lobby.vehicles,
+      });
+      await this.surfelHost.flush();
+      for (const d of this.surfelHost.takeDeltas()) this._applyResidencyDelta(d);
+      await this._waitForGpuIdle();
     }
   }
 
@@ -728,9 +855,8 @@ export class WebGpuSurfelGiEngine {
       mat.albedo = SrgbHexToLinearRgb(srgbHex);
       mat.metalness = metalness;
       mat.roughness = roughness;
-      // Sync dynamic surfel diffuse reflectance for hero car + material buffer
-      this.gridState = this.surfelState.syncDynamicVehiclesAndGrid(this.lobby.vehicles);
-      this.device.queue.writeBuffer(this.surfelGeomBuffer, 0, this.surfelState.surfelGeometryF32);
+      // Sync resident hero-car surfel diffuse reflectance (residency worker re-writes the pool records) + material buffer
+      this.surfelHost.setMaterial({ slot: hero.bodyPaintSlot, albedo: mat.albedo, metalness, roughness });
       this.refreshMaterialsAndLights(4);
     }
   }
@@ -774,25 +900,12 @@ export class WebGpuSurfelGiEngine {
     this.lobby.luminaires = [...nonHeroLights, ...updatedHeroLights];
     this.refreshMaterialsAndLights(0);
 
-    // 3. Sync dynamic vehicle 3D surfels & CSR spatial grid
-    this.gridState = this.surfelState.syncDynamicVehiclesAndGrid(this.lobby.vehicles);
-    this.device.queue.writeBuffer(this.surfelGeomBuffer, 0, this.surfelState.surfelGeometryF32);
-    if (this.gridState.packedGridWords.byteLength > this.surfelGridBuffer.size) {
-      this.surfelGridBuffer.destroy();
-      this.surfelGridBuffer = this._createBufferWithData(
-        this.gridState.packedGridWords,
-        GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-        "SurfelGrid"
-      );
-      this._rebuildBindGroups();
-    } else {
-      this.device.queue.writeBuffer(this.surfelGridBuffer, 0, this.gridState.packedGridWords);
-    }
-    this.metrics.csrEntries = this.gridState.totalEntries;
+    // 3. Vehicle surfels follow automatically: the residency worker receives the new pose with the next frame request,
+    //    re-selects the vehicle's LOD cut and streams the moved records + re-registered clipmap levels.
   }
 
   _rebuildBindGroups() {
-    if (!this.rt || !this.bvhBuffer || !this.surfelGeomBuffer) return;
+    if (!this.rt || !this.bvhBuffer || !this.surfelGeomBuffer || !this.surfelGridBuffer || !this.transferRecordBuffer) return;
 
     this.gbufferBindGroup = this.device.createBindGroup({
       label: "GBufferBG",
@@ -825,6 +938,17 @@ export class WebGpuSurfelGiEngine {
       makeSurfelIntegrateBg(this.surfelIrrA, this.surfelIrrB),
       makeSurfelIntegrateBg(this.surfelIrrB, this.surfelIrrA),
     ];
+
+    this.surfelTransferBg = this.device.createBindGroup({
+      label: "SurfelLodTransferBG",
+      layout: this.surfelTransferPipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: this.transferParamsBuffer } },
+        { binding: 1, resource: { buffer: this.transferRecordBuffer } },
+        { binding: 2, resource: { buffer: this.surfelIrrA } },
+        { binding: 3, resource: { buffer: this.surfelIrrB } },
+      ],
+    });
 
     const posView  = this.rt.gbufPosMat.createView();
     const geomView = this.rt.gbufGeomNorm.createView();
@@ -959,30 +1083,30 @@ export class WebGpuSurfelGiEngine {
     u[60] = this.lightPack.treeBaseVec4 >>> 0;
     u[61] = this.lightPack.treeNodeCount >>> 0;
     u[62] = this.lightPack.iesBaseVec4 >>> 0;
-    u[63] = this.surfelState.totalSurfels >>> 0;
+    u[63] = this.surfelHighWater >>> 0;
 
     // Cascade0Min [64..67]
-    f[64] = this.surfelState.c0Min[0];
-    f[65] = this.surfelState.c0Min[1];
-    f[66] = this.surfelState.c0Min[2];
-    f[67] = this.gridState.headerWordCount;
+    f[64] = 0.0;
+    f[65] = 0.0;
+    f[66] = 0.0;
+    f[67] = this.surfelHeaderWordCount;
 
     // Cascade0InvCell [68..71]
-    f[68] = 1.0 / this.surfelState.c0CellSize[0];
-    f[69] = 1.0 / this.surfelState.c0CellSize[1];
-    f[70] = 1.0 / this.surfelState.c0CellSize[2];
+    f[68] = 0.0;
+    f[69] = 0.0;
+    f[70] = 0.0;
     f[71] = (historyFlagOverride !== null ? historyFlagOverride : this.historyValid) ? 1.0 : 0.0;
 
     // Cascade1Min [72..75]
-    f[72] = this.surfelState.c1Min[0];
-    f[73] = this.surfelState.c1Min[1];
-    f[74] = this.surfelState.c1Min[2];
+    f[72] = 0.0;
+    f[73] = 0.0;
+    f[74] = 0.0;
     f[75] = this.settings.subSurfelContactRange;
 
     // Cascade1InvCell [76..79]
-    f[76] = 1.0 / this.surfelState.c1CellSize[0];
-    f[77] = 1.0 / this.surfelState.c1CellSize[1];
-    f[78] = 1.0 / this.surfelState.c1CellSize[2];
+    f[76] = 0.0;
+    f[77] = 0.0;
+    f[78] = 0.0;
     f[79] = isWarmupPass ? 1.0 : ((this.dynamicSceneFramesRemaining > 0) ? -1.0 : 0.0);
 
     // SkyTopAndExposure [80..83]
@@ -1014,12 +1138,19 @@ export class WebGpuSurfelGiEngine {
     f[94] = this.settings.surfelDiffusionStrength;
     f[95] = this.settings.reflMaxTraceDist;
 
-    this.device.queue.writeBuffer(this.uniformBuffer, 0, this.uniformArrayBuffer, 0, 384);
+    // ClipmapMeta [96..99] + ClipmapOrigin[6] [100..123] (toroidal window origins in per-level cell units)
+    f[96] = ClipmapBaseCellSize;
+    f[97] = 1.0 / ClipmapBaseCellSize;
+    f[98] = this.settings.lodDetail;
+    f[99] = 0.0;
+    this.uniformI32.set(this.clipmapOrigins, 100);
+
+    this.device.queue.writeBuffer(this.uniformBuffer, 0, this.uniformArrayBuffer, 0, UniformBufferBytes);
     return viewProj;
   }
 
   async _runWarmupSurfelBounces(bounceCount = 8, resetFirstBounce = true) {
-    const workgroups = Math.ceil(this.surfelState.totalSurfels / 64);
+    const workgroups = Math.max(1, Math.ceil(this.surfelHighWater / 64));
     let pp = this.pingPong;
     const startIdx = resetFirstBounce ? 0 : 2;
     for (let i = 0; i < bounceCount; i++) {
@@ -1049,6 +1180,9 @@ export class WebGpuSurfelGiEngine {
   renderFrame() {
     if (!this.device || !this.lobby || this._loadingLobby) return;
     const t0 = performance.now();
+
+    // Stream adaptive surfel LOD deltas (geometry / clipmap CSR / radiance transfer) before this frame's uniforms
+    this._pumpAdaptiveSurfels();
 
     const cur = this.pingPong;
     const viewProj = this._writeFrameUniforms(false);
@@ -1092,7 +1226,7 @@ export class WebGpuSurfelGiEngine {
     // Pass 2..5: Compute Passes (Surfel Multi-Bounce Radiosity -> Emissive Shadows -> Penumbra Filter -> Surfel GI + Reflection Resolve)
     const wgX = Math.ceil(this.width / 8);
     const wgY = Math.ceil(this.height / 8);
-    const surfelWg = Math.ceil(this.surfelState.totalSurfels / 64);
+    const surfelWg = Math.max(1, Math.ceil(this.surfelHighWater / 64));
 
     {
       const cpass = enc.beginComputePass({ label: "SurfelGiAndShadowComputePass" });

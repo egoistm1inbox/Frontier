@@ -18,15 +18,12 @@ const MAT_FLAG_THIN_GLASS : u32 = 1u;
 const MAT_FLAG_EMISSIVE   : u32 = 2u;
 const MAT_FLAG_SKYDOME    : u32 = 4u;
 
-const CASCADE0_NX : i32 = 64;
-const CASCADE0_NY : i32 = 24;
-const CASCADE0_NZ : i32 = 64;
-const CASCADE0_CELLS : u32 = 98304u;
-
-const CASCADE1_NX : i32 = 48;
-const CASCADE1_NY : i32 = 16;
-const CASCADE1_NZ : i32 = 64;
-const TOTAL_GRID_CELLS : u32 = 147456u;
+// Camera-centred toroidal surfel clipmap (must match Source/SurfelGI/ToroidalSurfelClipmap.js)
+const CLIPMAP_LEVELS          : i32 = 6;
+const CLIPMAP_RES             : i32 = 32;
+const CLIPMAP_MASK            : i32 = 31;
+const CLIPMAP_CELLS_PER_LEVEL : u32 = 32768u;
+const CLIPMAP_TOTAL_CELLS     : u32 = 196608u;
 
 struct FrameUniforms {
   ViewProj          : mat4x4f,
@@ -36,14 +33,16 @@ struct FrameUniforms {
   ViewportAndFrame  : vec4u,   // x = Width, y = Height, z = FrameIndex, w = RenderMode
   BvhAndLightMeta   : vec4u,   // x = TlasRootNode, y = InstanceTableVec4Offset, z = LuminaireCount, w = LuminaireBaseVec4
   TreeAndIesMeta    : vec4u,   // x = LightTreeBaseVec4, y = LightTreeNodeCount, z = IesBaseVec4, w = SurfelCount
-  Cascade0Min       : vec4f,   // xyz = c0Min, w = f32(GridHeaderWordCount)
-  Cascade0InvCell   : vec4f,   // xyz = 1 / c0CellSize, w = HistoryValidFlag (0 or 1)
-  Cascade1Min       : vec4f,   // xyz = c1Min, w = SubSurfelContactRange
-  Cascade1InvCell   : vec4f,   // xyz = 1 / c1CellSize, w = SurfelWarmupBurstFlag
+  Cascade0Min       : vec4f,   // xyz = reserved, w = f32(GridHeaderWordCount)
+  Cascade0InvCell   : vec4f,   // xyz = reserved, w = HistoryValidFlag (0 or 1)
+  Cascade1Min       : vec4f,   // xyz = reserved, w = SubSurfelContactRange
+  Cascade1InvCell   : vec4f,   // xyz = reserved, w = SurfelWarmupBurstFlag
   SkyTopAndExposure : vec4f,   // xyz = SkyTopAmbient, w = ExposureScale
   SkyGroundAndFlags : vec4f,   // xyz = SkyGroundAmbient, w = FlagsBitmaskF (bit0=DustMotes, bit1=EnableReflections, bit2=EnableContactRay)
   QualityKnobs      : vec4f,   // x = GiMultiplier, y = ShadowSoftness, z = SpecularMultiplier, w = SplitScreenNormX
   GiTraceKnobs      : vec4f,   // x = GiRaysPerSurfel, y = GiMaxTraceDist, z = SurfelDiffusionStrength, w = ReflMaxTraceDist
+  ClipmapMeta       : vec4f,   // x = Level-0 cell size (m), y = 1 / Level-0 cell size, z = LOD detail, w = reserved
+  ClipmapOrigin     : array<vec4i, 6>, // xyz = world-cell origin of each toroidal clipmap window (level L cell = x * 2^L)
 };
 
 @group(0) @binding(0) var<uniform> uFrame : FrameUniforms;

@@ -58,8 +58,12 @@ async function main() {
 
   // Wait for WebGPU engine initialization
   await page.waitForFunction(
-    () => window.__SURFEL_STUDIO__ && (window.__SURFEL_STUDIO__.engine?.lobby || window.__SURFEL_STUDIO__.bootError),
-    { timeout: 60000 }
+    () => window.__SURFEL_STUDIO__ && (
+      (window.__SURFEL_STUDIO__.engine?.lobby && !window.__SURFEL_STUDIO__.engine._loadingLobby && window.__SURFEL_STUDIO__.engine.metrics.lod) ||
+      window.__SURFEL_STUDIO__.bootError
+    ),
+    undefined,
+    { timeout: 240000, polling: 500 }
   );
 
   const bootError = await page.evaluate(() => window.__SURFEL_STUDIO__.bootError || null);
@@ -83,6 +87,7 @@ async function main() {
           }
         }
         eng.applyCameraPreset(presetIdx);
+        await eng.settleAdaptiveSurfels();
         eng.settings.renderMode = renderMode;
         document.querySelectorAll(".mode-btn").forEach((b) =>
           b.classList.toggle("active", Number(b.dataset.mode) === renderMode)
@@ -118,6 +123,53 @@ async function main() {
   }
 
   const report = [];
+
+  // --- ADAPTIVE SURFEL LOD (Nanite-style split/merge over the toroidal clipmap) ---
+  async function lodCameraAudit(distance, renderMode, frameCount, pngName) {
+    const t0 = Date.now();
+    const audit = await page.evaluate(async ({ distance, renderMode, frameCount }) => {
+      const eng = window.__SURFEL_STUDIO__.engine;
+      eng.paused = true;
+      await eng.device.queue.onSubmittedWorkDone();
+      if (eng.activeLobbyIndex !== 0) {
+        await eng.loadLobby(0);
+        window.__SURFEL_STUDIO__.refreshLobbyUi?.();
+      }
+      const preset = eng.lobby.cameraPresets[0];
+      const t = preset.target;
+      const d = [preset.position[0] - t[0], preset.position[1] - t[1], preset.position[2] - t[2]];
+      const len = Math.hypot(d[0], d[1], d[2]);
+      eng.camera.target = [...t];
+      eng.camera.position = [t[0] + d[0] / len * distance, Math.max(0.35, t[1] + d[1] / len * distance), t[2] + d[2] / len * distance];
+      eng.camera.fovDeg = preset.fovDeg ?? 38;
+      eng.prevViewProj = null;
+      eng.historyValid = false;
+      await eng.settleAdaptiveSurfels();
+      eng.settings.renderMode = renderMode;
+      for (let i = 0; i < frameCount; i++) {
+        eng.renderFrame();
+        await eng.device.queue.onSubmittedWorkDone();
+      }
+      const stats = await eng.readbackResolvedHdrStats();
+      return { lod: JSON.parse(JSON.stringify(eng.metrics.lod)), stats };
+    }, { distance, renderMode, frameCount });
+    if (pngName) {
+      await page.evaluate(() => document.body.classList.add("clean-capture"));
+      await page.screenshot({ path: path.join(OUT_DIR, pngName) });
+      await page.evaluate(() => document.body.classList.remove("clean-capture"));
+    }
+    const l = audit.lod;
+    console.log(`  [LOD d=${distance}m mode=${renderMode} ${pngName || ""} in ${((Date.now() - t0) / 1000).toFixed(1)}s | resident=${l.resident} L0..=${l.levelHistogram.slice(0, 5).join("/")} +${l.added} (split ${l.refined} / merge ${l.merged}) -${l.removed} upd=${l.updateMs.toFixed(1)}ms ${l.mode} | nan=${audit.stats.nanCount} miss=${audit.stats.missingSurfelMagentaCount}]`);
+    return audit;
+  }
+
+  console.log("Auditing Adaptive Surfel LOD (Lobby 1)...");
+  const lodFar   = await lodCameraAudit(26.0, 8, 2, "Lobby1_AdaptiveLod_Far.png");
+  const lodNear  = await lodCameraAudit(2.2, 8, 2, "Lobby1_AdaptiveLod_Near.png");
+  const lodNearCov = await lodCameraAudit(2.2, 6, 1, null);
+  const lodNearGi  = await lodCameraAudit(2.2, 0, 3, "Lobby1_AdaptiveLod_NearFullGI.png");
+  const lodBack  = await lodCameraAudit(26.0, 8, 1, null);
+  report.push({ lobby: "lod", lodFar, lodNear, lodNearCov, lodNearGi, lodBack });
 
   // --- LOBBY 1: CYCLORAMA STUDIO ---
   console.log("Auditing Lobby 1: Cyclorama Studio...");
@@ -157,6 +209,13 @@ async function main() {
 
   console.log("\n=== QUANTITATIVE WEBGPU 3D SURFEL GI & EMISSIVE SHADOWS REPORT ===");
   for (const r of report) {
+    if (r.lobby === "lod") {
+      const f = r.lodFar.lod, n = r.lodNear.lod, b = r.lodBack.lod;
+      const ok = n.levelHistogram[0] > f.levelHistogram[0] && n.refined > 0 && b.merged > 0 &&
+        r.lodNearCov.stats.missingSurfelMagentaCount === 0 && [r.lodFar, r.lodNear, r.lodNearGi].every((a) => a.stats.nanCount === 0);
+      console.log(`Adaptive LOD: far(26m) resident=${f.resident} L0=${f.levelHistogram[0]} | near(2.2m) resident=${n.resident} L0=${n.levelHistogram[0]} split=${n.refined} merge=${n.merged} | back(26m) merge=${b.merged} | nearCoverageMiss=${r.lodNearCov.stats.missingSurfelMagentaCount} | residency=${n.mode} ${n.updateMs.toFixed(1)}ms -> ${ok ? "PASS" : "FAIL"}`);
+      continue;
+    }
     if (r.lobby === 1) {
       const giGain = ((r.l1Full.stats.meanLuma - r.l1Direct.stats.meanLuma) / Math.max(1e-4, r.l1Direct.stats.meanLuma) * 100).toFixed(1);
       console.log(`Lobby 1 (${r.l1Full.lobbyTitle}): surfels=${r.l1Full.metrics.totalSurfels}, emitters=${r.l1Full.metrics.activeLuminaires}, NaNs=${r.l1Full.stats.nanCount}, Coverage=${r.l1Audit.stats.zeroMissCoveragePct.toFixed(2)}%, FullLuma=${r.l1Full.stats.meanLuma.toFixed(3)} vs DirectOnly=${r.l1Direct.stats.meanLuma.toFixed(3)} (+${giGain}% GI), MinShadowVis=${r.l1Full.stats.minShadowVis.toFixed(3)}`);

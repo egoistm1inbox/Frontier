@@ -1,8 +1,13 @@
 /*====================================================================================================================================
                                                         COMMONSURFELCLOUD.WGSL
 ====================================================================================================================================*/
-// Two-Cascade Collision-Free 3D Surfel SH1 Cloud Evaluator + Oriented 3D Surfel Disc Visualizer.
+// Adaptive (LOD) 3D Surfel SH1 Cloud Evaluator over a camera-centred Toroidal Clipmap + Oriented Surfel Disc Visualizer.
 // Pure 3D Surfel GI — zero Radiance Cascades, zero SDFGI.
+//
+// sSurfelGrid layout: [CLIPMAP_TOTAL_CELLS x (start, count)] headers, then per-level CSR index segments.
+//   Level L window = 32^3 cells of size ClipmapMeta.x * 2^L, origin uFrame.ClipmapOrigin[L].xyz (world cell units).
+//   Physical cell = worldCell & 31 (toroidal) -> windows scroll with the camera without moving resident data.
+// Surfel meta word (sSurfelGeometry[3i+2].w): bits 0..11 material slot, 12..15 LOD level, 16..31 instance.
 //
 // sSurfelIrradianceRead layout (4 x vec4f = 64 bytes per surfel):
 //   [0] : (Indirect_L0.rgb,  AccumulatedSampleCount)
@@ -47,6 +52,43 @@ fn ReconstructSurfelDirectionalIrradiance(l0: vec3f, l1x: vec3f, l1y: vec3f, l1z
     ReconstructGeomericsSh1Channel(l0.y, rg, n),
     ReconstructGeomericsSh1Channel(l0.z, rb, n)
   );
+}
+
+fn SurfelLodLevelColor(level: u32) -> vec3f {
+  // L0 (finest, closest) = red -> orange -> yellow -> green -> cyan -> blue -> violet (coarsest, farthest)
+  let h = clamp(f32(level) / 7.0, 0.0, 1.0) * 0.80;
+  let r = abs(h * 6.0 - 3.0) - 1.0;
+  let g = 2.0 - abs(h * 6.0 - 2.0);
+  let b = 2.0 - abs(h * 6.0 - 4.0);
+  return clamp(vec3f(r, g, b), vec3f(0.10), vec3f(1.0));
+}
+
+struct ClipmapCellRef {
+  cellIdx : u32,
+  level   : i32,   // -1 = outside the coarsest window
+  cell    : vec3i, // world-space cell coordinate at that level
+};
+
+// Finest toroidal clipmap level whose window contains p (cheap: <= 6 integer box tests).
+fn LocateClipmapCell(p: vec3f) -> ClipmapCellRef {
+  var cref : ClipmapCellRef;
+  cref.cellIdx = 0u;
+  cref.level = -1;
+  cref.cell = vec3i(0);
+  var invCell = uFrame.ClipmapMeta.y;
+  for (var L = 0; L < CLIPMAP_LEVELS; L += 1) {
+    let c = vec3i(floor(p * invCell));
+    let rel = c - uFrame.ClipmapOrigin[L].xyz;
+    if (all(rel >= vec3i(0)) && all(rel < vec3i(CLIPMAP_RES))) {
+      let phys = c & vec3i(CLIPMAP_MASK);
+      cref.cellIdx = u32(L) * CLIPMAP_CELLS_PER_LEVEL + u32((phys.z * CLIPMAP_RES + phys.y) * CLIPMAP_RES + phys.x);
+      cref.level = L;
+      cref.cell = c;
+      return cref;
+    }
+    invCell = invCell * 0.5;
+  }
+  return cref;
 }
 
 fn SurfelPaletteColor(id: u32) -> vec3f {
@@ -146,15 +188,17 @@ fn AccumulateSurfelCell(
     *hitSurfels += 1u;
 
     if (computeDiscVis) {
+      let lodVis = uFrame.ViewportAndFrame.w == 8u;
       let tangentDist = sqrt(tangentDistSq);
       let discR = rawRad * 0.52;
       let normMetric = tangentDist / max(0.03, discR) + normalDist * 5.0;
       if (normMetric < *bestDiscDist) {
         *bestDiscDist = normMetric;
         let ring = smoothstep(0.80, 0.94, tangentDist / max(0.03, discR)) * (1.0 - smoothstep(0.95, 1.06, tangentDist / max(0.03, discR)));
-        let tint = SurfelPaletteColor(sIdx);
-        let radLevel = max(vec3f(0.14), totRad * 1.15 + row0.xyz * 0.38);
-        let litDisc = radLevel * mix(vec3f(1.0), tint, 0.48);
+        let lodLevel = (bitcast<u32>(g2.w) >> 12u) & 0xfu;
+        let tint = select(SurfelPaletteColor(sIdx), SurfelLodLevelColor(lodLevel), lodVis);
+        let radLevel = select(max(vec3f(0.14), totRad * 1.15 + row0.xyz * 0.38), vec3f(0.55), lodVis);
+        let litDisc = radLevel * mix(vec3f(1.0), tint, select(0.48, 0.85, lodVis));
         *bestDiscColor = mix(litDisc, tint * 1.55, ring * 0.88);
       }
     }
@@ -181,35 +225,14 @@ fn EvaluateWorldSurfelGi(
   var bestDiscD   : f32 = 1e9;
   var bestDiscCol = vec3f(0.0);
 
-  let rel0 = (queryP - uFrame.Cascade0Min.xyz) * uFrame.Cascade0InvCell.xyz;
-  if (all(rel0 >= vec3f(0.0)) && all(rel0 < vec3f(f32(CASCADE0_NX), f32(CASCADE0_NY), f32(CASCADE0_NZ)))) {
-    let c0 = vec3i(floor(rel0));
-    let cellIdx0 = u32((c0.z * CASCADE0_NY + c0.y) * CASCADE0_NX + c0.x);
+  // One cell of the finest clipmap level containing the receiver. The CPU registers every surfel into each level whose
+  // ring its kernel support touches, so neighbouring LODs blend continuously across ring boundaries (no seams).
+  let cref = LocateClipmapCell(queryP);
+  if (cref.level >= 0) {
     AccumulateSurfelCell(
-      headerWords, cellIdx0, p, shadingN, geomN, receiverInst, 1.08, computeDiscVis,
+      headerWords, cref.cellIdx, p, shadingN, geomN, receiverInst, 1.10, computeDiscVis,
       &accIrr, &accTotRad, &accWeight, &hitCount, &bestDiscD, &bestDiscCol
     );
-  }
-
-  if (accWeight < 0.65) {
-    let rel1 = (queryP - uFrame.Cascade1Min.xyz) * uFrame.Cascade1InvCell.xyz;
-    if (all(rel1 >= vec3f(0.0)) && all(rel1 < vec3f(f32(CASCADE1_NX), f32(CASCADE1_NY), f32(CASCADE1_NZ)))) {
-      let c1 = vec3i(floor(rel1));
-      let cellIdx1 = CASCADE0_CELLS + u32((c1.z * CASCADE1_NY + c1.y) * CASCADE1_NX + c1.x);
-      var c1Irr = vec3f(0.0);
-      var c1Tot = vec3f(0.0);
-      var c1W   : f32 = 0.0;
-      var c1Cnt : u32 = 0u;
-      AccumulateSurfelCell(
-        headerWords, cellIdx1, p, shadingN, geomN, receiverInst, 1.22, computeDiscVis,
-        &c1Irr, &c1Tot, &c1W, &c1Cnt, &bestDiscD, &bestDiscCol
-      );
-      let blendScale = clamp(1.0 - accWeight / 0.65, 0.0, 1.0);
-      accIrr    += c1Irr * blendScale;
-      accTotRad += c1Tot * blendScale;
-      accWeight += c1W * blendScale;
-      hitCount  += c1Cnt;
-    }
   }
 
   var res : SurfelGatherResult;
