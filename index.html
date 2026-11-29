@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoSpace · 3D Surfel GI &amp; Emissive Shadows (WebGPU)</title>
+  <link rel="stylesheet" href="./Styles/StudioTheme.css" />
+</head>
+<body>
+  <div id="viewport-root">
+    <canvas id="webgpu-canvas" width="1280" height="720"></canvas>
+
+    <!-- Top Header & 3 Demonstration Lobby Tabs -->
+    <header class="top-bar">
+      <div class="brand-block">
+        <span class="arch-badge">3D SURFEL GI · BVH4 · WEBGPU</span>
+        <div class="brand-titles">
+          <h1>World-Complete 3D Surfel Global Illumination &amp; Emissive Shadows</h1>
+          <p id="lobby-subtitle">Loading studio architecture, photometry &amp; 3D surfel manifold...</p>
+        </div>
+      </div>
+
+      <nav class="lobby-tabs" aria-label="Demonstration Lobbies">
+        <button class="lobby-tab active" data-lobby="0">Lobby 1: Cyclorama Studio</button>
+        <button class="lobby-tab" data-lobby="1">Lobby 2: Forest Soundstage</button>
+        <button class="lobby-tab" data-lobby="2">Lobby 3: Racing Pit Garage</button>
+      </nav>
+    </header>
+
+    <!-- Bottom Camera Presets & Live GPU Telemetry -->
+    <footer class="bottom-hud">
+      <div class="preset-strip" id="preset-strip"></div>
+      <div class="telemetry-pills">
+        <span>Perf: <strong id="stat-fps">--</strong></span>
+        <span>3D Surfels: <strong id="stat-surfels">--</strong></span>
+        <span>Emitters: <strong id="stat-lights">--</strong></span>
+        <span>BVH4 Tris: <strong id="stat-tris">--</strong></span>
+      </div>
+    </footer>
+
+    <!-- Right Studio Inspector -->
+    <aside class="inspector-dock">
+      <section class="panel-section">
+        <div class="section-header">
+          <span>Surfel GI &amp; Shadow Modes</span>
+          <span>Keys 1–8</span>
+        </div>
+        <div class="mode-grid" id="mode-grid"></div>
+        <div class="control-row" id="split-wipe-row" style="display:none; margin-top:4px;">
+          <div class="control-label">
+            <span>Split Wipe (Surfel GI vs Off)</span>
+            <span id="split-wipe-val">52%</span>
+          </div>
+          <input type="range" id="split-wipe-slider" min="0.05" max="0.95" step="0.01" value="0.52" />
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-header">
+          <span>3D Surfel GI &amp; Area Penumbrae</span>
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>Multi-Bounce Surfel GI Gain</span>
+            <span id="gi-boost-val">1.15</span>
+          </div>
+          <input type="range" id="gi-boost-slider" min="0.0" max="2.5" step="0.05" value="1.15" />
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>Emissive Aperture Softness</span>
+            <span id="shadow-soft-val">1.00</span>
+          </div>
+          <input type="range" id="shadow-soft-slider" min="0.15" max="1.85" step="0.05" value="1.00" />
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>Studio Exposure Bias</span>
+            <span id="exposure-val">+0.00 EV</span>
+          </div>
+          <input type="range" id="exposure-slider" min="-2.0" max="2.0" step="0.05" value="0.0" />
+        </div>
+        <label class="toggle-row">
+          <span>BVH4 3D Glossy &amp; Coat Reflections</span>
+          <input type="checkbox" id="toggle-reflections" checked />
+        </label>
+        <label class="toggle-row">
+          <span>Sub-Surfel Crevice Contact Ray</span>
+          <input type="checkbox" id="toggle-contact-ray" checked />
+        </label>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-header">
+          <span>3D Surfel Density &amp; Baking</span>
+          <span id="surfel-budget-pill" class="header-pill">-- / 49.2k</span>
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>Global Surfel Density</span>
+            <span id="global-density-val">1.00x</span>
+          </div>
+          <input type="range" id="global-density-slider" min="0.40" max="2.20" step="0.05" value="1.00" />
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>Multi-Bounce Bake Passes</span>
+            <span id="bake-bounces-val">7 bounces</span>
+          </div>
+          <input type="range" id="bake-bounces-slider" min="2" max="24" step="1" value="7" />
+        </div>
+        <div class="bake-btn-row">
+          <button type="button" class="action-btn primary" id="bake-hq-btn">Bake HQ Surfels (16r)</button>
+          <button type="button" class="action-btn" id="reset-obj-density-btn" title="Reset all per-object density multipliers to 1.00x">Reset 1.0x</button>
+        </div>
+        <label class="toggle-row">
+          <span>Freeze Baked Surfels (0 ms Static GI)</span>
+          <input type="checkbox" id="toggle-freeze-bake" />
+        </label>
+        <div class="bake-status-note" id="bake-status-note">Converged 7-bounce SH1 cloud active</div>
+
+        <div class="subsection-title">
+          <span>Per-Object Surfel Density</span>
+          <span>0.25x – 2.50x</span>
+        </div>
+        <div class="object-density-list" id="object-density-list"></div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-header">
+          <span>GI Ray Trace &amp; Solver Settings</span>
+          <span>BVH4</span>
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>Live Hemisphere Rays / Surfel</span>
+            <span id="gi-rays-val">4 rays</span>
+          </div>
+          <input type="range" id="gi-rays-slider" min="1" max="16" step="1" value="4" />
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>GI Bounce Max Trace Dist</span>
+            <span id="gi-dist-val">45 m</span>
+          </div>
+          <input type="range" id="gi-dist-slider" min="4" max="120" step="1" value="45" />
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>Sub-Surfel Contact Ray Range</span>
+            <span id="contact-range-val">0.62 m</span>
+          </div>
+          <input type="range" id="contact-range-slider" min="0.00" max="2.00" step="0.02" value="0.62" />
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>3D Coplanar Surfel Diffusion</span>
+            <span id="surfel-diff-val">0.24</span>
+          </div>
+          <input type="range" id="surfel-diff-slider" min="0.00" max="0.85" step="0.01" value="0.24" />
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>BVH4 Reflection Trace Dist</span>
+            <span id="refl-dist-val">65 m</span>
+          </div>
+          <input type="range" id="refl-dist-slider" min="5" max="150" step="1" value="65" />
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-header">
+          <span>Emitter &amp; Emissive Groups</span>
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>Emissive Panels &amp; Linear LEDs</span>
+            <span id="emissive-group-val">1.00</span>
+          </div>
+          <input type="range" id="emissive-group-slider" min="0.0" max="2.5" step="0.05" value="1.00" />
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>Studio Softboxes &amp; IES Rigs</span>
+            <span id="studio-group-val">1.00</span>
+          </div>
+          <input type="range" id="studio-group-slider" min="0.0" max="2.5" step="0.05" value="1.00" />
+        </div>
+        <div class="control-row">
+          <div class="control-label">
+            <span>Vehicle ECE Lamps &amp; Ruby Tails</span>
+            <span id="vehicle-group-val">1.00</span>
+          </div>
+          <input type="range" id="vehicle-group-slider" min="0.0" max="2.5" step="0.05" value="1.00" />
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-header">
+          <span>Hero Clearcoat Paint</span>
+        </div>
+        <div class="paint-swatches" id="paint-swatches"></div>
+      </section>
+
+      <section class="panel-section">
+        <div class="section-header">
+          <span>Active Luminaires &amp; Emitters</span>
+        </div>
+        <div class="luminaire-list" id="luminaire-list"></div>
+      </section>
+
+      <div class="controls-hint">
+        <strong>Navigation:</strong> Left-drag Orbit · Right/Shift-drag Pan · Wheel Zoom · <strong>WASD</strong> Drive Hero Car (live 3D Surfel + TLAS4 sync)
+      </div>
+    </aside>
+
+    <!-- Boot Status Overlay -->
+    <div class="boot-overlay" id="boot-overlay">
+      <div class="boot-spinner"></div>
+      <div class="boot-status" id="boot-status">Initializing WebGPU 3D Surfel GI Engine...</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { bootSurfelStudioApp } from "./Source/App/SurfelStudioController.js";
+    bootSurfelStudioApp();
+  </script>
+</body>
+</html>
