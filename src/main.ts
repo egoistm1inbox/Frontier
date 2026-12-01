@@ -40,6 +40,17 @@ import {
   MarineParams,
   MarineSpecies,
 } from './generators/marineParams';
+import {
+  applyFungiPalette,
+  applyFungiSpeciesDefaults,
+  DEFAULT_FUNGI_PARAMS,
+  FUNGI_PALETTE_NAMES,
+  FUNGI_PALETTES,
+  FUNGI_SPECIES_NAMES,
+  FungiColorPalette,
+  FungiParams,
+  FungiSpecies,
+} from './generators/fungiParams';
 import { DEFAULT_MOSS_PARAMS, MOSS_HABIT_NAMES, MossHabit } from './generators/mossParams';
 import { DEFAULT_PALM_PARAMS, PALM_SPECIES_NAMES, PalmSpecies } from './generators/palmParams';
 import { DEFAULT_TREE_PARAMS, TREE_SPECIES_NAMES, TreeSpecies } from './generators/treeParams';
@@ -258,6 +269,7 @@ class FrontierStudio {
       mkAdd('Palm', 'palm'),
       mkAdd('Flower', 'flower'),
       mkAdd('Sea', 'marine'),
+      mkAdd('Fungi', 'fungi'),
       mkAdd('Moss', 'moss'),
       mkAdd('Tropical', 'tropical'),
       mkAdd('Fern', 'fern'),
@@ -274,7 +286,7 @@ class FrontierStudio {
     const searchWrap = el('div', 'search');
     searchWrap.append(icon('search'));
     const sInp = el('input');
-    sInp.placeholder = 'Filter kelp, coral, anemone, oak, palm, flower, moss…';
+    sInp.placeholder = 'Filter kelp, coral, mushroom, morel, oak, palm, flower, moss…';
     sInp.addEventListener('input', () => {
       this.presetQuery = sInp.value.trim().toLowerCase();
       this.renderPresetLibrary();
@@ -832,6 +844,17 @@ class FrontierStudio {
         transform: { x: 0, y: 0, z: 0, yaw: (idx * 40) % 360, scale: 1 },
         marine: { ...DEFAULT_MARINE_PARAMS },
       };
+    } else if (kind === 'fungi') {
+      newLayer = {
+        id,
+        name: `Fly Agaric Trove #${idx}`,
+        kind: 'fungi',
+        seed,
+        visible: true,
+        locked: false,
+        transform: { x: 0, y: 0, z: 0, yaw: (idx * 40) % 360, scale: 1 },
+        fungi: { ...DEFAULT_FUNGI_PARAMS },
+      };
     } else if (kind === 'fern') {
       newLayer = {
         id,
@@ -939,6 +962,9 @@ class FrontierStudio {
       } else if (rep.marine) {
         elemCount += rep.marine.bladesOrTentacles + rep.marine.vesiclesOrPolyps;
         elemSub = `${rep.marine.stemsOrTubes} axes · ${fmtCompact(rep.marine.bladesOrTentacles)} marine organs`;
+      } else if (rep.fungi) {
+        elemCount += rep.fungi.capsOrShelves + rep.fungi.gillsOrSpines;
+        elemSub = `${rep.fungi.capsOrShelves} caps · ${fmtCompact(rep.fungi.gillsOrSpines)} fungal organs`;
       } else if (rep.fern) {
         elemCount += rep.fern.leaflets + rep.fern.soriClusters;
         elemSub = `${rep.fern.fronds} fronds · ${rep.fern.leaflets} leaflets`;
@@ -1005,13 +1031,15 @@ class FrontierStudio {
               ? (layer.flower?.huePrimary ?? '#ff2a78')
               : layer.kind === 'marine'
                 ? (layer.marine?.hueSecondary ?? '#00e5ff')
-                : layer.kind === 'fern'
-                  ? '#34c759'
-                  : layer.kind === 'tropical'
-                    ? '#7ee058'
-                    : layer.kind === 'moss'
-                      ? '#86c232'
-                      : '#ffb454';
+                : layer.kind === 'fungi'
+                  ? (layer.fungi?.huePrimary ?? '#e07f3e')
+                  : layer.kind === 'fern'
+                    ? '#34c759'
+                    : layer.kind === 'tropical'
+                      ? '#7ee058'
+                      : layer.kind === 'moss'
+                        ? '#86c232'
+                        : '#ffb454';
       const icoName =
         layer.kind === 'tree'
           ? 'tree'
@@ -1021,13 +1049,15 @@ class FrontierStudio {
               ? 'flower'
               : layer.kind === 'marine'
                 ? 'marine'
-                : layer.kind === 'fern'
-                  ? 'fern'
-                  : layer.kind === 'tropical'
-                    ? 'tropical'
-                    : layer.kind === 'moss'
-                      ? 'moss'
-                      : 'fur';
+                : layer.kind === 'fungi'
+                  ? 'fungi'
+                  : layer.kind === 'fern'
+                    ? 'fern'
+                    : layer.kind === 'tropical'
+                      ? 'tropical'
+                      : layer.kind === 'moss'
+                        ? 'moss'
+                        : 'fur';
       this.heroIco.innerHTML = '';
       this.heroIco.style.color = acc;
       this.heroIco.style.background = `color-mix(in srgb, ${acc} 16%, transparent)`;
@@ -1040,8 +1070,10 @@ class FrontierStudio {
             ? PALM_SPECIES_NAMES[layer.palm.species]
             : layer.kind === 'flower' && layer.flower
               ? FLOWER_SPECIES_NAMES[layer.flower.species]
-              : layer.kind === 'marine' && layer.marine
-                ? MARINE_SPECIES_NAMES[layer.marine.species]
+            : layer.kind === 'marine' && layer.marine
+              ? MARINE_SPECIES_NAMES[layer.marine.species]
+              : layer.kind === 'fungi' && layer.fungi
+                ? FUNGI_SPECIES_NAMES[layer.fungi.species]
                 : layer.kind === 'fern' && layer.fern
                   ? FERN_ARCH_NAMES[layer.fern.architecture]
                   : layer.kind === 'tropical' && layer.tropical
@@ -1058,6 +1090,7 @@ class FrontierStudio {
         layer.palm?.detailTier ??
         layer.flower?.detailTier ??
         layer.marine?.detailTier ??
+        layer.fungi?.detailTier ??
         layer.fern?.detailTier ??
         layer.tropical?.detailTier ??
         layer.moss?.detailTier ??
@@ -1075,17 +1108,19 @@ class FrontierStudio {
           ? `${rep.palm.fronds} fronds · ${rep.palm.fruits} fruits`
           : rep?.flower
             ? `${rep.flower.blooms} blooms · ${rep.flower.petals} petals`
-            : rep?.marine
-              ? `${rep.marine.bladesOrTentacles} organs · ${rep.marine.vesiclesOrPolyps} bodies`
-              : rep?.fern
-                ? `${rep.fern.leaflets} blades · ${rep.fern.soriClusters} sori`
-                : rep?.tropical
-                  ? `${rep.tropical.leaves} paddles · ${rep.tropical.weldedJunctions ?? 0} collars`
-                  : rep?.moss
-                    ? `${fmtCompact(rep.moss.phyllids)} phyllids`
-                    : rep?.hair
-                      ? `${fmtCompact(rep.hair.totalStrands)} strands`
-                      : `${b.parts.length} parts`;
+        : rep?.marine
+          ? `${rep.marine.bladesOrTentacles} organs · ${rep.marine.vesiclesOrPolyps} bodies`
+          : rep?.fungi
+            ? `${rep.fungi.capsOrShelves} caps · ${rep.fungi.gillsOrSpines.toLocaleString('en-US')} organs`
+            : rep?.fern
+              ? `${rep.fern.leaflets} blades · ${rep.fern.soriClusters} sori`
+              : rep?.tropical
+                ? `${rep.tropical.leaves} paddles · ${rep.tropical.weldedJunctions ?? 0} collars`
+                : rep?.moss
+                  ? `${fmtCompact(rep.moss.phyllids)} phyllids`
+                  : rep?.hair
+                    ? `${fmtCompact(rep.hair.totalStrands)} strands`
+                    : `${b.parts.length} parts`;
     const isWeldedClean =
       top.nanVertices === 0 &&
       (rep?.tree
@@ -1094,7 +1129,9 @@ class FrontierStudio {
           ? rep.palm.closedTrunkManifold
           : rep?.marine
             ? rep.marine.closedManifold
-            : true);
+            : rep?.fungi
+              ? rep.fungi.closedManifold
+              : true);
     this.heroSide3.textContent = isWeldedClean ? 'Closed Manifold' : `${top.nanVertices} NaN`;
 
     this.drawSparkline(layer);
@@ -1115,9 +1152,11 @@ class FrontierStudio {
             ? (layer.flower?.huePrimary ?? '#ff2a78')
             : layer.kind === 'marine'
               ? (layer.marine?.hueSecondary ?? '#00e5ff')
-              : layer.kind === 'fern'
-              ? '#34c759'
-              : layer.kind === 'tropical'
+              : layer.kind === 'fungi'
+                ? (layer.fungi?.huePrimary ?? '#e07f3e')
+                : layer.kind === 'fern'
+                ? '#34c759'
+                : layer.kind === 'tropical'
                 ? '#7ee058'
                 : layer.kind === 'moss'
                   ? '#86c232'
@@ -1133,6 +1172,12 @@ class FrontierStudio {
         yNorm = 0.24 + 0.58 * Math.sin(t * Math.PI) + 0.14 * Math.abs(Math.sin(t * Math.PI * 5.0));
       } else if (layer.kind === 'marine' && layer.marine) {
         yNorm = 0.30 + 0.48 * Math.sin(t * Math.PI * 1.1) + 0.16 * Math.sin(t * 14.0) * layer.marine.ruffleWave;
+      } else if (layer.kind === 'fungi' && layer.fungi) {
+        // Cap silhouette: convex dome rise, stipe elevation, gentle cap-marginal ripple
+        yNorm =
+          0.22 +
+          0.52 * Math.sin(Math.pow(t, 0.7) * Math.PI * 0.96) +
+          0.14 * Math.abs(Math.sin(t * Math.PI * 6.0)) * layer.fungi.ruffleWave;
       } else if (layer.kind === 'fern' && layer.fern) {
         const droop = layer.fern.archDroop / 130;
         yNorm = Math.sin(t * Math.PI * 0.88) * (1 - droop * t * 0.55);
@@ -1226,6 +1271,14 @@ class FrontierStudio {
       addCell('tussock', 'Stipes / Lattice', isPartVis('stipe'), () => flipPart('stipe'));
       addCell('leaf', 'Blades / Tentacles', isPartVis('fronds'), () => flipPart('fronds'));
       addCell('sparkles', 'Bladders / Polyps', isPartVis('vesicles'), () => flipPart('vesicles'));
+    } else if (layer.kind === 'fungi' && layer.fungi) {
+      addCell('roots', 'Mycelium / Volva', isPartVis('holdfast'), () => flipPart('holdfast'));
+      addCell('tussock', 'Stipe / Trunk', isPartVis('stipe'), () => flipPart('stipe'));
+      addCell('leaf', 'Caps / Shelves', isPartVis('caps'), () => flipPart('caps'));
+      addCell('sparkles', 'Gills / Spines', isPartVis('hymenium'), () => flipPart('hymenium'));
+      addCell('ground', 'Host Base', !this.hiddenPartIds.has('substrate:host') && this.sceneSpec.substrate.kind !== 'none', () => {
+        this.toggleNodeVisibility('substrate:host');
+      });
     } else if (layer.kind === 'fern' && layer.fern) {
       const fp = layer.fern;
       addCell('sprout', 'Crosiers', fp.crosierCount > 0 && isPartVis('crosiers'), () => {
@@ -1312,6 +1365,7 @@ class FrontierStudio {
       else if (layer?.kind === 'palm' && layer.palm) this.buildPalmShapeTab(layer.palm, trigger);
       else if (layer?.kind === 'flower' && layer.flower) this.buildFlowerShapeTab(layer.flower, trigger);
       else if (layer?.kind === 'marine' && layer.marine) this.buildMarineShapeTab(layer.marine, trigger);
+      else if (layer?.kind === 'fungi' && layer.fungi) this.buildFungiShapeTab(layer.fungi, trigger);
       else if (layer?.kind === 'fern' && layer.fern) this.buildFernShapeTab(layer.fern, trigger);
       else if (layer?.kind === 'tropical' && layer.tropical) this.buildTropicalShapeTab(layer.tropical, trigger);
       else if (layer?.kind === 'moss' && layer.moss) this.buildMossShapeTab(layer.moss, trigger);
@@ -1321,6 +1375,7 @@ class FrontierStudio {
       else if (layer?.kind === 'palm' && layer.palm) this.buildPalmDetailTab(layer.palm, trigger);
       else if (layer?.kind === 'flower' && layer.flower) this.buildFlowerDetailTab(layer.flower, trigger);
       else if (layer?.kind === 'marine' && layer.marine) this.buildMarineDetailTab(layer.marine, trigger);
+      else if (layer?.kind === 'fungi' && layer.fungi) this.buildFungiDetailTab(layer.fungi, trigger);
       else if (layer?.kind === 'fern' && layer.fern) this.buildFernDetailTab(layer.fern, trigger);
       else if (layer?.kind === 'tropical' && layer.tropical) this.buildTropicalDetailTab(layer.tropical, trigger);
       else if (layer?.kind === 'moss' && layer.moss) this.buildMossDetailTab(layer.moss, trigger);
@@ -1672,6 +1727,92 @@ class FrontierStudio {
     const sCur = section('Ocean Current & Surge Kinematics', this.inspBody, { hint: 'SO(3) surge' });
     slider(sCur, 'Prevailing Current Lean', () => mrp.currentLeanDeg, (v) => (mrp.currentLeanDeg = v), { min: 0, max: 45, step: 1, unit: '°' }, onChange);
     slider(sCur, 'Underwater Surge Sway', () => mrp.currentSway, (v) => (mrp.currentSway = v), { min: 0, max: 1.8, step: 0.04 }, onChange);
+  }
+
+  // --- FUNGI / MACROFUNGI TABS ---
+  private appendFungiColorwaySwatches(parent: HTMLElement, frp: FungiParams, onChange: () => void): void {
+    const swatchOrder: Array<{ id: Exclude<FungiColorPalette, 'custom'>; short: string }> = [
+      { id: 'fly_agaric_scarlet', short: 'FlyAgaric' },
+      { id: 'porcini_caramel', short: 'Porcini' },
+      { id: 'inkcap_silver_shag', short: 'InkCap' },
+      { id: 'chanterelle_apricot', short: 'Chanterelle' },
+      { id: 'morel_honeycomb', short: 'Morel' },
+      { id: 'rose_coral_fungus', short: 'RoseCoral' },
+      { id: 'puffball_pearl', short: 'Puffball' },
+      { id: 'turkeytail_zonate', short: 'TurkeyTail' },
+      { id: 'lions_mane_snow', short: 'LionsMane' },
+      { id: 'biolum_ghost_mycena', short: 'GhostMycena' },
+    ];
+    const grid = el('div', 'swatch-grid');
+    for (const item of swatchOrder) {
+      const set = FUNGI_PALETTES[item.id];
+      const chip = el('button', 'swatch-chip' + (frp.colorPalette === item.id ? ' on' : ''));
+      chip.type = 'button';
+      chip.title = FUNGI_PALETTE_NAMES[item.id];
+      const orb = el('i', 'sw-orb');
+      orb.style.background = `radial-gradient(circle at 32% 32%, ${set.hueAccent}, ${set.hueSecondary} 55%, ${set.huePrimary})`;
+      chip.append(orb, el('span', '', item.short));
+      chip.addEventListener('click', () => {
+        applyFungiPalette(frp, item.id);
+        this.rebuildInspector();
+        onChange();
+      });
+      grid.append(chip);
+    }
+    parent.append(grid);
+  }
+
+  private buildFungiShapeTab(frp: FungiParams, onChange: () => void): void {
+    const sSp = section('Fruiting Body Architecture', this.inspBody, { hint: 'mycelial plan' });
+    select<FungiSpecies>(
+      sSp,
+      'Fungi Species',
+      (Object.keys(FUNGI_SPECIES_NAMES) as FungiSpecies[]).map((k) => ({
+        value: k,
+        label: FUNGI_SPECIES_NAMES[k],
+      })),
+      () => frp.species,
+      (v) => {
+        applyFungiSpeciesDefaults(frp, v);
+        this.rebuildInspector();
+      },
+      onChange,
+    );
+    select<number>(
+      sSp,
+      'Mesh Detail Tier',
+      [
+        { value: 1, label: '1 · Light Spore Preview' },
+        { value: 2, label: '2 · Standard Fungal Mesh' },
+        { value: 3, label: '3 · High-Poly Sculpted' },
+        { value: 4, label: '4 · Cinema Mycelium Macro' },
+      ],
+      () => frp.detailTier,
+      (v) => (frp.detailTier = v),
+      onChange,
+    );
+    slider(sSp, 'Colony Height / Stature', () => frp.colonyHeight, (v) => (frp.colonyHeight = v), { min: 0.04, max: 3.2, step: 0.02, unit: 'm' }, onChange);
+    stepper(sSp, 'Fruiting Bodies / Troop', () => frp.colonyCount, (v) => (frp.colonyCount = v), { min: 1, max: 48, integer: true }, onChange);
+    slider(sSp, 'Cap / Shelf Span', () => frp.canopySpread, (v) => (frp.canopySpread = v), { min: 0.3, max: 2.0, step: 0.04 }, onChange);
+    slider(sSp, 'Gill / Spine / Ridge Length', () => frp.organLength, (v) => (frp.organLength = v), { min: 0.05, max: 1.4, step: 0.02 }, onChange);
+
+    const sCol = section('Fungi Colorways', this.inspBody, { hint: '1-click' });
+    this.appendFungiColorwaySwatches(sCol, frp, onChange);
+
+    this.appendLiveWindMiniSection();
+  }
+
+  private buildFungiDetailTab(frp: FungiParams, onChange: () => void): void {
+    const sOrg = section('Pileus, Stipe & Hymenium Sculpt', this.inspBody, { hint: 'anatomy' });
+    slider(sOrg, 'Cap Wall / Stipe Gauge', () => frp.organWidth, (v) => (frp.organWidth = v), { min: 0.06, max: 0.9, step: 0.02 }, onChange);
+    slider(sOrg, 'Gill / Pore / Spine Density', () => frp.organDensity, (v) => (frp.organDensity = v), { min: 0.4, max: 1.8, step: 0.05 }, onChange);
+    slider(sOrg, 'Cap Margin / Flute Ruffle', () => frp.ruffleWave, (v) => (frp.ruffleWave = v), { min: 0, max: 1.2, step: 0.03 }, onChange);
+    slider(sOrg, 'Warts / Scales / Gems', () => frp.vesicleAbundance, (v) => (frp.vesicleAbundance = v), { min: 0, max: 1.6, step: 0.05 }, onChange);
+    stepper(sOrg, 'Branch / Fork Order', () => frp.branchOrder, (v) => (frp.branchOrder = v), { min: 1, max: 3, integer: true }, onChange);
+
+    const sWind = section('Terrestrial Breeze Kinematics', this.inspBody, { hint: 'SO(3) breeze' });
+    slider(sWind, 'Prevailing Wind Lean', () => frp.windLeanDeg, (v) => (frp.windLeanDeg = v), { min: 0, max: 45, step: 1, unit: '°' }, onChange);
+    slider(sWind, 'Cap & Spine Sway', () => frp.windSway, (v) => (frp.windSway = v), { min: 0, max: 1.8, step: 0.04 }, onChange);
   }
 
   // --- FERN / PLANT TABS ---
@@ -2064,6 +2205,22 @@ class FrontierStudio {
       colorField(sPig, 'Holdfast / Reef Base', () => mrp.hueHoldfast, markCustom((c) => (mrp.hueHoldfast = c)), onChange);
       colorField(sPig, 'Polyps / Epiphytes', () => mrp.huePolyp, markCustom((c) => (mrp.huePolyp = c)), onChange);
       slider(sPig, 'Subsurface Translucency', () => mrp.translucency, (v) => (mrp.translucency = v), { min: 0.05, max: 0.95, step: 0.03 }, onChange);
+    } else if (layer.kind === 'fungi' && layer.fungi) {
+      const frp = layer.fungi;
+      const sPal = section('Curated Mycological Colorways', this.inspBody, { hint: 'swatches' });
+      this.appendFungiColorwaySwatches(sPal, frp, onChange);
+
+      const sPig = section('5-Zone Fungi & Spore Pigments', this.inspBody, { hint: 'fungal SSS' });
+      const markCustom = (fn: (c: string) => void) => (c: string) => {
+        frp.colorPalette = 'custom';
+        fn(c);
+      };
+      colorField(sPig, 'Pileus / Cap Surface', () => frp.huePrimary, markCustom((c) => (frp.huePrimary = c)), onChange);
+      colorField(sPig, 'Flesh / Gill Plates', () => frp.hueSecondary, markCustom((c) => (frp.hueSecondary = c)), onChange);
+      colorField(sPig, 'Hymenium / Warts / Glow', () => frp.hueAccent, markCustom((c) => (frp.hueAccent = c)), onChange);
+      colorField(sPig, 'Stipe / Volva / Mycelium', () => frp.hueHoldfast, markCustom((c) => (frp.hueHoldfast = c)), onChange);
+      colorField(sPig, 'Rings / Scales / Pores', () => frp.huePolyp, markCustom((c) => (frp.huePolyp = c)), onChange);
+      slider(sPig, 'Subsurface Translucency', () => frp.translucency, (v) => (frp.translucency = v), { min: 0.05, max: 0.95, step: 0.03 }, onChange);
     } else if (layer.kind === 'fern' && layer.fern) {
       const fp = layer.fern;
       const sCol = section('Chlorophyll, Cuticle & Senescence', this.inspBody, { hint: 'SSS' });
@@ -2364,7 +2521,7 @@ class FrontierStudio {
 
     if (cmd === 'help' || cmd === '?') {
       const msg =
-        'preset <name> · tier <1-4> · seed <n> · add <tree|palm|tropical|fern|moss|hair> · mode <shaded|clay|wire|anatomy|detail|wind> · wind <0-1.5> · macro · frame · export <glb|obj>';
+        'preset <name> · tier <1-4> · seed <n> · add <tree|palm|marine|fungi|tropical|fern|moss|hair> · mode <shaded|clay|wire|anatomy|detail|wind> · wind <0-1.5> · macro · frame · export <glb|obj>';
       this.toast(msg);
       return msg;
     }
@@ -2384,6 +2541,7 @@ class FrontierStudio {
       if (l?.palm) l.palm.detailTier = t;
       if (l?.flower) l.flower.detailTier = t;
       if (l?.marine) l.marine.detailTier = t;
+      if (l?.fungi) l.fungi.detailTier = t;
       if (l?.fern) l.fern.detailTier = t;
       if (l?.tropical) l.tropical.detailTier = t;
       if (l?.moss) l.moss.detailTier = t;
@@ -2414,12 +2572,18 @@ class FrontierStudio {
         rawK === 'anemone' ||
         rawK === 'coral'
           ? 'marine'
-          : rawK;
+          : rawK === 'mushroom' ||
+              rawK === 'mushrooms' ||
+              rawK === 'toadstool' ||
+              rawK === 'spore'
+            ? 'fungi'
+            : rawK;
       if (
         k === 'tree' ||
         k === 'palm' ||
         k === 'flower' ||
         k === 'marine' ||
+        k === 'fungi' ||
         k === 'tropical' ||
         k === 'fern' ||
         k === 'moss' ||

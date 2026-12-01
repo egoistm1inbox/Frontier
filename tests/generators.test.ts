@@ -18,6 +18,15 @@ import {
   MarineColorPalette,
   MarineSpecies,
 } from '../src/generators/marineParams';
+import {
+  applyFungiPalette,
+  applyFungiSpeciesDefaults,
+  DEFAULT_FUNGI_PARAMS,
+  FUNGI_PALETTE_NAMES,
+  FUNGI_SPECIES_NAMES,
+  FungiColorPalette,
+  FungiSpecies,
+} from '../src/generators/fungiParams';
 import { PRESETS } from '../src/generators/presets';
 import { cloneScene } from '../src/generators/types';
 import {
@@ -110,12 +119,13 @@ function evalWindVertex(
 }
 
 describe('Frontier Procedural Generators — Welded Trees, Fruiting Palms, Gigantic Flowers, Corals, Sea Anemones, Sea Plants & Marine Species, Pillow Moss, Giant Tropicals, Ferns & Fur', () => {
-  it('exposes all 103 curated presets across all 13 studio groups', () => {
-    expect(PRESETS.length).toBe(103);
+  it('exposes all 115 curated presets across all 14 studio groups', () => {
+    expect(PRESETS.length).toBe(115);
     const groups = new Set(PRESETS.map((p) => p.group));
     expect(groups.has('Trees · Welded Manifold')).toBe(true);
     expect(groups.has('Palms · Fruiting & Branching')).toBe(true);
     expect(groups.has('Flowers · Gigantic 3D Blooms')).toBe(true);
+    expect(groups.has('Fungi · Mushrooms & Mycelium')).toBe(true);
     expect(groups.has('Corals · Stony, Soft & Reef')).toBe(true);
     expect(groups.has('Sea Plants · Kelp & Vegetation')).toBe(true);
     expect(groups.has('Sea Anemones · Actiniaria & Tube')).toBe(true);
@@ -136,6 +146,7 @@ describe('Frontier Procedural Generators — Welded Trees, Fruiting Palms, Gigan
         if (l.palm) l.palm.detailTier = 1;
         if (l.flower) l.flower.detailTier = 1;
         if (l.marine) l.marine.detailTier = 1;
+        if (l.fungi) l.fungi.detailTier = 1;
         if (l.fern) l.fern.detailTier = 1;
         if (l.tropical) l.tropical.detailTier = 1;
         if (l.moss) l.moss.detailTier = 1;
@@ -1202,6 +1213,147 @@ describe('Frontier Procedural Generators — Welded Trees, Fruiting Palms, Gigan
       expect(ecoRes.topology.nanVertices, `${ecoName} NaN`).toBe(0);
       expect(ecoRes.layerReports.length).toBeGreaterThanOrEqual(4);
       expect(ecoRes.topology.renderedTriangles).toBeGreaterThan(25000);
+    }
+  });
+
+  it('synthesizes all 10 Fungi species with volvas/gills/pores/spines/honeycomb anatomy, 10 curated mycological palettes, the watertight Rose Coral manifold, and biophysical breeze SO(3) continuity', () => {
+    const speciesIds = Object.keys(FUNGI_SPECIES_NAMES) as FungiSpecies[];
+    const paletteIds = (Object.keys(FUNGI_PALETTE_NAMES) as FungiColorPalette[]).filter(
+      (k) => k !== 'custom',
+    );
+    expect(speciesIds.length).toBe(10);
+    expect(paletteIds.length).toBe(10);
+
+    // 1. Verify all 10 fungal species build cleanly with populated FungiStats, >= 2 Outliner parts, unified groundOrigin pivot & SO(3) breeze!
+    const basePreset = PRESETS.find((p) => p.name === 'Scarlet Fly Agaric Trove')!;
+    for (let idx = 0; idx < speciesIds.length; idx++) {
+      const spId = speciesIds[idx];
+      const palId = paletteIds[idx % paletteIds.length];
+      const scene = cloneScene(basePreset.scene);
+      scene.substrate.kind = (['forest_carpet', 'humus_mound', 'nurse_log', 'boulder'] as const)[idx % 4];
+      const fp = { ...DEFAULT_FUNGI_PARAMS };
+      applyFungiSpeciesDefaults(fp, spId);
+      applyFungiPalette(fp, palId);
+      fp.detailTier = 2;
+      scene.layers[0].fungi = fp;
+
+      const res = buildSceneResponse(scene);
+      expect(res.topology.nanVertices, `${spId} NaN check`).toBe(0);
+      expect(res.topology.degenerateFaces, `${spId} degenerate check`).toBe(0);
+      expect(res.topology.renderedTriangles, `${spId} triangle count`).toBeGreaterThan(4000);
+
+      const fStats = res.layerReports[0].fungi!;
+      expect(fStats, `${spId} fungi report`).toBeDefined();
+      expect(fStats.stipesOrTrunks, `${spId} stipes`).toBeGreaterThanOrEqual(1);
+      expect(fStats.capsOrShelves, `${spId} caps/shelves`).toBeGreaterThanOrEqual(1);
+
+      // Multi-part anatomical Outliner hierarchy (>= 2 populated parts per specimen)
+      const fungiPkts = res.parts.filter((pk) => pk.id.startsWith('layer-1:'));
+      expect(fungiPkts.length, `${spId} populated parts`).toBeGreaterThanOrEqual(2);
+
+      // Verify unified groundOrigin pivot across all emitted parts + isometric SO(3) Rodrigues breeze deformation
+      const gPiv: [number, number, number] = [
+        fungiPkts[0].pivot[0],
+        fungiPkts[0].pivot[1],
+        fungiPkts[0].pivot[2],
+      ];
+      let maxPivotChordDrift = 0;
+      let maxWindDisp = 0;
+      for (const pkt of fungiPkts) {
+        for (let i = 0; i < pkt.position.length / 3; i += 9) {
+          expect(Math.abs(pkt.pivot[i * 3] - gPiv[0]), `${spId} ${pkt.id} pivot.x`).toBeLessThan(1e-5);
+          expect(Math.abs(pkt.pivot[i * 3 + 1] - gPiv[1]), `${spId} ${pkt.id} pivot.y`).toBeLessThan(1e-5);
+          expect(Math.abs(pkt.pivot[i * 3 + 2] - gPiv[2]), `${spId} ${pkt.id} pivot.z`).toBeLessThan(1e-5);
+
+          const p0: [number, number, number] = [pkt.position[i * 3], pkt.position[i * 3 + 1], pkt.position[i * 3 + 2]];
+          const pW = evalWindVertex(
+            p0,
+            [pkt.tangent[i * 3], pkt.tangent[i * 3 + 1], pkt.tangent[i * 3 + 2]],
+            [pkt.wind[i * 4], pkt.wind[i * 4 + 1], pkt.wind[i * 4 + 2], pkt.wind[i * 4 + 3]],
+            gPiv,
+            1.15,
+            0.85,
+          );
+          const r0 = Math.hypot(p0[0] - gPiv[0], p0[1] - gPiv[1], p0[2] - gPiv[2]);
+          const rW = Math.hypot(pW[0] - gPiv[0], pW[1] - gPiv[1], pW[2] - gPiv[2]);
+          maxPivotChordDrift = Math.max(maxPivotChordDrift, Math.abs(rW - r0));
+          maxWindDisp = Math.max(maxWindDisp, Math.hypot(pW[0] - p0[0], pW[1] - p0[1], pW[2] - p0[2]));
+        }
+      }
+      expect(maxPivotChordDrift, `${spId} isometric SO(3) chord preservation`).toBeLessThan(1e-5);
+
+      // Biophysical stiffness contract: rigid fleshy stipes/puffballs/leathery brackets vs. swaying caps/spines/bonnets
+      const isRigidFungi =
+        spId === 'boletus_edulis' ||
+        spId === 'morchella_esculenta' ||
+        spId === 'lycoperdon_perlatum' ||
+        spId === 'trametes_versicolor';
+      if (isRigidFungi) {
+        // Dense bolete clubs, waxy morels, gem-studded puffballs & leathery shelf brackets stay stiff with subtle cap micro-quiver
+        expect(maxWindDisp, `${spId} subtle cap micro-motion`).toBeGreaterThan(0.001);
+        expect(maxWindDisp, `${spId} rigid fleshy stiffness`).toBeLessThan(0.06);
+      } else {
+        // Volva'd agarics, tall ink caps, chanterelles, coral clubs, pendant spines & ghost bonnets sway in the breeze
+        expect(maxWindDisp, `${spId} breeze sway`).toBeGreaterThan(0.015);
+      }
+    }
+
+    // 2. Prove watertight closed 2-manifold Euler topology (V - E + F = 2) on Rose Coral Fungus dichotomous clubs!
+    const ramariaPreset = PRESETS.find((p) => p.name === 'Rose Coral Fungus Welded Clump')!;
+    expect(ramariaPreset.group).toBe('Fungi · Mushrooms & Mycelium');
+    const rRaw = buildSceneRaw(cloneScene(ramariaPreset.scene));
+    const rClubs = rRaw.rawParts.find((pm) => pm.id === 'layer-1:holdfast')!;
+    expect(rClubs, 'ramaria welded clubs mesh').toBeDefined();
+    const rTopo = validateWeldedManifold(rClubs);
+    expect(rTopo.closed, 'ramaria closed').toBe(true);
+    expect(rTopo.manifold, 'ramaria manifold').toBe(true);
+    expect(rTopo.boundaryEdges, 'ramaria boundaryEdges').toBe(0);
+    expect(rTopo.nonManifoldEdges, 'ramaria nonManifoldEdges').toBe(0);
+    expect(rTopo.inconsistentEdges, 'ramaria inconsistentEdges').toBe(0);
+    expect(rTopo.degenerateFaces, 'ramaria degenerateFaces').toBe(0);
+    expect(rTopo.components, 'ramaria components').toBe(1);
+    expect(rTopo.eulerCharacteristic, 'ramaria V-E+F=2').toBe(2);
+    expect(rRaw.layerReports[0].fungi!.closedManifold).toBe(true);
+    expect(rRaw.layerReports[0].fungi!.weldedJunctions).toBeGreaterThan(0);
+
+    // 3. Verify all 10 single-species Fungi studio presets build cleanly with fungal anatomy!
+    const fungiPresets = [
+      'Scarlet Fly Agaric Trove',
+      'King Bolete Duo',
+      'Shaggy Ink Cap Cluster',
+      'Golden Chanterelle Troop',
+      'Honeycomb Morel Grove',
+      'Rose Coral Fungus Welded Clump',
+      'Gem-Studded Puffball Patch',
+      'Zonate Turkey-Tail Shelf',
+      'Lion’s Mane Pendant Cascade',
+      'Bioluminescent Ghost Mycena Ring',
+    ] as const;
+    for (const fungiName of fungiPresets) {
+      const fPreset = PRESETS.find((p) => p.name === fungiName)!;
+      expect(fPreset, `${fungiName} preset exists`).toBeDefined();
+      expect(fPreset.group).toBe('Fungi · Mushrooms & Mycelium');
+      const fRes = buildSceneResponse(cloneScene(fPreset.scene));
+      expect(fRes.topology.nanVertices, `${fungiName} NaN`).toBe(0);
+      expect(fRes.topology.degenerateFaces, `${fungiName} degenerate`).toBe(0);
+      expect(fRes.topology.renderedTriangles, `${fungiName} triangles`).toBeGreaterThan(8000);
+      const fStats = fRes.layerReports[0].fungi!;
+      expect(fStats.capsOrShelves, `${fungiName} caps`).toBeGreaterThanOrEqual(1);
+      expect(fStats.stipesOrTrunks, `${fungiName} stipes`).toBeGreaterThanOrEqual(1);
+      expect(fStats.gillsOrSpines + fStats.ornaments, `${fungiName} organs+ornaments`).toBeGreaterThan(0);
+    }
+
+    // 4. Verify both multi-layer fungal ecosystems (forest floor guild + nurse-log saprotroph showcase) compose cleanly!
+    for (const ecoName of ['Autumn Forest Floor Fungal Guild', 'Nurse Log Saprotroph Showcase'] as const) {
+      const eco = PRESETS.find((p) => p.name === ecoName)!;
+      expect(eco, `${ecoName} preset exists`).toBeDefined();
+      const ecoRes = buildSceneResponse(cloneScene(eco.scene));
+      expect(ecoRes.topology.nanVertices, `${ecoName} NaN`).toBe(0);
+      expect(ecoRes.topology.degenerateFaces, `${ecoName} degenerate`).toBe(0);
+      expect(ecoRes.layerReports.length, `${ecoName} layers`).toBeGreaterThanOrEqual(4);
+      expect(ecoRes.topology.renderedTriangles, `${ecoName} triangles`).toBeGreaterThan(30000);
+      const fungiLayers = ecoRes.layerReports.filter((r) => r.kind === 'fungi');
+      expect(fungiLayers.length, `${ecoName} fungi layers`).toBeGreaterThanOrEqual(3);
     }
   });
 });

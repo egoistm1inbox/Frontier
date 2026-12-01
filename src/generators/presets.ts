@@ -20,6 +20,14 @@ import {
   MarineParams,
   MarineSpecies,
 } from './marineParams';
+import {
+  applyFungiPalette,
+  applyFungiSpeciesDefaults,
+  DEFAULT_FUNGI_PARAMS,
+  FungiColorPalette,
+  FungiParams,
+  FungiSpecies,
+} from './fungiParams';
 import { DEFAULT_MOSS_PARAMS, MossParams } from './mossParams';
 import { DEFAULT_PALM_PARAMS, PalmParams } from './palmParams';
 import { DEFAULT_TREE_PARAMS, TreeParams } from './treeParams';
@@ -116,6 +124,31 @@ function marineLayer(
   };
 }
 
+function fungiLayer(
+  id: string,
+  name: string,
+  seed: number,
+  species: FungiSpecies,
+  palette?: FungiColorPalette,
+  overrides: Partial<FungiParams> = {},
+  xform: Partial<LayerTransform> = {},
+): GeneratorLayer {
+  const fp: FungiParams = { ...DEFAULT_FUNGI_PARAMS };
+  applyFungiSpeciesDefaults(fp, species);
+  if (palette) applyFungiPalette(fp, palette);
+  Object.assign(fp, overrides);
+  return {
+    id,
+    name,
+    kind: 'fungi',
+    seed,
+    visible: true,
+    locked: false,
+    transform: { ...IDENT_XFORM, ...xform },
+    fungi: fp,
+  };
+}
+
 function fernLayer(id: string, name: string, seed: number, overrides: Partial<FernParams>, xform: Partial<LayerTransform> = {}): GeneratorLayer {
   return {
     id,
@@ -186,6 +219,7 @@ export const PRESET_GROUPS: { label: string; icon: string; accent: string }[] = 
   { label: 'Trees · Welded Manifold', icon: 'tree', accent: '#52d17c' },
   { label: 'Palms · Fruiting & Branching', icon: 'palm', accent: '#eab308' },
   { label: 'Flowers · Gigantic 3D Blooms', icon: 'flower', accent: '#ff2a78' },
+  { label: 'Fungi · Mushrooms & Mycelium', icon: 'fungi', accent: '#e07f3e' },
   { label: 'Corals · Stony, Soft & Reef', icon: 'marine', accent: '#ff6b4a' },
   { label: 'Sea Anemones · Actiniaria & Tube', icon: 'marine', accent: '#ff2e93' },
   { label: 'Sea Plants · Kelp & Vegetation', icon: 'marine', accent: '#29b84a' },
@@ -1773,6 +1807,224 @@ export const PRESETS: PresetDefinition[] = [
           colonyHeight: 0.88,
           colonyCount: 20,
           organLength: 0.70,
+        }),
+      ],
+    },
+  },
+
+  // ---------------------------------------------------------------------------
+  // FUNGI · MACROFUNGI FRUITING BODIES, MYCELIUM & SAPROTROPH BRACKETS (10 PRESETS)
+  // ---------------------------------------------------------------------------
+  {
+    name: 'Scarlet Fly Agaric Trove',
+    group: 'Fungi · Mushrooms & Mycelium',
+    subtitle: 'Amanita muscaria · volva + skirt ring, warty convex pileus & free gills',
+    accent: '#e0392f',
+    icon: 'fungi',
+    scene: {
+      presetName: 'Scarlet Fly Agaric Trove',
+      groupLabel: 'Fungi · Mushrooms & Mycelium',
+      substrate: sub('forest_carpet', 2.4, 0.5, 0.62, 64),
+      substrateVisible: true,
+      layers: [
+        fungiLayer('layer-1', 'Scarlet Fly Agaric Trove', 501, 'amanita_muscaria', 'fly_agaric_scarlet', {
+          detailTier: 3,
+          colonyHeight: 0.26,
+          colonyCount: 3,
+          canopySpread: 1.05,
+          vesicleAbundance: 1.0,
+        }),
+      ],
+    },
+  },
+  {
+    name: 'King Bolete Duo',
+    group: 'Fungi · Mushrooms & Mycelium',
+    subtitle: 'Boletus edulis · reticulated club stipe, caramel bun cap & olive pore mouth',
+    accent: '#b8762f',
+    icon: 'fungi',
+    scene: {
+      presetName: 'King Bolete Duo',
+      groupLabel: 'Fungi · Mushrooms & Mycelium',
+      substrate: sub('humus_mound', 2.2, 0.52, 0.58, 64),
+      substrateVisible: true,
+      layers: [
+        fungiLayer('layer-1', 'King Bolete Duo', 502, 'boletus_edulis', 'porcini_caramel', {
+          detailTier: 3,
+          colonyHeight: 0.24,
+          colonyCount: 2,
+          canopySpread: 1.1,
+        }),
+      ],
+    },
+  },
+  {
+    name: 'Shaggy Ink Cap Cluster',
+    group: 'Fungi · Mushrooms & Mycelium',
+    subtitle: 'Coprinus comatus · hollow fluted stipe, upturned shaggy bell & deliquescing ink gills',
+    accent: '#d9d2c4',
+    icon: 'fungi',
+    scene: {
+      presetName: 'Shaggy Ink Cap Cluster',
+      groupLabel: 'Fungi · Mushrooms & Mycelium',
+      substrate: sub('humus_mound', 2.2, 0.48, 0.6, 64),
+      substrateVisible: true,
+      layers: [
+        fungiLayer('layer-1', 'Shaggy Ink Cap Cluster', 503, 'coprinus_comatus', 'inkcap_silver_shag', {
+          detailTier: 3,
+          colonyHeight: 0.3,
+          colonyCount: 5,
+          canopySpread: 1.0,
+        }),
+      ],
+    },
+  },
+  {
+    name: 'Golden Chanterelle Troop',
+    group: 'Fungi · Mushrooms & Mycelium',
+    subtitle: 'Cantharellus cibarius · trumpet funnel & forking decurrent false-gill ridges',
+    accent: '#f0a63c',
+    icon: 'fungi',
+    scene: {
+      presetName: 'Golden Chanterelle Troop',
+      groupLabel: 'Fungi · Mushrooms & Mycelium',
+      substrate: sub('forest_carpet', 2.4, 0.5, 0.66, 64),
+      substrateVisible: true,
+      layers: [
+        fungiLayer('layer-1', 'Golden Chanterelle Troop', 504, 'cantharellus_cibarius', 'chanterelle_apricot', {
+          detailTier: 3,
+          colonyHeight: 0.12,
+          colonyCount: 6,
+          ruffleWave: 0.9,
+        }),
+      ],
+    },
+  },
+  {
+    name: 'Honeycomb Morel Grove',
+    group: 'Fungi · Mushrooms & Mycelium',
+    subtitle: 'Morchella esculenta · furrowed waxy stipe & deep alveolate honeycomb pits',
+    accent: '#c9963f',
+    icon: 'fungi',
+    scene: {
+      presetName: 'Honeycomb Morel Grove',
+      groupLabel: 'Fungi · Mushrooms & Mycelium',
+      substrate: sub('humus_mound', 2.2, 0.55, 0.5, 64),
+      substrateVisible: true,
+      layers: [
+        fungiLayer('layer-1', 'Honeycomb Morel Grove', 505, 'morchella_esculenta', 'morel_honeycomb', {
+          detailTier: 3,
+          colonyHeight: 0.2,
+          colonyCount: 4,
+          canopySpread: 1.0,
+        }),
+      ],
+    },
+  },
+  {
+    name: 'Rose Coral Fungus Welded Clump',
+    group: 'Fungi · Mushrooms & Mycelium',
+    subtitle: 'Ramaria rosea · watertight closed 2-manifold dichotomous spindle clubs · V − E + F = 2',
+    accent: '#f07fa2',
+    icon: 'fungi',
+    scene: {
+      presetName: 'Rose Coral Fungus Welded Clump',
+      groupLabel: 'Fungi · Mushrooms & Mycelium',
+      substrate: sub('forest_carpet', 2.3, 0.5, 0.64, 64),
+      substrateVisible: true,
+      layers: [
+        fungiLayer('layer-1', 'Rose Coral Fungus Welded Clump', 506, 'ramaria_rosea', 'rose_coral_fungus', {
+          detailTier: 3,
+          colonyHeight: 0.17,
+          colonyCount: 4,
+          branchOrder: 3,
+          canopySpread: 1.05,
+        }),
+      ],
+    },
+  },
+  {
+    name: 'Gem-Studded Puffball Patch',
+    group: 'Fungi · Mushrooms & Mycelium',
+    subtitle: 'Lycoperdon perlatum · rhizomorphic cords, conical gem spines & apical pore crater',
+    accent: '#efe7d2',
+    icon: 'fungi',
+    scene: {
+      presetName: 'Gem-Studded Puffball Patch',
+      groupLabel: 'Fungi · Mushrooms & Mycelium',
+      substrate: sub('forest_carpet', 2.3, 0.5, 0.6, 64),
+      substrateVisible: true,
+      layers: [
+        fungiLayer('layer-1', 'Gem-Studded Puffball Patch', 507, 'lycoperdon_perlatum', 'puffball_pearl', {
+          detailTier: 3,
+          colonyHeight: 0.1,
+          colonyCount: 5,
+          vesicleAbundance: 1.1,
+        }),
+      ],
+    },
+  },
+  {
+    name: 'Zonate Turkey-Tail Shelf',
+    group: 'Fungi · Mushrooms & Mycelium',
+    subtitle: 'Trametes versicolor · decaying wood stub + stacked concentric fan brackets & white pore undersides',
+    accent: '#6f98c9',
+    icon: 'fungi',
+    scene: {
+      presetName: 'Zonate Turkey-Tail Shelf',
+      groupLabel: 'Fungi · Mushrooms & Mycelium',
+      substrate: sub('nurse_log', 1.9, 0.62, 0.72, 64),
+      substrateVisible: true,
+      layers: [
+        fungiLayer('layer-1', 'Zonate Turkey-Tail Shelf', 508, 'trametes_versicolor', 'turkeytail_zonate', {
+          detailTier: 3,
+          colonyHeight: 0.3,
+          colonyCount: 7,
+          ruffleWave: 0.8,
+        }),
+      ],
+    },
+  },
+  {
+    name: 'Lion’s Mane Pendant Cascade',
+    group: 'Fungi · Mushrooms & Mycelium',
+    subtitle: 'Hericium erinaceus · woody anchor, snowy cushion mass & pendant icicle spine cascades',
+    accent: '#f5f2e8',
+    icon: 'fungi',
+    scene: {
+      presetName: 'Lion’s Mane Pendant Cascade',
+      groupLabel: 'Fungi · Mushrooms & Mycelium',
+      substrate: sub('nurse_log', 1.9, 0.62, 0.74, 64),
+      substrateVisible: true,
+      layers: [
+        fungiLayer('layer-1', 'Lion’s Mane Pendant Cascade', 509, 'hericium_erinaceus', 'lions_mane_snow', {
+          detailTier: 3,
+          colonyHeight: 0.3,
+          colonyCount: 2,
+          organLength: 0.4,
+          organDensity: 1.1,
+        }),
+      ],
+    },
+  },
+  {
+    name: 'Bioluminescent Ghost Mycena Ring',
+    group: 'Fungi · Mushrooms & Mycelium',
+    subtitle: 'Mycena chlorophos · wiry curved stipes, striate ghost bonnets & glowing gill plates',
+    accent: '#8dff9a',
+    icon: 'fungi',
+    scene: {
+      presetName: 'Bioluminescent Ghost Mycena Ring',
+      groupLabel: 'Fungi · Mushrooms & Mycelium',
+      substrate: sub('forest_carpet', 2.3, 0.52, 0.7, 64),
+      substrateVisible: true,
+      layers: [
+        fungiLayer('layer-1', 'Bioluminescent Ghost Mycena Ring', 510, 'mycena_chlorophos', 'biolum_ghost_mycena', {
+          detailTier: 3,
+          colonyHeight: 0.075,
+          colonyCount: 11,
+          canopySpread: 1.1,
+          translucency: 0.8,
         }),
       ],
     },
@@ -3538,6 +3790,133 @@ export const PRESETS: PresetDefinition[] = [
           'tubastraea_solar_cup',
           { detailTier: 2, colonyHeight: 0.46, colonyCount: 20, organLength: 0.13 },
           { x: 0.46, z: 0.42, yaw: -12, scale: 0.98 },
+        ),
+      ],
+    },
+  },
+  {
+    name: 'Autumn Forest Floor Fungal Guild',
+    group: 'Ecosystems · Multi-Layer',
+    subtitle: 'Fly Agaric + Chanterelles + Morels + Puffballs + Rose Coral over Moss & Forest Carpent',
+    accent: '#e07f3e',
+    icon: 'layers',
+    scene: {
+      presetName: 'Autumn Forest Floor Fungal Guild',
+      groupLabel: 'Ecosystems · Multi-Layer',
+      substrate: sub('forest_carpet', 3.4, 0.5, 0.68, 68),
+      substrateVisible: true,
+      layers: [
+        mossLayer(
+          'layer-1',
+          'Velvet Moss Cushion Carpet',
+          1101,
+          { habit: 'velvet_carpet', detailTier: 3, shootCount: 320, colonyCoverage: 1.0, shootHeightMm: 24, cushionHeightMm: 14 },
+          { x: 0, z: 0, yaw: 0, scale: 1 },
+        ),
+        fungiLayer(
+          'layer-2',
+          'Scarlet Fly Agaric Trio',
+          1102,
+          'amanita_muscaria',
+          'fly_agaric_scarlet',
+          { detailTier: 2, colonyHeight: 0.27, colonyCount: 3, canopySpread: 1.05 },
+          { x: -0.5, z: -0.3, yaw: 12, scale: 1.0 },
+        ),
+        fungiLayer(
+          'layer-3',
+          'Golden Chanterelle Troop',
+          1103,
+          'cantharellus_cibarius',
+          'chanterelle_apricot',
+          { detailTier: 2, colonyHeight: 0.12, colonyCount: 6, ruffleWave: 0.9 },
+          { x: 0.5, z: -0.2, yaw: -20, scale: 1.0 },
+        ),
+        fungiLayer(
+          'layer-4',
+          'Honeycomb Morel Grove',
+          1104,
+          'morchella_esculenta',
+          'morel_honeycomb',
+          { detailTier: 2, colonyHeight: 0.2, colonyCount: 4 },
+          { x: -0.24, z: 0.52, yaw: 30, scale: 1.0 },
+        ),
+        fungiLayer(
+          'layer-5',
+          'Gem-Studded Puffball Patch',
+          1105,
+          'lycoperdon_perlatum',
+          'puffball_pearl',
+          { detailTier: 2, colonyHeight: 0.1, colonyCount: 5, vesicleAbundance: 1.1 },
+          { x: 0.54, z: 0.48, yaw: -8, scale: 1.0 },
+        ),
+        fungiLayer(
+          'layer-6',
+          'Rose Coral Fungus Clump',
+          1106,
+          'ramaria_rosea',
+          'rose_coral_fungus',
+          { detailTier: 2, colonyHeight: 0.17, colonyCount: 4, branchOrder: 3 },
+          { x: 0.08, z: -0.62, yaw: -34, scale: 1.0 },
+        ),
+      ],
+    },
+  },
+  {
+    name: 'Nurse Log Saprotroph Showcase',
+    group: 'Ecosystems · Multi-Layer',
+    subtitle: 'Turkey-Tail shelves + Lion’s Mane cascade + Ghost Mycena ring + Ink Caps over fallen trunk',
+    accent: '#9ad4e8',
+    icon: 'layers',
+    scene: {
+      presetName: 'Nurse Log Saprotroph Showcase',
+      groupLabel: 'Ecosystems · Multi-Layer',
+      substrate: sub('nurse_log', 2.6, 0.62, 0.74, 68),
+      substrateVisible: true,
+      layers: [
+        fungiLayer(
+          'layer-1',
+          'Zonate Turkey-Tail Shelf Row',
+          1111,
+          'trametes_versicolor',
+          'turkeytail_zonate',
+          { detailTier: 2, colonyHeight: 0.3, colonyCount: 7, ruffleWave: 0.8 },
+          { x: -0.5, z: 0.1, yaw: 16, scale: 1.0 },
+        ),
+        fungiLayer(
+          'layer-2',
+          'Lion’s Mane Pendant Cascade',
+          1112,
+          'hericium_erinaceus',
+          'lions_mane_snow',
+          { detailTier: 2, colonyHeight: 0.3, colonyCount: 2, organLength: 0.4, organDensity: 1.05 },
+          { x: 0.3, z: -0.16, yaw: -24, scale: 1.0 },
+        ),
+        fungiLayer(
+          'layer-3',
+          'Bioluminescent Ghost Mycena Ring',
+          1113,
+          'mycena_chlorophos',
+          'biolum_ghost_mycena',
+          { detailTier: 2, colonyHeight: 0.075, colonyCount: 11, canopySpread: 1.1, translucency: 0.8 },
+          { x: 0.02, z: 0.52, yaw: 4, scale: 1.0 },
+        ),
+        fungiLayer(
+          'layer-4',
+          'Shaggy Ink Cap Cluster',
+          1114,
+          'coprinus_comatus',
+          'inkcap_silver_shag',
+          { detailTier: 2, colonyHeight: 0.3, colonyCount: 5 },
+          { x: -0.34, z: 0.54, yaw: -12, scale: 1.0 },
+        ),
+        fungiLayer(
+          'layer-5',
+          'King Bolete Duo',
+          1115,
+          'boletus_edulis',
+          'porcini_caramel',
+          { detailTier: 2, colonyHeight: 0.24, colonyCount: 2 },
+          { x: 0.6, z: 0.3, yaw: 22, scale: 1.0 },
         ),
       ],
     },

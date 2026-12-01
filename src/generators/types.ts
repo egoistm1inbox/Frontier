@@ -12,6 +12,8 @@ import { HairParams } from './hairParams';
 import { HairStats } from './hairMesher';
 import { MarineParams } from './marineParams';
 import { MarineStats } from './marineMesher';
+import { FungiParams } from './fungiParams';
+import { FungiStats } from './fungiMesher';
 import { MossParams } from './mossParams';
 import { MossStats } from './mossMesher';
 import { PalmParams } from './palmParams';
@@ -21,7 +23,16 @@ import { TreeStats } from './treeMesher';
 import { TropicalParams } from './tropicalParams';
 import { TropicalStats } from './tropicalMesher';
 
-export type GeneratorKind = 'tree' | 'palm' | 'flower' | 'marine' | 'tropical' | 'fern' | 'moss' | 'hair';
+export type GeneratorKind =
+  | 'tree'
+  | 'palm'
+  | 'flower'
+  | 'marine'
+  | 'fungi'
+  | 'tropical'
+  | 'fern'
+  | 'moss'
+  | 'hair';
 
 export interface LayerTransform {
   x: number;
@@ -43,6 +54,7 @@ export interface GeneratorLayer {
   palm?: PalmParams;
   flower?: FlowerParams;
   marine?: MarineParams;
+  fungi?: FungiParams;
   fern?: FernParams;
   tropical?: TropicalParams;
   moss?: MossParams;
@@ -92,6 +104,7 @@ export interface LayerRuntimeReport {
   palm?: PalmStats;
   flower?: FlowerStats;
   marine?: MarineStats;
+  fungi?: FungiStats;
   fern?: FernStats;
   tropical?: TropicalStats;
   moss?: MossStats;

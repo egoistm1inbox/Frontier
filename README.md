@@ -1,6 +1,6 @@
 # Frontier
 
-Procedural 3D botanical & groom studio for **Topologically Welded Woody Trees**, **Fruiting & Dichotomous Palm Trees**, **Gigantic 3D Sculpted Vibrant Flowers**, **Cloud-Forest Pillow & Velvet Carpet Moss**, **Welded Giant Tropical Megaphylls**, **High-Poly Ferns & Broadleaf Plants**, and **Studio Fur & Hair Grooms**, built with the SolidArc floating-glass workspace (**Outliner · Viewport · Inspector**).
+Procedural 3D botanical & groom studio for **Topologically Welded Woody Trees**, **Fruiting & Dichotomous Palm Trees**, **Gigantic 3D Sculpted Vibrant Flowers**, **Anatomical Macrofungi (Mushrooms, Brackets & Coral Fungi)**, **Cloud-Forest Pillow & Velvet Carpet Moss**, **Welded Giant Tropical Megaphylls**, **High-Poly Ferns & Broadleaf Plants**, **Marine Corals, Anemones & Kelp**, and **Studio Fur & Hair Grooms**, built with the SolidArc floating-glass workspace (**Outliner · Viewport · Inspector**).
 
 ## Capabilities
 
@@ -21,11 +21,14 @@ Procedural 3D botanical & groom studio for **Topologically Welded Woody Trees**,
 5. **Welded Giant Tropical Megaphylls (`src/generators/tropicalMesher.ts`)**
    - **5 Megaphyll Architectures**: `Giant Banana` (*Musa acuminata*), `Red Abyssinian Banana` (*Ensete maurelii*), `Traveller's Palm` (*Ravenala* distichous fan), `Colossal Elephant Ear` (*Alocasia*), and `Giant Bird of Paradise` (*Strelitzia*), with pseudostems, basal root swells, and continuous canaliculate U-grooved petiole-to-midrib spines welded into a single closed manifold per stem (`0` duplicate overlapping tubes).
 
-6. **Isometric `SO(3)` Rodrigues Wind Engine (`src/viewer/shaders.ts`)**
+6. **Anatomical Macrofungi & Mycelium (`src/generators/fungiMesher.ts`, `src/generators/fungiParams.ts`)**
+   - **10 Fungal Species**: `Amanita muscaria` (volva + skirt annulus + warty scarlet pileus + free gills), `Boletus edulis` (reticulated club stipe, caramel bun cap & olive pore mouth), `Coprinus comatus` (shaggy elongated bell + deliquescing ink gills), `Cantharellus cibarius` (apricot trumpet funnel + forking false-gill ridges), `Morchella esculenta` (honeycomb-pitted conic cap), `Ramaria rosea` (**watertight closed 2-manifold** dichotomous spindle clubs, `V − E + F = 2`), `Lycoperdon perlatum` (gem-studded puffball + apical pore), `Trametes versicolor` (zonate concentric fan shelf brackets on decaying wood), `Hericium erinaceus` (pendant icicle spine cascades), and `Mycena chlorophos` (bioluminescent striate ghost bonnets), with 10 curated 5-zone mycological colorways + custom pigments.
+
+7. **Isometric `SO(3)` Rodrigues Wind Engine (`src/viewer/shaders.ts`)**
    - **Zero Edge-Length Scaling (`0.000%` Stretch)**: Pure `SO(3)` Rodrigues axis-angle rotations (`pitch`, cross-eddy `roll`, and torsional spine `flap`) around welded root/branch/tuft pivots preserve exact organ edge lengths while animating branches, fronds, petals, fruits, wind-split banana ribbons, and moss velvet.
 
-7. **High-Poly Ferns, Broadleafs & Studio Fur/Hair Grooms (58 Curated Presets across 9 Groups)**
-   - Multi-layer composition (`+ Tree`, `+ Palm`, `+ Flower`, `+ Moss`, `+ Tropical`, `+ Fern`, `+ Hair`), per-organ Outliner selection, visibility, Solo isolation, 6 display modes (`Shaded`, `Clay`, `Wire`, `Anatomy`, `Veins / Locks`, `Wind`), `Macro` framing (`M`), and off-thread quad `OBJ` & multi-node `GLB` export.
+8. **High-Poly Ferns, Broadleafs, Marine Reefs & Studio Fur/Hair Grooms (115 Curated Presets across 14 Groups)**
+   - Multi-layer composition (`+ Tree`, `+ Palm`, `+ Flower`, `+ Fungi`, `+ Marine`, `+ Moss`, `+ Tropical`, `+ Fern`, `+ Hair`), per-organ Outliner selection, visibility, Solo isolation, 6 display modes (`Shaded`, `Clay`, `Wire`, `Anatomy`, `Veins / Locks`, `Wind`), `Macro` framing (`M`), and off-thread quad `OBJ` & multi-node `GLB` export.
 
 ## Development
 
