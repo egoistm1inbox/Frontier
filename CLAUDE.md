@@ -13,11 +13,12 @@ writing code, `.slang` shaders, build scripts, or documentation.
 | ② | `Documentation/AgenticInstructions/SKILL-Emoji.md` | Sole authority on permitted emojis (plain `⭐` only; sparkle/fancy stars forbidden; status dots strictly `🔴`/`🟢`) |
 | ③ | `Documentation/AgenticInstructions/SKILL-Naming.md` | Mechanism-first PascalCase construction & 7-gate rejection check |
 | ④ | `Documentation/AgenticInstructions/SKILL-Formatting.md` | 140-col file banners, 120-col section rulers, Allman braces, aligned unit tags |
-| ⑤ | `Documentation/BannedWordsVocabulary.md` | Canonical blacklisted terminology across code, shaders, files, folders, and comments |
-| ⑥ | `Documentation/CodingStandards.md` | ISO C++20 baseline, explicit function prototypes, `concept`-constrained templates |
-| ⑦ | `Documentation/FolderStructure.md` | Authoritative repository & `Engine/` module layout |
-| ⑧ | `Documentation/ImportantNotes.md` · `Tracker.md` · `Backlog.md` | Hard invariants, active milestones, and queued ground-up redos |
-| ⑨ | `Documentation/README.md` · `Documentation/Plans/README.md` | Documentation index and Markdown Studio plan/report ledger |
+| ⑤ | `Documentation/AgenticInstructions/SKILL-HighLevelOptimization.md` | Mandatory Step 1 Magic-Number (`What`/`How`/`Why`/Coupling) annotation + Step 2 Algebraic Factorization, Frequency Precomputation & Execution Reordering |
+| ⑥ | `Documentation/BannedWordsVocabulary.md` | Canonical blacklisted terminology across code, shaders, files, folders, and comments |
+| ⑦ | `Documentation/CodingStandards.md` | ISO C++20 baseline, explicit function prototypes, `concept`-constrained templates |
+| ⑧ | `Documentation/FolderStructure.md` | Authoritative repository & `Engine/` module layout |
+| ⑨ | `Documentation/ImportantNotes.md` · `Tracker.md` · `Backlog.md` | Hard invariants, active milestones, and queued ground-up redos |
+| ⑩ | `Documentation/README.md` · `Documentation/Plans/README.md` | Documentation index and Markdown Studio plan/report ledger |
 
 ### 1.1 Active Workspace & Engine Reference Index (9 Host Workspaces · 9 Desktop Launchers)
 

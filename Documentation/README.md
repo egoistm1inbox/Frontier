@@ -27,6 +27,7 @@
 | **[SKILL-Emoji.md](AgenticInstructions/SKILL-Emoji.md)** | Sole authority on permitted emojis (plain `⭐` only; sparkle/fancy stars forbidden; status dots strictly `🔴`/`🟢`) |
 | **[SKILL-Naming.md](AgenticInstructions/SKILL-Naming.md)** | Mechanism-first PascalCase construction, 7-gate naming test, zero-`And` rule |
 | **[SKILL-Formatting.md](AgenticInstructions/SKILL-Formatting.md)** | 140-col file banners, 120-col section rulers, Allman braces, unit tags |
+| **[SKILL-HighLevelOptimization.md](AgenticInstructions/SKILL-HighLevelOptimization.md)** | Two-step Magic-Number (`What`/`How`/`Why`/Coupling) audit + Algebraic Factorization, Precomputation & Execution Reordering |
 
 ---
 
