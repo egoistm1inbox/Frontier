@@ -267,6 +267,103 @@ void ConstructSwitchSymbol(
     const PaneInputReading&      Input,
     bool&                        OutPageSwitched) noexcept;
 
+// Smooth horizontal sliding page carousel state (PageCarousel.jsx / PageCarousel.css: 0.32s dual cubic-bezier ±42% + opacity)
+struct InspectorPageCarouselState
+{
+    uint32_t OutgoingPage         = 0u;
+    uint32_t LastObservedPage     = 0u;
+    bool     Initialized          = false;
+    int32_t  SlideDirection       = 1;     // +1 = next (slides left), -1 = previous (slides right)
+    float    TransitionElapsedSec = 1.0f;  // [s] < 0.32f while sliding
+    float    SmoothedRailScrollX  = -1.0f; // [px] smooth pill-rail scroll
+    bool     RailAnimating        = false;
+    uint64_t LastFrameTimeNs      = 0ull;
+    float    FixedStepOverrideSec = -1.0f; // [s] optional deterministic step for visual capture tests
+
+    [[nodiscard]] bool QueryAnimating() const noexcept
+    {
+        return TransitionElapsedSec < 0.32f || RailAnimating;
+    }
+
+    void JumpImmediate(uint32_t PageIndex) noexcept
+    {
+        OutgoingPage         = PageIndex;
+        LastObservedPage     = PageIndex;
+        Initialized          = true;
+        TransitionElapsedSec = 1.0f;
+        LastFrameTimeNs      = 0ull;
+    }
+};
+
+using InspectorCarouselPageCallback = std::function<float(
+    uint32_t                PageIndex,
+    float                   PageLeftX,
+    float                   PageTopY,
+    float                   PageWidth,
+    const PaneInputReading& PageInput,
+    bool&                   OutPageMutated)>;
+
+// Exact 1:1 PageCarousel.jsx + PageCarousel.css strip + 0.32s horizontal sliding page viewport
+[[nodiscard]] float ConstructPageCarousel(
+    PixelSpace&                   Surface,
+    float                         LeftX,
+    float                         TopY,
+    float                         InnerWidth,
+    std::span<const char* const>  PageLabels,
+    uint32_t&                     InOutActivePage,
+    InspectorPageCarouselState&   InOutState,
+    const PaneInputReading&       Input,
+    bool&                         OutPageSwitched,
+    bool&                         OutMutated,
+    const InspectorCarouselPageCallback& RenderPage) noexcept;
+
+// Exact 1:1 QuickControls Variant="world-presence" (.world-quick-presence shared across all 13 World Folder inspectors)
+[[nodiscard]] float ConstructWorldQuickPresenceSection(
+    PixelSpace&                               Surface,
+    float                                     LeftX,
+    float                                     TopY,
+    float                                     InnerWidth,
+    std::span<const InspectorQuickSwitchSpec> Switches,
+    const PaneInputReading&                   Input,
+    int32_t&                                  OutClickedIndex,
+    const char*                               OptionalFooterNote = nullptr) noexcept;
+
+// Exact 1:1 .field select full-pill dark dropdown row (#08090a, 34px height, interactive option menu)
+[[nodiscard]] float ConstructDropdownFieldRow(
+    PixelSpace&                  Surface,
+    float                        LeftX,
+    float                        TopY,
+    float                        InnerWidth,
+    const char*                  Label,
+    std::span<const char* const> Options,
+    uint32_t&                    InOutSelectedIndex,
+    bool&                        InOutMenuOpen,
+    const PaneInputReading&      Input,
+    bool&                        OutChanged,
+    bool                         Disabled = false) noexcept;
+
+// Exact 1:1 interactive TagsCard (.tags-card with #24303F / #BCD8FF removable chips + dashed Add tag button)
+[[nodiscard]] float ConstructEditableTagsSection(
+    PixelSpace&                  Surface,
+    float                        LeftX,
+    float                        TopY,
+    float                        InnerWidth,
+    std::vector<std::string>&    InOutTags,
+    std::span<const char* const> PresetSuggestions,
+    const PaneInputReading&      Input,
+    bool&                        OutMutated) noexcept;
+
+// Exact 1:1 interactive NotesCard (.notes-card + .note-collection + + Add note + inner Note cards)
+[[nodiscard]] float ConstructNoteCardsSection(
+    PixelSpace&               Surface,
+    float                     LeftX,
+    float                     TopY,
+    float                     InnerWidth,
+    std::vector<std::string>& InOutNoteCards,
+    std::string&              InOutPrimaryNoteMirror,
+    const PaneInputReading&   Input,
+    bool&                     OutMutated) noexcept;
+
 // Exact 1:1 rounded property section surface (25px radius, rgb(32,32,32), 23/24/22 padding)
 void ConstructSectionSurface(
     PixelSpace& Surface,
@@ -681,6 +778,8 @@ void RegisterInteractiveRect(Rectangle2D LogicalBounds) noexcept;
 [[nodiscard]] bool QueryVisibleInScrollClip(Rectangle2D LogicalBounds) noexcept;
 void NoteInteractiveDragActive(bool Active) noexcept;
 [[nodiscard]] bool QueryInteractiveDragActive() noexcept;
+void NoteCarouselAnimating(bool Active) noexcept;
+[[nodiscard]] bool QueryCarouselAnimating() noexcept;
 
 // Bottom 45px inspector footer bar
 void ConstructInspectorFooter(

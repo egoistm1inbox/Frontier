@@ -30,9 +30,19 @@ struct AtmosphereInstanceData
 
 struct SolarInstanceData
 {
-    GeometricRaster::SolarCelestialConfiguration Solar       {};
-    uint32_t                                     DesignIndex = 0u;    // [0..2] - Sun now A / B / C visual selector
-    bool                                         RealTime    = false;
+    GeometricRaster::SolarCelestialConfiguration Solar                 {};
+    uint32_t                                     DesignIndex           = 0u;     // [0..2] - Legacy Sun card framing slot
+    bool                                         RealTime              = false;  // [-]    - Sync time/date from host clock
+    bool                                         CastShadows           = true;   // [-]    - Sunlight shadow participation
+    float                                        SpectrumWavelengthNm  = 550.0f; // [nm]   - Planck spectrum probe [380..780]
+    std::vector<std::string>                     Tags                  { "environment", "sky", "light" };
+    std::vector<std::string>                     NoteCards             { "" };
+    uint8_t                                      LightingBakeFace      = 0u;     // [0..2] - 0=Unbaked, 1=Settings, 2=Baked
+    uint32_t                                     LightingBakeSizeIndex = 2u;     // [0..3] - 64x16, 128x32, 256x64(default), 512x128
+    uint32_t                                     LightingBakeCount     = 0u;
+    uint8_t                                      DiskBakeFace          = 0u;     // [0..2] - 0=Unbaked, 1=Settings, 2=Baked
+    uint32_t                                     DiskBakeSizeIndex     = 1u;     // [0..2] - 96x96, 192x192(default), 384x384
+    uint32_t                                     DiskBakeCount         = 0u;
 };
 
 struct CloudInstanceData

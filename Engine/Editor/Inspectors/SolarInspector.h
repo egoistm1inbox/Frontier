@@ -30,12 +30,39 @@ public:
 private:
     void UpdateSolarSkySurface(const GeometricRaster::SolarCelestialConfiguration& Solar, uint32_t DesignIndex);
     void UpdateSolarBakeSurface(const GeometricRaster::SolarCelestialConfiguration& Solar);
+    [[nodiscard]] float ConstructOverviewPage(
+        PixelSpace& Surface, float LeftX, float TopY, float InnerWidth,
+        OutlinerRecordEntry& Entry, SolarInstanceData& Instance,
+        const GeometricRaster::SolarEphemerisOutcome& Solved,
+        const PaneInputReading& Input, bool& OutMutated) noexcept;
+    [[nodiscard]] float ConstructTemperaturePage(
+        PixelSpace& Surface, float LeftX, float TopY, float InnerWidth,
+        SolarInstanceData& Instance,
+        const PaneInputReading& Input, bool& OutMutated) noexcept;
+    [[nodiscard]] float ConstructSunDiscPage(
+        PixelSpace& Surface, float LeftX, float TopY, float InnerWidth,
+        SolarInstanceData& Instance,
+        const PaneInputReading& Input, bool& OutMutated) noexcept;
+    [[nodiscard]] float ConstructDynamicPage(
+        PixelSpace& Surface, float LeftX, float TopY, float InnerWidth,
+        SolarInstanceData& Instance,
+        const GeometricRaster::SolarEphemerisOutcome& Solved,
+        const PaneInputReading& Input, bool& OutMutated) noexcept;
+    [[nodiscard]] float ConstructBakingPage(
+        PixelSpace& Surface, float LeftX, float TopY, float InnerWidth,
+        SolarInstanceData& Instance,
+        const GeometricRaster::SolarEphemerisOutcome& Solved,
+        const PaneInputReading& Input, bool& OutMutated) noexcept;
 
-    uint32_t                ActivePage         = 0u;
-    uint32_t                ActiveDragId       = 0u;
-    float                   PlanckProbeNm      = 550.0f;
-    InspectorPreviewSurface SunNowPreview      {};
-    InspectorPreviewSurface SolarBakeLut       {};
+    uint32_t                         ActivePage         = 0u;
+    uint32_t                         ActiveDragId       = 0u;
+    float                            PlanckProbeNm      = 550.0f;
+    InspectorPrimitives::InspectorPageCarouselState Carousel {};
+    bool                             ColourSourceMenu   = false;
+    bool                             AppearanceMenu     = false;
+    bool                             SpeedMenu          = false;
+    InspectorPreviewSurface          SunNowPreview      {};
+    InspectorPreviewSurface          SolarBakeLut       {};
 };
 
 } // namespace Frontier

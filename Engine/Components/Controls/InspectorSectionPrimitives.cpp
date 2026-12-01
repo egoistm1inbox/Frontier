@@ -44,6 +44,7 @@ struct InspectorCaptureFrameScope
     float                ScaleFactor          = 1.0f;
     bool                 ScrollClipActive     = false;
     bool                 InteractiveDragNow   = false;
+    bool                 CarouselAnimatingNow = false;
 };
 
 InspectorCaptureFrameScope& AccessCaptureScope() noexcept
@@ -2706,8 +2707,9 @@ void BeginInspectorCaptureScope(
     Scope.ScrollClipLogical = ScrollClipLogical;
     Scope.SurfaceOriginPhys = SurfaceOriginPhysical;
     Scope.ScaleFactor       = std::max(0.25f, ScaleFactor);
-    Scope.ScrollClipActive  = (ScrollClipLogical.Width > 1.0f && ScrollClipLogical.Height > 1.0f);
-    Scope.InteractiveDragNow = false;
+    Scope.ScrollClipActive     = (ScrollClipLogical.Width > 1.0f && ScrollClipLogical.Height > 1.0f);
+    Scope.InteractiveDragNow   = false;
+    Scope.CarouselAnimatingNow = false;
 }
 
 void EndInspectorCaptureScope() noexcept
@@ -2759,6 +2761,866 @@ void NoteInteractiveDragActive(bool Active) noexcept
 bool QueryInteractiveDragActive() noexcept
 {
     return AccessCaptureScope().InteractiveDragNow;
+}
+
+void NoteCarouselAnimating(bool Active) noexcept
+{
+    if (Active)
+    {
+        AccessCaptureScope().CarouselAnimatingNow = true;
+    }
+}
+
+bool QueryCarouselAnimating() noexcept
+{
+    return AccessCaptureScope().CarouselAnimatingNow;
+}
+
+namespace
+{
+
+[[nodiscard]] float EvaluateCubicBezierY(float X1, float Y1, float X2, float Y2, float XTarget) noexcept
+{
+    const float X = std::clamp(XTarget, 0.0f, 1.0f);
+    if (X <= 0.0f) return 0.0f;
+    if (X >= 1.0f) return 1.0f;
+
+    auto SampleCoord = [](float P1, float P2, float T) noexcept -> float
+    {
+        const float Inv = 1.0f - T;
+        return 3.0f * Inv * Inv * T * P1 + 3.0f * Inv * T * T * P2 + T * T * T;
+    };
+    auto SampleSlope = [](float P1, float P2, float T) noexcept -> float
+    {
+        const float Inv = 1.0f - T;
+        return 3.0f * Inv * Inv * P1 + 6.0f * Inv * T * (P2 - P1) + 3.0f * T * T * (1.0f - P2);
+    };
+
+    float T = X;
+    for (int Iter = 0; Iter < 7; ++Iter)
+    {
+        const float Err   = SampleCoord(X1, X2, T) - X;
+        const float Slope = SampleSlope(X1, X2, T);
+        if (std::fabs(Err) < 1.0e-5f || std::fabs(Slope) < 1.0e-5f) break;
+        T = std::clamp(T - Err / Slope, 0.0f, 1.0f);
+    }
+    return std::clamp(SampleCoord(Y1, Y2, T), 0.0f, 1.0f);
+}
+
+[[nodiscard]] float ConstructPageStripInternal(
+    PixelSpace&                  Surface,
+    float                        LeftX,
+    float                        TopY,
+    float                        InnerWidth,
+    std::span<const char* const> PageLabels,
+    uint32_t&                    InOutActivePage,
+    InspectorPageCarouselState*  OptionalState,
+    float                        DeltaSeconds,
+    const PaneInputReading&      Input,
+    bool&                        OutPageSwitched) noexcept
+{
+    OutPageSwitched = false;
+    const uint32_t PageCount = static_cast<uint32_t>(PageLabels.size());
+    if (PageCount == 0u)
+    {
+        return TopY;
+    }
+    InOutActivePage = std::min(InOutActivePage, PageCount - 1u);
+
+    const Point2D Cursor { Input.PrimaryPointer.X, Input.PrimaryPointer.Y };
+    const float   StripH = 32.0f; // Exact PageCarousel.css: 26px pill + 3px*2 rail padding = 32px
+    RegisterInteractiveRect({ LeftX, TopY, InnerWidth, StripH });
+    const float   StepW  = 26.0f;
+    const float   StepH  = 26.0f;
+    const float   StepR  = StepH * 0.5f;
+    const float   StepY  = TopY + (StripH - StepH) * 0.5f;
+
+    // 1. Left "<" circular pill button (#1c1c1f, border #ffffff12)
+    const Rectangle2D PrevBtn { LeftX, StepY, StepW, StepH };
+    const bool        PrevDisabled = (InOutActivePage == 0u);
+    const bool        PrevHov      = !PrevDisabled && PrevBtn.Contains(Cursor);
+    Surface.FillRectangle(
+        PrevBtn,
+        PrevHov ? ColorRgba{ 41u, 41u, 45u, 255u } : ColorRgba{ 28u, 28u, 31u, 255u }.ScaledAlpha(PrevDisabled ? 0.38f : 1.0f),
+        StepR);
+    Surface.StrokeRectangle(PrevBtn, ColorRgba{ 255u, 255u, 255u, static_cast<uint8_t>(PrevDisabled ? 10u : 18u) }, StepR, 1.0f);
+    {
+        const ColorRgba ChevInk = PrevDisabled ? ColorRgba{ 95u, 98u, 104u, 180u } : ColorRgba{ 201u, 204u, 209u, 255u };
+        const Point2D   C       = PrevBtn.Center();
+        const std::array<Point2D, 3u> Chev = {{
+            { C.X + 2.0f, C.Y - 3.8f },
+            { C.X - 1.8f, C.Y },
+            { C.X + 2.0f, C.Y + 3.8f },
+        }};
+        Surface.StrokePolyline(Chev, ChevInk, 1.45f, false);
+    }
+    if (PrevHov && Input.PrimaryPointer.Pressed)
+    {
+        --InOutActivePage;
+        OutPageSwitched = true;
+    }
+
+    // 2. Right counter ("1 / N") & ">" circular pill button
+    char CounterBuf[24]{};
+    std::snprintf(CounterBuf, sizeof(CounterBuf), "%u / %u", InOutActivePage + 1u, PageCount);
+    const float CounterW  = std::max(28.0f, WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 10.5f, CounterBuf));
+    const float RightEdge = LeftX + InnerWidth;
+    WorkspaceAppearance::ConstructWeightedText(
+        Surface, FontWeightClass::Regular, { RightEdge - CounterW, TopY + 9.5f }, 10.5f, ColorRgba{ 138u, 142u, 149u, 255u }, CounterBuf);
+
+    const Rectangle2D NextBtn { RightEdge - CounterW - 6.0f - StepW, StepY, StepW, StepH };
+    const bool        NextDisabled = (InOutActivePage + 1u >= PageCount);
+    const bool        NextHov      = !NextDisabled && NextBtn.Contains(Cursor);
+    Surface.FillRectangle(
+        NextBtn,
+        NextHov ? ColorRgba{ 41u, 41u, 45u, 255u } : ColorRgba{ 28u, 28u, 31u, 255u }.ScaledAlpha(NextDisabled ? 0.38f : 1.0f),
+        StepR);
+    Surface.StrokeRectangle(NextBtn, ColorRgba{ 255u, 255u, 255u, static_cast<uint8_t>(NextDisabled ? 10u : 18u) }, StepR, 1.0f);
+    {
+        const ColorRgba ChevInk = NextDisabled ? ColorRgba{ 95u, 98u, 104u, 180u } : ColorRgba{ 201u, 204u, 209u, 255u };
+        const Point2D   C       = NextBtn.Center();
+        const std::array<Point2D, 3u> Chev = {{
+            { C.X - 2.0f, C.Y - 3.8f },
+            { C.X + 1.8f, C.Y },
+            { C.X - 2.0f, C.Y + 3.8f },
+        }};
+        Surface.StrokePolyline(Chev, ChevInk, 1.45f, false);
+    }
+    if (NextHov && Input.PrimaryPointer.Pressed)
+    {
+        ++InOutActivePage;
+        OutPageSwitched = true;
+    }
+
+    // 3. Center tab rail — full pill (#141416, border #ffffff12)
+    const float       RailX = PrevBtn.Right() + 6.0f;
+    const float       RailW = std::max(56.0f, NextBtn.X - 6.0f - RailX);
+    const float       RailR = StripH * 0.5f;
+    const Rectangle2D RailRect { RailX, TopY, RailW, StripH };
+    Surface.FillRectangle(RailRect, ColorRgba{ 20u, 20u, 22u, 255u }, RailR);
+    Surface.StrokeRectangle(RailRect, ColorRgba{ 255u, 255u, 255u, 18u }, RailR, 1.0f);
+
+    const Rectangle2D RailInner { RailRect.X + 3.0f, RailRect.Y + 3.0f, std::max(24.0f, RailRect.Width - 6.0f), StripH - 6.0f };
+    Surface.PushClip(RailInner);
+
+    std::array<float, 16u> TabWidths{};
+    std::array<float, 16u> TabLefts{};
+    const uint32_t SafeCount = std::min(PageCount, 16u);
+    float TotalTrackW = 0.0f;
+    for (uint32_t Idx = 0u; Idx < SafeCount; ++Idx)
+    {
+        const float LabelW = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 11.2f, PageLabels[Idx]);
+        const float TabW   = std::min(128.0f, 4.0f + 18.0f + 6.0f + LabelW + 13.0f);
+        TabLefts[Idx]      = TotalTrackW;
+        TabWidths[Idx]     = TabW;
+        TotalTrackW       += TabW + 2.0f;
+    }
+    if (TotalTrackW > 2.0f) TotalTrackW -= 2.0f;
+
+    const float MaxRailScroll = std::max(0.0f, TotalTrackW - RailInner.Width);
+    const float ActiveMid     = TabLefts[InOutActivePage] + TabWidths[InOutActivePage] * 0.5f;
+    const float TargetScrollX = std::clamp(ActiveMid - RailInner.Width * 0.5f, 0.0f, MaxRailScroll);
+
+    float RailScrollX = TargetScrollX;
+    if (OptionalState != nullptr)
+    {
+        if (OptionalState->SmoothedRailScrollX < 0.0f)
+        {
+            OptionalState->SmoothedRailScrollX = TargetScrollX;
+            OptionalState->RailAnimating       = false;
+        }
+        else
+        {
+            const float Diff = TargetScrollX - OptionalState->SmoothedRailScrollX;
+            if (std::fabs(Diff) > 0.35f)
+            {
+                const float Alpha = 1.0f - std::exp(-std::max(0.001f, DeltaSeconds) * 16.0f);
+                OptionalState->SmoothedRailScrollX += Diff * Alpha;
+                OptionalState->RailAnimating = (std::fabs(TargetScrollX - OptionalState->SmoothedRailScrollX) > 0.35f);
+            }
+            else
+            {
+                OptionalState->SmoothedRailScrollX = TargetScrollX;
+                OptionalState->RailAnimating       = false;
+            }
+        }
+        RailScrollX = OptionalState->SmoothedRailScrollX;
+    }
+
+    for (uint32_t Idx = 0u; Idx < SafeCount; ++Idx)
+    {
+        const float TabX = RailInner.X + TabLefts[Idx] - RailScrollX;
+        const float TabW = TabWidths[Idx];
+        if (TabX + TabW < RailInner.X - 2.0f || TabX > RailInner.Right() + 2.0f) continue;
+
+        const bool Open = (Idx == InOutActivePage);
+        const Rectangle2D TabRect { TabX, RailInner.Y, TabW, RailInner.Height };
+        const float TabPillR = TabRect.Height * 0.5f;
+        const bool Hovered = RailInner.Contains(Cursor) && TabRect.Contains(Cursor);
+
+        if (Open)
+        {
+            Surface.FillRectangle(TabRect, ColorRgba{ 52u, 52u, 58u, 255u }, TabPillR);
+            Surface.StrokeRectangle(TabRect, ColorRgba{ 255u, 255u, 255u, 20u }, TabPillR, 1.0f);
+        }
+        else if (Hovered)
+        {
+            Surface.FillRectangle(TabRect, ColorRgba{ 255u, 255u, 255u, 12u }, TabPillR);
+        }
+
+        const Point2D CircleCenter { TabRect.X + 13.0f, TabRect.Center().Y };
+        Surface.FillCircle(CircleCenter, 9.0f, Open ? ColorRgba{ 236u, 236u, 239u, 255u } : ColorRgba{ 42u, 42u, 46u, 255u });
+        char NumBuf[16]{};
+        std::snprintf(NumBuf, sizeof(NumBuf), "%u", Idx + 1u);
+        const float NumW = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::SemiBold, 9.8f, NumBuf);
+        WorkspaceAppearance::ConstructWeightedText(
+            Surface,
+            FontWeightClass::SemiBold,
+            { CircleCenter.X - NumW * 0.5f, CircleCenter.Y - 5.2f },
+            9.8f,
+            Open ? ColorRgba{ 20u, 20u, 22u, 255u } : ColorRgba{ 201u, 204u, 209u, 255u },
+            NumBuf);
+
+        WorkspaceAppearance::ConstructTruncatedText(
+            Surface,
+            FontWeightClass::Regular,
+            { TabRect.X + 27.0f, TabRect.Y + 6.8f },
+            std::max(10.0f, TabRect.Width - 35.0f),
+            11.2f,
+            Open ? ColorRgba{ 244u, 244u, 245u, 255u } : ColorRgba{ 154u, 158u, 165u, 255u },
+            PageLabels[Idx]);
+
+        if (Hovered && Input.PrimaryPointer.Pressed && !Open)
+        {
+            InOutActivePage = Idx;
+            OutPageSwitched = true;
+        }
+    }
+
+    if (RailScrollX > 1.0f)
+    {
+        for (int32_t Band = 0; Band < 6; ++Band)
+        {
+            const float BandW = 4.5f;
+            const float BandX = RailInner.X + static_cast<float>(Band) * BandW;
+            const uint8_t A   = static_cast<uint8_t>(225u - Band * 37u);
+            Surface.FillRectangle({ BandX, RailInner.Y, BandW, RailInner.Height }, ColorRgba{ 20u, 20u, 22u, A });
+        }
+    }
+    if (RailScrollX < MaxRailScroll - 1.0f)
+    {
+        for (int32_t Band = 0; Band < 6; ++Band)
+        {
+            const float BandW = 4.5f;
+            const float BandX = RailInner.Right() - static_cast<float>(6 - Band) * BandW;
+            const uint8_t A   = static_cast<uint8_t>(35u + Band * 38u);
+            Surface.FillRectangle({ BandX, RailInner.Y, BandW, RailInner.Height }, ColorRgba{ 20u, 20u, 22u, A });
+        }
+    }
+
+    Surface.PopClip();
+    return TopY + StripH + 12.0f;
+}
+
+} // namespace
+
+float ConstructPageCarousel(
+    PixelSpace&                          Surface,
+    float                                LeftX,
+    float                                TopY,
+    float                                InnerWidth,
+    std::span<const char* const>         PageLabels,
+    uint32_t&                            InOutActivePage,
+    InspectorPageCarouselState&          InOutState,
+    const PaneInputReading&              Input,
+    bool&                                OutPageSwitched,
+    bool&                                OutMutated,
+    const InspectorCarouselPageCallback& RenderPage) noexcept
+{
+    const uint32_t PageCount = static_cast<uint32_t>(PageLabels.size());
+    if (PageCount == 0u)
+    {
+        OutPageSwitched = false;
+        return TopY;
+    }
+    InOutActivePage = std::min(InOutActivePage, PageCount - 1u);
+
+    const uint64_t NowNs = QueryMonotonicNowNs();
+    float DtSec = 1.0f / 60.0f;
+    if (InOutState.FixedStepOverrideSec >= 0.0f)
+    {
+        DtSec = InOutState.FixedStepOverrideSec;
+    }
+    else if (InOutState.LastFrameTimeNs != 0ull && NowNs >= InOutState.LastFrameTimeNs)
+    {
+        DtSec = std::clamp(static_cast<float>(NowNs - InOutState.LastFrameTimeNs) * 1.0e-9f, 0.001f, 0.050f);
+    }
+    InOutState.LastFrameTimeNs = NowNs;
+
+    if (!InOutState.Initialized)
+    {
+        InOutState.JumpImmediate(InOutActivePage);
+    }
+
+    const uint32_t PriorPage = InOutState.LastObservedPage;
+    const float PageTopY = ConstructPageStripInternal(
+        Surface, LeftX, TopY, InnerWidth, PageLabels, InOutActivePage, &InOutState, DtSec, Input, OutPageSwitched);
+
+    if (InOutActivePage != PriorPage)
+    {
+        InOutState.OutgoingPage         = PriorPage;
+        InOutState.SlideDirection       = (InOutActivePage > PriorPage) ? 1 : -1;
+        InOutState.TransitionElapsedSec = 0.0f;
+        InOutState.LastObservedPage     = InOutActivePage;
+        OutPageSwitched                 = true;
+    }
+    else if (InOutState.TransitionElapsedSec < 0.32f)
+    {
+        InOutState.TransitionElapsedSec = std::min(0.32f, InOutState.TransitionElapsedSec + DtSec);
+    }
+
+    if (!RenderPage)
+    {
+        NoteCarouselAnimating(InOutState.QueryAnimating());
+        return PageTopY;
+    }
+
+    constexpr float SlideDurationSec = 0.32f; // Exact PageCarousel.css: 0.32s
+    const bool Sliding = (InOutState.TransitionElapsedSec < SlideDurationSec) &&
+                         (InOutState.OutgoingPage != InOutActivePage) &&
+                         (InOutState.OutgoingPage < PageCount);
+
+    if (!Sliding)
+    {
+        bool PageMut = false;
+        const float BottomY = RenderPage(InOutActivePage, LeftX, PageTopY, InnerWidth, Input, PageMut);
+        if (PageMut) OutMutated = true;
+        NoteCarouselAnimating(InOutState.QueryAnimating());
+        return BottomY;
+    }
+
+    // Exact PageCarousel.css dual-curve slide:
+    // Outgoing: cubic-bezier(0.4, 0, 0.6, 1) -> translateX(∓42%) + opacity 1->0 (pointer-events: none)
+    // Incoming: cubic-bezier(0.22, 0.8, 0.24, 1) -> translateX(±42% -> 0) + opacity 0->1
+    const float Progress    = std::clamp(InOutState.TransitionElapsedSec / SlideDurationSec, 0.0f, 1.0f);
+    const float OutEase     = EvaluateCubicBezierY(0.40f, 0.00f, 0.60f, 1.00f, Progress);
+    const float InEase      = EvaluateCubicBezierY(0.22f, 0.80f, 0.24f, 1.00f, Progress);
+    const float DirSign     = (InOutState.SlideDirection > 0) ? 1.0f : -1.0f;
+    const float TravelSpan  = InnerWidth * 0.42f;
+    const float OutOffsetX  = -DirSign * TravelSpan * OutEase;
+    const float OutOpacity  = std::clamp(1.0f - OutEase, 0.0f, 1.0f);
+    const float InOffsetX   = DirSign * TravelSpan * (1.0f - InEase);
+    const float InOpacity   = std::clamp(InEase, 0.0f, 1.0f);
+
+    // Clip horizontally to the inspector inner column (.pc-pages.pc-turning { overflow-x: clip })
+    Surface.PushClip({ LeftX - 2.0f, PageTopY - 2.0f, InnerWidth + 4.0f, 16384.0f }, true);
+
+    PaneInputReading InertInput {};
+    InertInput.PrimaryPointer.X = -99999.0f;
+    InertInput.PrimaryPointer.Y = -99999.0f;
+    bool IgnoredMut = false;
+    float OutBottomY = PageTopY;
+    if (OutOpacity > 0.01f)
+    {
+        const auto OutGroup = Surface.BeginGroup({ LeftX, PageTopY }, { 1.0f, 1.0f }, { 0.0f, 0.0f }, OutOpacity);
+        OutBottomY = RenderPage(InOutState.OutgoingPage, LeftX + OutOffsetX, PageTopY, InnerWidth, InertInput, IgnoredMut);
+        Surface.EndGroup(OutGroup);
+    }
+
+    bool InMut = false;
+    const auto InGroup = Surface.BeginGroup({ LeftX, PageTopY }, { 1.0f, 1.0f }, { 0.0f, 0.0f }, InOpacity);
+    const float InBottomY = RenderPage(InOutActivePage, LeftX + InOffsetX, PageTopY, InnerWidth, Input, InMut);
+    Surface.EndGroup(InGroup);
+    if (InMut) OutMutated = true;
+
+    Surface.PopClip();
+    NoteCarouselAnimating(true);
+
+    return OutBottomY + (InBottomY - OutBottomY) * InEase;
+}
+
+float ConstructWorldQuickPresenceSection(
+    PixelSpace&                               Surface,
+    float                                     LeftX,
+    float                                     TopY,
+    float                                     InnerWidth,
+    std::span<const InspectorQuickSwitchSpec> Switches,
+    const PaneInputReading&                   Input,
+    int32_t&                                  OutClickedIndex,
+    const char*                               OptionalFooterNote) noexcept
+{
+    OutClickedIndex = -1;
+    if (Switches.empty())
+    {
+        return TopY;
+    }
+
+    // Exact QuickControls.jsx Variant="world-presence" + Editor.css .world-quick-presence:
+    // Header: "QUICK CONTROLS · TAP A CELL TO TOGGLE" (9px #777)
+    WorkspaceAppearance::ConstructWeightedText(
+        Surface,
+        FontWeightClass::Medium,
+        { LeftX + 1.0f, TopY + 2.0f },
+        8.8f,
+        ColorRgba{ 122u, 124u, 128u, 255u },
+        "QUICK CONTROLS \xC2\xB7 TAP A CELL TO TOGGLE");
+
+    const float    GridTop = TopY + 20.0f;
+    const float    Gap     = 6.0f;
+    const uint32_t Cols    = std::min<uint32_t>(4u, std::max<uint32_t>(1u, static_cast<uint32_t>(Switches.size())));
+    const uint32_t Rows    = (static_cast<uint32_t>(Switches.size()) + Cols - 1u) / Cols;
+    const float    TileW   = std::floor((InnerWidth - Gap * static_cast<float>(Cols - 1u)) / static_cast<float>(Cols));
+
+    // Check whether any tile label wraps onto 2 lines so all cells in the row share uniform height (72px vs 82px)
+    bool AnyTwoLine = false;
+    for (const auto& Sw : Switches)
+    {
+        const float LW = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 10.0f, Sw.Label ? Sw.Label : "");
+        if (LW > TileW - 12.0f && std::strchr(Sw.Label ? Sw.Label : "", ' ') != nullptr)
+        {
+            AnyTwoLine = true;
+            break;
+        }
+    }
+    const float TileH = AnyTwoLine ? 82.0f : 70.0f;
+    const float TotalGridH = static_cast<float>(Rows) * TileH + static_cast<float>(Rows > 0u ? Rows - 1u : 0u) * Gap;
+    RegisterInteractiveRect({ LeftX, GridTop, InnerWidth, TotalGridH });
+
+    const Point2D Cursor { Input.PrimaryPointer.X, Input.PrimaryPointer.Y };
+    for (std::size_t Idx = 0u; Idx < Switches.size(); ++Idx)
+    {
+        const uint32_t    Col = static_cast<uint32_t>(Idx) % Cols;
+        const uint32_t    Row = static_cast<uint32_t>(Idx) / Cols;
+        const Rectangle2D Tile {
+            LeftX + static_cast<float>(Col) * (TileW + Gap),
+            GridTop + static_cast<float>(Row) * (TileH + Gap),
+            TileW,
+            TileH,
+        };
+        const bool Disabled = Switches[Idx].Disabled;
+        const bool Active   = Switches[Idx].Active && !Disabled;
+        const bool Hovered  = !Disabled && Tile.Contains(Cursor);
+
+        const ColorRgba TileFill   = Hovered ? ColorRgba{ 33u, 35u, 37u, 255u } : ColorRgba{ 27u, 28u, 29u, 255u };
+        const ColorRgba TileBorder = Hovered ? ColorRgba{ 255u, 255u, 255u, 44u } : ColorRgba{ 255u, 255u, 255u, 29u };
+        Surface.FillRectangle(Tile, TileFill.ScaledAlpha(Disabled ? 0.55f : 1.0f), 15.0f);
+        Surface.StrokeRectangle(Tile, TileBorder.ScaledAlpha(Disabled ? 0.55f : 1.0f), 15.0f, 1.0f);
+
+        // 25x25 circular green .quick-icon-seat (#29bd5d when ON, #165c32 when OFF)
+        const Point2D SeatCenter { Tile.Center().X, Tile.Y + 21.5f };
+        const ColorRgba SeatFill = Disabled
+            ? ColorRgba{ 42u, 44u, 46u, 255u }
+            : (Active ? ColorRgba{ 41u, 189u, 93u, 255u } : ColorRgba{ 22u, 92u, 50u, 255u });
+        Surface.FillCircle(SeatCenter, 12.5f, SeatFill);
+
+        if (Active)
+        {
+            // Dark green checkmark "✓" (#122e1b)
+            const std::array<Point2D, 3u> Check = {{
+                { SeatCenter.X - 4.2f, SeatCenter.Y + 0.2f },
+                { SeatCenter.X - 1.2f, SeatCenter.Y + 3.4f },
+                { SeatCenter.X + 4.6f, SeatCenter.Y - 3.2f },
+            }};
+            Surface.StrokePolyline(Check, ColorRgba{ 14u, 38u, 22u, 255u }, 1.85f, false);
+        }
+        else
+        {
+            // Crisp horizontal minus "–" (#24ce69)
+            const ColorRgba MinusInk = Disabled ? ColorRgba{ 120u, 124u, 128u, 255u } : ColorRgba{ 36u, 206u, 105u, 255u };
+            Surface.StrokeLine({ SeatCenter.X - 4.2f, SeatCenter.Y }, { SeatCenter.X + 4.2f, SeatCenter.Y }, MinusInk, 1.75f);
+        }
+
+        // Centered 1-or-2-line label (#eee, 10px) + status ("ON" / "OFF" #52ca7d, 8px)
+        const char* RawLabel = Switches[Idx].Label ? Switches[Idx].Label : "";
+        const float FullLW   = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 10.0f, RawLabel);
+        const char* SpacePos = (FullLW > TileW - 10.0f) ? std::strchr(RawLabel, ' ') : nullptr;
+        const ColorRgba LabelInk = ColorRgba{ 238u, 238u, 238u, 255u }.ScaledAlpha(Disabled ? 0.55f : 1.0f);
+        float StatusY = Tile.Y + 54.0f;
+
+        if (SpacePos != nullptr)
+        {
+            const std::string Line1(RawLabel, static_cast<std::size_t>(SpacePos - RawLabel));
+            const std::string Line2(SpacePos + 1);
+            const float L1W = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 9.8f, Line1);
+            const float L2W = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 9.8f, Line2);
+            WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Regular, { Tile.Center().X - L1W * 0.5f, Tile.Y + 38.5f }, 9.8f, LabelInk, Line1);
+            WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Regular, { Tile.Center().X - L2W * 0.5f, Tile.Y + 50.5f }, 9.8f, LabelInk, Line2);
+            StatusY = Tile.Y + 65.0f;
+        }
+        else
+        {
+            const float MaxW = TileW - 8.0f;
+            const float ClampedW = std::min(MaxW, FullLW);
+            WorkspaceAppearance::ConstructTruncatedText(Surface, FontWeightClass::Regular, { Tile.Center().X - ClampedW * 0.5f, Tile.Y + 40.0f }, MaxW, 10.0f, LabelInk, RawLabel);
+            StatusY = Tile.Y + 54.5f;
+        }
+
+        const char* StatusTxt = Disabled ? "UNAVAILABLE" : (Active ? "ON" : "OFF");
+        const ColorRgba StatusInk = Disabled ? InspectorMetrics::DimInk : ColorRgba{ 82u, 202u, 125u, 255u };
+        const float StW = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Medium, 8.2f, StatusTxt);
+        WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Medium, { Tile.Center().X - StW * 0.5f, StatusY }, 8.2f, StatusInk, StatusTxt);
+
+        if (Hovered && Input.PrimaryPointer.Pressed)
+        {
+            OutClickedIndex = static_cast<int32_t>(Idx);
+        }
+    }
+
+    float NextY = GridTop + TotalGridH + InspectorMetrics::SectionGap;
+    if (OptionalFooterNote != nullptr && OptionalFooterNote[0] != '\0')
+    {
+        NextY = ConstructWrappedParagraph(Surface, LeftX, GridTop + TotalGridH + 6.0f, InnerWidth, 10.2f, 14.0f, InspectorMetrics::DimInk, OptionalFooterNote);
+        NextY += 8.0f;
+    }
+    return NextY;
+}
+
+float ConstructDropdownFieldRow(
+    PixelSpace&                  Surface,
+    float                        LeftX,
+    float                        TopY,
+    float                        InnerWidth,
+    const char*                  Label,
+    std::span<const char* const> Options,
+    uint32_t&                    InOutSelectedIndex,
+    bool&                        InOutMenuOpen,
+    const PaneInputReading&      Input,
+    bool&                        OutChanged,
+    bool                         Disabled) noexcept
+{
+    const float Opacity = Disabled ? 0.42f : 1.0f;
+    if (Label != nullptr && Label[0] != '\0')
+    {
+        WorkspaceAppearance::ConstructWeightedText(
+            Surface, FontWeightClass::Regular, { LeftX, TopY }, 11.0f, InspectorMetrics::MutedInk.ScaledAlpha(Opacity), Label);
+    }
+
+    const uint32_t Count = static_cast<uint32_t>(Options.size());
+    if (Count > 0u)
+    {
+        InOutSelectedIndex = std::min(InOutSelectedIndex, Count - 1u);
+    }
+
+    const float BoxY = (Label != nullptr && Label[0] != '\0') ? (TopY + 20.0f) : TopY;
+    const Rectangle2D Drop { LeftX, BoxY, InnerWidth, 36.0f };
+    const float DropR = Drop.Height * 0.5f; // Full 18px pill matching HTML select
+    if (!Disabled)
+    {
+        RegisterInteractiveRect(Drop);
+    }
+
+    const Point2D Cursor { Input.PrimaryPointer.X, Input.PrimaryPointer.Y };
+    const bool    Hov = !Disabled && Drop.Contains(Cursor);
+
+    Surface.FillRectangle(Drop, (Hov ? ColorRgba{ 14u, 15u, 17u, 255u } : ColorRgba{ 7u, 8u, 9u, 255u }).ScaledAlpha(Opacity), DropR);
+    Surface.StrokeRectangle(Drop, ColorRgba{ 255u, 255u, 255u, static_cast<uint8_t>(Hov || InOutMenuOpen ? 34u : 20u) }.ScaledAlpha(Opacity), DropR, 1.0f);
+
+    const char* CurrentLabel = (Count > 0u) ? Options[InOutSelectedIndex] : "";
+    WorkspaceAppearance::ConstructTruncatedText(
+        Surface, FontWeightClass::Regular, { Drop.X + 16.0f, Drop.Y + 11.0f }, std::max(30.0f, Drop.Width - 44.0f), 12.2f, ColorRgba{ 238u, 238u, 240u, 255u }.ScaledAlpha(Opacity), CurrentLabel);
+
+    // Crisp right chevron
+    const Point2D Ch { Drop.Right() - 16.0f, Drop.Center().Y };
+    if (InOutMenuOpen && !Disabled)
+    {
+        Surface.StrokeLine({ Ch.X - 4.0f, Ch.Y + 2.0f }, { Ch.X, Ch.Y - 2.5f }, ColorRgba{ 230u, 230u, 234u, 255u }, 1.5f);
+        Surface.StrokeLine({ Ch.X, Ch.Y - 2.5f }, { Ch.X + 4.0f, Ch.Y + 2.0f }, ColorRgba{ 230u, 230u, 234u, 255u }, 1.5f);
+    }
+    else
+    {
+        Surface.StrokeLine({ Ch.X - 4.0f, Ch.Y - 2.0f }, { Ch.X, Ch.Y + 2.5f }, ColorRgba{ 230u, 230u, 234u, 255u }.ScaledAlpha(Opacity), 1.5f);
+        Surface.StrokeLine({ Ch.X, Ch.Y + 2.5f }, { Ch.X + 4.0f, Ch.Y - 2.0f }, ColorRgba{ 230u, 230u, 234u, 255u }.ScaledAlpha(Opacity), 1.5f);
+    }
+
+    if (!Disabled && Hov && Input.PrimaryPointer.Pressed)
+    {
+        if (Count == 2u)
+        {
+            // Direct instant toggle for 2-option selects OR menu for >=3 options
+            InOutSelectedIndex = 1u - InOutSelectedIndex;
+            InOutMenuOpen      = false;
+            OutChanged         = true;
+        }
+        else if (Count > 2u)
+        {
+            InOutMenuOpen = !InOutMenuOpen;
+        }
+    }
+
+    float NextY = Drop.Bottom() + 18.0f;
+    if (!Disabled && InOutMenuOpen && Count > 2u)
+    {
+        const float RowH  = 30.0f;
+        const float MenuH = static_cast<float>(Count) * RowH + 8.0f;
+        const Rectangle2D MenuBox { LeftX, Drop.Bottom() + 4.0f, InnerWidth, MenuH };
+        RegisterInteractiveRect(MenuBox);
+        Surface.FillRectangle(MenuBox, ColorRgba{ 14u, 15u, 17u, 255u }, 12.0f);
+        Surface.StrokeRectangle(MenuBox, ColorRgba{ 255u, 255u, 255u, 28u }, 12.0f, 1.0f);
+
+        for (uint32_t Idx = 0u; Idx < Count; ++Idx)
+        {
+            const Rectangle2D ItemRect { MenuBox.X + 4.0f, MenuBox.Y + 4.0f + static_cast<float>(Idx) * RowH, MenuBox.Width - 8.0f, RowH };
+            const bool Sel     = (Idx == InOutSelectedIndex);
+            const bool ItemHov = ItemRect.Contains(Cursor);
+            if (Sel || ItemHov)
+            {
+                Surface.FillRectangle(ItemRect, Sel ? ColorRgba{ 42u, 44u, 50u, 255u } : ColorRgba{ 28u, 30u, 34u, 255u }, 8.0f);
+            }
+            WorkspaceAppearance::ConstructTruncatedText(
+                Surface, Sel ? FontWeightClass::Medium : FontWeightClass::Regular,
+                { ItemRect.X + 12.0f, ItemRect.Y + 8.0f }, ItemRect.Width - 32.0f, 11.5f,
+                Sel ? ColorRgba{ 246u, 246u, 248u, 255u } : ColorRgba{ 188u, 190u, 196u, 255u },
+                Options[Idx]);
+            if (Sel)
+            {
+                const Point2D Ck { ItemRect.Right() - 14.0f, ItemRect.Center().Y };
+                Surface.StrokeLine({ Ck.X - 3.5f, Ck.Y }, { Ck.X - 1.0f, Ck.Y + 2.8f }, ColorRgba{ 82u, 202u, 125u, 255u }, 1.5f);
+                Surface.StrokeLine({ Ck.X - 1.0f, Ck.Y + 2.8f }, { Ck.X + 4.0f, Ck.Y - 2.8f }, ColorRgba{ 82u, 202u, 125u, 255u }, 1.5f);
+            }
+            if (ItemHov && Input.PrimaryPointer.Pressed)
+            {
+                if (InOutSelectedIndex != Idx)
+                {
+                    InOutSelectedIndex = Idx;
+                    OutChanged         = true;
+                }
+                InOutMenuOpen = false;
+            }
+        }
+        NextY = MenuBox.Bottom() + 16.0f;
+    }
+
+    return NextY;
+}
+
+float ConstructEditableTagsSection(
+    PixelSpace&                  Surface,
+    float                        LeftX,
+    float                        TopY,
+    float                        InnerWidth,
+    std::vector<std::string>&    InOutTags,
+    std::span<const char* const> PresetSuggestions,
+    const PaneInputReading&      Input,
+    bool&                        OutMutated) noexcept
+{
+    const float PadX  = 18.0f;
+    const float MaxX  = LeftX + InnerWidth - PadX;
+    const float ChipH = 26.0f;
+    char CountBuf[16]{};
+    std::snprintf(CountBuf, sizeof(CountBuf), "%zu", InOutTags.size());
+
+    float ChipX = LeftX + PadX;
+    float ChipY = TopY + 50.0f;
+    for (const std::string& Tag : InOutTags)
+    {
+        const float W = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 11.0f, Tag) + 30.0f;
+        if (ChipX + W > MaxX && ChipX > LeftX + PadX)
+        {
+            ChipX = LeftX + PadX;
+            ChipY += ChipH + 7.0f;
+        }
+        ChipX += W + 7.0f;
+    }
+
+    const float AddW = 78.0f;
+    float AddX = ChipX;
+    float AddY = ChipY;
+    if (AddX + AddW > MaxX && AddX > LeftX + PadX)
+    {
+        AddX = LeftX + PadX;
+        AddY += ChipH + 7.0f;
+    }
+    // In HTML .tags-card, Add tag wraps onto its own line when 3 chips fill the row (exact 01-Sun-Page1-Overview.png!)
+    if (InOutTags.size() >= 3u && AddY == TopY + 50.0f && AddX + AddW > MaxX - 10.0f)
+    {
+        AddX = LeftX + PadX;
+        AddY += ChipH + 7.0f;
+    }
+
+    const float BoxH = (AddY + ChipH + 18.0f) - TopY;
+    const Rectangle2D Section { LeftX, TopY, InnerWidth, BoxH };
+    Surface.FillRectangle(Section, ColorRgba{ 25u, 26u, 28u, 255u }, 20.0f);
+    Surface.StrokeRectangle(Section, ColorRgba{ 255u, 255u, 255u, 14u }, 20.0f, 1.0f);
+    WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Regular, { LeftX + PadX, TopY + 19.0f }, 13.0f, ColorRgba{ 226u, 226u, 228u, 255u }, "Tags");
+    const float CW = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 10.5f, CountBuf);
+    WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Regular, { Section.Right() - PadX - CW, TopY + 21.0f }, 10.5f, InspectorMetrics::MutedInk, CountBuf);
+
+    RegisterInteractiveRect(Section);
+    const Point2D Cursor { Input.PrimaryPointer.X, Input.PrimaryPointer.Y };
+    int32_t RemoveIndex = -1;
+
+    ChipX = LeftX + PadX;
+    ChipY = TopY + 50.0f;
+    for (std::size_t Idx = 0u; Idx < InOutTags.size(); ++Idx)
+    {
+        const std::string& Tag = InOutTags[Idx];
+        const float W = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 11.0f, Tag) + 30.0f;
+        if (ChipX + W > MaxX && ChipX > LeftX + PadX)
+        {
+            ChipX = LeftX + PadX;
+            ChipY += ChipH + 7.0f;
+        }
+        const Rectangle2D Chip { ChipX, ChipY, W, ChipH };
+        const Rectangle2D CloseHit { Chip.Right() - 20.0f, Chip.Y, 20.0f, ChipH };
+        const bool CloseHov = CloseHit.Contains(Cursor);
+
+        Surface.FillRectangle(Chip, CloseHov ? ColorRgba{ 44u, 58u, 76u, 255u } : InspectorMetrics::TagFill, ChipH * 0.5f);
+        WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Regular, { Chip.X + 11.0f, Chip.Y + 6.5f }, 11.0f, InspectorMetrics::TagInk, Tag);
+        WorkspaceAppearance::ConstructWeightedText(
+            Surface, FontWeightClass::Regular, { Chip.Right() - 14.5f, Chip.Y + 6.0f }, 11.0f,
+            CloseHov ? ColorRgba{ 255u, 255u, 255u, 255u } : InspectorMetrics::TagInk.ScaledAlpha(0.68f), "\xC3\x97");
+
+        if (CloseHov && Input.PrimaryPointer.Pressed)
+        {
+            RemoveIndex = static_cast<int32_t>(Idx);
+        }
+        ChipX += W + 7.0f;
+    }
+
+    if (RemoveIndex >= 0 && static_cast<std::size_t>(RemoveIndex) < InOutTags.size())
+    {
+        InOutTags.erase(InOutTags.begin() + RemoveIndex);
+        OutMutated = true;
+    }
+
+    // Dashed pill "Add tag" button (01-Sun-Page1-Overview.png)
+    const Rectangle2D AddPill { AddX, AddY, AddW, ChipH };
+    const bool AddHov = AddPill.Contains(Cursor);
+    const ColorRgba DashInk = AddHov ? ColorRgba{ 255u, 255u, 255u, 72u } : ColorRgba{ 255u, 255u, 255u, 36u };
+    // Draw dashed pill outline
+    ConstructDashedSegment(Surface, { AddPill.X + 12.0f, AddPill.Y }, { AddPill.Right() - 12.0f, AddPill.Y }, DashInk, 3.0f, 3.0f, 1.0f);
+    ConstructDashedSegment(Surface, { AddPill.X + 12.0f, AddPill.Bottom() }, { AddPill.Right() - 12.0f, AddPill.Bottom() }, DashInk, 3.0f, 3.0f, 1.0f);
+    Surface.StrokeRectangle(AddPill, ColorRgba{ 255u, 255u, 255u, static_cast<uint8_t>(AddHov ? 42u : 18u) }, ChipH * 0.5f, 1.0f);
+    WorkspaceAppearance::ConstructWeightedText(
+        Surface, FontWeightClass::Regular, { AddPill.X + 13.0f, AddPill.Y + 6.8f }, 10.5f,
+        AddHov ? InspectorMetrics::HeadingInk : InspectorMetrics::DimInk, "Add tag");
+
+    if (AddHov && Input.PrimaryPointer.Pressed)
+    {
+        for (const char* Cand : PresetSuggestions)
+        {
+            if (Cand == nullptr || Cand[0] == '\0') continue;
+            if (std::find(InOutTags.begin(), InOutTags.end(), Cand) == InOutTags.end())
+            {
+                InOutTags.emplace_back(Cand);
+                OutMutated = true;
+                break;
+            }
+        }
+    }
+
+    return Section.Bottom() + InspectorMetrics::SectionGap;
+}
+
+float ConstructNoteCardsSection(
+    PixelSpace&               Surface,
+    float                     LeftX,
+    float                     TopY,
+    float                     InnerWidth,
+    std::vector<std::string>& InOutNoteCards,
+    std::string&              InOutPrimaryNoteMirror,
+    const PaneInputReading&   Input,
+    bool&                     OutMutated) noexcept
+{
+    if (!InOutPrimaryNoteMirror.empty() && InOutNoteCards.size() == 1u && InOutNoteCards[0].empty())
+    {
+        InOutNoteCards[0] = InOutPrimaryNoteMirror;
+    }
+
+    const float PadX  = 18.0f;
+    const float BodyW = InnerWidth - PadX * 2.0f;
+    const std::size_t CardCount = InOutNoteCards.size();
+    const float SingleCardH = 110.0f;
+    const float CardsAreaH  = (CardCount == 0u)
+        ? 30.0f
+        : (static_cast<float>(CardCount) * SingleCardH + static_cast<float>(CardCount - 1u) * 8.0f);
+    const float BoxH = 50.0f + 34.0f + CardsAreaH + 18.0f;
+
+    const Rectangle2D Section { LeftX, TopY, InnerWidth, BoxH };
+    Surface.FillRectangle(Section, ColorRgba{ 25u, 26u, 28u, 255u }, 20.0f);
+    Surface.StrokeRectangle(Section, ColorRgba{ 255u, 255u, 255u, 14u }, 20.0f, 1.0f);
+    WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Regular, { LeftX + PadX, TopY + 19.0f }, 13.0f, ColorRgba{ 226u, 226u, 228u, 255u }, "Notes");
+
+    RegisterInteractiveRect(Section);
+    const Point2D Cursor { Input.PrimaryPointer.X, Input.PrimaryPointer.Y };
+
+    // Collection header row: "1 note" left + "+ Add note" pill button right (NotesCards.jsx)
+    char CountTxt[32]{};
+    std::snprintf(CountTxt, sizeof(CountTxt), "%zu %s", CardCount, (CardCount == 1u) ? "note" : "notes");
+    const float HeadY = TopY + 48.0f;
+    WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Regular, { LeftX + PadX, HeadY + 6.0f }, 10.5f, InspectorMetrics::DimInk, CountTxt);
+
+    const Rectangle2D AddBtn { Section.Right() - PadX - 86.0f, HeadY, 86.0f, 26.0f };
+    const bool AddHov = AddBtn.Contains(Cursor);
+    Surface.FillRectangle(AddBtn, AddHov ? ColorRgba{ 40u, 42u, 46u, 255u } : ColorRgba{ 28u, 29u, 32u, 255u }, 13.0f);
+    Surface.StrokeRectangle(AddBtn, ColorRgba{ 255u, 255u, 255u, 28u }, 13.0f, 1.0f);
+    WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Regular, { AddBtn.X + 12.0f, AddBtn.Y + 6.5f }, 10.8f, ColorRgba{ 222u, 224u, 228u, 255u }, "+  Add note");
+
+    if (AddHov && Input.PrimaryPointer.Pressed)
+    {
+        InOutNoteCards.emplace_back("");
+        OutMutated = true;
+    }
+
+    float CurY = HeadY + 34.0f;
+    if (InOutNoteCards.empty())
+    {
+        WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Regular, { LeftX + PadX, CurY + 6.0f }, 10.8f, InspectorMetrics::DimInk, "No notes yet. Add a card to get started.");
+    }
+    else
+    {
+        int32_t EraseIdx = -1;
+        for (std::size_t Idx = 0u; Idx < InOutNoteCards.size(); ++Idx)
+        {
+            const Rectangle2D NoteCard { LeftX + PadX, CurY, BodyW, SingleCardH };
+            Surface.FillRectangle(NoteCard, ColorRgba{ 14u, 15u, 17u, 255u }, 14.0f);
+            Surface.StrokeRectangle(NoteCard, ColorRgba{ 255u, 255u, 255u, 16u }, 14.0f, 1.0f);
+
+            char TitleBuf[24]{};
+            if (Idx == 0u) std::snprintf(TitleBuf, sizeof(TitleBuf), "Note");
+            else           std::snprintf(TitleBuf, sizeof(TitleBuf), "Note %zu", Idx + 1u);
+            WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Medium, { NoteCard.X + 12.0f, NoteCard.Y + 12.0f }, 11.2f, ColorRgba{ 228u, 228u, 232u, 255u }, TitleBuf);
+
+            // Right circular target (⊙) and remove (−) buttons
+            const Point2D RemC { NoteCard.Right() - 20.0f, NoteCard.Y + 18.0f };
+            const Point2D TgtC { NoteCard.Right() - 48.0f, NoteCard.Y + 18.0f };
+            const Rectangle2D RemHit { RemC.X - 11.0f, RemC.Y - 11.0f, 22.0f, 22.0f };
+            const bool RemHov = RemHit.Contains(Cursor);
+
+            Surface.FillCircle(TgtC, 11.0f, ColorRgba{ 26u, 27u, 30u, 255u });
+            Surface.StrokeCircle(TgtC, 11.0f, ColorRgba{ 255u, 255u, 255u, 20u }, 1.0f);
+            Surface.StrokeCircle(TgtC, 4.2f, ColorRgba{ 168u, 170u, 176u, 255u }, 1.2f);
+            Surface.FillCircle(TgtC, 1.4f, ColorRgba{ 168u, 170u, 176u, 255u });
+
+            Surface.FillCircle(RemC, 11.0f, RemHov ? ColorRgba{ 44u, 32u, 34u, 255u } : ColorRgba{ 26u, 27u, 30u, 255u });
+            Surface.StrokeCircle(RemC, 11.0f, ColorRgba{ 255u, 255u, 255u, 20u }, 1.0f);
+            Surface.StrokeLine({ RemC.X - 3.8f, RemC.Y }, { RemC.X + 3.8f, RemC.Y }, RemHov ? ColorRgba{ 246u, 148u, 148u, 255u } : ColorRgba{ 182u, 184u, 190u, 255u }, 1.4f);
+
+            if (RemHov && Input.PrimaryPointer.Pressed)
+            {
+                EraseIdx = static_cast<int32_t>(Idx);
+            }
+
+            const Rectangle2D EditBox { NoteCard.X + 10.0f, NoteCard.Y + 36.0f, NoteCard.Width - 20.0f, NoteCard.Height - 46.0f };
+            Surface.FillRectangle(EditBox, ColorRgba{ 22u, 23u, 26u, 255u }, 10.0f);
+            Surface.StrokeRectangle(EditBox, ColorRgba{ 255u, 255u, 255u, 12u }, 10.0f, 1.0f);
+            const bool Empty = InOutNoteCards[Idx].empty();
+            WorkspaceAppearance::ConstructTruncatedText(
+                Surface, FontWeightClass::Regular, { EditBox.X + 11.0f, EditBox.Y + 11.0f }, EditBox.Width - 22.0f, 11.2f,
+                Empty ? InspectorMetrics::DimInk : ColorRgba{ 218u, 220u, 224u, 255u },
+                Empty ? "Write a note..." : InOutNoteCards[Idx].c_str());
+
+            CurY += SingleCardH + 8.0f;
+        }
+        if (EraseIdx >= 0 && static_cast<std::size_t>(EraseIdx) < InOutNoteCards.size())
+        {
+            InOutNoteCards.erase(InOutNoteCards.begin() + EraseIdx);
+            InOutPrimaryNoteMirror = InOutNoteCards.empty() ? std::string{} : InOutNoteCards.front();
+            OutMutated = true;
+        }
+    }
+
+    return Section.Bottom() + InspectorMetrics::SectionGap;
 }
 
 void ConstructInspectorFooter(

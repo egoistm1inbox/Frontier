@@ -170,6 +170,26 @@ void PixelSpace::StrokeCircle(Point2D Center, float Radius, ColorRgba Stroke, fl
     CanvasBuffer->AddCircle(ImVec2(Phys.X, Phys.Y), Radius * Scale, PackColor(Stroke), 0, std::max(1.0f, Thickness * Scale));
 }
 
+void PixelSpace::FillEllipse(Point2D Center, float RadiusX, float RadiusY, ColorRgba Fill) noexcept
+{
+    if (!CanvasBuffer || RadiusX <= 0.0f || RadiusY <= 0.0f || Fill.Alpha == 0)
+        return;
+    const float R = std::max(RadiusX, RadiusY);
+    const auto Marker = BeginGroup(Center, Point2D{ RadiusX / R, RadiusY / R }, Point2D{ 0.0f, 0.0f }, 1.0f);
+    FillCircle(Center, R, Fill);
+    EndGroup(Marker);
+}
+
+void PixelSpace::StrokeEllipse(Point2D Center, float RadiusX, float RadiusY, ColorRgba Stroke, float Thickness) noexcept
+{
+    if (!CanvasBuffer || RadiusX <= 0.0f || RadiusY <= 0.0f || Stroke.Alpha == 0 || Thickness <= 0.0f)
+        return;
+    const float R = std::max(RadiusX, RadiusY);
+    const auto Marker = BeginGroup(Center, Point2D{ RadiusX / R, RadiusY / R }, Point2D{ 0.0f, 0.0f }, 1.0f);
+    StrokeCircle(Center, R, Stroke, Thickness);
+    EndGroup(Marker);
+}
+
 void PixelSpace::FillPolygon(std::span<const Point2D> Vertices, ColorRgba Fill) noexcept
 {
     if (!CanvasBuffer || Vertices.size() < 3u || Fill.Alpha == 0)

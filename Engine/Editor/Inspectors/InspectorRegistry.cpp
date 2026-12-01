@@ -472,7 +472,7 @@ uint64_t InspectorRegistry::QueryActiveSignature() const noexcept
     Sig = RetainedCanvasCache::MixHash(Sig, LastEntryId);
     Sig = RetainedCanvasCache::MixHash(Sig, static_cast<uint64_t>(std::llround(ScrollView.QueryDisplayOffset() * 4.0f)));
     Sig = RetainedCanvasCache::MixHash(Sig, static_cast<uint64_t>(std::llround(ScrollView.QueryTargetOffset() * 4.0f)));
-    if (ScrollView.QueryAnimating())
+    if (ScrollView.QueryAnimating() || InspectorPrimitives::QueryCarouselAnimating())
     {
         const uint64_t Tick = static_cast<uint64_t>(std::chrono::steady_clock::now().time_since_epoch().count() >> 14);
         Sig = RetainedCanvasCache::MixHash(Sig, Tick);

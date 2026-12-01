@@ -80,16 +80,20 @@ bool RenderInspectorSnapshot(
     ViewportDisplaySettings&                  DisplaySettings,
     OutlinerSlotToken                         TargetToken,
     const std::filesystem::path&              OutputPath,
-    const PaneInputReading&                   InjectedInput = {})
+    const PaneInputReading&                   InjectedInput = {},
+    int                                      HeightOverride = -1,
+    int                                      WidthOverride = -1)
 {
+    const int Width  = (WidthOverride > 0) ? WidthOverride : CaptureWidth;
+    const int Height = (HeightOverride > 0) ? HeightOverride : CaptureHeight;
     Outliner.SelectSingle(TargetToken);
     ImGuiIO& Io    = ImGui::GetIO();
-    Io.DisplaySize = ImVec2(static_cast<float>(CaptureWidth), static_cast<float>(CaptureHeight));
+    Io.DisplaySize = ImVec2(static_cast<float>(Width), static_cast<float>(Height));
     Io.DeltaTime   = 1.0f / 60.0f;
 
     ImGui::NewFrame();
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
-    ImGui::SetNextWindowSize(ImVec2(static_cast<float>(CaptureWidth), static_cast<float>(CaptureHeight)), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(static_cast<float>(Width), static_cast<float>(Height)), ImGuiCond_Always);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     ImGui::Begin(
@@ -101,7 +105,7 @@ bool RenderInspectorSnapshot(
     bool Mutated = false;
     (void)Inspectors.ConstructActiveInspector(
         Surface,
-        Rectangle2D{ 0.0f, 0.0f, static_cast<float>(CaptureWidth), static_cast<float>(CaptureHeight) },
+        Rectangle2D{ 0.0f, 0.0f, static_cast<float>(Width), static_cast<float>(Height) },
         Outliner,
         nullptr,
         Scene,
@@ -113,7 +117,7 @@ bool RenderInspectorSnapshot(
     ImGui::PopStyleVar(2);
     ImGui::Render();
 
-    Frontier::Exhibits::SoftwareRasterCanvas Canvas(CaptureWidth, CaptureHeight, Frontier::Components::RgbaColor8{ 24, 24, 24, 255 });
+    Frontier::Exhibits::SoftwareRasterCanvas Canvas(Width, Height, Frontier::Components::RgbaColor8{ 24, 24, 24, 255 });
     Canvas.RasterizeImGuiBatches(ImGui::GetDrawData());
     return Canvas.WritePngFile(OutputPath);
 }
@@ -316,7 +320,31 @@ int main()
     Reg.AccessAtmosphere(AtmoTok, Bundle.Scene).Medium.OzoneStrength = 1.0f;
     Inspectors.QueryAtmosphere().SetActivePage(0u);
 
-    AllOk &= VerifyRequirement(RenderInspectorSnapshot(Inspectors, Outliner, Bundle.Scene, DisplaySettings, SunOneTok, OutDir / "03-Sun-Overview.png"), "03-Sun-Overview.png");
+    AllOk &= VerifyRequirement(RenderInspectorSnapshot(Inspectors, Outliner, Bundle.Scene, DisplaySettings, SunOneTok, OutDir / "03-Sun-Overview.png", {}, 2400, 344), "03-Sun-Overview.png");
+    // Sun Inspector 1:1 HTML parity: capture all 5 pages + sub-states (RGB vs Kelvin, Unbaked/Settings/Baked)
+    auto& SunInst = Inspectors.QuerySolar();
+    SunInst.SetActivePage(1u); // Temperature (default RGB tint source)
+    AllOk &= VerifyRequirement(RenderInspectorSnapshot(Inspectors, Outliner, Bundle.Scene, DisplaySettings, SunOneTok, OutDir / "03b-Sun-Temperature-RGB.png", {}, 1400, 344), "03b-Sun-Temperature-RGB.png");
+    // Switch to Kelvin colour source
+    {
+        auto& SunData = Reg.AccessSolar(SunOneTok, Bundle.Scene);
+        SunData.Solar.TintSource = GeometricRaster::SolarTintSource::KelvinTemperature;
+    }
+    AllOk &= VerifyRequirement(RenderInspectorSnapshot(Inspectors, Outliner, Bundle.Scene, DisplaySettings, SunOneTok, OutDir / "03c-Sun-Temperature-Kelvin.png", {}, 1400, 344), "03c-Sun-Temperature-Kelvin.png");
+    {
+        auto& SunData = Reg.AccessSolar(SunOneTok, Bundle.Scene);
+        SunData.Solar.TintSource = GeometricRaster::SolarTintSource::RgbTint;
+    }
+    SunInst.SetActivePage(2u); // Sun disc
+    AllOk &= VerifyRequirement(RenderInspectorSnapshot(Inspectors, Outliner, Bundle.Scene, DisplaySettings, SunOneTok, OutDir / "03d-Sun-SunDisc.png", {}, 900, 344), "03d-Sun-SunDisc.png");
+    SunInst.SetActivePage(3u); // Dynamic
+    AllOk &= VerifyRequirement(RenderInspectorSnapshot(Inspectors, Outliner, Bundle.Scene, DisplaySettings, SunOneTok, OutDir / "03e-Sun-Dynamic.png", {}, 2200, 344), "03e-Sun-Dynamic.png");
+    SunInst.SetActivePage(4u); // Baking (Unbaked default -> 0 uploads until explicit Bake!)
+    AllOk &= VerifyRequirement(RenderInspectorSnapshot(Inspectors, Outliner, Bundle.Scene, DisplaySettings, SunOneTok, OutDir / "03f-Sun-Baking-Unbaked.png", {}, 900, 344), "03f-Sun-Baking-Unbaked.png");
+    const uint32_t SunLightingUploadsBefore = SunInst.QuerySkyViewUploads();
+    (void)RenderInspectorSnapshot(Inspectors, Outliner, Bundle.Scene, DisplaySettings, SunOneTok, OutDir / "03f-Sun-Baking-Unbaked.png", {}, 900, 344);
+    AllOk &= VerifyRequirement(SunLightingUploadsBefore == 0u, "F76 Sun lighting bake remains Unbaked (0 uploads) until explicit Bake click");
+    SunInst.SetActivePage(0u);
     AllOk &= VerifyRequirement(RenderInspectorSnapshot(Inspectors, Outliner, Bundle.Scene, DisplaySettings, CloudTok, OutDir / "04-Clouds-Overview.png"), "04-Clouds-Overview.png");
     AllOk &= VerifyRequirement(RenderInspectorSnapshot(Inspectors, Outliner, Bundle.Scene, DisplaySettings, MoonOneTok, OutDir / "05-Moon-Overview.png"), "05-Moon-Overview.png");
     Inspectors.QueryLunar().SetActivePage(1u); // Appearance page (6 real surface presets + angular ring)
@@ -404,13 +432,13 @@ int main()
     auto& CamSet = Reg.AccessCameraSettings(CamSetTok);
     CamSet.PbrFillGain = 1.65f;
     CamSet.RendererIndex = 2u; // Switch to Ray Traced
-    CamSet.RayGiSamples  = 12.0f;
+    CamSet.PathTraceBatchSpp = 4.0f;
     Inspectors.QueryCameraSettings().SetActivePage(1u); // Tracer page
     AllOk &= VerifyRequirement(RenderInspectorSnapshot(Inspectors, Outliner, Bundle.Scene, DisplaySettings, CamSetTok, OutDir / "27-CameraSettings-RayTraced.png"), "27-CameraSettings-RayTraced.png");
     Inspectors.QueryCameraSettings().SetActivePage(0u);
     CamSet.RendererIndex = 0u; // Switch back to PBR and verify PBR settings survived untouched
     AllOk &= VerifyRequirement(
-        std::fabs(CamSet.PbrFillGain - 1.65f) < 1e-4f && std::fabs(CamSet.RayGiSamples - 12.0f) < 1e-4f,
+        std::fabs(CamSet.PbrFillGain - 1.65f) < 1e-4f && std::fabs(CamSet.PathTraceBatchSpp - 4.0f) < 1e-4f,
         "Switching Camera Settings renderer preserves per-renderer parameters independently");
 
     // 5. F78 Camera Mount page (Page 2 / 5: On tripod vs Floating diagram + XYZ table)

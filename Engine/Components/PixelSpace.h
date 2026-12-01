@@ -116,6 +116,8 @@ public:
     void StrokeRectangle(Rectangle2D Bounds, ColorRgba Stroke, float CornerRadius = 0.0f, float Thickness = 1.0f) noexcept;
     void FillCircle(Point2D Center, float Radius, ColorRgba Fill) noexcept;
     void StrokeCircle(Point2D Center, float Radius, ColorRgba Stroke, float Thickness = 1.0f) noexcept;
+    void FillEllipse(Point2D Center, float RadiusX, float RadiusY, ColorRgba Fill) noexcept;
+    void StrokeEllipse(Point2D Center, float RadiusX, float RadiusY, ColorRgba Stroke, float Thickness = 1.0f) noexcept;
     void FillPolygon(std::span<const Point2D> Vertices, ColorRgba Fill) noexcept;
     void FillTexturedRectangle(
         Rectangle2D Bounds,
