@@ -76,6 +76,7 @@
       border-radius: 999px;
       border: 1px solid var(--border);
     }
+    .inspector-switch[hidden] { display: none; }
     .inspector-switch button, .mode-switch button {
       appearance: none;
       border: 0;
@@ -371,12 +372,25 @@
       line-height: 1.55;
       white-space: pre-wrap;
     }
+    .tooldeck-intro { margin: 0 0 18px; color: var(--muted); max-width: 900px; }
+    .tooldeck-intro h2 { color: var(--ink); margin: 0 0 6px; font-size: 24px; }
+    .tooldeck-pills { margin-bottom: 14px; }
+    .tooldeck-preview, .tooldeck-context figure {
+      margin: 0; padding: 16px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 16px;
+    }
+    .tooldeck-preview h3, .tooldeck-context h3 { margin: 0 0 8px; font-size: 14px; }
+    .tooldeck-preview p, .tooldeck-context figcaption { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+    .tooldeck-preview .tooldeck-image-wrap { overflow-x: auto; background: #121316; border-radius: 8px; }
+    .tooldeck-preview img { display: block; width: 1280px; max-width: none; height: auto; }
+    .tooldeck-context { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 16px; margin-top: 16px; }
+    .tooldeck-context img { display: block; width: 100%; height: auto; border-radius: 8px; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="badge">1:1 Verified · 07302227</span>
+      <span class="badge">UI parity studio</span>
       <div>
         <h1 id="studio-title">Frontier UI Parity Studio — Atmosphere Inspector (6 Tabs)</h1>
         <small>Side-by-side HTML Reference (Project Zero) vs Native C++ Engine Software Rasterizer</small>
@@ -412,11 +426,48 @@
         <button class="active" data-view="side-by-side">Side-by-Side + Wipe</button>
         <button data-view="live-ref">Live HTML + C++ Carousel</button>
         <button data-view="all-boards">Comparison Boards &amp; Plan</button>
+        <button data-view="tooldeck">ToolDeck Renders</button>
       </nav>
     </div>
   </header>
 
   <main>
+    <!-- Native ToolDeck captures; these are snapshots, not an interactive C++ embed. -->
+    <section id="view-tooldeck" class="view-panel" aria-label="ToolDeck native renders">
+      <div class="tooldeck-intro">
+        <h2>ToolDeck · native renders</h2>
+        <p>Choose a workspace to inspect its actual 52px C++ toolbar, captured headlessly at 1280px. Scroll horizontally on smaller screens.</p>
+      </div>
+      <div class="pill-group tooldeck-pills" aria-label="ToolDeck workspace">
+        <button class="pill-btn active" data-deck="Scene" aria-pressed="true">Scene</button>
+        <button class="pill-btn" data-deck="UV" aria-pressed="false">UV</button>
+        <button class="pill-btn" data-deck="Material" aria-pressed="false">Material</button>
+        <button class="pill-btn" data-deck="Paint" aria-pressed="false">Paint</button>
+        <button class="pill-btn" data-deck="Pattern" aria-pressed="false">Pattern</button>
+        <button class="pill-btn" data-deck="Stamp" aria-pressed="false">Stamp</button>
+        <button class="pill-btn" data-deck="Bake" aria-pressed="false">Bake</button>
+        <button class="pill-btn" data-deck="Physics" aria-pressed="false">Physics</button>
+      </div>
+      <div class="tooldeck-preview">
+        <h3 id="tooldeck-render-title">Scene · native C++</h3>
+        <div class="tooldeck-image-wrap"><img id="tooldeck-render" src="/Exhibits/Images/ToolDeckParity/Scene.png" alt="Scene ToolDeck native C++ render, 1280 pixels wide"></div>
+        <p>PixelSpace software raster capture from ToolDeckIntegrationValidation. This is a static render, not an interactive toolbar.</p>
+      </div>
+      <div class="tooldeck-context">
+        <figure>
+          <h3>Native Scene viewport</h3>
+          <img src="/Exhibits/Images/ToolDeckParity/native-scene-workspace.png" alt="Native Scene viewport with ToolDeck mounted" loading="lazy">
+          <figcaption>WorkspacePanesValidation capture, empty scene; the toolbar is mounted below the viewport header.</figcaption>
+        </figure>
+        <figure>
+          <h3>HTML prototype · Scene</h3>
+          <img src="/Exhibits/Images/ToolDeckParity/reference-scene.png" alt="Project Zero ToolDeck prototype Scene reference" loading="lazy">
+          <figcaption>Reference screenshot from Project Zero prototype revision a954ab5 (Follow-up 90). Different viewport state and size; this is visual context, not a pixel-match claim.</figcaption>
+        </figure>
+      </div>
+      <p class="tooldeck-intro" style="margin-top:16px">Workspace switching still uses separate hosts. Unified scene binding and some prototype-only actions are not complete.</p>
+    </section>
+
     <!-- VIEW 1: SIDE-BY-SIDE 1:1 + SPLIT WIPE -->
     <section id="view-side-by-side" class="view-panel active">
       <div class="subbar">
@@ -1073,6 +1124,10 @@
         document.querySelectorAll(".view-panel").forEach((p) => p.classList.remove("active"));
         btn.classList.add("active");
         document.getElementById("view-" + btn.dataset.view).classList.add("active");
+        const tooldeckView = btn.dataset.view === "tooldeck";
+        document.querySelector(".inspector-switch").hidden = tooldeckView;
+        document.getElementById("studio-title").textContent = tooldeckView
+          ? "Frontier UI Parity Studio — ToolDeck" : INSPECTORS[currentInspectorKey].title;
         if (btn.dataset.view === "live-ref") {
           if (pzIframe && !pzIframe.getAttribute("src")) {
             pzIframe.setAttribute("src", pzIframe.dataset.src);
@@ -1127,7 +1182,22 @@
       .then((txt) => { document.getElementById("plan-content").textContent = txt; })
       .catch(() => {});
 
+    document.querySelectorAll("[data-deck]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-deck]").forEach((item) => {
+          const active = item === btn;
+          item.classList.toggle("active", active);
+          item.setAttribute("aria-pressed", String(active));
+        });
+        const key = btn.dataset.deck;
+        document.getElementById("tooldeck-render").src = "/Exhibits/Images/ToolDeckParity/" + key + ".png";
+        document.getElementById("tooldeck-render").alt = key + " ToolDeck native C++ render, 1280 pixels wide";
+        document.getElementById("tooldeck-render-title").textContent = key + " · native C++";
+      });
+    });
+
     renderInspector("projectbrowser");
+    if (!location.hash || location.hash === "#tooldeck") document.querySelector('[data-view="tooldeck"]').click();
   </script>
 </body>
 </html>

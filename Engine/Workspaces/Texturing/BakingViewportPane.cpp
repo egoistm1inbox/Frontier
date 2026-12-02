@@ -27,17 +27,6 @@ using namespace TexturingAppearance;
 namespace
 {
 
-[[nodiscard]] const char* QueryLayoutLabel(BakerViewportLayout Layout) noexcept
-{
-    switch (Layout)
-    {
-        case BakerViewportLayout::ThreeDOnly: return "3D Mesh Only";
-        case BakerViewportLayout::TwoDOnly:   return "2D Map Only";
-        case BakerViewportLayout::SplitView:  return "3D + 2D Split";
-        default:                              return "3D Mesh Only";
-    }
-}
-
 [[nodiscard]] const char* QueryAxisLabel(VolumeSectionAxis Axis) noexcept
 {
     switch (Axis)
@@ -138,6 +127,168 @@ void BakingViewportPane::UploadTexturePixels(
     }
 }
 
+BakingViewportPane::BakingViewportPane()
+{
+    (void)ToolDeck.ConfigureCurrentWorkspace("Bake", false);
+    ToolDeck.AssignEventCallback([this](const ToolDeckEvent& Event)
+    {
+        HandleToolDeckEvent(Event);
+    });
+}
+
+void BakingViewportPane::HandleToolDeckEvent(const ToolDeckEvent& Event)
+{
+    if (Session != nullptr && Event.WorkspaceKey == "Bake")
+    {
+        if (Event.Topic == ToolDeckTopic::Debug || Event.Topic == ToolDeckTopic::Workspace)
+        {
+            if (Event.DebugView == "Result")        Session->ShowCageOverlay = false;
+            else if (Event.DebugView == "Low")      Session->ShowCageOverlay = false;
+            else if (Event.DebugView == "High")     Session->ShowCageOverlay = false;
+            else if (Event.DebugView == "Cage" || Event.DebugView == "Ray hits") Session->ShowCageOverlay = true;
+            else if (Event.DebugView == "Errors")   Session->InspectedTarget = BakerTargetId::AmbientOcclusion;
+            InvalidateCachedFrames();
+        }
+        else if (Event.Topic == ToolDeckTopic::Tool)
+        {
+            if (Event.GroupKey == "source")
+            {
+                if (Event.ToolKey == "study-preset")
+                {
+                    StudyDropdownOpen  = !StudyDropdownOpen;
+                    LayoutDropdownOpen = false;
+                    QuickOverlayOpen   = false;
+                }
+                else if (Event.ToolKey == "import-low")
+                {
+                    const std::filesystem::path Candidate = FindSampleMeshIfAvailable(false);
+                    if (!Candidate.empty())
+                    {
+                        std::string Diag;
+                        if (Session->LoadCustomStudyAsset(Candidate, false, &Diag))
+                        {
+                            InvalidateCachedFrames();
+                        }
+                    }
+                    else
+                    {
+                        Session->ProgressStatus = "Drop .OBJ or .STL onto window to load Low mesh";
+                    }
+                }
+                else if (Event.ToolKey == "import-high")
+                {
+                    const std::filesystem::path Candidate = FindSampleMeshIfAvailable(true);
+                    if (!Candidate.empty())
+                    {
+                        std::string Diag;
+                        if (Session->LoadCustomStudyAsset(Candidate, true, &Diag))
+                        {
+                            InvalidateCachedFrames();
+                        }
+                    }
+                    else
+                    {
+                        Session->ProgressStatus = "Drop .OBJ or .STL onto window to load High mesh";
+                    }
+                }
+                else if (Event.ToolKey == "cage")
+                {
+                    Session->ShowCageOverlay = Event.ToggledOn;
+                    InvalidateCachedFrames();
+                }
+            }
+            else if (Event.GroupKey == "masks")
+            {
+                auto ToggleBakeTarget = [&](BakerTargetId Id)
+                {
+                    Session->SelectedTargets[static_cast<std::size_t>(Id)] = Event.ToggledOn;
+                    if (Event.ToggledOn)
+                    {
+                        Session->InspectedTarget = Id;
+                        InvalidateCachedFrames();
+                    }
+                };
+                if (Event.ToolKey == "occlusion")       ToggleBakeTarget(BakerTargetId::AmbientOcclusion);
+                else if (Event.ToolKey == "curvature")  ToggleBakeTarget(BakerTargetId::Curvature);
+                else if (Event.ToolKey == "cavity")     ToggleBakeTarget(BakerTargetId::Concavity);
+                else if (Event.ToolKey == "convexity")  ToggleBakeTarget(BakerTargetId::Convexity);
+                else if (Event.ToolKey == "edge-wear")  ToggleBakeTarget(BakerTargetId::Curvature);
+                else if (Event.ToolKey == "dirt")       ToggleBakeTarget(BakerTargetId::SecondaryAo);
+                else if (Event.ToolKey == "dust")       ToggleBakeTarget(BakerTargetId::TopDownDust);
+                else if (Event.ToolKey == "thickness")  ToggleBakeTarget(BakerTargetId::Thickness);
+                else if (Event.ToolKey == "bevel-mask") ToggleBakeTarget(BakerTargetId::BevelNormal);
+            }
+            else if (Event.GroupKey == "geometry")
+            {
+                auto ToggleGeoTarget = [&](BakerTargetId Id)
+                {
+                    Session->SelectedTargets[static_cast<std::size_t>(Id)] = Event.ToggledOn;
+                    if (Event.ToggledOn)
+                    {
+                        Session->InspectedTarget = Id;
+                        InvalidateCachedFrames();
+                    }
+                };
+                if (Event.ToolKey == "world-normal")   ToggleGeoTarget(BakerTargetId::WorldNormal);
+                else if (Event.ToolKey == "position")  ToggleGeoTarget(BakerTargetId::WorldPosition);
+                else if (Event.ToolKey == "uv-island") ToggleGeoTarget(BakerTargetId::UvIslandId);
+                else if (Event.ToolKey == "wireframe") ToggleGeoTarget(BakerTargetId::UvWireframe);
+            }
+            else if (Event.GroupKey == "run")
+            {
+                if (Event.ToolKey == "bake-all" || Event.ToolKey == "bake-selected")
+                {
+                    Session->ExecuteBakeSimulation();
+                    InvalidateCachedFrames();
+                }
+                else if (Event.ToolKey == "stop")
+                {
+                    Session->ProgressStatus = "Bake stopped";
+                }
+            }
+            else if (Event.GroupKey == "output")
+            {
+                if (Event.ToolKey == "resolution")
+                {
+                    Session->TargetResolutionPx = (Session->TargetResolutionPx == 512u)
+                        ? 1024u
+                        : ((Session->TargetResolutionPx == 1024u) ? 2048u : 512u);
+                    InvalidateCachedFrames();
+                }
+                else if (Event.ToolKey == "send-to-paint")
+                {
+                    Session->SendBakedTargetsToPaint();
+                }
+                else if (Event.ToolKey == "export")
+                {
+                    Session->ProgressStatus = "Exported baked textures";
+                }
+            }
+            else if (Event.GroupKey == "inspect")
+            {
+                if (Event.ToolKey == "compare")
+                {
+                    Session->ViewportLayout = Event.ToggledOn ? BakerViewportLayout::SplitView : BakerViewportLayout::ThreeDOnly;
+                    ToolDeck.SetToolToggledSilent("Bake", "inspect", "solo-channel", false);
+                }
+                else if (Event.ToolKey == "solo-channel")
+                {
+                    Session->ViewportLayout = Event.ToggledOn ? BakerViewportLayout::TwoDOnly : BakerViewportLayout::ThreeDOnly;
+                    ToolDeck.SetToolToggledSilent("Bake", "inspect", "compare", false);
+                }
+                else if (Event.ToolKey == "histogram")
+                {
+                    ConfigureQuickOverlayOpen(Event.ToggledOn);
+                }
+            }
+        }
+    }
+    if (OnToolDeckEvent)
+    {
+        OnToolDeckEvent(Event);
+    }
+}
+
 void BakingViewportPane::PresentInImGuiPane(double DeltaSeconds, float ScaleFactor)
 {
     const float  SafeScale = std::max(0.25f, ScaleFactor);
@@ -156,10 +307,11 @@ void BakingViewportPane::PresentInImGuiPane(double DeltaSeconds, float ScaleFact
     const Rectangle2D LogicalBounds{ 0.0f, 0.0f, WinSize.x / SafeScale, PaneH / SafeScale };
 
     PixelSpace       Surface(ImGui::GetWindowDrawList(), { ScreenBounds.X, ScreenBounds.Y }, SafeScale);
+    PixelSpace       ForegroundSurface(ImGui::GetForegroundDrawList(), { ScreenBounds.X, ScreenBounds.Y }, SafeScale);
     PaneInputReading Input = WorkspaceAppearance::CaptureImGuiPaneInput(ScreenBounds, SafeScale);
     WorkspaceAppearance::EnforcePanePointerOwnership(this, Input);
 
-    Render(Surface, LogicalBounds, Input, DeltaSeconds);
+    Render(Surface, LogicalBounds, Input, DeltaSeconds, &ForegroundSurface);
     WorkspaceAppearance::UpdatePanePointerOwnership(this, ScreenBounds, SafeScale, Input, OrbitDragActive || PanDragActive);
 }
 
@@ -187,7 +339,7 @@ bool BakingViewportPane::QueryQuickOverlayOpen() const noexcept
 
 bool BakingViewportPane::QueryAnyOverlayOpen() const noexcept
 {
-    return StudyDropdownOpen || LayoutDropdownOpen || QuickOverlayOpen;
+    return StudyDropdownOpen || LayoutDropdownOpen || QuickOverlayOpen || ToolDeck.QueryAnyOverlayOpen();
 }
 
 void BakingViewportPane::CloseAllOverlays() noexcept
@@ -195,6 +347,7 @@ void BakingViewportPane::CloseAllOverlays() noexcept
     StudyDropdownOpen  = false;
     LayoutDropdownOpen = false;
     QuickOverlayOpen   = false;
+    ToolDeck.CloseAllOverlays();
 }
 
 void BakingViewportPane::RenderThreeDViewport(
@@ -414,9 +567,10 @@ void BakingViewportPane::Render(
     PixelSpace&             Surface,
     Rectangle2D             Bounds,
     const PaneInputReading& Input,
-    double                  DeltaSeconds)
+    double                  DeltaSeconds,
+    PixelSpace*             OverlaySurface)
 {
-    (void)DeltaSeconds;
+    PixelSpace& ActiveOverlay = (OverlaySurface != nullptr) ? *OverlaySurface : Surface;
     if (Session == nullptr || Bounds.Width < 120.0f || Bounds.Height < 120.0f)
     {
         return;
@@ -424,24 +578,21 @@ void BakingViewportPane::Render(
 
     const TexturingThemeColors Theme     = QueryTexturingThemeColors();
     const Point2D              Cursor    { Input.PrimaryPointer.X, Input.PrimaryPointer.Y };
-    const bool                 Pressed   = Input.PrimaryPointer.Pressed;
     const bool                 OverlayUp = QueryAnyOverlayOpen();
 
     Surface.PushClip(Bounds);
     Surface.FillRectangle(Bounds, Theme.PaneBackground, 0.0f);
 
-    // Top toolbar
-    constexpr float   ToolbarH = 46.0f;
+    // Slim Context Header (Study selector + GPU Ready chip; baking tools consolidated into ToolDeck below)
+    constexpr float   ToolbarH = 38.0f;
     const Rectangle2D ToolbarBounds{ Bounds.X, Bounds.Y, Bounds.Width, ToolbarH };
     Surface.FillRectangle(ToolbarBounds, Theme.PaneBackground, 0.0f);
     Surface.StrokeLine({ ToolbarBounds.X, ToolbarBounds.Bottom() }, { ToolbarBounds.Right(), ToolbarBounds.Bottom() }, Theme.BorderSubtle, 1.0f);
 
     float                CurX = ToolbarBounds.X + 12.0f;
-    const float          BtnY = ToolbarBounds.Y + 8.0f;
-    const float          BtnH = 30.0f;
+    const float          BtnY = ToolbarBounds.Y + 6.0f;
     const ControlPointer Ptr  = OverlayUp ? ControlPointer{} : Input.PrimaryPointer;
 
-    // 1. Study Selector
     const BakerStudyDescriptor& ActiveStudy = Session->QueryActiveStudyDescriptor();
     const std::string StudyCaption = !Session->CustomLowAssetLabel.empty()
         ? (Session->CustomLowAssetLabel + " Study")
@@ -465,150 +616,14 @@ void BakingViewportPane::Render(
         LayoutDropdownOpen = false;
         QuickOverlayOpen   = false;
     }
-    CurX += StudyW + 8.0f;
+    CurX += StudyW + 10.0f;
 
-    // 2. View Layout Selector
-    const char* LayoutLabel = QueryLayoutLabel(Session->ViewportLayout);
-    const float LayoutW     = std::min(148.0f, WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Medium, 10.5f, LayoutLabel) + 42.0f);
-    if (ConstructDropdownBarRow(
-            Surface,
-            CurX,
-            BtnY,
-            LayoutW,
-            {},
-            LayoutLabel,
-            LayoutDropdownOpen,
-            Theme,
-            Ptr,
-            LastLayoutAnchor,
-            ControlIcon::Count,
-            OptionalTooltip::FromTitled("Bake Viewport View", "Switch 3D Mesh Only, 2D Map Only, or 3D + 2D Split.")))
-    {
-        LayoutDropdownOpen = !LayoutDropdownOpen;
-        StudyDropdownOpen  = false;
-        QuickOverlayOpen   = false;
-    }
-    CurX += LayoutW + 8.0f;
-
-    // 3. Low Mesh / High Mesh import buttons (.OBJ / .STL asset intake or OS drop)
-    const float LowBtnW = 92.0f;
-    if (CurX + LowBtnW < ToolbarBounds.Right() - 320.0f)
-    {
-        if (ConstructCapsuleButtonControl(
-                Surface,
-                { CurX, BtnY, LowBtnW, BtnH },
-                "Low Mesh",
-                Theme,
-                Cursor,
-                !OverlayUp && Pressed,
-                !Session->CustomLowAssetLabel.empty(),
-                false,
-                ControlIcon::UploadImport,
-                10.0f,
-                15.0f,
-                OptionalTooltip::FromTitled("Import Low Mesh", "Drop any .OBJ or .STL onto the window to replace Low target.")))
-        {
-            const std::filesystem::path Candidate = FindSampleMeshIfAvailable(false);
-            if (!Candidate.empty())
-            {
-                std::string Diag;
-                if (Session->LoadCustomStudyAsset(Candidate, false, &Diag))
-                {
-                    InvalidateCachedFrames();
-                }
-            }
-            else
-            {
-                Session->ProgressStatus = "Drop .OBJ or .STL onto window to load Low mesh";
-            }
-        }
-        CurX += LowBtnW + 8.0f;
-    }
-
-    const float HighBtnW = 94.0f;
-    if (CurX + HighBtnW < ToolbarBounds.Right() - 280.0f)
-    {
-        if (ConstructCapsuleButtonControl(
-                Surface,
-                { CurX, BtnY, HighBtnW, BtnH },
-                "High Mesh",
-                Theme,
-                Cursor,
-                !OverlayUp && Pressed,
-                !Session->CustomHighAssetLabel.empty(),
-                false,
-                ControlIcon::UploadImport,
-                10.0f,
-                15.0f,
-                OptionalTooltip::FromTitled("Import High Mesh", "Drop any .OBJ or .STL onto the window to replace High source.")))
-        {
-            const std::filesystem::path Candidate = FindSampleMeshIfAvailable(true);
-            if (!Candidate.empty())
-            {
-                std::string Diag;
-                if (Session->LoadCustomStudyAsset(Candidate, true, &Diag))
-                {
-                    InvalidateCachedFrames();
-                }
-            }
-            else
-            {
-                Session->ProgressStatus = "Drop .OBJ or .STL onto window to load High mesh";
-            }
-        }
-        CurX += HighBtnW + 8.0f;
-    }
-
-    // Right-side primary buttons (Bake Selected Maps + Send to Paint)
-    const float       BakeW = 148.0f;
-    const Rectangle2D BakeRect{ ToolbarBounds.Right() - 12.0f - BakeW, BtnY, BakeW, BtnH };
-    if (ConstructCapsuleButtonControl(
-            Surface,
-            BakeRect,
-            "Bake Selected Maps",
-            Theme,
-            Cursor,
-            !OverlayUp && Pressed,
-            false,
-            true,
-            ControlIcon::BakeBox,
-            10.0f,
-            15.0f,
-            OptionalTooltip::FromTitled("Bake Selected Maps", "Execute Vulkan GPU high-to-low surface and volume SDF bake.")))
-    {
-        Session->ExecuteBakeSimulation();
-        InvalidateCachedFrames();
-    }
-
-    const float       SendW = 114.0f;
-    const Rectangle2D SendRect{ BakeRect.X - 8.0f - SendW, BtnY, SendW, BtnH };
-    if (SendRect.X > CurX + 10.0f)
-    {
-        if (ConstructCapsuleButtonControl(
-                Surface,
-                SendRect,
-                "Send to Paint",
-                Theme,
-                Cursor,
-                !OverlayUp && Pressed,
-                Session->BridgedToPaint,
-                false,
-                ControlIcon::BrushTool,
-                10.0f,
-                15.0f,
-                OptionalTooltip::FromTitled("Send to Paint", "Transfer baked AO, Curvature and Normals into Texture Paint.")))
-        {
-            Session->SendBakedTargetsToPaint();
-        }
-    }
-
-    // GPU Ready indicator chip
     const float GpuChipW = std::min(
-        std::max(0.0f, SendRect.X - CurX - 8.0f),
+        std::max(0.0f, ToolbarBounds.Right() - CurX - 12.0f),
         WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Medium, 9.5f, Session->DeviceIndicatorText) + 28.0f);
     if (GpuChipW >= 80.0f)
     {
-        const Rectangle2D GpuRect{ CurX, BtnY + 3.0f, GpuChipW, 24.0f };
+        const Rectangle2D GpuRect{ ToolbarBounds.Right() - 12.0f - GpuChipW, BtnY + 1.0f, GpuChipW, 24.0f };
         Surface.FillRectangle(GpuRect, Theme.WellSurface, 12.0f);
         Surface.StrokeRectangle(GpuRect, Theme.BorderSubtle, 12.0f, 1.0f);
         Surface.FillCircle({ GpuRect.X + 11.0f, GpuRect.Y + 12.0f }, 3.5f, Theme.ReadyGreen);
@@ -622,12 +637,22 @@ void BakingViewportPane::Render(
             Session->DeviceIndicatorText);
     }
 
+    // ToolDeck 52px Single-Row Workspace Toolbar (.td-deck)
+    ToolDeck.SetToolToggledSilent("Bake", "inspect", "compare", Session->ViewportLayout == BakerViewportLayout::SplitView);
+    ToolDeck.SetToolToggledSilent("Bake", "inspect", "solo-channel", Session->ViewportLayout == BakerViewportLayout::TwoDOnly);
+    ToolDeck.SetToolToggledSilent("Bake", "inspect", "histogram", QuickOverlayOpen);
+    const bool NonDeckOverlayUp = StudyDropdownOpen || LayoutDropdownOpen || QuickOverlayOpen;
+    const Rectangle2D ToolDeckBounds{ Bounds.X, ToolbarBounds.Bottom(), Bounds.Width, ToolDeckBar::RecommendedHeightPx };
+    Surface.FillRectangle(ToolDeckBounds, Theme.PaneBackground);
+    ToolDeck.RenderDeckRow(Surface, ToolDeckBounds, Input, DeltaSeconds, NonDeckOverlayUp, !Input.PrimaryPointer.Enabled);
+    Surface.StrokeLine({ ToolDeckBounds.X, ToolDeckBounds.Bottom() - 0.5f }, { ToolDeckBounds.Right(), ToolDeckBounds.Bottom() - 0.5f }, Theme.BorderSubtle, 1.0f);
+
     // Stage canvas below toolbar
     LastCanvasBounds = {
         Bounds.X,
-        ToolbarBounds.Bottom(),
+        ToolDeckBounds.Bottom(),
         Bounds.Width,
-        std::max(1.0f, Bounds.Bottom() - ToolbarBounds.Bottom()),
+        std::max(1.0f, Bounds.Bottom() - ToolDeckBounds.Bottom()),
     };
     Surface.PushClip(LastCanvasBounds);
     Surface.FillRectangle(LastCanvasBounds, ColorRgba{ 11u, 11u, 11u, 255u }, 0.0f);
@@ -709,6 +734,10 @@ void BakingViewportPane::Render(
     RenderTopLevelOverlays(Surface, Bounds, Input);
 
     Surface.PopClip();
+    if (!NonDeckOverlayUp)
+    {
+        ToolDeck.RenderOverlays(ActiveOverlay, Bounds, Input, DeltaSeconds);
+    }
 }
 
 void BakingViewportPane::RenderTopLevelOverlays(

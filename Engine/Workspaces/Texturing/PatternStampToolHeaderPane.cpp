@@ -61,42 +61,6 @@ ControlIcon QueryIconForPatternStampTool(PatternStampToolCategory Tool) noexcept
     }
 }
 
-bool RenderCircularToolButton(
-    PixelSpace&                 Surface,
-    Rectangle2D                 Bounds,
-    ControlIcon                 Icon,
-    bool                        Active,
-    const TexturingThemeColors& Theme,
-    Point2D                     Cursor,
-    bool                        Pressed) noexcept
-{
-    const bool Hovered = Bounds.Contains(Cursor);
-    const ColorRgba Fill = Active
-        ? ColorRgba{ 46u, 50u, 38u, 255u }
-        : (Hovered ? Theme.HoverSurface : Theme.RaisedSurface);
-    const ColorRgba Stroke = Active
-        ? Theme.HighlightFill
-        : (Hovered ? Theme.BorderStrong : Theme.BorderSubtle);
-    const ColorRgba Ink = Active
-        ? Theme.HighlightFill
-        : (Hovered ? Theme.TextPrimary : Theme.TextMuted);
-
-    Surface.FillRectangle(Bounds, Fill, Bounds.Height * 0.5f);
-    Surface.StrokeRectangle(Bounds, Stroke, Bounds.Height * 0.5f, 1.0f);
-
-    const float IconSz = 13.0f;
-    VectorIconRepository::ConstructControl(
-        Surface,
-        Icon,
-        VectorIconPlacement{
-            Bounds.X + (Bounds.Width - IconSz) * 0.5f,
-            Bounds.Y + (Bounds.Height - IconSz) * 0.5f,
-            IconSz,
-            Ink,
-            1.7f });
-    return Hovered && Pressed;
-}
-
 void DrawMotifPreviewInWell(PixelSpace& Surface, Rectangle2D WellR, std::size_t ShapeIdx, ColorRgba Ink) noexcept
 {
     const Point2D C{ WellR.X + WellR.Width * 0.5f, WellR.Y + WellR.Height * 0.5f };
@@ -193,11 +157,179 @@ PatternStampToolHeaderPane::PatternStampToolHeaderPane()
 {
     ProjectionPane.ConfigureLockedSplitMode(Editor::ViewportSplitMode::Planar2DOnly);
     ProjectionPane.ConfigurePaneIndicators("2D VECTOR + GIZMO", "");
+    (void)ToolDeck.ConfigureCurrentWorkspace("Pattern", false);
+    ToolDeck.AssignEventCallback([this](const ToolDeckEvent& Event)
+    {
+        HandleToolDeckEvent(Event);
+    });
 }
 
 PatternStampToolHeaderPane::~PatternStampToolHeaderPane() noexcept
 {
     WorkspaceAppearance::ReleasePanePointerOwnership(this);
+}
+
+void PatternStampToolHeaderPane::HandleToolDeckEvent(const ToolDeckEvent& Event)
+{
+    if (Session != nullptr && (Event.WorkspaceKey == "Pattern" || Event.WorkspaceKey == "Stamp"))
+    {
+        if (Event.Topic == ToolDeckTopic::Debug || Event.Topic == ToolDeckTopic::Workspace)
+        {
+            if (Event.DebugView == "Design" || Event.DebugView == "Stack" || Event.DebugView == "Vector outline")
+            {
+                Session->ViewChannel = PatternStampViewChannel::VectorSVG;
+            }
+            else if (Event.DebugView == "Repeat 3×3" || Event.DebugView == "Weave relief")
+            {
+                Session->ViewChannel = PatternStampViewChannel::Seamless2x2;
+            }
+            else if (Event.DebugView == "Albedo")
+            {
+                Session->ViewChannel = PatternStampViewChannel::Albedo;
+            }
+            else if (Event.DebugView == "Roughness")
+            {
+                Session->ViewChannel = PatternStampViewChannel::Roughness;
+            }
+            else if (Event.DebugView == "Height" || Event.DebugView == "Emboss height")
+            {
+                Session->ViewChannel = PatternStampViewChannel::Height;
+            }
+            else
+            {
+                Session->ViewChannel = PatternStampViewChannel::StackedPbrTile;
+            }
+        }
+        else if (Event.Topic == ToolDeckTopic::InspectTool)
+        {
+            CloseAllSheets();
+            ToolStudioModalOpen = true;
+            ToolStudioSubTab    = 0u;
+        }
+        else if (Event.Topic == ToolDeckTopic::Tool)
+        {
+            if (Event.ToolKey == "move" || Event.ToolKey == "rotate" || Event.ToolKey == "scale" || Event.ToolKey == "place-on-surface")
+            {
+                Session->ActiveTool = PatternStampToolCategory::Select;
+            }
+            else if (Event.ToolKey == "points")
+            {
+                Session->ActiveTool = PatternStampToolCategory::EditPoints;
+            }
+            else if (Event.ToolKey == "rectangle")
+            {
+                Session->ActiveTool = PatternStampToolCategory::Square;
+            }
+            else if (Event.ToolKey == "ellipse" || Event.ToolKey == "circle" || Event.ToolKey == "arc")
+            {
+                Session->ActiveTool = PatternStampToolCategory::Circle;
+            }
+            else if (Event.ToolKey == "polygon" || Event.ToolKey == "hexagon")
+            {
+                Session->ActiveTool = PatternStampToolCategory::Hexagon;
+            }
+            else if (Event.ToolKey == "star")
+            {
+                Session->ActiveTool = PatternStampToolCategory::Star;
+            }
+            else if (Event.ToolKey == "diamond")
+            {
+                Session->ActiveTool = PatternStampToolCategory::Diamond;
+            }
+            else if (Event.ToolKey == "triangle")
+            {
+                Session->ActiveTool = PatternStampToolCategory::Triangle;
+            }
+            else if (Event.ToolKey == "line" || Event.ToolKey == "stitch")
+            {
+                Session->ActiveTool = PatternStampToolCategory::Stripe;
+            }
+            else if (Event.ToolKey == "pen" || Event.ToolKey == "vector-pen" || Event.ToolKey == "freehand")
+            {
+                Session->ActiveTool = PatternStampToolCategory::Pen;
+            }
+            else if (Event.ToolKey == "curve")
+            {
+                Session->ActiveTool = PatternStampToolCategory::Curve;
+            }
+            else if (Event.ToolKey == "text")
+            {
+                Session->ActiveTool = PatternStampToolCategory::TextBlock;
+            }
+            else if (Event.ToolKey == "pan")
+            {
+                Session->ActiveTool = PatternStampToolCategory::HandPan;
+            }
+            else if (Event.GroupKey == "output")
+            {
+                if (Event.ToolKey == "apply-to-material" || Event.ToolKey == "press-onto-material")
+                {
+                    Session->StatusNotice = "Applied " + Session->Document.DocumentName + " to active Material";
+                    if (BridgeCallback)
+                    {
+                        BridgeCallback("bridge.material");
+                    }
+                }
+                else if (Event.ToolKey == "use-in-paint")
+                {
+                    const bool IsPattern = (Session->Mode == PatternStampWorkspaceMode::Pattern);
+                    Session->StatusNotice = IsPattern
+                        ? ("Sent " + Session->Document.DocumentName + " to Texture Paint")
+                        : ("Selected stamp: " + Session->Document.DocumentName);
+                    if (BridgeCallback)
+                    {
+                        BridgeCallback(IsPattern ? "bridge.paint_pattern" : "bridge.paint_stamp");
+                    }
+                }
+                else if (Event.ToolKey == "presets")
+                {
+                    const bool NextOpen = !PresetsSheetOpen;
+                    CloseAllSheets();
+                    PresetsSheetOpen = NextOpen;
+                }
+                else if (Event.ToolKey == "resolution")
+                {
+                    const bool NextOpen = !ResolutionSheetOpen;
+                    CloseAllSheets();
+                    ResolutionSheetOpen = NextOpen;
+                }
+                else if (Event.ToolKey == "undo")
+                {
+                    (void)Session->ApplyUndo();
+                }
+                else if (Event.ToolKey == "redo")
+                {
+                    (void)Session->ApplyRedo();
+                }
+                else if (Event.ToolKey == "save-preset")
+                {
+                    const bool NextOpen = !SaveSheetOpen;
+                    CloseAllSheets();
+                    SaveSheetOpen = NextOpen;
+                }
+                else if (Event.ToolKey == "export-svg")
+                {
+                    Session->StatusNotice = "Exported SVG: " + Session->Document.DocumentName;
+                    if (BridgeCallback)
+                    {
+                        BridgeCallback("export.svg");
+                    }
+                }
+                else if (Event.ToolKey == "export-png")
+                {
+                    Session->StatusNotice = "Exported PNG: " + Session->Document.DocumentName;
+                    if (BridgeCallback)
+                    {
+                        BridgeCallback("export.png");
+                    }
+                }
+            }
+        }
+    }
+    if (OnToolDeckEvent)
+    {
+        OnToolDeckEvent(Event);
+    }
 }
 
 void PatternStampToolHeaderPane::AttachSession(PatternStampWorkspaceSession* TargetSession) noexcept
@@ -209,6 +341,9 @@ void PatternStampToolHeaderPane::AttachSession(PatternStampWorkspaceSession* Tar
     if (Session != nullptr)
     {
         AssignEditText(NameEditBuffer, Session->Document.DocumentName);
+        (void)ToolDeck.ConfigureCurrentWorkspace(
+            (Session->Mode == PatternStampWorkspaceMode::Stamp) ? "Stamp" : "Pattern",
+            false);
     }
 }
 
@@ -266,6 +401,7 @@ void PatternStampToolHeaderPane::CloseAllSheets() noexcept
     SaveSheetOpen       = false;
     SnapSheetOpen       = false;
     ToolStudioModalOpen = false;
+    ToolDeck.CloseAllOverlays();
 }
 
 void PatternStampToolHeaderPane::PresentInImGuiPane(double DeltaSeconds, float ScaleFactor)
@@ -280,16 +416,17 @@ void PatternStampToolHeaderPane::PresentInImGuiPane(double DeltaSeconds, float S
     ImGui::InvisibleButton(
         "##PatternStampToolHeaderCanvas",
         ImVec2(std::max(1.0f, ImGui::GetContentRegionAvail().x), std::max(1.0f, ImGui::GetContentRegionAvail().y)),
-        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
 
     const Rectangle2D ScreenBounds { WinPos.x, TopY, WinSize.x, PaneH };
     const Rectangle2D LogicalBounds{ 0.0f, 0.0f, WinSize.x / SafeScale, PaneH / SafeScale };
 
     PixelSpace       Surface(ImGui::GetWindowDrawList(), { ScreenBounds.X, ScreenBounds.Y }, SafeScale);
+    PixelSpace       ForegroundSurface(ImGui::GetForegroundDrawList(), { ScreenBounds.X, ScreenBounds.Y }, SafeScale);
     PaneInputReading Input = WorkspaceAppearance::CaptureImGuiPaneInput(ScreenBounds, SafeScale);
     WorkspaceAppearance::EnforcePanePointerOwnership(this, Input);
 
-    Render(Surface, LogicalBounds, Input, DeltaSeconds);
+    Render(Surface, LogicalBounds, Input, DeltaSeconds, &ForegroundSurface);
 
     LatestCanvasWindowLogicalRect = {
         ScreenBounds.X / SafeScale + LatestCanvasLogicalRect.X,
@@ -313,8 +450,10 @@ void PatternStampToolHeaderPane::Render(
     PixelSpace&             Surface,
     Rectangle2D             Bounds,
     const PaneInputReading& Input,
-    double                  DeltaSeconds)
+    double                  DeltaSeconds,
+    PixelSpace*             OverlaySurface)
 {
+    PixelSpace& ActiveOverlay = (OverlaySurface != nullptr) ? *OverlaySurface : Surface;
     if (Session == nullptr || Bounds.Width < 260.0f || Bounds.Height < 200.0f)
     {
         return;
@@ -329,26 +468,24 @@ void PatternStampToolHeaderPane::Render(
         : ColorRgba{ 16u, 17u, 20u, 255u };
     Surface.FillRectangle(Bounds, CanvasBg, 0.0f);
 
-    const Point2D Cursor    { Input.PrimaryPointer.X, Input.PrimaryPointer.Y };
-    const bool    Pressed   = Input.PrimaryPointer.Pressed;
-    const bool    SheetLock = MoreToolsSheetOpen || PresetsSheetOpen || ResolutionSheetOpen || ViewSheetOpen || SaveSheetOpen || SnapSheetOpen;
+    const Point2D Cursor          { Input.PrimaryPointer.X, Input.PrimaryPointer.Y };
+    const bool    Pressed         = Input.PrimaryPointer.Pressed;
+    const bool    NonDeckSheet    = MoreToolsSheetOpen || PresetsSheetOpen || ResolutionSheetOpen || ViewSheetOpen || SaveSheetOpen || SnapSheetOpen || ToolStudioModalOpen;
+    const bool    SheetLock       = NonDeckSheet || ToolDeck.QueryAnyOverlayOpen();
 
-    // 1. Top Band 1 (Document Title + Starter Presets Selector + Editable Resolution Combo)
-    const float Band1H = 54.0f;
-    const float Band2H = 44.0f;
+    // 1. Top Band 1 (Document Title + Starter Presets Selector + Editable Resolution Combo; tools consolidated into ToolDeck below)
+    const float Band1H = 44.0f;
     const float PadX   = 18.0f;
     const Rectangle2D Band1Rect{ Bounds.X, Bounds.Y, Bounds.Width, Band1H };
-    const Rectangle2D Band2Rect{ Bounds.X, Bounds.Y + Band1H, Bounds.Width, Band2H };
 
     Surface.FillRectangle(Band1Rect, Theme.PaneBackground);
-    Surface.FillRectangle(Band2Rect, Theme.PaneBackground);
-    Surface.StrokeLine({ Band2Rect.X, Band2Rect.Bottom() }, { Band2Rect.Right(), Band2Rect.Bottom() }, Theme.BorderSubtle, 1.0f);
+    Surface.StrokeLine({ Band1Rect.X, Band1Rect.Bottom() }, { Band1Rect.Right(), Band1Rect.Bottom() }, Theme.BorderSubtle, 1.0f);
 
     // Editable document name on left of Band 1 + Presets selector + Resolution combo on right
-    const Rectangle2D ResComboRect{ Bounds.Right() - PadX - 186.0f, Band1Rect.Y + 11.0f, 186.0f, 32.0f };
-    const Rectangle2D PresetsBtnRect{ ResComboRect.X - 116.0f, Band1Rect.Y + 11.0f, 106.0f, 32.0f };
+    const Rectangle2D ResComboRect{ Bounds.Right() - PadX - 186.0f, Band1Rect.Y + 6.0f, 186.0f, 32.0f };
+    const Rectangle2D PresetsBtnRect{ ResComboRect.X - 116.0f, Band1Rect.Y + 6.0f, 106.0f, 32.0f };
     const float NameMaxW = std::max(140.0f, PresetsBtnRect.X - (Bounds.X + PadX) - 18.0f);
-    const Rectangle2D NameRect{ Bounds.X + PadX - 4.0f, Band1Rect.Y + 9.0f, NameMaxW, 36.0f };
+    const Rectangle2D NameRect{ Bounds.X + PadX - 4.0f, Band1Rect.Y + 4.0f, NameMaxW, 36.0f };
 
     if (Pressed && !SheetLock)
     {
@@ -384,9 +521,9 @@ void PatternStampToolHeaderPane::Render(
     WorkspaceAppearance::ConstructTruncatedText(
         Surface,
         FontWeightClass::Regular,
-        { Bounds.X + PadX, Band1Rect.Y + 13.0f },
+        { Bounds.X + PadX, Band1Rect.Y + 10.0f },
         NameMaxW - 8.0f,
-        24.0f,
+        18.0f,
         Theme.TextPrimary,
         Session->Document.DocumentName);
 
@@ -425,152 +562,28 @@ void PatternStampToolHeaderPane::Render(
         ResolutionSheetOpen = NextOpen;
     }
 
-    // 2. Band 2: Circular Vector Tool Dock + "More tools" + "| VIEW [...] | Undo | Redo | Save v | Tile on Material | Use in Paint / Use Stamp"
-    float ToolX = Bounds.X + PadX;
-    const float ToolY = Band2Rect.Y + 7.0f;
-    const auto& Tools = PatternStampWorkspaceSession::InspectToolDescriptors();
-    for (const auto& Tool : Tools)
-    {
-        if (!Tool.PrimaryBar)
-        {
-            continue;
-        }
-        const Rectangle2D CircleR{ ToolX, ToolY, 30.0f, 30.0f };
-        if (RenderCircularToolButton(
-                Surface,
-                CircleR,
-                QueryIconForPatternStampTool(Tool.Category),
-                Session->ActiveTool == Tool.Category,
-                Theme,
-                Cursor,
-                Pressed && !SheetLock))
-        {
-            Session->ActiveTool = Tool.Category;
-        }
-        if (Input.SecondaryPressed && CircleR.Contains(Cursor))
-        {
-            Session->ActiveTool = Tool.Category;
-            CloseAllSheets();
-            ToolStudioModalOpen = true;
-            ToolStudioSubTab    = 0u;
-        }
-        ToolX += 34.0f;
-    }
+    // Unused legacy sheet anchors retained zeroed for downstream sheet placement safety
+    const bool        PatternModeActive = (Session->Mode == PatternStampWorkspaceMode::Pattern);
+    const auto&       Tools             = PatternStampWorkspaceSession::InspectToolDescriptors();
+    const Rectangle2D MoreBtnRect{ Bounds.X + PadX, Band1Rect.Y + 6.0f, 76.0f, 30.0f };
+    const Rectangle2D ViewRect{ PresetsBtnRect.X - 140.0f, Band1Rect.Y + 6.0f, 134.0f, 30.0f };
+    const Rectangle2D SaveRect{ PresetsBtnRect.X - 82.0f, Band1Rect.Y + 6.0f, 76.0f, 30.0f };
 
-    const Rectangle2D MoreBtnRect{ ToolX + 2.0f, ToolY, 76.0f, 30.0f };
-    if (ConstructCapsuleButtonControl(
-            Surface, MoreBtnRect, "More tools", Theme, Cursor, Pressed, MoreToolsSheetOpen, false, ControlIcon::Count, 9.6f))
-    {
-        const bool NextOpen = !MoreToolsSheetOpen;
-        CloseAllSheets();
-        MoreToolsSheetOpen = NextOpen;
-    }
-
-    // Right-aligned toolbar tail
-    const bool  PatternModeActive    = (Session->Mode == PatternStampWorkspaceMode::Pattern);
-    const char* PrimaryLabel = PatternModeActive ? "Use in Paint" : "Use Stamp";
-    const float PrimaryW     = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Medium, 9.8f, PrimaryLabel) + 34.0f;
-    const float MatBridgeW   = PatternModeActive ? (WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Medium, 9.8f, "Tile on Material") + 34.0f) : 0.0f;
-    const float SaveW        = 76.0f;
-    const float UndoRedoW    = 28.0f;
-    const float ViewW        = 134.0f;
-
-    float TailRightX = Bounds.Right() - PadX;
-    const Rectangle2D PrimaryRect{ TailRightX - PrimaryW, ToolY, PrimaryW, 30.0f };
-    TailRightX = PrimaryRect.X - 6.0f;
-
-    Rectangle2D MatBridgeRect {};
-    if (PatternModeActive)
-    {
-        MatBridgeRect = { TailRightX - MatBridgeW, ToolY, MatBridgeW, 30.0f };
-        TailRightX    = MatBridgeRect.X - 6.0f;
-    }
-
-    const Rectangle2D SaveRect{ TailRightX - SaveW, ToolY, SaveW, 30.0f };
-    TailRightX = SaveRect.X - 6.0f;
-    const Rectangle2D RedoRect{ TailRightX - UndoRedoW, ToolY, UndoRedoW, 30.0f };
-    TailRightX = RedoRect.X - 4.0f;
-    const Rectangle2D UndoRect{ TailRightX - UndoRedoW, ToolY, UndoRedoW, 30.0f };
-    TailRightX = UndoRect.X - 6.0f;
-    const Rectangle2D ViewRect{ TailRightX - ViewW, ToolY, ViewW, 30.0f };
-
-    if (ViewRect.X > MoreBtnRect.Right() + 8.0f)
-    {
-        Surface.StrokeLine({ ViewRect.X - 6.0f, ToolY + 4.0f }, { ViewRect.X - 6.0f, ToolY + 26.0f }, Theme.BorderSubtle, 1.0f);
-
-        Surface.FillRectangle(ViewRect, Theme.RaisedSurface, 15.0f);
-        Surface.StrokeRectangle(ViewRect, ViewSheetOpen ? Theme.HighlightFill : Theme.BorderSubtle, 15.0f, 1.0f);
-        WorkspaceAppearance::ConstructWeightedText(
-            Surface, FontWeightClass::Medium, { ViewRect.X + 10.0f, ViewRect.Y + 9.0f }, 8.6f, Theme.TextFaint, "VIEW");
-        const auto& ViewLabels = PatternStampWorkspaceSession::InspectViewChannelLabels();
-        const std::size_t VIdx = static_cast<std::size_t>(Session->ViewChannel) % ViewLabels.size();
-        WorkspaceAppearance::ConstructTruncatedText(
-            Surface, FontWeightClass::Regular, { ViewRect.X + 40.0f, ViewRect.Y + 9.0f }, ViewRect.Width - 60.0f, 9.2f, Theme.TextPrimary, ViewLabels[VIdx]);
-        VectorIconRepository::ConstructControl(
-            Surface, ControlIcon::ChevronDown, VectorIconPlacement{ ViewRect.Right() - 18.0f, ViewRect.Y + 10.0f, 10.0f, Theme.TextMuted, 1.6f });
-        if (Pressed && ViewRect.Contains(Cursor))
-        {
-            const bool NextOpen = !ViewSheetOpen;
-            CloseAllSheets();
-            ViewSheetOpen = NextOpen;
-        }
-    }
-
-    auto RenderUndoRedo = [&](Rectangle2D R, ControlIcon Icon, bool Enabled) -> bool
-    {
-        const bool Hovered = Enabled && !SheetLock && R.Contains(Cursor);
-        ColorRgba  Fill    = Hovered ? Theme.HoverSurface : Theme.RaisedSurface;
-        if (!Enabled) Fill.Alpha = 110u;
-        Surface.FillRectangle(R, Fill, 14.0f);
-        Surface.StrokeRectangle(R, Theme.BorderSubtle, 14.0f, 1.0f);
-        VectorIconRepository::ConstructControl(
-            Surface, Icon, VectorIconPlacement{ R.X + 8.0f, R.Y + 8.0f, 13.0f, Enabled ? Theme.TextPrimary : Theme.TextFaint, 1.6f });
-        return Hovered && Pressed;
-    };
-    if (RenderUndoRedo(UndoRect, ControlIcon::UndoArrow, Session->QueryCanUndo()))
-    {
-        Session->ApplyUndo();
-    }
-    if (RenderUndoRedo(RedoRect, ControlIcon::RedoArrow, Session->QueryCanRedo()))
-    {
-        Session->ApplyRedo();
-    }
-
-    if (ConstructCapsuleButtonControl(
-            Surface, SaveRect, "Save", Theme, Cursor, Pressed, SaveSheetOpen, false, ControlIcon::SaveDisk, 9.6f))
-    {
-        const bool NextOpen = !SaveSheetOpen;
-        CloseAllSheets();
-        SaveSheetOpen = NextOpen;
-    }
-
-    if (PatternModeActive && MatBridgeRect.Width > 0.0f)
-    {
-        if (ConstructCapsuleButtonControl(
-                Surface, MatBridgeRect, "Tile on Material", Theme, Cursor, Pressed && !SheetLock, true, false, ControlIcon::MaterialSphere, 9.6f))
-        {
-            Session->StatusNotice = "Applied " + Session->Document.DocumentName + " to active Material";
-            if (BridgeCallback)
-            {
-                BridgeCallback("bridge.material");
-            }
-        }
-    }
-
-    if (ConstructCapsuleButtonControl(
-            Surface, PrimaryRect, PrimaryLabel, Theme, Cursor, Pressed && !SheetLock, false, true, ControlIcon::BrushTool, 9.6f))
-    {
-        Session->StatusNotice = PatternModeActive
-            ? ("Sent " + Session->Document.DocumentName + " to Texture Paint")
-            : ("Selected stamp: " + Session->Document.DocumentName);
-        if (BridgeCallback)
-        {
-            BridgeCallback(PatternModeActive ? "bridge.paint_pattern" : "bridge.paint_stamp");
-        }
-    }
+    // 2. ToolDeck 52px Single-Row Workspace Toolbar (.td-deck)
+    const Rectangle2D ToolDeckBounds{ Bounds.X, Band1Rect.Bottom() + 1.0f, Bounds.Width, ToolDeckBar::RecommendedHeightPx };
+    const Rectangle2D Band2Rect = ToolDeckBounds;
+    Surface.FillRectangle(ToolDeckBounds, Theme.PaneBackground);
+    ToolDeck.RenderDeckRow(
+        Surface,
+        ToolDeckBounds,
+        Input,
+        DeltaSeconds,
+        NonDeckSheet,
+        !Input.PrimaryPointer.Enabled || NameEditBuffer.Active);
+    Surface.StrokeLine({ ToolDeckBounds.X, ToolDeckBounds.Bottom() }, { ToolDeckBounds.Right(), ToolDeckBounds.Bottom() }, Theme.BorderSubtle, 1.0f);
 
     // 3. Pixel Ruler Chrome (zoom/pan-synchronized with VectorCanvasRasterizer::ComputeTileLayoutMetrics) + GPU Canvas Region
-    const float TopRulerY = Band2Rect.Bottom();
+    const float TopRulerY = ToolDeckBounds.Bottom() + 1.0f;
     const float RulerSize = 24.0f;
     const Rectangle2D TopRulerR{ Bounds.X + RulerSize, TopRulerY, Bounds.Width - RulerSize, RulerSize };
     const Rectangle2D LeftRulerR{ Bounds.X, TopRulerY + RulerSize, RulerSize, std::max(0.0f, Bounds.Bottom() - (TopRulerY + RulerSize) - 34.0f) };
@@ -1335,6 +1348,10 @@ void PatternStampToolHeaderPane::Render(
     }
 
     Surface.PopClip();
+    if (!NonDeckSheet)
+    {
+        ToolDeck.RenderOverlays(ActiveOverlay, Bounds, Input, DeltaSeconds);
+    }
 }
 
 } // namespace Frontier::Workspaces

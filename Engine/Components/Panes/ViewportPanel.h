@@ -11,6 +11,7 @@
 
 #include "Engine/Components/Controls/CapsuleButton.h"
 #include "Engine/Components/Controls/ExecutionModeStrip.h"
+#include "Engine/Components/Controls/ToolDeckBar.h"
 #include "Engine/Components/Diagnostics/DiagnosticsOverlay.h"
 #include "Engine/Components/Diagnostics/ViewportTimingTelemetry.h"
 #include "Engine/Components/Panes/OutlinerPanel.h"
@@ -190,7 +191,7 @@ public:
     using ConstructCanvasDropCallback = std::function<void(int32_t TemplateIndex, int32_t PresetIndex, Point2D CanvasLogicalPos)>;
     using ConstructApplyCallback      = std::function<void(std::string_view RegistryKey, std::string_view CustomTitle)>;
 
-    ViewportPanel() noexcept;
+    ViewportPanel();
     ~ViewportPanel() noexcept;
 
     ViewportPanel(const ViewportPanel&)            = delete;
@@ -198,6 +199,9 @@ public:
 
     void AttachOutliner(OutlinerPanel* SourceOutliner) noexcept;
     void AssignNavigationCallback(NavigationCallback Callback);
+    void AssignToolDeckEventCallback(ToolDeckBar::EventCallback Callback) noexcept { OnToolDeckEvent = std::move(Callback); }
+    [[nodiscard]] ToolDeckBar&       AccessToolDeck() noexcept { return ToolDeck; }
+    [[nodiscard]] const ToolDeckBar& InspectToolDeck() const noexcept { return ToolDeck; }
     void AssignCanvasRasterImage(const uint8_t* RgbaPixels, uint32_t WidthPx, uint32_t HeightPx);
     void AssignCanvasGpuTexture(uint64_t NativeTextureHandle, uint32_t WidthPx, uint32_t HeightPx) noexcept;
     void ClearCanvasRasterImage() noexcept;
@@ -265,6 +269,7 @@ public:
     [[nodiscard]] const ImTextureData&           QueryCanvasRasterTexture() const noexcept { return CanvasRasterTexture; }
 
 private:
+    void HandleToolDeckEvent(const ToolDeckEvent& Event);
     void PushDiagnosticsSample(double Δt) noexcept;
     void RenderCanvasPane(
         PixelSpace&              Surface,
@@ -361,6 +366,8 @@ private:
     uint64_t                        CanvasGpuTextureHandle  = 0ull;                                    // [-]   - GPU-resident ImTextureID (zero-copy viewport)
     uint32_t                        CanvasGpuWidthPx        = 0u;                                      // [px]  - GPU-resident viewport width
     uint32_t                        CanvasGpuHeightPx       = 0u;                                      // [px]  - GPU-resident viewport height
+    ToolDeckBar                         ToolDeck                {};                                    // [-]   - 52px ToolDeck workspace toolbar
+    ToolDeckBar::EventCallback          OnToolDeckEvent         {};                                    // [-]   - Optional host listener (gizmo, snap, workspace dock)
 };
 
 //------------------------------------------------------------------------------------------------------------------------

@@ -126,6 +126,8 @@ public:
         GeometricRaster::VulkanInterchange* BoundDevice,
         const std::filesystem::path&        CompiledShaderDirectory);
     void               AssignReturnToProjectBrowserCallback(std::function<void()> Callback);
+    void               AssignWorkspaceSwitchCallback(std::function<void(std::string_view)> Callback);
+    void               ConfigureToolDeckWorkspace(std::string_view WorkspaceKey);
     void               ConfigureActiveProjectTitle(std::string_view ProjectTitle);
     void               PopulateShowcaseGallerySession(uint32_t RenderWidthPx = 640u, uint32_t RenderHeightPx = 384u);
     void               PopulateBlankPlaneSkySession(uint32_t RenderWidthPx = 640u, uint32_t RenderHeightPx = 384u);
@@ -335,6 +337,8 @@ private:
     ViewportProjectionPreset                                         LastPrimaryProjection = ViewportProjectionPreset::Perspective;
     int32_t                                                          LastRenderScalePct   = 100;
     Editor::TransformGizmo                                           WorldTransformGizmo  {}; // [-] - 13-handle 3D Slate GizmoPRO manipulator
+    bool                                                             GizmoGridSnapEnabled   = true;  // [-] - Scene ToolDeck "Grid snap" switch (Ctrl inverts)
+    bool                                                             GizmoWorldSpaceEnabled = false; // [-] - Scene ToolDeck "World space" vs local object yaw
     Mathematics::SpatialTransform                                    GizmoActiveTransform {}; // [-] - Working SpatialTransform during active drag
     OutlinerSlotToken                                                LastGizmoSlot            {}; // [id]- Slot currently anchored by WorldTransformGizmo
     OutlinerSlotToken                                                LastOutlinedSlot         {}; // [id]- Slot currently highlighted by GPU silhouette outline
@@ -361,6 +365,7 @@ private:
     bool                                                             PendingInteractionSceneSync    = false;
     bool                                                             PendingInteractionFastDrag     = false;
     std::function<void()>                                            ReturnToBrowserCallback {};
+    std::function<void(std::string_view)>                            WorkspaceSwitchCallback {};
     std::string                                                      ActiveProjectTitle   {};
     std::string                                                      ActiveProjectVariantTitle {};
     const ProjectEditorSceneAdapter*                                 ActiveProjectSceneAdapter = nullptr;

@@ -9,6 +9,7 @@
 //                                                        INCLUDES
 //------------------------------------------------------------------------------------------------------------------------
 
+#include "Engine/Components/Controls/ToolDeckBar.h"
 #include "Engine/Components/Panes/ViewportProjectionPane.h"
 #include "Engine/Workspaces/UV/UVViewportInteractor.h"
 #include "Engine/Workspaces/UV/UVWorkspaceSession.h"
@@ -45,6 +46,9 @@ public:
     [[nodiscard]] ViewportProjectionPane&       AccessProjectionPane() noexcept { return ProjectionPane; }
     [[nodiscard]] const ViewportProjectionPane& InspectProjectionPane() const noexcept { return ProjectionPane; }
     [[nodiscard]] UVViewportInteractor&         AccessInteractor() noexcept { return Interactor; }
+    [[nodiscard]] ToolDeckBar&                  AccessToolDeck() noexcept { return ToolDeck; }
+    [[nodiscard]] const ToolDeckBar&            InspectToolDeck() const noexcept { return ToolDeck; }
+    void AssignToolDeckEventCallback(ToolDeckBar::EventCallback Callback) noexcept { OnToolDeckEvent = std::move(Callback); }
     [[nodiscard]] bool                          QueryDirectiveSheetOpen() const noexcept { return ViewportDirectiveSheetOpen; }
     [[nodiscard]] ViewportDirectiveSheetCategory    QueryDirectiveSheetKind() const noexcept { return ActiveDirectiveSheetKind; }
 
@@ -52,11 +56,13 @@ public:
         PixelSpace&             Surface,
         Rectangle2D             Bounds,
         const PaneInputReading& Input,
-        double                  Δt);
+        double                  Δt,
+        PixelSpace*             OverlaySurface = nullptr);
 
     void PresentInImGuiPane(double Δt, float ScaleFactor = 1.0f);
 
 private:
+    void HandleToolDeckEvent(const ToolDeckEvent& Event);
     void SynchronizeProjectionPolicy() noexcept;
     void RefreshCachedIslandCount() noexcept;
 
@@ -81,6 +87,8 @@ private:
     Rectangle2D            LastSpatialRectLogical  {};
     uint64_t               ActiveHistoryTickSeq    = 0u;
     uint64_t               HeadlessHistorySeq      = 0u;
+    ToolDeckBar            ToolDeck                {};
+    ToolDeckBar::EventCallback OnToolDeckEvent     {};
 };
 
 } // namespace Frontier::Workspaces

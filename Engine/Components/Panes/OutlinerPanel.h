@@ -175,7 +175,9 @@ public:
     OutlinerSlotToken ConstructDirectEntry(OutlinerRecordEntry Record);
     bool              DeleteSlot(OutlinerSlotToken Token) noexcept;
     uint32_t          DeleteSelection() noexcept;
+    void              RequestDeleteSelection();
     OutlinerSlotToken DuplicateSlot(OutlinerSlotToken Token);
+    OutlinerSlotToken RequestDuplicateSelection();
     OutlinerSlotToken GroupSelectionIntoFolder(std::string_view FolderTitle = "Folder");
     void              AssignSelectionHidden(bool Hidden) noexcept;
     void              IsolateSelection() noexcept;

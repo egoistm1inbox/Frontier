@@ -209,12 +209,257 @@ constexpr std::array<DebugDropdownEntry, 28u> kDebugDropdownEntries = {{
 //                                             LIFECYCLE & MODE CONFIGURATION
 //------------------------------------------------------------------------------------------------------------------------
 
-ViewportPanel::ViewportPanel() noexcept
+ViewportPanel::ViewportPanel()
 {
     for (std::size_t Index = 0u; Index < IntervalHistoryMs.size(); ++Index)
     {
         const float Phase         = static_cast<float>(Index) * 0.19f;
         IntervalHistoryMs[Index] = 16.67f + 0.75f * std::sin(Phase) + 0.28f * std::cos(Phase * 2.3f);
+    }
+
+    ToolDeck.AssignEventCallback([this](const ToolDeckEvent& Event)
+    {
+        HandleToolDeckEvent(Event);
+    });
+}
+
+void ViewportPanel::HandleToolDeckEvent(const ToolDeckEvent& Event)
+{
+    auto ApplyDebugLabel = [&](std::string_view DebugLabel)
+    {
+        if (DebugLabel == "Lit")
+        {
+            DisplaySettings.DebugChannelIndex       = 0u;
+            DisplaySettings.ClusterWireframeOverlay = false;
+        }
+        else if (DebugLabel == "Unlit" || DebugLabel == "Base colour")
+        {
+            DisplaySettings.DebugChannelIndex       = 2u;
+            DisplaySettings.ClusterWireframeOverlay = false;
+        }
+        else if (DebugLabel == "Wireframe")
+        {
+            DisplaySettings.DebugChannelIndex       = 0u;
+            DisplaySettings.ClusterWireframeOverlay = true;
+        }
+        else if (DebugLabel == "Normals" || DebugLabel == "Normal")
+        {
+            DisplaySettings.DebugChannelIndex       = 3u;
+            DisplaySettings.ClusterWireframeOverlay = false;
+        }
+        else if (DebugLabel == "Roughness")
+        {
+            DisplaySettings.DebugChannelIndex       = 4u;
+            DisplaySettings.ClusterWireframeOverlay = false;
+        }
+        else if (DebugLabel == "Metallic")
+        {
+            DisplaySettings.DebugChannelIndex       = 5u;
+            DisplaySettings.ClusterWireframeOverlay = false;
+        }
+        else if (DebugLabel == "AO")
+        {
+            DisplaySettings.DebugChannelIndex       = 9u;
+            DisplaySettings.ClusterWireframeOverlay = false;
+        }
+        else if (DebugLabel == "Lighting only")
+        {
+            DisplaySettings.DebugChannelIndex =
+                (DisplaySettings.RenderEngineIndex >= 2u && DisplaySettings.RenderEngineIndex <= 3u) ? 30u : 10u;
+            DisplaySettings.ClusterWireframeOverlay = false;
+        }
+        else if (DebugLabel == "Light complexity")
+        {
+            DisplaySettings.DebugChannelIndex       = 8u;
+            DisplaySettings.ClusterWireframeOverlay = false;
+        }
+        else if (DebugLabel == "Overdraw")
+        {
+            DisplaySettings.DebugChannelIndex       = 18u;
+            DisplaySettings.ClusterWireframeOverlay = false;
+        }
+        else if (DebugLabel == "LOD colour")
+        {
+            DisplaySettings.DebugChannelIndex = 17u;
+        }
+        else if (DebugLabel == "Triangle density")
+        {
+            DisplaySettings.DebugChannelIndex = 20u;
+        }
+        else if (DebugLabel == "Screen error")
+        {
+            DisplaySettings.DebugChannelIndex = 21u;
+        }
+        else if (DebugLabel == "Colliders" || DebugLabel == "Contacts" || DebugLabel == "Sleep state" || DebugLabel == "Mass")
+        {
+            DiagnosticsVisible  = true;
+            DiagnosticsCategory = DiagnosticsTabCategory::Physics;
+        }
+    };
+
+    if (Event.Topic == ToolDeckTopic::Debug)
+    {
+        ApplyDebugLabel(Event.DebugView);
+    }
+    else if (Event.Topic == ToolDeckTopic::Workspace)
+    {
+        ApplyDebugLabel(Event.DebugView);
+    }
+    else if (Event.Topic == ToolDeckTopic::Tool)
+    {
+        if (Event.WorkspaceKey == "Scene")
+        {
+            if (Event.GroupKey == "edit" && AttachedOutliner != nullptr)
+            {
+                if (Event.ToolKey == "duplicate")
+                {
+                    (void)AttachedOutliner->RequestDuplicateSelection();
+                }
+                else if (Event.ToolKey == "group")
+                {
+                    (void)AttachedOutliner->GroupSelectionIntoFolder("Collection");
+                }
+                else if (Event.ToolKey == "isolate")
+                {
+                    if (Event.ToggledOn)
+                    {
+                        AttachedOutliner->IsolateSelection();
+                    }
+                    else
+                    {
+                        for (const OutlinerRecordEntry& Entry : AttachedOutliner->QueryEntries())
+                        {
+                            if (OutlinerRecordEntry* Mut = AttachedOutliner->AccessEntry(Entry.Token);
+                                Mut != nullptr && !Mut->VisibilityLocked)
+                            {
+                                Mut->VisibilityEnabled = true;
+                            }
+                        }
+                    }
+                }
+                else if (Event.ToolKey == "hide")
+                {
+                    bool ShouldHide = true;
+                    const OutlinerSlotToken Primary = AttachedOutliner->QueryPrimarySelection();
+                    if (const OutlinerRecordEntry* Entry = AttachedOutliner->FindEntry(Primary))
+                    {
+                        ShouldHide = Entry->VisibilityEnabled;
+                    }
+                    AttachedOutliner->AssignSelectionHidden(ShouldHide);
+                }
+                else if (Event.ToolKey == "delete")
+                {
+                    AttachedOutliner->RequestDeleteSelection();
+                }
+            }
+            else if (Event.GroupKey == "create")
+            {
+                if (Event.ToolKey == "primitive" || Event.ToolKey == "cube" || Event.ToolKey == "sphere" || Event.ToolKey == "plane" ||
+                    Event.ToolKey == "volume" || Event.ToolKey == "decal" || Event.ToolKey == "instance")
+                {
+                    ConfigureConstructRail(
+                        ConstructRegistry.empty() ? ConstructCategoryRail::ScenePrimitives : ConstructCategoryRail::Geometry);
+                    ConfigureConstructSheetOpen(true);
+                    for (const ConstructRegistryEntry& Entry : ConstructRegistry)
+                    {
+                        if (!Entry.Disabled && CaseInsensitiveMatch(Entry.Title, Event.ToolKey))
+                        {
+                            SelectConstructPreviewEntry(Entry.RegistryKey);
+                            break;
+                        }
+                    }
+                }
+                else if (Event.ToolKey == "light")
+                {
+                    ConfigureConstructRail(
+                        ConstructRegistry.empty() ? ConstructCategoryRail::All : ConstructCategoryRail::Lighting);
+                    ConfigureConstructSheetOpen(true);
+                }
+                else if (Event.ToolKey == "camera")
+                {
+                    ConfigureConstructRail(
+                        ConstructRegistry.empty() ? ConstructCategoryRail::All : ConstructCategoryRail::Cameras);
+                    ConfigureConstructSheetOpen(true);
+                }
+                else if (Event.ToolKey == "empty")
+                {
+                    if (AttachedOutliner != nullptr)
+                    {
+                        (void)AttachedOutliner->ConstructFolder("Empty");
+                    }
+                    else
+                    {
+                        ConfigureConstructRail(
+                            ConstructRegistry.empty() ? ConstructCategoryRail::Organization : ConstructCategoryRail::All);
+                        ConfigureConstructSheetOpen(true);
+                    }
+                }
+            }
+            else if (Event.GroupKey == "navigate")
+            {
+                if (Event.ToolKey == "focus-selection")
+                {
+                    ViewportZoomScale = 1.0f;
+                    if (OnNavigationDirective)
+                    {
+                        OnNavigationDirective(ViewportNavigationDirective::FitView);
+                    }
+                }
+            }
+        }
+        else if (Event.WorkspaceKey == "Physics" || Event.WorkspaceKey == "Fluid")
+        {
+            if (Event.GroupKey == "simulate" || Event.GroupKey == "play")
+            {
+                if (Event.ToolKey == "step")
+                {
+                    if (ExecutionMode == ViewportExecutionMode::Edit)
+                    {
+                        ConfigureExecutionMode(ViewportExecutionMode::Simulate, true);
+                    }
+                    RequestSimulationStep();
+                }
+                else if (Event.ToolKey == "simulate")
+                {
+                    ConfigureExecutionMode(
+                        Event.ToggledOn ? ViewportExecutionMode::Simulate : ViewportExecutionMode::Edit,
+                        false);
+                }
+                else if (Event.ToolKey == "reset")
+                {
+                    ConfigureExecutionMode(ViewportExecutionMode::Edit, false);
+                    ViewportZoomScale = 1.0f;
+                    if (OnNavigationDirective)
+                    {
+                        OnNavigationDirective(ViewportNavigationDirective::FitView);
+                    }
+                }
+            }
+        }
+        else if (Event.WorkspaceKey == "LOD")
+        {
+            if (Event.ToolKey == "show-clusters")
+            {
+                DisplaySettings.DebugChannelIndex = Event.ToggledOn ? 18u : 0u;
+            }
+            else if (Event.ToolKey == "split-view")
+            {
+                ConfigureSplitViewport(Event.ToggledOn);
+            }
+            else if (Event.ToolKey == "error-heat")
+            {
+                DisplaySettings.DebugChannelIndex = Event.ToggledOn ? 21u : 0u;
+            }
+            else if (Event.ToolKey == "wireframe")
+            {
+                DisplaySettings.ClusterWireframeOverlay = Event.ToggledOn;
+            }
+        }
+    }
+
+    if (OnToolDeckEvent)
+    {
+        OnToolDeckEvent(Event);
     }
 }
 
@@ -2824,9 +3069,10 @@ void ViewportPanel::Render(
         return;
     }
 
-    PixelSpace&   ActiveOverlay     = (OverlaySurface != nullptr) ? *OverlaySurface : Surface;
-    const Point2D Cursor            = { Input.PrimaryPointer.X, Input.PrimaryPointer.Y };
-    const bool    OverlayOpenBefore = ConstructSheetOpen || RenderSettingsSheetOpen || RenderMenuOpen || ProjectionDropdownOpen || HeaderDebugDropdownOpen;
+    PixelSpace&   ActiveOverlay        = (OverlaySurface != nullptr) ? *OverlaySurface : Surface;
+    const Point2D Cursor               = { Input.PrimaryPointer.X, Input.PrimaryPointer.Y };
+    const bool    NonDeckOverlayBefore = ConstructSheetOpen || RenderSettingsSheetOpen || RenderMenuOpen || ProjectionDropdownOpen || HeaderDebugDropdownOpen;
+    const bool    OverlayOpenBefore    = NonDeckOverlayBefore || ToolDeck.QueryAnyOverlayOpen();
 
     PushDiagnosticsSample(Δt);
     WorkspaceAppearance::ForwardInputToTextBuffer(ConstructSearchEditor, Input, Δt);
@@ -3061,6 +3307,7 @@ void ViewportPanel::Render(
             ConstructSheetOpen           = false;
             RenderSettingsSheetOpen      = false;
             DebugDropdownOpen            = false;
+            ToolDeck.CloseAllOverlays();
         }
     }
 
@@ -3070,37 +3317,9 @@ void ViewportPanel::Render(
     RenderMenuButtonBounds = RenderBtn;
     const Rectangle2D SplitBtn{ DiagnosticsBtn.X - 5.0f - 39.0f, ToolsRowY, 39.0f, 31.0f };
 
-    // Header Debug View Dropdown Pill (1-click access to Lit + 15 modular debug views)
-    {
-        const float DebugStartX = ProjectionBtn.Right() + 8.0f;
-        std::string HeaderDbgLabel = "Debug: ";
-        HeaderDbgLabel += QueryDebugChannelName(DisplaySettings.DebugChannelIndex);
-        const float DbgBtnW = std::clamp(
-            WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 10.5f, HeaderDbgLabel) + 38.0f,
-            102.0f, 156.0f);
-        if (DebugStartX + DbgBtnW + 8.0f < SplitBtn.X)
-        {
-            const Rectangle2D HeaderDbgBtn{ DebugStartX, ToolsRowY, DbgBtnW, 31.0f };
-            HeaderDebugButtonBounds = HeaderDbgBtn;
-            ControlPointer DbgPtr   = Input.PrimaryPointer;
-            if (ConstructSheetOpen || RenderSettingsSheetOpen || ProjectionDropdownOpen)
-            {
-                DbgPtr.Enabled = false;
-            }
-            if (DropdownSelector::ConstructButton(
-                    Surface, HeaderDbgBtn, HeaderDbgLabel.c_str(), HeaderDebugDropdownOpen, DbgPtr).Pressed)
-            {
-                HeaderDebugDropdownOpen = !HeaderDebugDropdownOpen;
-                ProjectionDropdownOpen  = false;
-                ConstructSheetOpen      = false;
-                RenderSettingsSheetOpen       = false;
-            }
-        }
-    }
-
     auto ConstructSecondaryToolButton = [&](Rectangle2D Btn, bool ToggledOn, auto ConstructIconFn)
     {
-        const bool      Hovered = Btn.Contains(Cursor);
+        const bool      Hovered = !OverlayOpenBefore && Btn.Contains(Cursor);
         const ColorRgba BtnBg   = ToggledOn ? ColorRgba{ 46, 39, 30, 255 }
                                             : (Hovered ? ColorRgba{ 43, 43, 43, 255 } : ColorRgba{ 26, 26, 26, 255 });
         if (ToggledOn)
@@ -3140,7 +3359,7 @@ void ViewportPanel::Render(
     // Dedicated Render menu button (replaces the old gear/settings sheet trigger)
     {
         const bool MenuActive = RenderMenuOpen || RenderSettingsSheetOpen;
-        const bool Hovered    = !OverlayOpenBefore && RenderBtn.Contains(Cursor);
+        const bool Hovered    = !ToolDeck.QueryAnyOverlayOpen() && RenderBtn.Contains(Cursor);
         Surface.FillRectangle(RenderBtn, MenuActive ? ColorRgba{ 46, 39, 30, 255 } : (Hovered ? ColorRgba{ 43, 43, 43, 255 } : ColorRgba{ 26, 26, 26, 255 }), 15.5f);
         Surface.StrokeRectangle(RenderBtn, MenuActive ? ColorRgba{ 191, 162, 122, 110 } : ColorRgba{ 255, 255, 255, 20 }, 15.5f, 1.0f);
         const char* RenderLabel = "Render";
@@ -3155,16 +3374,34 @@ void ViewportPanel::Render(
             MenuActive ? ColorRgba{ 222, 193, 147, 255 } : ColorRgba{ 150, 150, 150, 255 }, "v");
         if (Hovered && Input.PrimaryPointer.Pressed)
         {
-            RenderMenuOpen         = !RenderMenuOpen;
-            ProjectionDropdownOpen = false;
+            RenderMenuOpen          = !RenderMenuOpen;
+            ProjectionDropdownOpen  = false;
             HeaderDebugDropdownOpen = false;
-            ConstructSheetOpen     = false;
+            ConstructSheetOpen      = false;
+            ToolDeck.CloseAllOverlays();
         }
     }
 
+    // 1d. ToolDeck 52px Single-Row Workspace Toolbar (.td-deck)
+    const float ToolDeckSepY = ToolsRowY + 38.0f;
+    Surface.StrokeLine({ ToolbarLeft, ToolDeckSepY }, { ToolbarRight, ToolDeckSepY }, ColorRgba{ 255, 255, 255, 14 }, 1.0f);
+    const Rectangle2D ToolDeckBounds{
+        Bounds.X,
+        ToolDeckSepY + 1.0f,
+        Bounds.Width,
+        ToolDeckBar::RecommendedHeightPx
+    };
+    ToolDeck.RenderDeckRow(
+        Surface,
+        ToolDeckBounds,
+        Input,
+        Δt,
+        NonDeckOverlayBefore,
+        !Input.PrimaryPointer.Enabled || ConstructSearchEditor.Active || ConstructTitleEditor.Active);
+
     // 2. Viewport Canvas (.scene-image) above 46px footer
     constexpr float   FooterHeight = 46.0f;
-    const float       CanvasTopY   = ToolsRowY + 42.0f;
+    const float       CanvasTopY   = ToolDeckBounds.Bottom() + 4.0f;
     const Rectangle2D CanvasBounds{
         ToolbarLeft,
         CanvasTopY,
@@ -3435,6 +3672,11 @@ void ViewportPanel::Render(
             }
         }
     }
+
+    if (!NonDeckOverlayBefore)
+    {
+        ToolDeck.RenderOverlays(ActiveOverlay, Bounds, Input, Δt);
+    }
 }
 
 void ViewportPanel::PresentInImGuiPane(double Δt, float ScaleFactor)
@@ -3451,7 +3693,10 @@ void ViewportPanel::PresentInImGuiPane(double Δt, float ScaleFactor)
     const float  TopY      = CursorPos.y - ImGui::GetStyle().WindowPadding.y;
     const float  PaneH     = std::max(1.0f, (WinPos.y + WinSize.y) - TopY);
 
-    ImGui::InvisibleButton("##FrontierViewportCanvas", ImVec2(std::max(1.0f, ImGui::GetContentRegionAvail().x), std::max(1.0f, ImGui::GetContentRegionAvail().y)));
+    ImGui::InvisibleButton(
+        "##FrontierViewportCanvas",
+        ImVec2(std::max(1.0f, ImGui::GetContentRegionAvail().x), std::max(1.0f, ImGui::GetContentRegionAvail().y)),
+        ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
 
     const Rectangle2D ScreenBounds{ WinPos.x, TopY, WinSize.x, PaneH };
     const Rectangle2D LogicalBounds{ 0.0f, 0.0f, WinSize.x / SafeScale, PaneH / SafeScale };
@@ -3462,6 +3707,18 @@ void ViewportPanel::PresentInImGuiPane(double Δt, float ScaleFactor)
     PaneInputReading Input = WorkspaceAppearance::CaptureImGuiPaneInput(ScreenBounds, SafeScale);
     WorkspaceAppearance::EnforcePanePointerOwnership(this, Input);
     Render(WindowSurface, LogicalBounds, Input, Δt, &ForegroundSurface);
+
+    const Rectangle2D DeckOverlay = ToolDeck.QueryActiveOverlayBounds();
+    if (DeckOverlay.Width > 1.0f && DeckOverlay.Height > 1.0f)
+    {
+        WorkspaceAppearance::AppendOverlayPointerShield(Rectangle2D{
+            ScreenBounds.X + DeckOverlay.X * SafeScale,
+            ScreenBounds.Y + DeckOverlay.Y * SafeScale,
+            DeckOverlay.Width * SafeScale,
+            DeckOverlay.Height * SafeScale
+        });
+    }
+
     WorkspaceAppearance::UpdatePanePointerOwnership(this, ScreenBounds, SafeScale, Input, false);
 }
 

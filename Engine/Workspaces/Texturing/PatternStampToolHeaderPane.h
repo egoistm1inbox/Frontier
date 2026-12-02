@@ -11,6 +11,7 @@
 //------------------------------------------------------------------------------------------------------------------------
 
 #include "Engine/Components/Controls/TextInputField.h"
+#include "Engine/Components/Controls/ToolDeckBar.h"
 #include "Engine/Components/Panes/ViewportProjectionPane.h"
 #include "Engine/GeometricRaster/Vector/VectorCanvasRasterizer.h"
 #include "Engine/Workspaces/Texturing/PatternStampStackSession.h"
@@ -50,10 +51,14 @@ public:
         PixelSpace&             Surface,
         Rectangle2D             Bounds,
         const PaneInputReading& Input,
-        double                  DeltaSeconds);
+        double                  DeltaSeconds,
+        PixelSpace*             OverlaySurface = nullptr);
 
     void PresentInImGuiPane(double DeltaSeconds, float ScaleFactor = 1.0f);
 
+    [[nodiscard]] ToolDeckBar&                  AccessToolDeck() noexcept { return ToolDeck; }
+    [[nodiscard]] const ToolDeckBar&            InspectToolDeck() const noexcept { return ToolDeck; }
+    void AssignToolDeckEventCallback(ToolDeckBar::EventCallback Callback) noexcept { OnToolDeckEvent = std::move(Callback); }
     [[nodiscard]] VectorViewportInteractor&       AccessInteractor() noexcept       { return Interactor; }
     [[nodiscard]] const VectorViewportInteractor& InspectInteractor() const noexcept { return Interactor; }
     [[nodiscard]] Rectangle2D                     QueryCanvasWindowLogicalBounds() const noexcept { return LatestCanvasWindowLogicalRect; }
@@ -71,6 +76,7 @@ public:
     uint32_t ToolStudioSubTab = 0u; // 0: Library, 1: Parameters/Stops/Shape, 2: Material/Channels
 
 private:
+    void HandleToolDeckEvent(const ToolDeckEvent& Event);
     void CloseAllSheets() noexcept;
 
     PatternStampWorkspaceSession*                          Session                       = nullptr;
@@ -86,6 +92,8 @@ private:
     uint32_t                                               LatestCanvasH                 = 0u;
     Rectangle2D                                            LatestCanvasLogicalRect       { 24.0f, 122.0f, 700.0f, 600.0f };
     Rectangle2D                                            LatestCanvasWindowLogicalRect { 360.0f, 140.0f, 700.0f, 600.0f };
+    ToolDeckBar                                            ToolDeck                      {};
+    ToolDeckBar::EventCallback                             OnToolDeckEvent               {};
 };
 
 } // namespace Frontier::Workspaces

@@ -300,6 +300,38 @@ uint32_t OutlinerPanel::DeleteSelection() noexcept
     return Removed;
 }
 
+void OutlinerPanel::RequestDeleteSelection()
+{
+    if (SelectedTokens.empty())
+    {
+        return;
+    }
+    std::vector<OutlinerSlotToken> Removable{};
+    for (const OutlinerSlotToken Tok : SelectedTokens)
+    {
+        if (const OutlinerRecordEntry* Rec = FindEntry(Tok); Rec != nullptr && !Rec->RemovalProtected)
+        {
+            Removable.push_back(Tok);
+        }
+    }
+    if (Removable.empty())
+    {
+        return;
+    }
+    if (DeleteOverrideCallback)
+    {
+        DeleteOverrideCallback(Removable);
+    }
+    else
+    {
+        for (const OutlinerSlotToken Tok : Removable)
+        {
+            (void)DeleteSlot(Tok);
+        }
+    }
+    CloseOverlays();
+}
+
 void OutlinerPanel::AssignSelectionHidden(bool Hidden) noexcept
 {
     for (const OutlinerSlotToken Token : SelectedTokens)
@@ -439,6 +471,26 @@ OutlinerSlotToken OutlinerPanel::DuplicateSlot(OutlinerSlotToken Token)
     const OutlinerSlotToken Issued = Entries.back().Token;
     SelectSingle(Issued);
     return Issued;
+}
+
+OutlinerSlotToken OutlinerPanel::RequestDuplicateSelection()
+{
+    if (SelectedTokens.empty())
+    {
+        return {};
+    }
+    const OutlinerSlotToken Primary = SelectedTokens.front();
+    const OutlinerRecordEntry* Rec  = FindEntry(Primary);
+    if (Rec == nullptr || Rec->DuplicateProtected)
+    {
+        return {};
+    }
+    if (DuplicateOverrideCallback)
+    {
+        DuplicateOverrideCallback(Primary);
+        return QueryPrimarySelection();
+    }
+    return DuplicateSlot(Primary);
 }
 
 OutlinerSlotToken OutlinerPanel::GroupSelectionIntoFolder(std::string_view FolderTitle)

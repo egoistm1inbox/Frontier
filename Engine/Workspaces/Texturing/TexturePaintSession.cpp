@@ -1954,6 +1954,12 @@ bool TexturePaintSession::ApplyViewportPointerStroke(
         Dab.HeightGain = Brush.HeightRelief;
         Dab.EraserMode = (ActiveTool == PaintToolCategory::Eraser);
         Sel->StrokeDabs.push_back(Dab);
+        // This is UV-space symmetry, not object-space mesh symmetry.
+        if (Brush.SymmetryMirrorX && std::abs(Dab.U - 0.5f) > 1.0e-6f)
+        {
+            Dab.U = 1.0f - Dab.U;
+            Sel->StrokeDabs.push_back(Dab);
+        }
         ++ContentRevision;
         return true;
     }

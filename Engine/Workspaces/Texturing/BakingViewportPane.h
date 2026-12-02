@@ -9,6 +9,7 @@
 //                                                        INCLUDES
 //------------------------------------------------------------------------------------------------------------------------
 
+#include "Engine/Components/Controls/ToolDeckBar.h"
 #include "Engine/Components/Panes/WorkspaceAppearance.h"
 #include "Engine/Components/PixelSpace.h"
 #include "Engine/Workspaces/Texturing/BakingWorkspaceSession.h"
@@ -45,17 +46,21 @@ struct SpatialRenderCacheKey
 class BakingViewportPane
 {
 public:
-    BakingViewportPane() noexcept = default;
+    BakingViewportPane();
     ~BakingViewportPane() noexcept;
 
     void AttachSession(BakingWorkspaceSession* TargetSession) noexcept;
+    [[nodiscard]] ToolDeckBar&       AccessToolDeck() noexcept { return ToolDeck; }
+    [[nodiscard]] const ToolDeckBar& InspectToolDeck() const noexcept { return ToolDeck; }
+    void AssignToolDeckEventCallback(ToolDeckBar::EventCallback Callback) noexcept { OnToolDeckEvent = std::move(Callback); }
     void PresentInImGuiPane(double DeltaSeconds, float ScaleFactor);
 
     void Render(
         PixelSpace&             Surface,
         Rectangle2D             Bounds,
         const PaneInputReading& Input,
-        double                  DeltaSeconds);
+        double                  DeltaSeconds,
+        PixelSpace*             OverlaySurface = nullptr);
 
     void RenderTopLevelOverlays(
         PixelSpace&             Surface,
@@ -69,6 +74,7 @@ public:
     void InvalidateCachedFrames() noexcept;
 
 private:
+    void HandleToolDeckEvent(const ToolDeckEvent& Event);
     void RenderThreeDViewport(
         PixelSpace&             Surface,
         Rectangle2D             ViewportRect,
@@ -103,6 +109,8 @@ private:
     std::vector<uint8_t>    CachedSpatialRgba  {};
     SpatialRenderCacheKey   LastSpatialKey     {};
     uint64_t                LocalAssetRevision = 1u;
+    ToolDeckBar             ToolDeck           {};
+    ToolDeckBar::EventCallback OnToolDeckEvent {};
 };
 
 } // namespace Frontier::Workspaces

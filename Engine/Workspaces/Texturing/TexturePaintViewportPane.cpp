@@ -325,11 +325,146 @@ void ConstructBrushStrokePreviewWave(
 
 } // namespace
 
+TexturePaintViewportPane::TexturePaintViewportPane()
+{
+    (void)ToolDeck.ConfigureCurrentWorkspace("Paint", false);
+    ToolDeck.AssignEventCallback([this](const ToolDeckEvent& Event)
+    {
+        HandleToolDeckEvent(Event);
+    });
+}
+
 TexturePaintViewportPane::~TexturePaintViewportPane() noexcept
 {
     WorkspaceAppearance::ReleasePanePointerOwnership(this);
     SpatialTexture.DestroyPixels();
     UvCanvasTexture.DestroyPixels();
+}
+
+void TexturePaintViewportPane::HandleToolDeckEvent(const ToolDeckEvent& Event)
+{
+    if (Session != nullptr && Event.WorkspaceKey == "Paint")
+    {
+        if (Event.Topic == ToolDeckTopic::Debug || Event.Topic == ToolDeckTopic::Workspace)
+        {
+            Session->WireframeOverlay = (Event.DebugView == "Wireframe");
+            if (Event.DebugView == "Final" || Event.DebugView == "Lit") Session->ViewChannelIndex = 0u;
+            else if (Event.DebugView == "Albedo" || Event.DebugView == "Base colour") Session->ViewChannelIndex = 1u;
+            else if (Event.DebugView == "Roughness") Session->ViewChannelIndex = 2u;
+            else if (Event.DebugView == "Metallic")  Session->ViewChannelIndex = 3u;
+            else if (Event.DebugView == "Height")    Session->ViewChannelIndex = 4u;
+            else if (Event.DebugView == "Mask")      Session->ViewChannelIndex = 6u;
+            Session->MarkContentModified();
+        }
+        else if (Event.Topic == ToolDeckTopic::InspectTool)
+        {
+            BrushStudioModalOpen = true;
+            ResolutionSheetOpen  = false;
+            SaveSheetOpen        = false;
+            MoreToolsSheetOpen   = false;
+        }
+        else if (Event.Topic == ToolDeckTopic::Tool)
+        {
+            if (Event.GroupKey == "paint")
+            {
+                if (Event.ToolKey == "brush" || Event.ToolKey == "soften") Session->SelectTool(PaintToolCategory::Brush);
+                else if (Event.ToolKey == "eraser")                        Session->SelectTool(PaintToolCategory::Eraser);
+                else if (Event.ToolKey == "fill")                          Session->SelectTool(PaintToolCategory::Fill);
+                else if (Event.ToolKey == "gradient")                      Session->SelectTool(PaintToolCategory::Gradient3D);
+                else if (Event.ToolKey == "picker")                        Session->SelectTool(PaintToolCategory::Sample);
+            }
+            else if (Event.GroupKey == "retouch")
+            {
+                Session->SelectTool(PaintToolCategory::Brush);
+                Session->StatusBanner = "Retouch: " + Event.Label;
+            }
+            else if (Event.GroupKey == "tip")
+            {
+                if (Event.ToolKey == "round")         Session->Brush.TipShape = BrushTipShape::Round;
+                else if (Event.ToolKey == "chisel")   Session->Brush.TipShape = BrushTipShape::Chisel;
+                else if (Event.ToolKey == "chalk")    Session->Brush.TipShape = BrushTipShape::Chalk;
+                else if (Event.ToolKey == "splatter") Session->Brush.TipShape = BrushTipShape::Splatter;
+                else if (Event.ToolKey == "sponge")   Session->Brush.TipShape = BrushTipShape::Sponge;
+            }
+            else if (Event.GroupKey == "channels")
+            {
+                if (Event.ToolKey == "colour")         Session->ToggleChannelOnSelectedLayer(PaintSurfaceChannel::Albedo);
+                else if (Event.ToolKey == "roughness") Session->ToggleChannelOnSelectedLayer(PaintSurfaceChannel::Roughness);
+                else if (Event.ToolKey == "metallic")  Session->ToggleChannelOnSelectedLayer(PaintSurfaceChannel::Metalness);
+                else if (Event.ToolKey == "height")    Session->ToggleChannelOnSelectedLayer(PaintSurfaceChannel::Height);
+            }
+            else if (Event.GroupKey == "project")
+            {
+                if (Event.ToolKey == "stencil" || Event.ToolKey == "decal")
+                {
+                    Session->SelectTool(PaintToolCategory::Stamp);
+                }
+                else if (Event.ToolKey == "line")
+                {
+                    Session->SelectTool(PaintToolCategory::Curve3D);
+                }
+                else if (Event.ToolKey == "mirror")
+                {
+                    Session->Brush.SymmetryMirrorX = Event.ToggledOn;
+                }
+            }
+            else if (Event.GroupKey == "masks")
+            {
+                Session->AddLayer(PaintLayerCategory::WearGen);
+                Session->StatusBanner = "Added " + Event.Label;
+            }
+            else if (Event.GroupKey == "layers")
+            {
+                if (Event.ToolKey == "new-layer")       Session->AddLayer(PaintLayerCategory::Paint);
+                else if (Event.ToolKey == "fill-layer") Session->AddLayer(PaintLayerCategory::Fill);
+                else if (Event.ToolKey == "group")      Session->AddLayer(PaintLayerCategory::Folder);
+                else if (Event.ToolKey == "merge-down") (void)Session->MoveSelectedLayerDown();
+            }
+            else if (Event.GroupKey == "output")
+            {
+                if (Event.ToolKey == "study-mesh")
+                {
+                    MoreToolsSheetOpen = !MoreToolsSheetOpen;
+                    ResolutionSheetOpen = false;
+                    SaveSheetOpen = false;
+                }
+                else if (Event.ToolKey == "split-view")
+                {
+                    Session->ViewportLayout = Event.ToggledOn ? PaintViewportLayout::SplitView : PaintViewportLayout::ThreeDOnly;
+                    ToolDeck.SetToolToggledSilent("Paint", "output", "2d-uv", false);
+                }
+                else if (Event.ToolKey == "2d-uv")
+                {
+                    Session->ViewportLayout = Event.ToggledOn ? PaintViewportLayout::TwoDOnly : PaintViewportLayout::ThreeDOnly;
+                    ToolDeck.SetToolToggledSilent("Paint", "output", "split-view", false);
+                }
+                else if (Event.ToolKey == "resolution")
+                {
+                    ResolutionSheetOpen = !ResolutionSheetOpen;
+                }
+                else if (Event.ToolKey == "undo")
+                {
+                    (void)Session->ApplyUndo();
+                }
+                else if (Event.ToolKey == "redo")
+                {
+                    (void)Session->ApplyRedo();
+                }
+                else if (Event.ToolKey == "save")
+                {
+                    Session->StatusBanner = "Save is not available yet";
+                }
+                else if (Event.ToolKey == "export-png")
+                {
+                    Session->StatusBanner = "Export is not available yet";
+                }
+            }
+        }
+    }
+    if (OnToolDeckEvent)
+    {
+        OnToolDeckEvent(Event);
+    }
 }
 
 void TexturePaintViewportPane::AttachSession(TexturePaintSession* TargetSession) noexcept
@@ -355,10 +490,11 @@ void TexturePaintViewportPane::PresentInImGuiPane(double DeltaSeconds, float Sca
     const Rectangle2D LogicalBounds{ 0.0f, 0.0f, WinSize.x / SafeScale, PaneH / SafeScale };
 
     PixelSpace       Surface(ImGui::GetWindowDrawList(), { ScreenBounds.X, ScreenBounds.Y }, SafeScale);
+    PixelSpace       ForegroundSurface(ImGui::GetForegroundDrawList(), { ScreenBounds.X, ScreenBounds.Y }, SafeScale);
     PaneInputReading Input = WorkspaceAppearance::CaptureImGuiPaneInput(ScreenBounds, SafeScale);
     WorkspaceAppearance::EnforcePanePointerOwnership(this, Input);
 
-    Render(Surface, LogicalBounds, Input, DeltaSeconds);
+    Render(Surface, LogicalBounds, Input, DeltaSeconds, &ForegroundSurface);
     WorkspaceAppearance::UpdatePanePointerOwnership(this, ScreenBounds, SafeScale, Input, false);
 }
 
@@ -366,8 +502,10 @@ void TexturePaintViewportPane::Render(
     PixelSpace&             Surface,
     Rectangle2D             Bounds,
     const PaneInputReading& Input,
-    double                  /*DeltaSeconds*/)
+    double                  DeltaSeconds,
+    PixelSpace*             OverlaySurface)
 {
+    PixelSpace& ActiveOverlay = (OverlaySurface != nullptr) ? *OverlaySurface : Surface;
     if (Session == nullptr || Bounds.Width < 80.0f || Bounds.Height < 80.0f)
     {
         return;
@@ -379,8 +517,8 @@ void TexturePaintViewportPane::Render(
 
     const Point2D Cursor       { Input.PrimaryPointer.X, Input.PrimaryPointer.Y };
     const bool    Pressed      = Input.PrimaryPointer.Pressed;
-    const bool    RightPressed = Input.SecondaryPressed;
-    const bool    PopupOpen    = BrushStudioModalOpen || ResolutionSheetOpen || ViewModeSheetOpen || MoreToolsSheetOpen || SaveSheetOpen;
+    const bool    NonDeckPopupOpen = BrushStudioModalOpen || ResolutionSheetOpen || MoreToolsSheetOpen || SaveSheetOpen;
+    const bool    PopupOpen        = NonDeckPopupOpen || ToolDeck.QueryAnyOverlayOpen();
 
     //======================================================================================================================
     // 1. TOP HEADER BAND 1 (Document Name "Teapot Paint" | RESOLUTION [512 PX v]) — matches cards-paint.png 1:1
@@ -420,126 +558,44 @@ void TexturePaintViewportPane::Render(
     if (ConstructHeaderActionCapsule(Surface, ResBtnR, ControlIcon::Count, ResBtnText, true, ResolutionSheetOpen, Theme, Cursor, Pressed))
     {
         ResolutionSheetOpen = !ResolutionSheetOpen;
-        ViewModeSheetOpen   = false;
-        MoreToolsSheetOpen  = false;
         SaveSheetOpen       = false;
-    }
-
-    //======================================================================================================================
-    // 2. TOP HEADER BAND 2 (9 Circular Tool Buttons + More tools v | VIEW [3D Mesh v] | Undo/Redo | Save v | Export PNG | Status)
-    //======================================================================================================================
-    const Rectangle2D Band2R{ Bounds.X, Band1R.Bottom(), Bounds.Width, 38.0f };
-    Surface.FillRectangle(Band2R, Theme.LightSurface ? Theme.SectionSurface : ColorRgba{ 24u, 25u, 28u, 255u });
-    Surface.StrokeLine({ Band2R.X, Band2R.Bottom() - 0.5f }, { Band2R.Right(), Band2R.Bottom() - 0.5f }, Theme.BorderSubtle, 1.0f);
-
-    float B2X = Band2R.X + 12.0f;
-    const float B2Y = Band2R.Y + 5.0f;
-
-    constexpr float ToolBtnSz   = 26.0f;
-    constexpr float ToolBtnStep = 29.0f;
-    for (std::size_t I = 0u; I < ViewportToolCatalog.size(); ++I)
-    {
-        const auto& Spec = ViewportToolCatalog[I];
-        const Rectangle2D BtnR{ B2X + static_cast<float>(I) * ToolBtnStep, B2Y, ToolBtnSz, ToolBtnSz };
-        const bool IsActiveTool = (Session->ActiveTool == Spec.Tool);
-        const bool Hover        = BtnR.Contains(Cursor);
-
-        const ColorRgba BtnFill = IsActiveTool
-            ? (Theme.LightSurface ? Theme.AccentFill : ColorRgba{ 255u, 255u, 255u, 255u })
-            : (Hover ? ColorRgba{ 38u, 40u, 46u, 255u } : ColorRgba{ 19u, 20u, 23u, 255u });
-        const ColorRgba BtnInk  = IsActiveTool
-            ? (Theme.LightSurface ? Theme.HighlightInk : ColorRgba{ 17u, 17u, 17u, 255u })
-            : (Hover ? Theme.TextPrimary : Theme.TextMuted);
-
-        Surface.FillRectangle(BtnR, BtnFill, 13.0f);
-        VectorIconRepository::ConstructControl(
-            Surface,
-            Spec.Icon,
-            VectorIconPlacement{ BtnR.X + 6.0f, BtnR.Y + 6.0f, 14.0f, BtnInk, 1.7f });
-
-        if (Hover && Pressed)
-        {
-            Session->SelectTool(Spec.Tool);
-        }
-        else if (Hover && RightPressed)
-        {
-            Session->SelectTool(Spec.Tool);
-            BrushStudioModalOpen = true;
-            ResolutionSheetOpen  = false;
-            ViewModeSheetOpen    = false;
-            MoreToolsSheetOpen   = false;
-        }
-    }
-    B2X += static_cast<float>(ViewportToolCatalog.size()) * ToolBtnStep + 4.0f;
-
-    const Rectangle2D MoreToolsBtnR{ B2X, B2Y, 82.0f, 26.0f };
-    if (ConstructHeaderActionCapsule(Surface, MoreToolsBtnR, ControlIcon::Count, "More tools", true, MoreToolsSheetOpen, Theme, Cursor, Pressed))
-    {
-        MoreToolsSheetOpen  = !MoreToolsSheetOpen;
-        ResolutionSheetOpen = false;
-        ViewModeSheetOpen   = false;
-        SaveSheetOpen       = false;
-    }
-    B2X = MoreToolsBtnR.Right() + 10.0f;
-
-    WorkspaceAppearance::ConstructWeightedText(
-        Surface, FontWeightClass::Bold, { B2X, B2Y + 7.5f }, 7.6f, Theme.TextFaint, "VIEW");
-    B2X += 28.0f;
-
-    const char* ViewBtnLabel = "3D Mesh";
-    if (Session->ViewportLayout == PaintViewportLayout::SplitView)     ViewBtnLabel = "3D + 2D Split";
-    else if (Session->ViewportLayout == PaintViewportLayout::TwoDOnly) ViewBtnLabel = "2D UV Only";
-    else if (Session->ViewChannelIndex > 0u && Session->ViewChannelIndex < TexturePaintSession::QueryViewChannelLabels().size())
-    {
-        ViewBtnLabel = TexturePaintSession::QueryViewChannelLabels()[Session->ViewChannelIndex];
-    }
-
-    const Rectangle2D ViewBtnR{ B2X, B2Y, 88.0f, 26.0f };
-    if (ConstructHeaderActionCapsule(Surface, ViewBtnR, ControlIcon::Count, ViewBtnLabel, true, ViewModeSheetOpen, Theme, Cursor, Pressed))
-    {
-        ViewModeSheetOpen   = !ViewModeSheetOpen;
-        ResolutionSheetOpen = false;
-        MoreToolsSheetOpen  = false;
-        SaveSheetOpen       = false;
-    }
-    B2X = ViewBtnR.Right() + 6.0f;
-
-    const Rectangle2D UndoBtnR{ B2X, B2Y, 26.0f, 26.0f };
-    if (ConstructHeaderIconButton(Surface, UndoBtnR, ControlIcon::UndoArrow, false, Session->QueryUndoAvailable(), Theme, Cursor, Pressed))
-    {
-        Session->ApplyUndo();
-    }
-    const Rectangle2D RedoBtnR{ UndoBtnR.Right() + 3.0f, B2Y, 26.0f, 26.0f };
-    if (ConstructHeaderIconButton(Surface, RedoBtnR, ControlIcon::RedoArrow, false, Session->QueryRedoAvailable(), Theme, Cursor, Pressed))
-    {
-        Session->ApplyRedo();
     }
 
     const float StatusW = WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Medium, 8.6f, Session->StatusBanner) + 26.0f;
-    const Rectangle2D StatusPillR{ Band2R.Right() - 12.0f - StatusW, B2Y + 1.0f, StatusW, 24.0f };
-    Surface.FillRectangle(StatusPillR, ColorRgba{ 19u, 20u, 23u, 255u }, 12.0f);
-    Surface.FillCircle({ StatusPillR.X + 10.0f, StatusPillR.Y + 12.0f }, 3.2f, ColorRgba{ 52u, 199u, 89u, 255u });
-    WorkspaceAppearance::ConstructWeightedText(
-        Surface, FontWeightClass::Medium, { StatusPillR.X + 18.0f, StatusPillR.Y + 5.5f }, 8.6f, Theme.TextMuted, Session->StatusBanner);
-
-    const Rectangle2D ExportBtnR{ StatusPillR.X - 6.0f - 84.0f, B2Y, 84.0f, 26.0f };
-    (void)ConstructHeaderActionCapsule(Surface, ExportBtnR, ControlIcon::DownloadExport, "Export PNG", false, false, Theme, Cursor, Pressed);
-
-    const Rectangle2D SaveBtnR{ ExportBtnR.X - 6.0f - 58.0f, B2Y, 58.0f, 26.0f };
-    if (ConstructHeaderActionCapsule(Surface, SaveBtnR, ControlIcon::Count, "Save", true, SaveSheetOpen, Theme, Cursor, Pressed))
+    const Rectangle2D StatusPillR{ Band1R.Right() - 12.0f - StatusW, Band1MidY + 1.0f, StatusW, 24.0f };
+    if (StatusPillR.X > ResBtnR.Right() + 12.0f)
     {
-        SaveSheetOpen         = !SaveSheetOpen;
-        Session->StatusBanner = "Saved project";
+        Surface.FillRectangle(StatusPillR, ColorRgba{ 19u, 20u, 23u, 255u }, 12.0f);
+        Surface.FillCircle({ StatusPillR.X + 10.0f, StatusPillR.Y + 12.0f }, 3.2f, ColorRgba{ 52u, 199u, 89u, 255u });
+        WorkspaceAppearance::ConstructWeightedText(
+            Surface, FontWeightClass::Medium, { StatusPillR.X + 18.0f, StatusPillR.Y + 5.5f }, 8.6f, Theme.TextMuted, Session->StatusBanner);
     }
+    Surface.StrokeLine({ Band1R.X, Band1R.Bottom() - 0.5f }, { Band1R.Right(), Band1R.Bottom() - 0.5f }, Theme.BorderSubtle, 1.0f);
+
+    //======================================================================================================================
+    // 2. TOOLDECK 52px SINGLE-ROW WORKSPACE TOOLBAR (.td-deck — consolidates legacy Band 2 circular tools)
+    //======================================================================================================================
+    ToolDeck.SetToolToggledSilent("Paint", "output", "split-view", Session->ViewportLayout == PaintViewportLayout::SplitView);
+    ToolDeck.SetToolToggledSilent("Paint", "output", "2d-uv", Session->ViewportLayout == PaintViewportLayout::TwoDOnly);
+    const Rectangle2D ToolDeckBounds{ Bounds.X, Band1R.Bottom(), Bounds.Width, ToolDeckBar::RecommendedHeightPx };
+    Surface.FillRectangle(ToolDeckBounds, Theme.LightSurface ? Theme.SectionSurface : ColorRgba{ 20u, 21u, 24u, 255u });
+    ToolDeck.RenderDeckRow(
+        Surface,
+        ToolDeckBounds,
+        Input,
+        DeltaSeconds,
+        NonDeckPopupOpen,
+        !Input.PrimaryPointer.Enabled || DocNameBuffer.Active || BrushSearchBuffer.Active || StampTextBuffer.Active);
+    Surface.StrokeLine({ ToolDeckBounds.X, ToolDeckBounds.Bottom() - 0.5f }, { ToolDeckBounds.Right(), ToolDeckBounds.Bottom() - 0.5f }, Theme.BorderSubtle, 1.0f);
 
     //======================================================================================================================
     // 3. VIEWPORT STAGE (3D Mesh Only | 3D + 2D UV Split | 2D UV Only)
     //======================================================================================================================
     const Rectangle2D StageOuterR{
         Bounds.X + 10.0f,
-        Band2R.Bottom() + 10.0f,
+        ToolDeckBounds.Bottom() + 10.0f,
         std::max(64.0f, Bounds.Width - 20.0f),
-        std::max(64.0f, Bounds.Bottom() - Band2R.Bottom() - 20.0f)
+        std::max(64.0f, Bounds.Bottom() - ToolDeckBounds.Bottom() - 20.0f)
     };
 
     LastSpatialCanvasRect = {};
@@ -766,56 +822,12 @@ void TexturePaintViewportPane::Render(
         }
     }
 
-    if (ViewModeSheetOpen)
-    {
-        struct ViewModeOptionSpec
-        {
-            const char*         Label;
-            PaintViewportLayout Layout;
-            uint32_t            ChannelIdx;
-        };
-        constexpr std::array<ViewModeOptionSpec, 8u> ViewItems {{
-            { "3D Mesh (Lit PBR)", PaintViewportLayout::ThreeDOnly, 0u },
-            { "3D + 2D Split",     PaintViewportLayout::SplitView,  0u },
-            { "2D UV Only",        PaintViewportLayout::TwoDOnly,   0u },
-            { "Channel: Albedo",   PaintViewportLayout::ThreeDOnly, 1u },
-            { "Channel: Roughness",PaintViewportLayout::ThreeDOnly, 2u },
-            { "Channel: Metalness",PaintViewportLayout::ThreeDOnly, 3u },
-            { "Channel: Height",   PaintViewportLayout::ThreeDOnly, 4u },
-            { "Channel: Normal",   PaintViewportLayout::ThreeDOnly, 5u },
-        }};
-        const Rectangle2D SheetR{ ViewBtnR.X, ViewBtnR.Bottom() + 4.0f, 154.0f, static_cast<float>(ViewItems.size()) * 25.0f + 10.0f };
-        Surface.FillRectangle(SheetR, Theme.NestedSurface, 10.0f);
-        Surface.StrokeRectangle(SheetR, Theme.BorderStrong, 10.0f, 1.0f);
-        for (std::size_t I = 0u; I < ViewItems.size(); ++I)
-        {
-            const Rectangle2D RowR{ SheetR.X + 5.0f, SheetR.Y + 5.0f + static_cast<float>(I) * 25.0f, SheetR.Width - 10.0f, 23.0f };
-            const bool Active = (Session->ViewportLayout == ViewItems[I].Layout && Session->ViewChannelIndex == ViewItems[I].ChannelIdx);
-            const bool Hover  = RowR.Contains(Cursor);
-            if (Active || Hover)
-            {
-                Surface.FillRectangle(RowR, Active ? Theme.AccentSoft : Theme.HoverSurface, 6.0f);
-            }
-            WorkspaceAppearance::ConstructWeightedText(
-                Surface, Active ? FontWeightClass::SemiBold : FontWeightClass::Regular, { RowR.X + 8.0f, RowR.Y + 4.0f }, 9.4f, Theme.TextPrimary, ViewItems[I].Label);
-            if (Pressed && Hover)
-            {
-                Session->ViewportLayout   = ViewItems[I].Layout;
-                Session->ViewChannelIndex = ViewItems[I].ChannelIdx;
-                ViewModeSheetOpen         = false;
-                break;
-            }
-        }
-        if (Pressed && !SheetR.Contains(Cursor) && !ViewBtnR.Contains(Cursor))
-        {
-            ViewModeSheetOpen = false;
-        }
-    }
+
 
     if (MoreToolsSheetOpen)
     {
         const auto& Studies = TexturePaintSession::QueryStudyRegistry();
-        const Rectangle2D SheetR{ MoreToolsBtnR.Right() - 172.0f, MoreToolsBtnR.Bottom() + 4.0f, 172.0f, 210.0f };
+        const Rectangle2D SheetR{ ToolDeckBounds.X, ToolDeckBounds.Bottom() + 4.0f, 172.0f, 210.0f };
         Surface.FillRectangle(SheetR, Theme.NestedSurface, 10.0f);
         Surface.StrokeRectangle(SheetR, Theme.BorderStrong, 10.0f, 1.0f);
 
@@ -853,7 +865,9 @@ void TexturePaintViewportPane::Render(
         if (Pressed && WireRowR.Contains(Cursor))
         {
             Session->WireframeOverlay = !Session->WireframeOverlay;
-            MoreToolsSheetOpen        = false;
+            ToolDeck.SetDebugViewSilent("Paint", Session->WireframeOverlay ? "Wireframe" : "Final");
+            if (!Session->WireframeOverlay) Session->ViewChannelIndex = 0u;
+            MoreToolsSheetOpen = false;
         }
         Sy += 26.0f;
         const Rectangle2D StudioRowR{ SheetR.X + 5.0f, Sy, SheetR.Width - 10.0f, 24.0f };
@@ -869,7 +883,7 @@ void TexturePaintViewportPane::Render(
             MoreToolsSheetOpen   = false;
         }
 
-        if (Pressed && !SheetR.Contains(Cursor) && !MoreToolsBtnR.Contains(Cursor))
+        if (Pressed && !SheetR.Contains(Cursor) && !ToolDeckBounds.Contains(Cursor))
         {
             MoreToolsSheetOpen = false;
         }
@@ -1827,6 +1841,10 @@ void TexturePaintViewportPane::Render(
     }
 
     Surface.PopClip();
+    if (!NonDeckPopupOpen)
+    {
+        ToolDeck.RenderOverlays(ActiveOverlay, Bounds, Input, DeltaSeconds);
+    }
 }
 
 } // namespace Frontier::Workspaces

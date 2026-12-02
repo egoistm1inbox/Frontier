@@ -151,6 +151,12 @@ void FractureWorkspaceHost::RenderStudio(
     // 2. Viewport Dock (no top or bottom trapezoidal notches)
     const float CenterX = Session.ViewportMaximized ? WindowBounds.X : (WindowBounds.X + LeftW + Gap);
     const Rectangle2D ViewportDock { CenterX, WindowBounds.Y, CenterW, WindowBounds.Height };
+    const Rectangle2D ViewportBody {
+        ViewportDock.X,
+        ViewportDock.Y + TabH,
+        ViewportDock.Width,
+        std::max(160.0f, ViewportDock.Height - TabH)
+    };
     {
         Surface.FillRectangle(ViewportDock, ColorRgba { 18u, 18u, 18u, 255u }, 0.0f);
         bool PlusClicked = false, CloseClicked = false;
@@ -160,13 +166,7 @@ void FractureWorkspaceHost::RenderStudio(
             Session.ViewportMaximized = !Session.ViewportMaximized;
         }
 
-        const Rectangle2D ViewportBody {
-            ViewportDock.X,
-            ViewportDock.Y + TabH,
-            ViewportDock.Width,
-            std::max(160.0f, ViewportDock.Height - TabH)
-        };
-        Viewport.Render(Surface, ViewportBody, Session, Pointer, PointerInput.WheelDeltaY);
+        Viewport.Render(Surface, ViewportBody, Session, Pointer, PointerInput.WheelDeltaY, DeltaSeconds, true);
     }
 
     // 3. Inspector Dock
@@ -183,6 +183,8 @@ void FractureWorkspaceHost::RenderStudio(
         }
         Inspector.Render(Surface, { DockRect.X, DockRect.Y + TabH, DockRect.Width, DockRect.Height - TabH }, Session, Pointer, PointerInput.WheelDeltaY);
     }
+
+    Viewport.RenderOverlays(Surface, ViewportBody, DeltaSeconds);
 }
 
 } // namespace Frontier::Workspaces::Fracture

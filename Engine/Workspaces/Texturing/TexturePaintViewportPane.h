@@ -10,6 +10,7 @@
 //------------------------------------------------------------------------------------------------------------------------
 
 #include "Engine/Components/Controls/TextInputField.h"
+#include "Engine/Components/Controls/ToolDeckBar.h"
 #include "Engine/Components/Panes/WorkspaceAppearance.h"
 #include "Engine/Components/PixelSpace.h"
 #include "Engine/Workspaces/Texturing/TexturePaintSession.h"
@@ -25,7 +26,7 @@ namespace Frontier::Workspaces
 class TexturePaintViewportPane
 {
 public:
-    TexturePaintViewportPane() noexcept = default;
+    TexturePaintViewportPane();
     ~TexturePaintViewportPane() noexcept;
 
     TexturePaintViewportPane(const TexturePaintViewportPane&)            = delete;
@@ -33,13 +34,17 @@ public:
 
     void AttachSession(TexturePaintSession* TargetSession) noexcept;
     void SetBrushStudioRequestCallback(std::function<void(float, float)> Callback) noexcept { BrushStudioRequestCallback = std::move(Callback); }
+    [[nodiscard]] ToolDeckBar&       AccessToolDeck() noexcept { return ToolDeck; }
+    [[nodiscard]] const ToolDeckBar& InspectToolDeck() const noexcept { return ToolDeck; }
+    void AssignToolDeckEventCallback(ToolDeckBar::EventCallback Callback) noexcept { OnToolDeckEvent = std::move(Callback); }
     void PresentInImGuiPane(double DeltaSeconds, float ScaleFactor);
 
     void Render(
         PixelSpace&             Surface,
         Rectangle2D             Bounds,
         const PaneInputReading& Input,
-        double                  DeltaSeconds);
+        double                  DeltaSeconds,
+        PixelSpace*             OverlaySurface = nullptr);
 
     void ConfigureBrushInspectorOpen(bool Open) noexcept { BrushStudioModalOpen = Open; }
     [[nodiscard]] bool QueryBrushInspectorOpen() const noexcept { return BrushStudioModalOpen; }
@@ -48,6 +53,7 @@ public:
     [[nodiscard]] bool QueryMoreToolsSheetOpen() const noexcept { return MoreToolsSheetOpen; }
 
 private:
+    void HandleToolDeckEvent(const ToolDeckEvent& Event);
     TexturePaintSession*              Session                    = nullptr;
     std::function<void(float, float)> BrushStudioRequestCallback {};
     bool                              BrushStudioModalOpen       = false;
@@ -81,6 +87,8 @@ private:
 
     Rectangle2D          LastSpatialCanvasRect {};
     Rectangle2D          LastUvCanvasRect      {};
+    ToolDeckBar          ToolDeck              {};
+    ToolDeckBar::EventCallback OnToolDeckEvent {};
 };
 
 } // namespace Frontier::Workspaces

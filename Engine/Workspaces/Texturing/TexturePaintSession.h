@@ -418,6 +418,7 @@ struct PaintBrushProfile
     float                          SatJitter             = 0.0f;
     float                          LightnessJitter       = 0.0f;
     bool                           HueShiftOverStroke    = false;
+    bool                           SymmetryMirrorX        = false;
 
     // Eraser / Fill / Stamp / Text tool parameters
     int32_t                        EraserRadius          = 30;

@@ -9,6 +9,7 @@
 //                                                        INCLUDES
 //------------------------------------------------------------------------------------------------------------------------
 
+#include "Engine/Components/Controls/ToolDeckBar.h"
 #include "Engine/Components/Panes/WorkspaceAppearance.h"
 #include "Engine/Components/PixelSpace.h"
 #include "Engine/Workspaces/Material/MaterialPreviewRenderer.h"
@@ -29,7 +30,7 @@ namespace Frontier::Workspaces
 class MaterialViewportHost
 {
 public:
-    MaterialViewportHost() = default;
+    MaterialViewportHost();
     ~MaterialViewportHost() noexcept;
 
     MaterialViewportHost(const MaterialViewportHost&)            = delete;
@@ -39,6 +40,9 @@ public:
     void AttachRenderer(MaterialPreviewRenderer* TargetRenderer) noexcept;
     void AssignBottomOcclusionHeight(float OcclusionLogicalPx) noexcept;
     void InvalidatePreviewCache() noexcept;
+    [[nodiscard]] ToolDeckBar&       AccessToolDeck() noexcept { return ToolDeck; }
+    [[nodiscard]] const ToolDeckBar& InspectToolDeck() const noexcept { return ToolDeck; }
+    void AssignToolDeckEventCallback(ToolDeckBar::EventCallback Callback) noexcept { OnToolDeckEvent = std::move(Callback); }
 
     void PresentImGuiPane(double DeltaSeconds, float ScaleFactor = 1.0f);
 
@@ -46,7 +50,8 @@ public:
         PixelSpace&             Surface,
         Rectangle2D             Bounds,
         const PaneInputReading& Input,
-        double                  DeltaSeconds);
+        double                  DeltaSeconds,
+        PixelSpace*             OverlaySurface = nullptr);
 
     [[nodiscard]] Rectangle2D QueryCanvasLogicalBounds() const noexcept { return LastCanvasBounds; }
     [[nodiscard]] Rectangle2D QueryScreenBounds() const noexcept { return LastScreenBounds; }
@@ -54,6 +59,7 @@ public:
     void                      CloseDropdowns() noexcept;
 
 private:
+    void HandleToolDeckEvent(const ToolDeckEvent& Event);
     void UploadPreviewTexture(const std::vector<uint8_t>& RgbaPixels, uint32_t WidthPx, uint32_t HeightPx);
 
     MaterialWorkspaceSession* Session          = nullptr;
@@ -86,6 +92,8 @@ private:
     float                     DragStartPitch   = 0.0f;
     Rectangle2D               LastCanvasBounds {};
     Rectangle2D               LastScreenBounds {};
+    ToolDeckBar               ToolDeck         {};
+    ToolDeckBar::EventCallback OnToolDeckEvent {};
 };
 
 } // namespace Frontier::Workspaces

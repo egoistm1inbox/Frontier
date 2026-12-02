@@ -172,9 +172,109 @@ void PopulateDiagnosticsChannels(
 
 } // namespace
 
+FractureViewportHost::FractureViewportHost()
+{
+    (void)ToolDeck.ConfigureCurrentWorkspace("Physics", false);
+    ToolDeck.AssignEventCallback([this](const ToolDeckEvent& Event)
+    {
+        HandleToolDeckEvent(Event);
+    });
+}
+
 FractureViewportHost::~FractureViewportHost() noexcept
 {
     ViewportTexture.DestroyPixels();
+}
+
+void FractureViewportHost::HandleToolDeckEvent(const ToolDeckEvent& Event)
+{
+    if (BoundSession != nullptr && Event.WorkspaceKey == "Physics")
+    {
+        if (Event.Topic == ToolDeckTopic::Debug || Event.Topic == ToolDeckTopic::Workspace)
+        {
+            if (Event.DebugView == "Lit")
+            {
+                BoundSession->RenderOptions.ShowWireframe       = false;
+                BoundSession->RenderOptions.ShowCollisionShapes = false;
+            }
+            else if (Event.DebugView == "Colliders")
+            {
+                BoundSession->RenderOptions.ShowCollisionShapes = true;
+            }
+            else if (Event.DebugView == "Constraints")
+            {
+                BoundSession->RenderOptions.ShowWavefronts = true;
+            }
+            else if (Event.DebugView == "Contacts" || Event.DebugView == "Sleeping" || Event.DebugView == "Mass")
+            {
+                BoundSession->DiagnosticsSession.Visible = true;
+            }
+            InvalidateRenderCache();
+        }
+        else if (Event.Topic == ToolDeckTopic::Tool)
+        {
+            if (Event.GroupKey == "simulate" || Event.GroupKey == "play")
+            {
+                if (Event.ToolKey == "simulate")
+                {
+                    BoundSession->TogglePlayPause();
+                }
+                else if (Event.ToolKey == "step")
+                {
+                    BoundSession->StepSingleFrame();
+                }
+                else if (Event.ToolKey == "reset")
+                {
+                    BoundSession->RewindToStart();
+                }
+            }
+            else if (Event.GroupKey == "fracture")
+            {
+                if (Event.ToolKey == "impact-tool")
+                {
+                    BoundSession->AimingImpactTool = Event.ToggledOn;
+                }
+                else if (Event.ToolKey == "voronoi")
+                {
+                    BoundSession->ApplySolverMethod(GeometrySpace::Fracture::FractureSolverMethod::ClusteredVoronoi);
+                }
+                else if (Event.ToolKey == "cluster")
+                {
+                    BoundSession->ApplySolverMethod(GeometrySpace::Fracture::FractureSolverMethod::DendriticSpallHull);
+                }
+                else if (Event.ToolKey == "stress-cut" || Event.ToolKey == "plane-cut")
+                {
+                    BoundSession->ApplySolverMethod(GeometrySpace::Fracture::FractureSolverMethod::GriffithStressBudget);
+                }
+                else if (Event.ToolKey == "explode-view")
+                {
+                    BoundSession->RenderOptions.ExplodeFactor = Event.ToggledOn ? 0.38f : 0.0f;
+                }
+                else if (Event.ToolKey == "wavefronts")
+                {
+                    BoundSession->RenderOptions.ShowWavefronts = Event.ToggledOn;
+                }
+                else if (Event.ToolKey == "ground-grid")
+                {
+                    BoundSession->RenderOptions.ShowGroundGrid = Event.ToggledOn;
+                }
+                else if (Event.ToolKey == "diagnostics")
+                {
+                    BoundSession->DiagnosticsSession.Visible = Event.ToggledOn;
+                }
+                InvalidateRenderCache();
+            }
+            else if (Event.GroupKey == "colliders")
+            {
+                BoundSession->RenderOptions.ShowCollisionShapes = true;
+                InvalidateRenderCache();
+            }
+        }
+    }
+    if (OnToolDeckEvent)
+    {
+        OnToolDeckEvent(Event);
+    }
 }
 
 void FractureViewportHost::AttachRenderer(FractureViewportRenderer* TargetRenderer) noexcept
@@ -228,8 +328,11 @@ void FractureViewportHost::Render(
     Rectangle2D               Bounds,
     FractureWorkspaceSession& Session,
     const ControlPointer&     Pointer,
-    float                     WheelDeltaY) noexcept
+    float                     WheelDeltaY,
+    double                    DeltaSeconds,
+    bool                      DeferOverlays) noexcept
 {
+    BoundSession = &Session;
     if (Bounds.Width < 260.0f || Bounds.Height < 220.0f)
     {
         return;
@@ -297,162 +400,44 @@ void FractureViewportHost::Render(
         }
     }
 
-    // Row 2 divider + controls: [Simulate Shift+2] [Frame] [⚡] | [Shading v] [Explode --- 0%] ... [Diag] [Wire] [Seeds] [Grid]
+    // Row 2 retired into ToolDeckBar below
     Surface.StrokeLine({ Bounds.X + 12.0f, Row2Y - 5.0f }, { Bounds.Right() - 12.0f, Row2Y - 5.0f }, ColorRgba { 255u, 255u, 255u, 10u }, 1.0f);
-
     static constexpr std::array<const char*, 4> ShadingLabels {{
         "Material", "Energy", "Cells", "Normals"
     }};
     const uint32_t ShadingIdx = static_cast<uint32_t>(Session.RenderOptions.RenderMode) % 4u;
-    Rectangle2D ShadingDropRect {};
-    Rectangle2D DebugDropRect {};
+    Rectangle2D ShadingDropRect { Bounds.X + 12.0f, Row2Y, 0.0f, 0.0f };
+    Rectangle2D DebugDropRect   { Bounds.X + 12.0f, Row2Y, 0.0f, 0.0f };
+
+    // 1b. ToolDeck 52px Single-Row Workspace Toolbar (.td-deck)
+    LastDeckInput = {};
+    LastDeckInput.PrimaryPointer = Pointer;
+    LastDeckInput.WheelDeltaY    = WheelDeltaY;
+    if (ImGui::GetCurrentContext() != nullptr)
     {
-        float Ax = Bounds.X + 12.0f;
-
-        // Primary white pill: [Simulate  Shift+2] or [Play  Shift+3]
-        const char* PrimTxt = (Session.ExecutionPhase == ExecutionStripPhase::Edit) ? "Simulate" : (Session.Playing ? "Pause" : "Play");
-        const char* KeyTxt  = (Session.ExecutionPhase == ExecutionStripPhase::Edit) ? "Shift+2" : "Shift+3";
-        const float PrimW   = 118.0f;
-        const Rectangle2D PrimBtn { Ax, Row2Y, PrimW, 31.0f };
-        const bool PrimHov = ControlAppearance::QueryPointerOver(PrimBtn, Pointer);
-        Surface.FillRectangle(PrimBtn, PrimHov ? ColorRgba { 242u, 242u, 239u, 255u } : ColorRgba { 222u, 222u, 219u, 255u }, 15.5f);
-        FractureIcons::DrawSimulateGearPlayIcon(Surface, { PrimBtn.X + 9.0f, PrimBtn.Center().Y - 8.5f, 17.0f, 17.0f });
-        Surface.Text({ PrimBtn.X + 31.0f, PrimBtn.Y + 9.5f }, 10.6f, ColorRgba { 34u, 34u, 34u, 255u }, PrimTxt);
-        const Rectangle2D KeyPill { PrimBtn.Right() - 40.0f, PrimBtn.Center().Y - 8.0f, 34.0f, 16.0f };
-        Surface.FillRectangle(KeyPill, ColorRgba { 0u, 0u, 0u, 20u }, 5.0f);
-        Surface.TextCentered(KeyPill, 7.6f, ColorRgba { 88u, 88u, 86u, 255u }, KeyTxt);
-        if (PrimHov && Pointer.Pressed)
-        {
-            Session.TogglePlayPause();
-        }
-        Ax += PrimW + 7.0f;
-
-        // Frame button
-        const Rectangle2D FrameBtn { Ax, Row2Y, 31.0f, 31.0f };
-        const bool FrameHov = ControlAppearance::QueryPointerOver(FrameBtn, Pointer);
-        Surface.FillRectangle(FrameBtn, FrameHov ? ColorRgba { 34u, 34u, 34u, 255u } : ColorRgba { 26u, 26u, 26u, 255u }, 8.0f);
-        FractureIcons::DrawFrameGlyph(Surface, { FrameBtn.Center().X - 7.5f, FrameBtn.Center().Y - 7.5f, 15.0f, 15.0f },
-            FrameHov ? ColorRgba { 228u, 228u, 226u, 255u } : ColorRgba { 147u, 147u, 147u, 255u });
-        if (FrameHov && Pointer.Pressed)
-        {
-            Session.ApplyCameraView(0u);
-        }
-        Ax += 38.0f;
-
-        // Impact tool button
-        const Rectangle2D ImpactBtn { Ax, Row2Y, 31.0f, 31.0f };
-        const bool ImpHov = ControlAppearance::QueryPointerOver(ImpactBtn, Pointer);
-        Surface.FillRectangle(ImpactBtn, Session.AimingImpactTool ? ColorRgba { 191u, 162u, 122u, 28u } : (ImpHov ? ColorRgba { 34u, 34u, 34u, 255u } : ColorRgba { 26u, 26u, 26u, 255u }), 8.0f);
-        if (Session.AimingImpactTool)
-        {
-            Surface.StrokeRectangle(ImpactBtn, ColorRgba { 191u, 162u, 122u, 88u }, 8.0f, 1.0f);
-        }
-        FractureIcons::DrawLightningIcon(Surface, { ImpactBtn.Center().X - 8.0f, ImpactBtn.Center().Y - 8.0f, 16.0f, 16.0f },
-            Session.AimingImpactTool ? ColorRgba { 222u, 193u, 147u, 255u } : ColorRgba { 148u, 160u, 178u, 255u });
-        if (ImpHov && Pointer.Pressed)
-        {
-            Session.AimingImpactTool = !Session.AimingImpactTool;
-        }
-        Ax += 39.0f;
-
-        Surface.StrokeLine({ Ax, Row2Y + 6.0f }, { Ax, Row2Y + 25.0f }, ColorRgba { 255u, 255u, 255u, 14u }, 1.0f);
-        Ax += 9.0f;
-
-        // Shading dropdown [Sphere  Energy  v]
-        ShadingDropRect = { Ax, Row2Y, 114.0f, 31.0f };
-        const bool ShadeHov = ControlAppearance::QueryPointerOver(ShadingDropRect, Pointer);
-        Surface.FillRectangle(ShadingDropRect, ShadeHov ? ColorRgba { 32u, 32u, 33u, 255u } : ColorRgba { 26u, 26u, 26u, 255u }, 9.0f);
-        Surface.StrokeRectangle(ShadingDropRect, ColorRgba { 255u, 255u, 255u, 18u }, 9.0f, 0.9f);
-        FractureIcons::DrawSphereWireGlyph(Surface, { ShadingDropRect.X + 9.0f, ShadingDropRect.Center().Y - 7.0f, 14.0f, 14.0f }, ColorRgba { 145u, 145u, 143u, 255u });
-        Surface.Text({ ShadingDropRect.X + 27.0f, ShadingDropRect.Y + 9.5f }, 10.4f, ColorRgba { 196u, 196u, 194u, 255u }, ShadingLabels[ShadingIdx]);
-        FractureIcons::DrawChevronDownGlyph(Surface, { ShadingDropRect.Right() - 18.0f, ShadingDropRect.Center().Y - 6.0f, 12.0f, 12.0f }, ColorRgba { 138u, 138u, 136u, 255u });
-        if (ShadeHov && Pointer.Pressed)
-        {
-            Session.ShadingDropdownOpen = !Session.ShadingDropdownOpen;
-            Session.DebugDropdownOpen   = false;
-        }
-        Ax = ShadingDropRect.Right() + 7.0f;
-
-        // Debug dropdown [Wire  Debug  v] (Collision shapes, Mesh wireframe, Bonds, Wavefronts, Grid, Diagnostics)
-        DebugDropRect = { Ax, Row2Y, 96.0f, 31.0f };
-        const bool DebugHov    = ControlAppearance::QueryPointerOver(DebugDropRect, Pointer);
-        const bool DebugActive = Session.RenderOptions.ShowCollisionShapes || Session.DebugDropdownOpen;
-        Surface.FillRectangle(DebugDropRect,
-            DebugActive ? ColorRgba { 52u, 199u, 89u, 24u } : (DebugHov ? ColorRgba { 32u, 32u, 33u, 255u } : ColorRgba { 26u, 26u, 26u, 255u }), 9.0f);
-        Surface.StrokeRectangle(DebugDropRect,
-            DebugActive ? ColorRgba { 72u, 214u, 128u, 96u } : ColorRgba { 255u, 255u, 255u, 18u }, 9.0f, 0.95f);
-        FractureIcons::DrawWireCubeGlyph(Surface, { DebugDropRect.X + 9.0f, DebugDropRect.Center().Y - 7.0f, 14.0f, 14.0f },
-            Session.RenderOptions.ShowCollisionShapes ? ColorRgba { 91u, 219u, 135u, 255u } : ColorRgba { 145u, 145u, 143u, 255u });
-        Surface.Text({ DebugDropRect.X + 27.0f, DebugDropRect.Y + 9.5f }, 10.4f,
-            Session.RenderOptions.ShowCollisionShapes ? ColorRgba { 224u, 246u, 232u, 255u } : ColorRgba { 196u, 196u, 194u, 255u }, "Debug");
-        FractureIcons::DrawChevronDownGlyph(Surface, { DebugDropRect.Right() - 18.0f, DebugDropRect.Center().Y - 6.0f, 12.0f, 12.0f }, ColorRgba { 138u, 138u, 136u, 255u });
-        if (DebugHov && Pointer.Pressed)
-        {
-            Session.DebugDropdownOpen   = !Session.DebugDropdownOpen;
-            Session.ShadingDropdownOpen = false;
-        }
-        Ax = DebugDropRect.Right() + 8.0f;
-
-        // Explode pill using Frontier native C++ ScalarSlider capsule component
-        const float ExpW = std::min(196.0f, Bounds.Right() - Ax - 156.0f);
-        if (ExpW > 130.0f)
-        {
-            Surface.Text({ Ax + 2.0f, Row2Y + 9.0f }, 10.6f, ColorRgba { 154u, 154u, 152u, 255u }, "Explode");
-            float UpdatedExplode = Session.RenderOptions.ExplodeFactor * 100.0f;
-            const float SliderLeft = Ax + 52.0f;
-            const float ReadoutW   = 44.0f;
-            const Rectangle2D SliderRect { SliderLeft, Row2Y + 4.0f, std::max(44.0f, ExpW - 52.0f - ReadoutW - 6.0f), 23.0f };
-            const ControlContact SlContact = ScalarSlider::Construct(
-                Surface, SliderRect, 0.0f, 100.0f, UpdatedExplode, ExplodeSliderDrag, Pointer, UpdatedExplode,
-                1.0f, ControlMetrics::SliderHeight * 0.78f, ControlMetrics::SliderThumbDiameter * 0.76f);
-            if (Pointer.Pressed && SlContact.Hovered) ExplodeSliderDrag = true;
-            if (!Pointer.Down) ExplodeSliderDrag = false;
-            if (ExplodeSliderDrag || std::abs(UpdatedExplode - Session.RenderOptions.ExplodeFactor * 100.0f) > 0.05f)
-            {
-                Session.RenderOptions.ExplodeFactor = std::clamp(UpdatedExplode / 100.0f, 0.0f, 1.0f);
-            }
-            char ExpPct[16] {};
-            std::snprintf(ExpPct, sizeof(ExpPct), "%d %%", static_cast<int>(std::lround(Session.RenderOptions.ExplodeFactor * 100.0f)));
-            const Rectangle2D ReadPill { SliderRect.Right() + 6.0f, Row2Y + 4.0f, ReadoutW, 23.0f };
-            Surface.FillRectangle(ReadPill, ColorRgba { 24u, 24u, 26u, 255u }, 11.5f);
-            Surface.StrokeRectangle(ReadPill, ColorRgba { 255u, 255u, 255u, 22u }, 11.5f, 1.0f);
-            Surface.TextCentered(ReadPill, 10.2f, ColorRgba { 214u, 214u, 212u, 255u }, ExpPct);
-        }
-
-        // Right 4 Circular Icon Buttons: [Diag pulse] [Wire] [Seeds] [Grid #]
-        float Rx = Bounds.Right() - 12.0f;
-        auto DrawRoundTool = [&](bool& Active, int GlyphKind)
-        {
-            Rx -= 31.0f;
-            const Rectangle2D Btn { Rx, Row2Y, 31.0f, 31.0f };
-            const bool Hov = ControlAppearance::QueryPointerOver(Btn, Pointer);
-            Surface.FillCircle(Btn.Center(), 15.5f,
-                Active ? ColorRgba { 191u, 162u, 122u, 26u } : (Hov ? ColorRgba { 35u, 35u, 35u, 255u } : ColorRgba { 27u, 27u, 27u, 255u }));
-            Surface.StrokeCircle(Btn.Center(), 15.5f,
-                Active ? ColorRgba { 191u, 162u, 122u, 90u } : ColorRgba { 255u, 255u, 255u, 18u }, 1.0f);
-            const ColorRgba Ink = Active ? ColorRgba { 222u, 193u, 147u, 255u } : ColorRgba { 154u, 154u, 152u, 255u };
-            const Rectangle2D GBox { Btn.Center().X - 7.5f, Btn.Center().Y - 7.5f, 15.0f, 15.0f };
-            if (GlyphKind == 0) FractureIcons::DrawPulseGlyph(Surface, GBox, Ink);
-            else if (GlyphKind == 1) FractureIcons::DrawWireCubeGlyph(Surface, GBox, Ink);
-            else if (GlyphKind == 2) FractureIcons::DrawSeedsDotsGlyph(Surface, GBox, Ink);
-            else FractureIcons::DrawGridGlyph(Surface, GBox, Ink);
-
-            if (Hov && Pointer.Pressed) Active = !Active;
-            Rx -= 6.0f;
-        };
-
-        DrawRoundTool(Session.RenderOptions.ShowGroundGrid, 3);
-        DrawRoundTool(Session.RenderOptions.ShowWavefronts, 2);
-        DrawRoundTool(Session.RenderOptions.ShowWireframe, 1);
-        DrawRoundTool(Session.DiagnosticsSession.Visible, 0);
+        LastDeckInput.SecondaryPressed = ImGui::IsMouseClicked(ImGuiMouseButton_Right);
+        LastDeckInput.EscapePressed    = ImGui::IsKeyPressed(ImGuiKey_Escape, false);
     }
+    LastNonDeckSheet = Session.PrimitiveLibraryOpen || Session.ShadingDropdownOpen || Session.DebugDropdownOpen;
+    ToolDeck.SetToolToggledSilent("Physics", "simulate", "simulate", Session.Playing);
+    ToolDeck.SetToolToggledSilent("Physics", "fracture", "impact-tool", Session.AimingImpactTool);
+    ToolDeck.SetToolToggledSilent("Physics", "fracture", "explode-view", Session.RenderOptions.ExplodeFactor > 0.01f);
+    ToolDeck.SetToolToggledSilent("Physics", "fracture", "wavefronts", Session.RenderOptions.ShowWavefronts);
+    ToolDeck.SetToolToggledSilent("Physics", "fracture", "ground-grid", Session.RenderOptions.ShowGroundGrid);
+    ToolDeck.SetToolToggledSilent("Physics", "fracture", "diagnostics", Session.DiagnosticsSession.Visible);
+
+    const Rectangle2D ToolDeckBounds { Bounds.X, Row2Y - 4.0f, Bounds.Width, ToolDeckBar::RecommendedHeightPx };
+    Surface.FillRectangle(ToolDeckBounds, ColorRgba { 20u, 21u, 24u, 255u });
+    ToolDeck.RenderDeckRow(Surface, ToolDeckBounds, LastDeckInput, DeltaSeconds, LastNonDeckSheet, !Pointer.Enabled);
+    Surface.StrokeLine({ ToolDeckBounds.X, ToolDeckBounds.Bottom() - 0.5f }, { ToolDeckBounds.Right(), ToolDeckBounds.Bottom() - 0.5f }, ColorRgba { 255u, 255u, 255u, 18u }, 1.0f);
 
     // 2. Well, 52px Playback Bar & 34px Footer
     constexpr float FootH     = 34.0f;
     constexpr float PlaybackH = 60.0f;
+    const float WellTopY      = ToolDeckBounds.Bottom() + 6.0f;
     const Rectangle2D FootRect     { Bounds.X, Bounds.Bottom() - FootH, Bounds.Width, FootH };
     const Rectangle2D PlaybackRect { Bounds.X + 12.0f, FootRect.Y - PlaybackH - 4.0f, Bounds.Width - 24.0f, PlaybackH };
-    const Rectangle2D WellRect     { Bounds.X + 12.0f, Row2Y + 42.0f, Bounds.Width - 24.0f, std::max(140.0f, PlaybackRect.Y - (Row2Y + 42.0f) - 9.0f) };
+    const Rectangle2D WellRect     { Bounds.X + 12.0f, WellTopY, Bounds.Width - 24.0f, std::max(140.0f, PlaybackRect.Y - WellTopY - 9.0f) };
 
     // 3. Render 3D Viewport Frame via ImTextureData
     Session.RenderOptions.CollisionDebugMode = Session.CollisionShapeMode;
@@ -861,6 +846,22 @@ void FractureViewportHost::Render(
         Session.SourceSegmentCount, Session.LastDrawnTriangles, Session.PartitionResult.Fragments.size());
     Surface.Text({ FootRect.X + 16.0f, FootRect.Y + 11.0f }, 8.0f, ColorRgba { 105u, 105u, 103u, 255u }, FootLeft);
     Surface.TextRightAligned({ FootRect.X, FootRect.Y + 11.0f, FootRect.Width - 16.0f, 12.0f }, 8.0f, ColorRgba { 128u, 128u, 126u, 255u }, FootRight);
+
+    if (!DeferOverlays)
+    {
+        RenderOverlays(Surface, Bounds, DeltaSeconds);
+    }
+}
+
+void FractureViewportHost::RenderOverlays(
+    PixelSpace& Surface,
+    Rectangle2D Bounds,
+    double      DeltaSeconds) noexcept
+{
+    if (!LastNonDeckSheet)
+    {
+        ToolDeck.RenderOverlays(Surface, Bounds, LastDeckInput, DeltaSeconds);
+    }
 }
 
 } // namespace Frontier::Workspaces::Fracture

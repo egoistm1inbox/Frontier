@@ -24,32 +24,132 @@ namespace Frontier::Workspaces
 
 using namespace TexturingAppearance;
 
-namespace
+MaterialViewportHost::MaterialViewportHost()
 {
-
-[[nodiscard]] const char* QuerySpecimenCaption(PreviewSpecimenGeometry Specimen) noexcept
-{
-    switch (Specimen)
+    (void)ToolDeck.ConfigureCurrentWorkspace("Material", false);
+    ToolDeck.AssignEventCallback([this](const ToolDeckEvent& Event)
     {
-        case PreviewSpecimenGeometry::ShaderballPedestal: return "Shaderball";
-        case PreviewSpecimenGeometry::DrapedClothSheet:    return "Cloth";
-        case PreviewSpecimenGeometry::RoundedStudioBox:    return "Rounded Box";
-        case PreviewSpecimenGeometry::TurntablePlane:      return "Ground Plane";
-        default:                                           return "Shaderball";
-    }
+        HandleToolDeckEvent(Event);
+    });
 }
-
-[[nodiscard]] const char* QueryRenderModeCaption(PreviewRenderMode /*Mode*/) noexcept
-{
-    return "Direct OpenPBR (No GI)";
-}
-
-} // namespace
 
 MaterialViewportHost::~MaterialViewportHost() noexcept
 {
     WorkspaceAppearance::ReleasePanePointerOwnership(this);
     PreviewTexture.DestroyPixels();
+}
+
+void MaterialViewportHost::HandleToolDeckEvent(const ToolDeckEvent& Event)
+{
+    if (Session != nullptr && Event.WorkspaceKey == "Material")
+    {
+        if (Event.Topic == ToolDeckTopic::Debug || Event.Topic == ToolDeckTopic::Workspace)
+        {
+            Session->ActiveRenderMode      = PreviewRenderMode::DirectStudioOpenPbr;
+            Session->DirtyPreviewRequested = true;
+            InvalidatePreviewCache();
+        }
+        else if (Event.Topic == ToolDeckTopic::Tool)
+        {
+            if (Event.GroupKey == "preview")
+            {
+                if (Event.ToolKey == "sphere")
+                {
+                    Session->ActiveSpecimen        = PreviewSpecimenGeometry::ShaderballPedestal;
+                    Session->DirtyPreviewRequested = true;
+                    InvalidatePreviewCache();
+                }
+                else if (Event.ToolKey == "cube")
+                {
+                    Session->ActiveSpecimen        = PreviewSpecimenGeometry::RoundedStudioBox;
+                    Session->DirtyPreviewRequested = true;
+                    InvalidatePreviewCache();
+                }
+                else if (Event.ToolKey == "cloth")
+                {
+                    Session->ActiveSpecimen        = PreviewSpecimenGeometry::DrapedClothSheet;
+                    Session->DirtyPreviewRequested = true;
+                    InvalidatePreviewCache();
+                }
+                else if (Event.ToolKey == "plane")
+                {
+                    Session->ActiveSpecimen        = PreviewSpecimenGeometry::TurntablePlane;
+                    Session->DirtyPreviewRequested = true;
+                    InvalidatePreviewCache();
+                }
+                else if (Event.ToolKey == "sky-light")
+                {
+                    Session->ActiveRenderMode      = PreviewRenderMode::DirectStudioOpenPbr;
+                    Session->DirtyPreviewRequested = true;
+                    InvalidatePreviewCache();
+                }
+                else if (Event.ToolKey == "play-clock")
+                {
+                    Session->PlaybackRunning = Event.ToggledOn;
+                }
+                else if (Event.ToolKey == "impact-pulse")
+                {
+                    Session->TriggerViewportImpactPulse({ 0.28f, 0.24f, 0.92f });
+                    InvalidatePreviewCache();
+                }
+            }
+            else if (Event.GroupKey == "layers")
+            {
+                if (Event.ToolKey == "add-layer")
+                {
+                    Session->AppendProceduralLayer();
+                    InvalidatePreviewCache();
+                }
+                else if (Event.ToolKey == "mask-layer" || Event.ToolKey == "blend")
+                {
+                    Session->AppendTransitionLayer();
+                    InvalidatePreviewCache();
+                }
+                else if (Event.ToolKey == "group-layers")
+                {
+                    Session->AppendProceduralLayer();
+                    InvalidatePreviewCache();
+                }
+            }
+            else if (Event.GroupKey == "wiring")
+            {
+                if (Event.ToolKey == "add-block")
+                {
+                    Session->AppendProceduralLayer();
+                    InvalidatePreviewCache();
+                }
+            }
+            else if (Event.GroupKey == "library")
+            {
+                if (Event.ToolKey == "browse")
+                {
+                    PresetDropdownOpen   = !PresetDropdownOpen;
+                    SpecimenDropdownOpen = false;
+                    LightingDropdownOpen = false;
+                }
+                else if (Event.ToolKey == "save-preset")
+                {
+                    Session->RequestChannelSnapshotBake();
+                    Session->StatusMessage = "Saved material preset: " + Session->InspectActiveRecipe().DisplayTitle;
+                }
+                else if (Event.ToolKey == "duplicate" || Event.ToolKey == "instance")
+                {
+                    MaterialDocumentTab CopyTab {};
+                    CopyTab.Recipe   = Session->InspectActiveRecipe();
+                    CopyTab.TabTitle = CopyTab.Recipe.DisplayTitle + (Event.ToolKey == "instance" ? " (Inst)" : " Copy");
+                    CopyTab.Recipe.DisplayTitle = CopyTab.TabTitle;
+                    Session->DocumentTabs.push_back(std::move(CopyTab));
+                    Session->ActiveTabIndex        = Session->DocumentTabs.size() - 1u;
+                    Session->DirtyPreviewRequested = true;
+                    InvalidatePreviewCache();
+                }
+            }
+        }
+    }
+    if (OnToolDeckEvent)
+    {
+        OnToolDeckEvent(Event);
+    }
 }
 
 void MaterialViewportHost::AttachSession(MaterialWorkspaceSession* TargetSession) noexcept
@@ -77,7 +177,7 @@ void MaterialViewportHost::InvalidatePreviewCache() noexcept
 
 bool MaterialViewportHost::QueryAnyDropdownOpen() const noexcept
 {
-    return PresetDropdownOpen || SpecimenDropdownOpen || LightingDropdownOpen;
+    return PresetDropdownOpen || SpecimenDropdownOpen || LightingDropdownOpen || ToolDeck.QueryAnyOverlayOpen();
 }
 
 void MaterialViewportHost::CloseDropdowns() noexcept
@@ -85,6 +185,7 @@ void MaterialViewportHost::CloseDropdowns() noexcept
     PresetDropdownOpen   = false;
     SpecimenDropdownOpen = false;
     LightingDropdownOpen = false;
+    ToolDeck.CloseAllOverlays();
 }
 
 void MaterialViewportHost::UploadPreviewTexture(
@@ -139,10 +240,11 @@ void MaterialViewportHost::PresentImGuiPane(double DeltaSeconds, float ScaleFact
     LastScreenBounds = ScreenBounds;
 
     PixelSpace       Surface(ImGui::GetWindowDrawList(), { ScreenBounds.X, ScreenBounds.Y }, SafeScale);
+    PixelSpace       ForegroundSurface(ImGui::GetForegroundDrawList(), { ScreenBounds.X, ScreenBounds.Y }, SafeScale);
     PaneInputReading Input = WorkspaceAppearance::CaptureImGuiPaneInput(ScreenBounds, SafeScale);
     WorkspaceAppearance::EnforcePanePointerOwnership(this, Input);
 
-    Render(Surface, LogicalBounds, Input, DeltaSeconds);
+    Render(Surface, LogicalBounds, Input, DeltaSeconds, &ForegroundSurface);
     WorkspaceAppearance::UpdatePanePointerOwnership(this, ScreenBounds, SafeScale, Input, OrbitDragging);
 }
 
@@ -150,8 +252,10 @@ void MaterialViewportHost::Render(
     PixelSpace&             Surface,
     Rectangle2D             Bounds,
     const PaneInputReading& Input,
-    double                  DeltaSeconds)
+    double                  DeltaSeconds,
+    PixelSpace*             OverlaySurface)
 {
+    PixelSpace& ActiveOverlay = (OverlaySurface != nullptr) ? *OverlaySurface : Surface;
     if (Session == nullptr || Bounds.Width < 32.0f || Bounds.Height < 32.0f)
     {
         return;
@@ -166,19 +270,18 @@ void MaterialViewportHost::Render(
     // 1. Clean monochrome studio backdrop matching Pattern & Baking Workspaces
     Surface.FillRectangle(Bounds, Theme.PaneBackground, 0.0f);
 
-    // 2. Top Viewport Toolbar (exact match to 09-BakingWorkspaceMain.png & 05-PatternWorkspaceMain.png)
-    constexpr float ToolbarH = 44.0f;
+    // 2. Slim Context Header (Preset selector + Hardware Backend badge; tools consolidated into ToolDeck below)
+    constexpr float ToolbarH = 36.0f;
     const Rectangle2D ToolbarRect { Bounds.X, Bounds.Y, Bounds.Width, ToolbarH };
     Surface.FillRectangle(ToolbarRect, Theme.SectionSurface, 0.0f);
     Surface.StrokeLine({ ToolbarRect.X, ToolbarRect.Bottom() }, { ToolbarRect.Right(), ToolbarRect.Bottom() }, Theme.BorderSubtle, 1.0f);
 
-    const float BtnH = 26.0f;
+    const float BtnH = 24.0f;
     const float BtnY = ToolbarRect.Y + (ToolbarH - BtnH) * 0.5f;
     float CurX = ToolbarRect.X + 12.0f;
 
     auto& ActiveRecipe = Session->AccessActiveRecipe();
 
-    // Dropdown 1: Active Dynamic Material Preset
     const std::string PresetCaption = ActiveRecipe.DisplayTitle;
     const float PresetW = std::clamp(
         WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Medium, 10.5f, PresetCaption) + 46.0f,
@@ -202,128 +305,41 @@ void MaterialViewportHost::Render(
         SpecimenDropdownOpen = false;
         LightingDropdownOpen = false;
     }
-    CurX += PresetW + 8.0f;
+    CurX += PresetW + 10.0f;
 
-    // Dropdown 2: Preview Specimen Geometry
-    const char* SpecimenLabel = QuerySpecimenCaption(Session->ActiveSpecimen);
-    const float SpecimenW = std::clamp(
-        WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Medium, 10.5f, SpecimenLabel) + 46.0f,
-        112.0f,
-        154.0f);
-    if (ConstructDropdownBarRow(
-            Surface,
-            CurX,
-            BtnY,
-            SpecimenW,
-            {},
-            SpecimenLabel,
-            SpecimenDropdownOpen,
-            Theme,
-            Ptr,
-            SpecimenAnchor,
-            ControlIcon::CubeShape,
-            OptionalTooltip::FromTitled("Preview Specimen", "Inspect asset-agnostic material on Shaderball, Cloth, Rounded Box, or Plane.")))
-    {
-        SpecimenDropdownOpen = !SpecimenDropdownOpen;
-        PresetDropdownOpen   = false;
-        LightingDropdownOpen = false;
-    }
-    CurX += SpecimenW + 8.0f;
-
-    // Dropdown 3: Lighting Mode (GI-Free Direct OpenPBR default + Real-Time GI / Path Tracer switches)
-    const char* ModeLabel = QueryRenderModeCaption(Session->ActiveRenderMode);
-    const float ModeW = std::clamp(
-        WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Medium, 10.5f, ModeLabel) + 46.0f,
-        170.0f,
-        220.0f);
-    if (ConstructDropdownBarRow(
-            Surface,
-            CurX,
-            BtnY,
-            ModeW,
-            {},
-            ModeLabel,
-            LightingDropdownOpen,
-            Theme,
-            Ptr,
-            LightingAnchor,
-            ControlIcon::SunIllumination,
-            OptionalTooltip::FromTitled("Viewport Lighting", "Direct OpenPBR (No GI) runs full 10-lobe shading without GI for instant preview.")))
-    {
-        LightingDropdownOpen = !LightingDropdownOpen;
-        PresetDropdownOpen   = false;
-        SpecimenDropdownOpen = false;
-    }
-    CurX += ModeW + 10.0f;
-
-    // Right-side primary buttons (Pause/Play cream primary pill + Impact Pulse secondary pill)
-    const float PlayW = 108.0f;
-    const Rectangle2D PlayRect { ToolbarRect.Right() - 12.0f - PlayW, BtnY, PlayW, BtnH };
-    if (ConstructCapsuleButtonControl(
-            Surface,
-            PlayRect,
-            Session->PlaybackRunning ? "Pause Clock" : "Play Clock",
-            Theme,
-            Cursor,
-            !Overlay && Pressed,
-            false,
-            true,
-            ControlIcon::MotionActivity,
-            10.0f,
-            13.0f,
-            OptionalTooltip::FromTitled("Simulation Clock", "Toggle real-time playback of procedural and transition drivers.")))
-    {
-        Session->PlaybackRunning = !Session->PlaybackRunning;
-    }
-
-    const float ImpactW = 114.0f;
-    const Rectangle2D ImpactRect { PlayRect.X - 8.0f - ImpactW, BtnY, ImpactW, BtnH };
-    if (ImpactRect.X > CurX + 12.0f)
-    {
-        if (ConstructCapsuleButtonControl(
-                Surface,
-                ImpactRect,
-                "Impact Pulse",
-                Theme,
-                Cursor,
-                !Overlay && Pressed,
-                false,
-                false,
-                ControlIcon::SparklesAntiAliasing,
-                10.0f,
-                13.0f,
-                OptionalTooltip::FromTitled("Trigger Impact Pulse", "Fire a live 3D geodesic shockwave pulse with zero shader recompile.")))
-        {
-            Session->TriggerViewportImpactPulse({ 0.28f, 0.24f, 0.92f });
-        }
-    }
-
-    // Hardware Backend Status Badge (matching 09-BakingWorkspaceMain.png green-dot badge)
     const bool UsingVulkan = (PreviewRenderer != nullptr && PreviewRenderer->QueryVulkanReady()) || Session->LastRenderUsedGpu;
     const char* BackendLabel = UsingVulkan ? "Vulkan 1.3 Compute · Direct OpenPBR" : "CPU OpenPBR 1.1 Reference";
     const float BadgeW = std::min(
         248.0f,
         WorkspaceAppearance::MeasureWeightedTextWidth(Surface, FontWeightClass::Regular, 9.8f, BackendLabel) + 34.0f);
-    if (CurX + BadgeW + 10.0f < ImpactRect.X)
+    if (CurX + BadgeW + 12.0f < ToolbarRect.Right())
     {
-        const Rectangle2D BadgeRect { CurX, BtnY, BadgeW, BtnH };
-        Surface.FillRectangle(BadgeRect, Theme.WellSurface, 13.0f);
-        Surface.StrokeRectangle(BadgeRect, Theme.BorderSubtle, 13.0f, 1.0f);
+        const Rectangle2D BadgeRect { ToolbarRect.Right() - 12.0f - BadgeW, BtnY, BadgeW, BtnH };
+        Surface.FillRectangle(BadgeRect, Theme.WellSurface, 12.0f);
+        Surface.StrokeRectangle(BadgeRect, Theme.BorderSubtle, 12.0f, 1.0f);
         const ColorRgba DotCol = UsingVulkan ? Theme.ReadyGreen : Theme.TextMuted;
         Surface.FillCircle({ BadgeRect.X + 12.0f, BadgeRect.Y + BadgeRect.Height * 0.5f }, 3.5f, DotCol);
         WorkspaceAppearance::ConstructTruncatedText(
             Surface,
             FontWeightClass::Regular,
-            { BadgeRect.X + 22.0f, BadgeRect.Y + 6.5f },
+            { BadgeRect.X + 22.0f, BadgeRect.Y + 5.5f },
             BadgeRect.Width - 30.0f,
             9.8f,
             Theme.TextMuted,
             BackendLabel);
     }
 
+    // 2b. ToolDeck 52px Single-Row Workspace Toolbar (.td-deck)
+    ToolDeck.SetToolToggledSilent("Material", "preview", "play-clock", Session->PlaybackRunning);
+    const bool NonDeckOverlay = PresetDropdownOpen || SpecimenDropdownOpen || LightingDropdownOpen;
+    const Rectangle2D ToolDeckBounds{ Bounds.X, ToolbarRect.Bottom(), Bounds.Width, ToolDeckBar::RecommendedHeightPx };
+    Surface.FillRectangle(ToolDeckBounds, Theme.SectionSurface, 0.0f);
+    ToolDeck.RenderDeckRow(Surface, ToolDeckBounds, Input, DeltaSeconds, NonDeckOverlay, !Input.PrimaryPointer.Enabled);
+    Surface.StrokeLine({ ToolDeckBounds.X, ToolDeckBounds.Bottom() }, { ToolDeckBounds.Right(), ToolDeckBounds.Bottom() }, Theme.BorderSubtle, 1.0f);
+
     // 3. Visible 3D Viewport Canvas (automatically lifts above open ContentBrowser bottom shelf!)
-    const float CanvasTop    = ToolbarRect.Bottom();
-    const float EffectiveOcc = std::clamp(BottomOcclusionPx, 0.0f, std::max(0.0f, Bounds.Height - ToolbarH - 180.0f));
+    const float CanvasTop    = ToolDeckBounds.Bottom() + 1.0f;
+    const float EffectiveOcc = std::clamp(BottomOcclusionPx, 0.0f, std::max(0.0f, Bounds.Height - ToolbarH - ToolDeckBar::RecommendedHeightPx - 140.0f));
     const float CanvasHeight = std::max(140.0f, Bounds.Bottom() - CanvasTop - EffectiveOcc);
     const Rectangle2D CanvasRect { Bounds.X, CanvasTop, Bounds.Width, CanvasHeight };
     LastCanvasBounds = CanvasRect;
@@ -580,6 +596,11 @@ void MaterialViewportHost::Render(
                 Session->DirtyPreviewRequested = true;
             },
             &SheetScrollY);
+    }
+
+    if (!NonDeckOverlay)
+    {
+        ToolDeck.RenderOverlays(ActiveOverlay, Bounds, Input, DeltaSeconds);
     }
 }
 

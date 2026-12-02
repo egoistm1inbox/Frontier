@@ -703,6 +703,25 @@ int LaunchDesktopWorkspace(
         ProjectBrowserInitialized = true;
     };
 
+    std::string PendingToolDeckWorkspaceKey {};
+    auto IsStandaloneToolDeckWorkspace = [](std::string_view Key) -> bool
+    {
+        return Key == "UV" || Key == "Material" || Key == "Paint" ||
+               Key == "Pattern" || Key == "Stamp" || Key == "Bake" || Key == "Physics";
+    };
+    auto BindToolDeckHostSwitcher = [&](auto& HostPane, const char* HomeKey)
+    {
+        auto* HostPanePtr = &HostPane;
+        HostPane.AssignToolDeckEventCallback([&PendingToolDeckWorkspaceKey, HostPanePtr, HomeKey](const ToolDeckEvent& Event)
+        {
+            if (Event.Topic == ToolDeckTopic::Workspace && Event.WorkspaceKey != HomeKey)
+            {
+                (void)HostPanePtr->AccessToolDeck().ConfigureCurrentWorkspace(HomeKey, false);
+                PendingToolDeckWorkspaceKey = Event.WorkspaceKey;
+            }
+        });
+    };
+
     auto EnsureEditorLifecycleReady = [&](
         const std::filesystem::path& ProjectSpaceFile,
         std::string_view             ProjectTitle,
@@ -754,6 +773,15 @@ int LaunchDesktopWorkspace(
                     EnsureProjectBrowserReady();
                     DesktopWindow.ApplyTitle(InitialOptions.WindowTitle);
                     CurrentSurface = ActiveHostSurface::ProjectBrowserSurface;
+                });
+            EditorLoopPtr->AssignWorkspaceSwitchCallback(
+                [&](std::string_view TargetKey)
+                {
+                    if (IsStandaloneToolDeckWorkspace(TargetKey))
+                    {
+                        EditorLoopPtr->ConfigureToolDeckWorkspace("Scene");
+                        PendingToolDeckWorkspaceKey = std::string(TargetKey);
+                    }
                 });
             auto& EditorBrowserPanel = EditorLoopPtr->AccessContentBrowser().AccessPanel();
             EditorBrowserPanel.ConfigureShelfExtent(
@@ -807,6 +835,8 @@ int LaunchDesktopWorkspace(
                 true);
             (void)StandaloneBrowserPtr->AccessPanel().ActivateCategory(ContentCategory::Colours);
             UVHostPtr->RegisterDockPanes(StandaloneDock);
+            BindToolDeckHostSwitcher(UVHostPtr->Access2DViewportHost(), "UV");
+            BindToolDeckHostSwitcher(UVHostPtr->Access3DViewportHost(), "UV");
             UvHostReady = true;
         }
         const std::filesystem::path PathToLoad = GeometryPath.empty() ? InitialOptions.StartupImportPath : GeometryPath;
@@ -851,6 +881,7 @@ int LaunchDesktopWorkspace(
                 true);
             (void)PatternBrowserPtr->AccessPanel().ActivateCategory(ContentCategory::Vectors);
             PatternHostPtr->RegisterDockPanes(PatternDock);
+            BindToolDeckHostSwitcher(PatternHostPtr->AccessToolHeaderPane(), "Pattern");
             PatternHostReady = true;
         }
         const std::filesystem::path PathToLoad = VectorPath.empty() ? InitialOptions.StartupImportPath : VectorPath;
@@ -895,6 +926,7 @@ int LaunchDesktopWorkspace(
                 true);
             (void)StampBrowserPtr->AccessPanel().ActivateCategory(ContentCategory::Vectors);
             StampHostPtr->RegisterDockPanes(StampDock);
+            BindToolDeckHostSwitcher(StampHostPtr->AccessToolHeaderPane(), "Stamp");
             StampHostReady = true;
         }
         const std::filesystem::path PathToLoad = VectorPath.empty() ? InitialOptions.StartupImportPath : VectorPath;
@@ -934,6 +966,7 @@ int LaunchDesktopWorkspace(
                 true);
             (void)BakingBrowserPtr->AccessPanel().ActivateCategory(ContentCategory::Colours);
             BakingHostPtr->RegisterDockPanes(BakingDock);
+            BindToolDeckHostSwitcher(BakingHostPtr->AccessViewportPane(), "Bake");
             BakingHostReady = true;
         }
         const std::filesystem::path PathToLoad = MeshPath.empty() ? InitialOptions.StartupImportPath : MeshPath;
@@ -962,6 +995,7 @@ int LaunchDesktopWorkspace(
                 InitialOptions.OpenContentBrowser ? ContentShelfExtent::SplitHalf : ContentShelfExtent::Closed,
                 true);
             (void)TexturePaintBrowserPtr->AccessPanel().ActivateCategory(ContentCategory::Colours);
+            BindToolDeckHostSwitcher(TexturePaintHostPtr->AccessViewportPane(), "Paint");
             TexturePaintHostReady = true;
         }
         return true;
@@ -992,6 +1026,7 @@ int LaunchDesktopWorkspace(
                 InitialOptions.OpenContentBrowser ? ContentShelfExtent::SplitHalf : ContentShelfExtent::Closed,
                 true);
             MaterialHostPtr->RegisterDockPanes(*MaterialDockPtr);
+            BindToolDeckHostSwitcher(MaterialHostPtr->AccessViewportHost(), "Material");
             MaterialHostReady = true;
         }
         return true;
@@ -1026,6 +1061,7 @@ int LaunchDesktopWorkspace(
             FractureBrowserPtr->AccessPanel().ConfigureShelfExtent(ContentShelfExtent::Closed, true);
             FractureHostPtr->AttachContentBrowserPanel(&FractureBrowserPtr->AccessPanel());
             FractureHostPtr->AttachVulkanDevice(DeviceInterchange, CompiledShaderDir);
+            BindToolDeckHostSwitcher(FractureHostPtr->AccessViewport(), "Physics");
             FractureHostReady = true;
         }
         return true;
@@ -1376,6 +1412,72 @@ int LaunchDesktopWorkspace(
 
         bool ContinuousRefreshRequired = false;
 #if FRONTIER_EDITOR_ENABLED
+        if (!PendingToolDeckWorkspaceKey.empty())
+        {
+            const std::string RequestedKey = std::move(PendingToolDeckWorkspaceKey);
+            PendingToolDeckWorkspaceKey.clear();
+            if (RequestedKey == "UV")
+            {
+                if (EnsureUvHostReady({}))
+                {
+                    CurrentSurface = ActiveHostSurface::UvWorkspaceSurface;
+                }
+            }
+            else if (RequestedKey == "Material")
+            {
+                if (EnsureMaterialHostReady())
+                {
+                    CurrentSurface = ActiveHostSurface::MaterialWorkspaceSurface;
+                }
+            }
+            else if (RequestedKey == "Paint")
+            {
+                if (EnsureTexturePaintHostReady())
+                {
+                    CurrentSurface = ActiveHostSurface::TexturePaintWorkspaceSurface;
+                }
+            }
+            else if (RequestedKey == "Pattern")
+            {
+                if (EnsurePatternHostReady({}))
+                {
+                    CurrentSurface = ActiveHostSurface::PatternWorkspaceSurface;
+                }
+            }
+            else if (RequestedKey == "Stamp")
+            {
+                if (EnsureStampHostReady({}))
+                {
+                    CurrentSurface = ActiveHostSurface::StampWorkspaceSurface;
+                }
+            }
+            else if (RequestedKey == "Bake")
+            {
+                if (EnsureBakingHostReady({}))
+                {
+                    CurrentSurface = ActiveHostSurface::BakingWorkspaceSurface;
+                }
+            }
+            else if (RequestedKey == "Physics")
+            {
+                if (EnsureFractureHostReady())
+                {
+                    CurrentSurface = ActiveHostSurface::FractureWorkspaceSurface;
+                }
+            }
+            else
+            {
+                if (EnsureEditorLifecycleReady({}, {}))
+                {
+                    CurrentSurface = ActiveHostSurface::WorldEditorSurface;
+                    if (EditorLoopPtr)
+                    {
+                        EditorLoopPtr->ConfigureToolDeckWorkspace(RequestedKey);
+                    }
+                }
+            }
+            ContinuousRefreshRequired = true;
+        }
         if (CurrentSurface == ActiveHostSurface::WorldEditorSurface && EditorLoopPtr)
         {
             ContinuousRefreshRequired = EditorLoopPtr->QueryRequiresContinuousRefresh();

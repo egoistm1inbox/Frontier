@@ -32,38 +32,14 @@ namespace
 {
     switch (Mode)
     {
-        case GeometricRaster::SurfaceDisplayMode::SurfaceMaterial: return "Surface Material";
+        case GeometricRaster::SurfaceDisplayMode::SurfaceMaterial:    return "Surface Material";
         case GeometricRaster::SurfaceDisplayMode::PriorityLayerTint:  return "Priority Tint";
         case GeometricRaster::SurfaceDisplayMode::StretchHeatmap:     return "Stretch Heat";
         case GeometricRaster::SurfaceDisplayMode::UDIMCheckerPreview: return "UDIM Checker";
         case GeometricRaster::SurfaceDisplayMode::MatCapPreview:      return "MatCap Preview";
-        case GeometricRaster::SurfaceDisplayMode::MaterialMatCap:  return "Material + MatCap";
+        case GeometricRaster::SurfaceDisplayMode::MaterialMatCap:     return "Material + MatCap";
     }
     return "Surface Material";
-}
-
-[[nodiscard]] const char* QueryCanvasDebugLabel(GeometricRaster::UVCanvasDisplayMode Mode) noexcept
-{
-    switch (Mode)
-    {
-        case GeometricRaster::UVCanvasDisplayMode::PriorityLayerFill: return "Debug: Priority";
-        case GeometricRaster::UVCanvasDisplayMode::StretchHeatmap:    return "Debug: Stretch";
-        case GeometricRaster::UVCanvasDisplayMode::WindingOverlap: return "Debug: Overlaps";
-    }
-    return "Debug: Priority";
-}
-
-[[nodiscard]] const char* QuerySpatialProjectionLabel(Editor::SpatialProjectionPreset Preset) noexcept
-{
-    switch (Preset)
-    {
-        case Editor::SpatialProjectionPreset::Perspective:  return "Perspective";
-        case Editor::SpatialProjectionPreset::Orthographic: return "Orthographic";
-        case Editor::SpatialProjectionPreset::Top:          return "Top";
-        case Editor::SpatialProjectionPreset::Front:        return "Front";
-        case Editor::SpatialProjectionPreset::Right:        return "Right";
-    }
-    return "Perspective";
 }
 
 } // namespace
@@ -71,6 +47,194 @@ namespace
 UVViewportHost::UVViewportHost()
 {
     ProjectionPane.ConfigurePaneIndicators("2D UDIM UVTILE", "3D FAST LIT + MATCAP");
+    (void)ToolDeck.ConfigureCurrentWorkspace("UV", false);
+    ToolDeck.AssignEventCallback([this](const ToolDeckEvent& Event)
+    {
+        HandleToolDeckEvent(Event);
+    });
+}
+
+void UVViewportHost::HandleToolDeckEvent(const ToolDeckEvent& Event)
+{
+    if (Session != nullptr && Event.WorkspaceKey == "UV")
+    {
+        auto& Prefs = Session->WorkspaceConfig.AccessUVPreferences();
+        if (Event.Topic == ToolDeckTopic::Debug || Event.Topic == ToolDeckTopic::Workspace)
+        {
+            if (Event.DebugView == "Checker")
+            {
+                Prefs.CheckerOverlayEnabled          = true;
+                Session->RenderOptions2D.DisplayMode = static_cast<GeometricRaster::UVCanvasDisplayMode>(0u);
+            }
+            else if (Event.DebugView == "Islands")
+            {
+                Session->RenderOptions2D.DisplayMode = static_cast<GeometricRaster::UVCanvasDisplayMode>(0u);
+            }
+            else if (Event.DebugView == "Stretch · angle" || Event.DebugView == "Stretch · area" || Event.DebugView == "Texel density")
+            {
+                Session->RenderOptions2D.DisplayMode = static_cast<GeometricRaster::UVCanvasDisplayMode>(1u);
+            }
+            else if (Event.DebugView == "Overlaps")
+            {
+                Session->RenderOptions2D.DisplayMode = static_cast<GeometricRaster::UVCanvasDisplayMode>(2u);
+            }
+            Session->FramebuffersDirty = true;
+        }
+        else if (Event.Topic == ToolDeckTopic::Tool)
+        {
+            if (Event.GroupKey == "select")
+            {
+                if (Event.ToolKey == "island")      Session->AssignSelectionMode(UVSelectionMode::Islands);
+                else if (Event.ToolKey == "face")   Session->AssignSelectionMode(UVSelectionMode::Faces);
+                else if (Event.ToolKey == "edge" || Event.ToolKey == "loop") Session->AssignSelectionMode(UVSelectionMode::Edges);
+                else if (Event.ToolKey == "vertex") Session->AssignSelectionMode(UVSelectionMode::Vertices);
+                Session->FramebuffersDirty = true;
+            }
+            else if (Event.GroupKey == "transform")
+            {
+                if (Event.ToolKey == "move")
+                {
+                    Interactor.ResetActiveTools();
+                    Session->SeamBrushActive = false;
+                    Session->Gizmo2D.ConfigureHandleFilter(Editor::GizmoHandleFilter::TranslateOnly);
+                    Session->Gizmo3D.ConfigureHandleFilter(Editor::GizmoHandleFilter::TranslateOnly);
+                    Session->FramebuffersDirty = true;
+                }
+                else if (Event.ToolKey == "rotate")
+                {
+                    Interactor.ResetActiveTools();
+                    Session->SeamBrushActive = false;
+                    Session->Gizmo2D.ConfigureHandleFilter(Editor::GizmoHandleFilter::RotateOnly);
+                    Session->Gizmo3D.ConfigureHandleFilter(Editor::GizmoHandleFilter::RotateOnly);
+                    Session->FramebuffersDirty = true;
+                }
+                else if (Event.ToolKey == "scale")
+                {
+                    Interactor.ResetActiveTools();
+                    Session->SeamBrushActive = false;
+                    Session->Gizmo2D.ConfigureHandleFilter(Editor::GizmoHandleFilter::ScaleOnly);
+                    Session->Gizmo3D.ConfigureHandleFilter(Editor::GizmoHandleFilter::ScaleOnly);
+                    Session->FramebuffersDirty = true;
+                }
+                else if (Event.ToolKey == "flip")
+                {
+                    (void)Session->ExecuteDirective(UVCommandDirective::MirrorSelectedHorizontal, nullptr);
+                }
+                else if (Event.ToolKey == "turn-90")
+                {
+                    (void)Session->ExecuteDirective(UVCommandDirective::MirrorSelectedVertical, nullptr);
+                }
+            }
+            else if (Event.GroupKey == "unwrap")
+            {
+                if (Event.ToolKey == "auto-unwrap")   (void)Session->ExecuteDirective(UVCommandDirective::UnwrapConformal, nullptr);
+                else if (Event.ToolKey == "planar")   (void)Session->ExecuteDirective(UVCommandDirective::ProjectCameraView, nullptr);
+                else if (Event.ToolKey == "box")      (void)Session->ExecuteDirective(UVCommandDirective::ProjectCubicBox, nullptr);
+                else if (Event.ToolKey == "cylinder") (void)Session->ExecuteDirective(UVCommandDirective::ProjectCylindrical, nullptr);
+                else if (Event.ToolKey == "sphere")   (void)Session->ExecuteDirective(UVCommandDirective::ProjectSpherical, nullptr);
+            }
+            else if (Event.GroupKey == "seams")
+            {
+                if (Event.ToolKey == "mark-seam")
+                {
+                    Session->SeamBrushActive   = true;
+                    Prefs.SeamOverlayEnabled   = true;
+                    (void)Session->ExecuteDirective(UVCommandDirective::MarkSelectedSeams, nullptr);
+                    Session->FramebuffersDirty = true;
+                }
+                else if (Event.ToolKey == "clear-seam")
+                {
+                    (void)Session->ExecuteDirective(UVCommandDirective::ClearSelectedSeams, nullptr);
+                }
+                else if (Event.ToolKey == "seams-from-islands")
+                {
+                    (void)Session->ExecuteDirective(UVCommandDirective::DeriveSeamsFromIslands, nullptr);
+                }
+                else if (Event.ToolKey == "weld")
+                {
+                    (void)Session->ExecuteDirective(UVCommandDirective::StitchSelectedSeams, nullptr);
+                }
+                else if (Event.ToolKey == "split")
+                {
+                    (void)Session->ExecuteDirective(UVCommandDirective::SplitSelectedIsland, nullptr);
+                }
+            }
+            else if (Event.GroupKey == "layout")
+            {
+                if (Event.ToolKey == "pack")               (void)Session->ExecuteDirective(UVCommandDirective::PackUVsConcaveSkyline, nullptr);
+                else if (Event.ToolKey == "align")         (void)Session->ExecuteDirective(UVCommandDirective::AlignSelectedUVsU, nullptr);
+                else if (Event.ToolKey == "distribute")    (void)Session->ExecuteDirective(UVCommandDirective::AutoDistributeUDIMs, nullptr);
+                else if (Event.ToolKey == "straighten")    (void)Session->ExecuteDirective(UVCommandDirective::RectifySelectedQuads, nullptr);
+                else if (Event.ToolKey == "stack-similar") (void)Session->ExecuteDirective(UVCommandDirective::StackSimilarIslands, nullptr);
+            }
+            else if (Event.GroupKey == "texel")
+            {
+                if (Event.ToolKey == "match-density")
+                {
+                    (void)Session->ExecuteDirective(UVCommandDirective::EqualizeTexelDensity, nullptr);
+                }
+                else if (Event.ToolKey == "checker")
+                {
+                    Prefs.CheckerOverlayEnabled = Event.ToggledOn;
+                    Session->FramebuffersDirty  = true;
+                }
+                else if (Event.ToolKey == "stretch")
+                {
+                    Session->RenderOptions2D.DisplayMode = Event.ToggledOn
+                        ? static_cast<GeometricRaster::UVCanvasDisplayMode>(1u)
+                        : static_cast<GeometricRaster::UVCanvasDisplayMode>(0u);
+                    Session->FramebuffersDirty = true;
+                }
+            }
+            else if (Event.GroupKey == "pin")
+            {
+                if (Event.ToolKey == "pin")        (void)Session->ExecuteDirective(UVCommandDirective::PinSelectedUVs, nullptr);
+                else if (Event.ToolKey == "unpin") (void)Session->ExecuteDirective(UVCommandDirective::UnpinSelectedUVs, nullptr);
+                else if (Event.ToolKey == "relax") (void)Session->ExecuteDirective(UVCommandDirective::RelaxStretchGPU, nullptr);
+            }
+            else if (Event.GroupKey == "view")
+            {
+                auto& Projection = ProjectionPane.AccessProjection();
+                if (Event.ToolKey == "split-view")
+                {
+                    Projection.ConfigureSplitMode(Editor::ViewportSplitMode::SplitPlanarSpatial);
+                    Session->FramebuffersDirty = true;
+                }
+                else if (Event.ToolKey == "2d-sheet")
+                {
+                    Projection.ConfigureSplitMode(Editor::ViewportSplitMode::Planar2DOnly);
+                    Session->FramebuffersDirty = true;
+                }
+                else if (Event.ToolKey == "3d-surface")
+                {
+                    Projection.ConfigureSplitMode(Editor::ViewportSplitMode::Spatial3DOnly);
+                    Session->FramebuffersDirty = true;
+                }
+                else if (Event.ToolKey == "show-seams")
+                {
+                    Prefs.SeamOverlayEnabled   = Event.ToggledOn;
+                    Session->FramebuffersDirty = true;
+                }
+                else if (Event.ToolKey == "wireframe")
+                {
+                    Prefs.WireframeOverlayEnabled = Event.ToggledOn;
+                    Session->FramebuffersDirty    = true;
+                }
+                else if (Event.ToolKey == "undo")
+                {
+                    (void)Session->UndoParameterization();
+                }
+                else if (Event.ToolKey == "redo")
+                {
+                    (void)Session->RedoParameterization();
+                }
+            }
+        }
+    }
+    if (OnToolDeckEvent)
+    {
+        OnToolDeckEvent(Event);
+    }
 }
 
 UVViewportHost::~UVViewportHost()
@@ -202,9 +366,10 @@ void UVViewportHost::Render(
     PixelSpace&             Surface,
     Rectangle2D             Bounds,
     const PaneInputReading& Input,
-    double                  Δt)
+    double                  Δt,
+    PixelSpace*             OverlaySurface)
 {
-    (void)Δt;
+    PixelSpace& ActiveOverlay = (OverlaySurface != nullptr) ? *OverlaySurface : Surface;
     using namespace UVAppearance;
     const UVThemeColors Theme = QueryThemeColors();
 
@@ -371,376 +536,30 @@ void UVViewportHost::Render(
     }
 
     //--------------------------------------------------------------------------------------------------------------------
-    // 2. Row 2: .pz-command-strip (+ Unwrap U | Pack ^P | [1 2 3 4 5] | Channel / Debug / Projection | Wire Seams More)
+    // 2. ToolDeck 52px Single-Row Workspace Toolbar (.td-deck — consolidates legacy Row 2 command-strip)
     //--------------------------------------------------------------------------------------------------------------------
     const float SepY = HeaderTopY + 38.0f;
     Surface.StrokeLine({ LeftX, SepY }, { RightX, SepY }, Theme.BorderSubtle, 1.0f);
-    const float StripY = SepY + 7.0f;
-    const float StripW = RightX - LeftX;
-    const bool  ShowWireSeamsInline =
-        (HostRole == UVViewportHostMode::DualCombined && StripW >= 720.0f) ||
-        (HostRole == UVViewportHostMode::Dedicated2D  && StripW >= 580.0f) ||
-        (HostRole == UVViewportHostMode::Dedicated3D  && StripW >= 630.0f);
-
     {
-        float CurX = LeftX;
-
-        // Primary cream "+ Unwrap | U" capsule (102x31): left segment unwraps (Ctrl+U), right 'U' segment opens Unwrap menu
-        const Rectangle2D UnwrapBtn{ CurX, StripY, 102.0f, 31.0f };
-        UnwrapBtnBounds = UnwrapBtn;
-        {
-            const bool Hovered = UnwrapBtn.Contains(Cursor);
-            Surface.FillRectangle(UnwrapBtn, Hovered ? Theme.PrimaryHover : Theme.PrimaryFill, 15.5f);
-            Surface.StrokeRectangle(UnwrapBtn, Theme.PrimaryFill, 15.5f, 1.0f);
-            WorkspaceAppearance::ConstructConstructIcon(Surface, { UnwrapBtn.X + 8.0f, UnwrapBtn.Y + 7.5f }, 15.5f, Theme.PrimaryInk);
-            WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Regular, { UnwrapBtn.X + 26.0f, UnwrapBtn.Y + 8.5f }, 10.2f, Theme.PrimaryInk, "Unwrap");
-            const float DividerX = UnwrapBtn.X + 76.0f;
-            Surface.StrokeLine({ DividerX, UnwrapBtn.Y + 8.0f }, { DividerX, UnwrapBtn.Bottom() - 8.0f }, ColorRgba{ 0, 0, 0, 42 }, 1.0f);
-            WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Medium, { DividerX + 8.0f, UnwrapBtn.Y + 9.5f }, 9.2f, ColorRgba{ 98, 98, 98, 255 }, "U");
-            if (Hovered)
-            {
-                ControlAppearance::RecordHoveredTooltip(
-                    UnwrapBtn,
-                    OptionalTooltip::FromTitled("Unwrap", "Ctrl+U to unwrap immediately · Press U or click 'U' for Unwrap options."));
-            }
-            if (Hovered && Pressed)
-            {
-                OverlayCapturedClick = true;
-                if (Cursor.X >= DividerX)
-                {
-                    TriggerUnwrapMenuFromButton = true;
-                }
-                else
-                {
-                    (void)Session->ExecuteDirective(UVCommandDirective::UnwrapConformal, nullptr);
-                }
-            }
-        }
-        CurX = UnwrapBtn.Right() + 6.0f;
-
-        if (HostRole != UVViewportHostMode::Dedicated3D)
-        {
-            // Secondary "Pack | ^P" capsule (86x31)
-            const Rectangle2D PackBtn{ CurX, StripY, 86.0f, 31.0f };
-            {
-                const bool Hovered = PackBtn.Contains(Cursor);
-                Surface.FillRectangle(PackBtn, Hovered ? Theme.HoverBg : Theme.RaisedBg, 15.5f);
-                Surface.StrokeRectangle(PackBtn, Theme.BorderStrong, 15.5f, 1.0f);
-                VectorIconRepository::ConstructControl(
-                    Surface, ControlIcon::LayoutGrid,
-                    VectorIconPlacement{ PackBtn.X + 9.0f, PackBtn.Y + 8.5f, 14.0f, Theme.TextPrimary, 1.6f });
-                WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Regular, { PackBtn.X + 27.0f, PackBtn.Y + 8.5f }, 10.5f, Theme.TextPrimary, "Pack");
-                WorkspaceAppearance::ConstructWeightedText(Surface, FontWeightClass::Regular, { PackBtn.X + 60.0f, PackBtn.Y + 9.5f }, 8.8f, Theme.TextFaint, "^P");
-                if (Hovered)
-                {
-                    ControlAppearance::RecordHoveredTooltip(
-                        PackBtn, OptionalTooltip::FromTitled("Pack UVs", "Pack islands using the active layer budgets and packing options."));
-                }
-                if (Hovered && Pressed)
-                {
-                    OverlayCapturedClick = true;
-                    (void)Session->ExecuteDirective(UVCommandDirective::PackUVsConcaveSkyline, nullptr);
-                }
-            }
-            CurX = PackBtn.Right() + 6.0f;
-        }
-
-        Surface.StrokeLine({ CurX, StripY + 6.0f }, { CurX, StripY + 25.0f }, Theme.BorderSubtle, 1.0f);
-        CurX += 7.0f;
-
-        // [ 1 | 2 | 3 | 4 | 5 ] Component Selection Mode Capsule (136x31)
-        const Rectangle2D CompGroup{ CurX, StripY, 136.0f, 31.0f };
-        Surface.FillRectangle(CompGroup, Theme.WellBg, 15.5f);
-        Surface.StrokeRectangle(CompGroup, Theme.BorderSubtle, 15.5f, 1.0f);
-        constexpr std::array<UVSelectionMode, 5u> SlotModes {{
-            UVSelectionMode::Vertices,
-            UVSelectionMode::Edges,
-            UVSelectionMode::Faces,
-            UVSelectionMode::Islands,
-            UVSelectionMode::Layers,
-        }};
-        constexpr std::array<const char*, 5u> SelectionModeNames {{ "Vertices", "Edges", "Faces", "Islands", "Layers" }};
-        constexpr std::array<const char*, 5u> SelectionModeTips {{
-            "Select mesh and UV vertices. [1]",
-            "Select mesh edges. [2]",
-            "Select UV faces. [3]",
-            "Select complete UV islands. [4]",
-            "Select priority layers. [5]" }};
-        constexpr std::array<uint32_t, 4u> ComponentIconOrdinals {{ 0u, 1u, 2u, 3u }};
-        for (uint32_t ModeIdx = 0u; ModeIdx < 5u; ++ModeIdx)
-        {
-            const Rectangle2D Cell{ CompGroup.X + 3.0f + static_cast<float>(ModeIdx) * 26.0f, CompGroup.Y + 3.0f, 25.0f, 25.0f };
-            const auto        TargetMode = SlotModes[ModeIdx];
-            const bool        Active     = (Session->SelectionMode == TargetMode);
-            const bool        Hovered    = Cell.Contains(Cursor);
-            if (Active)
-            {
-                Surface.FillRectangle(Cell, Theme.AccentSoft, 11.0f);
-                Surface.StrokeRectangle(Cell, Theme.AccentBorder, 11.0f, 1.0f);
-            }
-            else if (Hovered)
-            {
-                Surface.FillRectangle(Cell, Theme.HoverBg, 11.0f);
-            }
-            if (TargetMode == UVSelectionMode::Layers)
-            {
-                VectorIconRepository::ConstructControl(
-                    Surface, ControlIcon::LayersSlabs,
-                    VectorIconPlacement{ Cell.X + 6.0f, Cell.Y + 5.5f, 14.0f, Active ? Theme.TextPrimary : Theme.TextMuted, 1.6f });
-            }
-            else
-            {
-                ConstructComponentModeIcon(
-                    Surface, { Cell.X + 6.5f, Cell.Y + 6.0f }, 13.0f,
-                    ComponentIconOrdinals[ModeIdx], Active ? Theme.TextPrimary : Theme.TextMuted);
-            }
-            if (Hovered)
-            {
-                ControlAppearance::RecordHoveredTooltip(
-                    Cell, OptionalTooltip::FromTitled(SelectionModeNames[ModeIdx], SelectionModeTips[ModeIdx]));
-            }
-            if (Hovered && Pressed)
-            {
-                OverlayCapturedClick = true;
-                Session->AssignSelectionMode(TargetMode);
-            }
-        }
-        CurX = CompGroup.Right() + 6.0f;
-
-        // Right-aligned [Wire | Seams |] More capsules (Zoom/Fit moved into per-viewport vertical bottom-right capsules)
-        const Rectangle2D MoreBtn { RightX - 54.0f, StripY, 54.0f, 31.0f };
-        float RightEdgeX = MoreBtn.X - 6.0f;
-
         auto& Prefs = Session->WorkspaceConfig.AccessUVPreferences();
-        if (ShowWireSeamsInline)
-        {
-            const Rectangle2D SeamBtn { MoreBtn.X - 6.0f - 54.0f, StripY, 54.0f, 31.0f };
-            const Rectangle2D WireBtn { SeamBtn.X - 6.0f - 48.0f, StripY, 48.0f, 31.0f };
-            RightEdgeX = WireBtn.X - 6.0f;
-
-            if (ConstructCapsuleButton(
-                    Surface, WireBtn, "Wire", Theme, Cursor, Pressed, Prefs.WireframeOverlayEnabled, false, 9.8f, -1.0f,
-                    OptionalTooltip::FromText("Toggle 3D surface wireframe overlay.")))
-            {
-                OverlayCapturedClick          = true;
-                Prefs.WireframeOverlayEnabled = !Prefs.WireframeOverlayEnabled;
-                Session->FramebuffersDirty    = true;
-            }
-            if (ConstructCapsuleButton(
-                    Surface, SeamBtn, "Seams", Theme, Cursor, Pressed, Prefs.SeamOverlayEnabled, false, 9.8f, -1.0f,
-                    OptionalTooltip::FromText("Toggle the seam overlay in the UV canvas.")))
-            {
-                OverlayCapturedClick       = true;
-                Prefs.SeamOverlayEnabled   = !Prefs.SeamOverlayEnabled;
-                Session->FramebuffersDirty = true;
-            }
-        }
-        if (ConstructCapsuleButton(
-                Surface, MoreBtn, MoreShelfExpanded ? "More ^" : "More v", Theme, Cursor, Pressed, MoreShelfExpanded, false, 9.5f, -1.0f,
-                OptionalTooltip::FromText("Show additional UV workspace tools.")))
-        {
-            OverlayCapturedClick = true;
-            MoreShelfExpanded    = !MoreShelfExpanded;
-        }
-
-        // Middle display/debug/view dropdowns filtered by host role and available width
-        const float MiddleControlsRight = RightEdgeX - 2.0f;
-        if (HostRole != UVViewportHostMode::Dedicated2D && CurX + 98.0f <= MiddleControlsRight)
-        {
-            const float SurfCap = (HostRole == UVViewportHostMode::Dedicated3D)
-                ? std::max(98.0f, std::min(120.0f, MiddleControlsRight - CurX - 88.0f))
-                : 130.0f;
-            const float SurfW = std::min(SurfCap, MiddleControlsRight - CurX);
-            SurfaceDropdownBounds = { CurX, StripY, SurfW, 31.0f };
-            const ControlContact SurfHit = DropdownSelector::ConstructButton(
-                Surface,
-                SurfaceDropdownBounds,
-                QuerySurfaceDisplayLabel(Session->RenderOptions3D.DisplayMode),
-                SurfaceDropdownOpen,
-                Input.PrimaryPointer,
-                1.0f,
-                ControlIcon::LayersSlabs,
-                OptionalTooltip::FromTitled(
-                    "3D Surface Shading", "Select the 3D surface shading channel."));
-            if (SurfHit.Pressed || SurfHit.Clicked)
-            {
-                OverlayCapturedClick = true;
-            }
-            if (SurfHit.Clicked)
-            {
-                SurfaceDropdownOpen        = !SurfaceDropdownOpen;
-                CanvasDebugDropdownOpen    = false;
-                ProjectionDropdownOpen     = false;
-                ViewportDirectiveSheetOpen = false;
-            }
-            CurX = SurfaceDropdownBounds.Right() + 5.0f;
-        }
-        if (HostRole != UVViewportHostMode::Dedicated3D && CurX + 106.0f <= MiddleControlsRight)
-        {
-            const float DbgW = std::min(126.0f, MiddleControlsRight - CurX);
-            CanvasDebugDropdownBounds = { CurX, StripY, DbgW, 31.0f };
-            const ControlContact DbgHit = DropdownSelector::ConstructButton(
-                Surface,
-                CanvasDebugDropdownBounds,
-                QueryCanvasDebugLabel(Session->RenderOptions2D.DisplayMode),
-                CanvasDebugDropdownOpen,
-                Input.PrimaryPointer,
-                1.0f,
-                ControlIcon::SlidersQuality,
-                OptionalTooltip::FromTitled(
-                    "2D UV Debug", "Select the 2D UV canvas inspection channel."));
-            if (DbgHit.Pressed || DbgHit.Clicked)
-            {
-                OverlayCapturedClick = true;
-            }
-            if (DbgHit.Clicked)
-            {
-                CanvasDebugDropdownOpen    = !CanvasDebugDropdownOpen;
-                SurfaceDropdownOpen        = false;
-                ProjectionDropdownOpen     = false;
-                ViewportDirectiveSheetOpen = false;
-            }
-            CurX = CanvasDebugDropdownBounds.Right() + 5.0f;
-        }
-        if (HostRole != UVViewportHostMode::Dedicated2D && CurX + 78.0f <= MiddleControlsRight)
-        {
-            const float ProjW = std::min(116.0f, MiddleControlsRight - CurX);
-            ViewProjectionDropdownBounds = { CurX, StripY, ProjW, 31.0f };
-            const auto& Projection = Session->AccessViewportProjection();
-            const ControlContact ViewHit = DropdownSelector::ConstructButton(
-                Surface,
-                ViewProjectionDropdownBounds,
-                QuerySpatialProjectionLabel(Projection.InspectSpatialCamera().Preset),
-                ProjectionDropdownOpen,
-                Input.PrimaryPointer,
-                1.0f,
-                ControlIcon::DisplayMonitor,
-                OptionalTooltip::FromTitled(
-                    "3D View Projection", "Choose perspective, orthographic, or an axial camera view."));
-            if (ViewHit.Pressed || ViewHit.Clicked)
-            {
-                OverlayCapturedClick = true;
-            }
-            if (ViewHit.Clicked)
-            {
-                ProjectionDropdownOpen     = !ProjectionDropdownOpen;
-                SurfaceDropdownOpen        = false;
-                CanvasDebugDropdownOpen    = false;
-                ViewportDirectiveSheetOpen = false;
-            }
-        }
+        ToolDeck.SetToolToggledSilent("UV", "texel", "checker", Prefs.CheckerOverlayEnabled);
+        ToolDeck.SetToolToggledSilent("UV", "view", "show-seams", Prefs.SeamOverlayEnabled);
+        ToolDeck.SetToolToggledSilent("UV", "view", "wireframe", Prefs.WireframeOverlayEnabled);
     }
-
-    float CanvasTopY = StripY + 39.0f;
-
-    // Optional collapsible quick-ops shelf (.pz-collapsible-ops)
-    if (MoreShelfExpanded)
+    const bool NonDeckPopupOpen = SurfaceDropdownOpen || CanvasDebugDropdownOpen || ProjectionDropdownOpen || ViewportDirectiveSheetOpen;
+    const Rectangle2D ToolDeckBounds{ Bounds.X, SepY + 1.0f, Bounds.Width, ToolDeckBar::RecommendedHeightPx };
+    ToolDeck.RenderDeckRow(
+        Surface,
+        ToolDeckBounds,
+        Input,
+        Δt,
+        NonDeckPopupOpen,
+        !Input.PrimaryPointer.Enabled);
+    if (ToolDeck.QueryAnyOverlayOpen())
     {
-        const Rectangle2D ShelfRect{ LeftX, CanvasTopY, RightX - LeftX, 32.0f };
-        Surface.FillRectangle(ShelfRect, Theme.WellBg, 10.0f);
-        Surface.StrokeRectangle(ShelfRect, Theme.BorderSubtle, 10.0f, 1.0f);
-
-        float OpX = ShelfRect.X + 6.0f;
-        const float OpY = ShelfRect.Y + 4.0f;
-        auto& Prefs = Session->WorkspaceConfig.AccessUVPreferences();
-
-        if (!ShowWireSeamsInline)
-        {
-            if (HostRole != UVViewportHostMode::Dedicated2D &&
-                ConstructCapsuleButton(
-                    Surface, { OpX, OpY, 48.0f, 24.0f }, "Wire", Theme, Cursor, Pressed, Prefs.WireframeOverlayEnabled, false, 9.0f, -1.0f,
-                    OptionalTooltip::FromText("Toggle 3D surface wireframe overlay.")))
-            {
-                OverlayCapturedClick          = true;
-                Prefs.WireframeOverlayEnabled = !Prefs.WireframeOverlayEnabled;
-                Session->FramebuffersDirty    = true;
-            }
-            if (HostRole != UVViewportHostMode::Dedicated2D)
-            {
-                OpX += 52.0f;
-            }
-            if (ConstructCapsuleButton(
-                    Surface, { OpX, OpY, 54.0f, 24.0f }, "Seams", Theme, Cursor, Pressed, Prefs.SeamOverlayEnabled, false, 9.0f, -1.0f,
-                    OptionalTooltip::FromText("Toggle seam edge overlay.")))
-            {
-                OverlayCapturedClick       = true;
-                Prefs.SeamOverlayEnabled   = !Prefs.SeamOverlayEnabled;
-                Session->FramebuffersDirty = true;
-            }
-            OpX += 58.0f;
-        }
-
-        if (HostRole != UVViewportHostMode::Dedicated3D)
-        {
-            if (ConstructCapsuleButton(
-                    Surface, { OpX, OpY, 64.0f, 24.0f }, "Checker", Theme, Cursor, Pressed, Prefs.CheckerOverlayEnabled, false, 9.0f, -1.0f,
-                    OptionalTooltip::FromText("Toggle the UDIM checker background.")))
-            {
-                OverlayCapturedClick        = true;
-                Prefs.CheckerOverlayEnabled = !Prefs.CheckerOverlayEnabled;
-                Session->FramebuffersDirty  = true;
-            }
-            OpX += 68.0f;
-        }
-
-        if (OpX + 74.0f <= ShelfRect.Right() - 114.0f)
-        {
-            if (ConstructCapsuleButton(
-                    Surface, { OpX, OpY, 72.0f, 24.0f }, BottomToolRailEnabled ? "Rail: Btm" : "Rail: Left", Theme, Cursor, Pressed, BottomToolRailEnabled, false, 8.8f, -1.0f,
-                    OptionalTooltip::FromText("Toggle the authoring tool rail between the left vertical edge and bottom horizontal dock.")))
-            {
-                OverlayCapturedClick  = true;
-                BottomToolRailEnabled = !BottomToolRailEnabled;
-            }
-            OpX += 76.0f;
-        }
-
-        struct QuickOperation
-        {
-            const char* Label;
-            const char* Tooltip;
-            UVCommandDirective Directive;
-        };
-        constexpr std::array<QuickOperation, 5u> QuickOps {{
-            { "Relax GPU",   "Relax UV stretch using the GPU solver.", UVCommandDirective::RelaxStretchGPU },
-            { "Avg Scale",   "Equalize selected island texel density.", UVCommandDirective::EqualizeTexelDensity },
-            { "Smart Seams", "Mark seams at sharp geometric boundaries.", UVCommandDirective::MarkSharpSeams },
-            { "Stack",       "Stack similar UV islands.", UVCommandDirective::StackSimilarIslands },
-            { "Unstack",     "Separate overlapping stacked UV islands.", UVCommandDirective::UnstackOverlapping },
-        }};
-        for (const auto& Op : QuickOps)
-        {
-            if (OpX + 76.0f > ShelfRect.Right() - 114.0f)
-            {
-                break;
-            }
-            if (ConstructCapsuleButton(
-                    Surface, { OpX, OpY, 74.0f, 24.0f }, Op.Label, Theme, Cursor, Pressed, false, false, 9.0f, -1.0f,
-                    OptionalTooltip::FromText(Op.Tooltip)))
-            {
-                OverlayCapturedClick = true;
-                (void)Session->ExecuteDirective(Op.Directive, nullptr);
-            }
-            OpX += 80.0f;
-        }
-
-        if (ConstructCapsuleButton(
-                Surface, { ShelfRect.Right() - 108.0f, OpY, 48.0f, 24.0f }, "Undo", Theme, Cursor, Pressed, false, false, 9.2f, -1.0f,
-                OptionalTooltip::FromText("Undo the last UV workspace edit.")))
-        {
-            OverlayCapturedClick = true;
-            (void)Session->UndoParameterization();
-        }
-        if (ConstructCapsuleButton(
-                Surface, { ShelfRect.Right() - 54.0f, OpY, 48.0f, 24.0f }, "Redo", Theme, Cursor, Pressed, false, false, 9.2f, -1.0f,
-                OptionalTooltip::FromText("Redo the last undone UV workspace edit.")))
-        {
-            OverlayCapturedClick = true;
-            (void)Session->RedoParameterization();
-        }
-
-        CanvasTopY += 38.0f;
+        OverlayCapturedClick = true;
     }
+    float CanvasTopY = ToolDeckBounds.Bottom() + 4.0f;
 
     auto ResolveDropdownSheetAnchor = [&](
         bool&        SheetOpen,
@@ -1558,7 +1377,14 @@ void UVViewportHost::Render(
 
 
     Surface.PopClip();
-    (void)ControlTooltip::PresentHoveredControlTooltip(Surface, Bounds, Input.PrimaryPointer);
+    if (!NonDeckPopupOpen)
+    {
+        ToolDeck.RenderOverlays(ActiveOverlay, Bounds, Input, Δt);
+    }
+    if (!ToolDeck.QueryAnyOverlayOpen())
+    {
+        (void)ControlTooltip::PresentHoveredControlTooltip(Surface, Bounds, Input.PrimaryPointer);
+    }
 }
 
 void UVViewportHost::PresentInImGuiPane(double Δt, float ScaleFactor)
@@ -1584,6 +1410,7 @@ void UVViewportHost::PresentInImGuiPane(double Δt, float ScaleFactor)
     PaneScaleFactor  = SafeScale;
 
     PixelSpace       Surface(ImGui::GetWindowDrawList(), { ScreenBounds.X, ScreenBounds.Y }, SafeScale);
+    PixelSpace       ForegroundSurface(ImGui::GetForegroundDrawList(), { ScreenBounds.X, ScreenBounds.Y }, SafeScale);
     PaneInputReading Input = WorkspaceAppearance::CaptureImGuiPaneInput(ScreenBounds, SafeScale);
     WorkspaceAppearance::EnforcePanePointerOwnership(this, Input);
 
@@ -1603,7 +1430,7 @@ void UVViewportHost::PresentInImGuiPane(double Δt, float ScaleFactor)
         }
     }
 
-    Render(Surface, LogicalBounds, Input, Δt);
+    Render(Surface, LogicalBounds, Input, Δt, &ForegroundSurface);
 
     WorkspaceAppearance::UpdatePanePointerOwnership(
         this,

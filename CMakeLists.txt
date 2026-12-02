@@ -310,6 +310,7 @@ set(FRONTIER_UI_COMPONENT_SOURCES
     Engine/Components/Controls/SmoothScrollView.cpp
     Engine/Components/Controls/DropdownSelector.cpp
     Engine/Components/Controls/TextInputField.cpp
+    Engine/Components/Controls/ToolDeckBar.cpp
     Engine/Components/Controls/ConfirmationDialogue.cpp
     Engine/Components/Controls/NotificationSequence.cpp
     Engine/Components/Controls/InspectorSectionPrimitives.cpp
@@ -1701,6 +1702,7 @@ if(BUILD_TESTING)
         frontier_register_exhibit(StandaloneInspectorsValidation        Exhibits/StandaloneInspectorsValidation.cpp)
         frontier_register_exhibit(GeometryInspectorThemeValidation      Exhibits/GeometryInspectorThemeValidation.cpp)
         frontier_register_exhibit(LifecycleValidation                   Exhibits/LifecycleValidation.cpp)
+        frontier_register_exhibit(ToolDeckIntegrationValidation         Exhibits/ToolDeckIntegrationValidation.cpp)
     endif()
     frontier_register_exhibit(WorkspaceRevisionValidation               Exhibits/WorkspaceRevisionValidation.cpp)
     if(FRONTIER_PROFILE STREQUAL "Editor")

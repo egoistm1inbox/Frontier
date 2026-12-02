@@ -340,6 +340,19 @@ void EditorLifecycle::AssignReturnToProjectBrowserCallback(std::function<void()>
     ReturnToBrowserCallback = std::move(Callback);
 }
 
+void EditorLifecycle::AssignWorkspaceSwitchCallback(std::function<void(std::string_view)> Callback)
+{
+    WorkspaceSwitchCallback = std::move(Callback);
+}
+
+void EditorLifecycle::ConfigureToolDeckWorkspace(std::string_view WorkspaceKey)
+{
+    if (WorkspaceSessionPanes* Panes = Workspaces.AccessActivePanes())
+    {
+        (void)Panes->Viewport.AccessToolDeck().ConfigureCurrentWorkspace(WorkspaceKey, false);
+    }
+}
+
 void EditorLifecycle::ConfigureActiveProjectTitle(std::string_view ProjectTitle)
 {
     ActiveProjectTitle = std::string(ProjectTitle);
@@ -902,6 +915,55 @@ void EditorLifecycle::PopulateWorldSceneSession(uint32_t RenderWidthPx, uint32_t
         {
             ProcessShowcaseNavigationDirective(Directive);
         });
+    Panes->Viewport.AssignToolDeckEventCallback(
+        [this](const ToolDeckEvent& Event)
+        {
+            if (Event.Topic == ToolDeckTopic::Workspace && WorkspaceSwitchCallback)
+            {
+                WorkspaceSwitchCallback(Event.WorkspaceKey);
+            }
+            if (Event.Topic == ToolDeckTopic::Tool && Event.WorkspaceKey == "Scene")
+            {
+                if (Event.GroupKey == "transform")
+                {
+                    if (Event.ToolKey == "move")
+                    {
+                        WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::TranslateOnly);
+                    }
+                    else if (Event.ToolKey == "rotate")
+                    {
+                        WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::RotateOnly);
+                    }
+                    else if (Event.ToolKey == "scale")
+                    {
+                        WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::ScaleOnly);
+                    }
+                    else if (Event.ToolKey == "universal")
+                    {
+                        WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::Universal);
+                    }
+                    RefreshGizmoOverlayFromCachedWorld();
+                }
+                else if (Event.GroupKey == "select" && Event.ToolKey == "select")
+                {
+                    WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::Universal);
+                    RefreshGizmoOverlayFromCachedWorld();
+                }
+                else if (Event.GroupKey == "snap")
+                {
+                    if (Event.ToolKey == "grid-snap")
+                    {
+                        GizmoGridSnapEnabled = Event.ToggledOn;
+                    }
+                    else if (Event.ToolKey == "world-space")
+                    {
+                        GizmoWorldSpaceEnabled = Event.ToggledOn;
+                        SynchronizeShowcaseGizmoAnchor();
+                        RefreshGizmoOverlayFromCachedWorld();
+                    }
+                }
+            }
+        });
     Panes->Viewport.ConfigureConstructCanvasDropCallback(
         [this](int32_t TemplateIndex, int32_t /*PresetIndex*/, Point2D CanvasLogicalPos)
         {
@@ -1122,7 +1184,7 @@ void EditorLifecycle::SynchronizeShowcaseGizmoAnchor() noexcept
     // scales linearly with vertical FOV and distance to camera so handles never shrink into sub-pixel slivers!
     const float TanHalfFov = std::tan(std::clamp(ShowcaseBundle->EditorCamera.VerticalFovRadians, 0.10f, 2.60f) * 0.5f);
     const float WorldRad   = std::max(0.18f, DistToCam * TanHalfFov * 0.48f);
-    WorldTransformGizmo.ConfigureAnchor(Pivot, WorldRad, Entry->RotationZ);
+    WorldTransformGizmo.ConfigureAnchor(Pivot, WorldRad, GizmoWorldSpaceEnabled ? 0.0f : Entry->RotationZ);
     LastGizmoSlot = PrimarySlot;
 }
 
@@ -1631,7 +1693,8 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
         if (LeftHeld && LastGizmoSlot.Valid())
         {
             Configuration::GizmoSnapSettings SnapCfg {};
-            const auto Delta = WorldTransformGizmo.EvaluateDragInteraction(CursorRay, CtrlHeld, SnapCfg, GizmoActiveTransform);
+            const bool SnapActive = (GizmoGridSnapEnabled != CtrlHeld);
+            const auto Delta      = WorldTransformGizmo.EvaluateDragInteraction(CursorRay, SnapActive, SnapCfg, GizmoActiveTransform);
             if (Delta.TransformChanged)
             {
                 if (OutlinerRecordEntry* SelectedEntry = Panes->Outliner.AccessEntry(LastGizmoSlot))
@@ -1646,7 +1709,7 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
                     WorldTransformGizmo.ConfigureAnchor(
                         GizmoActiveTransform.Position,
                         WorldTransformGizmo.QueryWorldRadius(),
-                        SelectedEntry->RotationZ);
+                        GizmoWorldSpaceEnabled ? 0.0f : SelectedEntry->RotationZ);
                     SceneChanged = true;
                 }
             }
@@ -1918,21 +1981,31 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
         if (ImGui::IsKeyPressed(ImGuiKey_W, false))
         {
             WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::TranslateOnly);
+            Panes->Viewport.AccessToolDeck().SetActiveToolSilent("Scene", "transform", "move");
             GizmoOverlayOnly = true;
         }
         else if (ImGui::IsKeyPressed(ImGuiKey_E, false))
         {
             WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::RotateOnly);
+            Panes->Viewport.AccessToolDeck().SetActiveToolSilent("Scene", "transform", "rotate");
             GizmoOverlayOnly = true;
         }
         else if (ImGui::IsKeyPressed(ImGuiKey_R, false))
         {
             WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::ScaleOnly);
+            Panes->Viewport.AccessToolDeck().SetActiveToolSilent("Scene", "transform", "scale");
             GizmoOverlayOnly = true;
         }
-        else if (ImGui::IsKeyPressed(ImGuiKey_U, false) || ImGui::IsKeyPressed(ImGuiKey_Q, false))
+        else if (ImGui::IsKeyPressed(ImGuiKey_T, false) || ImGui::IsKeyPressed(ImGuiKey_U, false))
         {
             WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::Universal);
+            Panes->Viewport.AccessToolDeck().SetActiveToolSilent("Scene", "transform", "universal");
+            GizmoOverlayOnly = true;
+        }
+        else if (ImGui::IsKeyPressed(ImGuiKey_Q, false))
+        {
+            WorldTransformGizmo.ConfigureHandleFilter(Editor::GizmoHandleFilter::Universal);
+            Panes->Viewport.AccessToolDeck().SetActiveToolSilent("Scene", "select", "select");
             GizmoOverlayOnly = true;
         }
         else if (ImGui::IsKeyPressed(ImGuiKey_F, false))
