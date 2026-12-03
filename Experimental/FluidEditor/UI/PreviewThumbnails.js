@@ -1,9 +1,7 @@
 //============================================================================================================================================
 //                                                        PREVIEWTHUMBNAILS.JS
 //============================================================================================================================================
-// 🧩 Procedural 2D canvas preview rasterization for Fluid Studio scene presets, analytical force fields, particle stacks, and shading orbs
-
-import { ResolveObjectMesh, SampleObjectAnchors } from '../Engine/ObjectMeshCatalog.js';
+// 🧩 Procedural 2D canvas preview rasterization for Fluid Studio scene presets, analytical force fields, Particle Editor presets, and shading orbs
 
 const ThumbnailCache = new Map();
 
@@ -398,364 +396,103 @@ export function renderPresetThumbnail(preset, width = 260, height = 148)
     return canvas;
 }
 
-export function renderParticleThumbnail(template, width = 260, height = 148)
+/** Display hex of a Particle Editor linear colour (DisplayColour in ParticleEditor.js). */
+function particleDisplayHex(linear)
+{
+    const encode = (value) => (value <= 0.0031308 ? 12.92 * value : 1.055 * Math.pow(value, 1 / 2.4) - 0.055);
+    return '#' + [0, 1, 2].map((channel) => Math.round(Math.min(1, Math.max(0, encode(Math.min(1, Math.max(0, linear[channel] ?? 1))))) * 255).toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Card art for a Particle Editor preset ({ id, name, group, p }): a side view of its emitter — launch cone, gravity / buoyancy arc,
+ * birth → death colour — drawn from the preset's own parameters. Fibres draw their strands, molecular presets their box.
+ */
+export function renderParticleThumbnail(preset, width = 260, height = 148)
 {
     const canvas = createCanvas(width, height);
     if (typeof canvas.getContext !== 'function') return canvas;
     const ctx = canvas.getContext('2d');
     if (!ctx) return canvas;
-
-    const defaults = template.Defaults || {};
-    const palette = (defaults.Palette && defaults.Palette.length ? defaults.Palette : [template.Tint || '#38bdf8', '#ffffff']);
-    paintBackdrop(ctx, width, height, palette[0]);
-
-    const cx = width * 0.5;
-    const cy = height * 0.5;
-    const seedBase = hashText(template.Id);
-    const hasTrails = defaults.Trail && defaults.Trail !== 'Off';
-    const shape = defaults.Shape || 'Sphere';
-    const isCloner = defaults.Mode === 'Cloner';
-
+    const P = preset.p;
+    const birth = particleDisplayHex(P.colA || [1, 1, 1, 1]);
+    const death = particleDisplayHex(P.colC || P.colB || P.colA || [1, 1, 1, 1]);
+    paintBackdrop(ctx, width, height, birth);
+    const seedBase = hashText(preset.id);
+    const cx = width * 0.5, floor = height * 0.86, unit = height / 9;
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalCompositeOperation = P.blend === 'alpha' ? 'source-over' : 'lighter';
 
-    const objectName = defaults.CarrierMode === 'Object3D' ? defaults.CarrierObject : defaults.SpawnObject;
-    if (defaults.CarrierMode === 'Object3D' || defaults.Shape === 'ObjectSurface' || ['Spiderweb', 'ClothGrid', 'FloraBed', 'FireworkBurst'].includes(shape))
+    if (P.kind === 7 && P.fibre)
     {
-        // 3D object content: anchors from ObjectMeshCatalog (or the structured web / cloth / flora / shell shapes) drawn as a
-        // depth-shaded point cloud, so the thumbnail shows the actual mesh silhouette instead of a generic blob.
-        if (defaults.BackingSurface && defaults.BackingSurface !== 'Hidden')
+        const stops = (P.fibre.stops || []).map((stop) => particleDisplayHex(stop.col));
+        const strands = Math.min(14, Math.max(3, Math.round(P.fibre.strands / 40)));
+        for (let strand = 0; strand < strands; strand += 1)
         {
-            const backing = ctx.createRadialGradient(cx, cy + 22, 6, cx, cy + 22, 70);
-            backing.addColorStop(0, defaults.BackingSurface === 'BrushedChrome' ? 'rgba(214,222,235,0.42)' : 'rgba(60,78,102,0.42)');
-            backing.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = backing;
+            const gradient = ctx.createLinearGradient(width * 0.08, 0, width * 0.92, 0);
+            (stops.length ? stops : [birth, death]).forEach((hex, index, list) => gradient.addColorStop(list.length > 1 ? index / (list.length - 1) : 0, hexToRgba(hex, 0.85)));
+            ctx.strokeStyle = gradient;
+            ctx.lineWidth = 1.1 + seededFraction(seedBase + strand) * 1.4;
             ctx.beginPath();
-            ctx.ellipse(cx, cy + 26, 74, 20, 0, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        let points = null;
-        if (defaults.Shape === 'ObjectSurface' || defaults.CarrierMode === 'Object3D')
-        {
-            const mesh = ResolveObjectMesh(objectName || 'UtahTeapot', defaults.CustomObjectId || '');
-            points = SampleObjectAnchors(mesh, 460, defaults.SpawnSampleMode || 'EvenSurface', defaults.ObjectYaw || 0).Anchors.map((anchor) => anchor.Position);
-        }
-        else if (shape === 'Spiderweb')
-        {
-            points = [];
-            const spokes = 8, rings = 5;
-            for (let s = 0; s < spokes; s += 1)
-                for (let r = 1; r <= rings * 3; r += 1)
-                {
-                    const a = (s / spokes) * Math.PI * 2;
-                    const radius = (r / (rings * 3));
-                    points.push([Math.cos(a) * radius, Math.sin(a) * radius * 0.42, -Math.sin(radius * Math.PI) * 0.25]);
-                }
-            for (let ring = 1; ring <= rings; ring += 1)
-                for (let step = 0; step < spokes * 3; step += 1)
-                {
-                    const a = (step / (spokes * 3)) * Math.PI * 2;
-                    const radius = ring / rings;
-                    points.push([Math.cos(a) * radius, Math.sin(a) * radius * 0.42, -Math.sin(radius * Math.PI) * 0.25]);
-                }
-        }
-        else if (shape === 'ClothGrid')
-        {
-            points = [];
-            for (let gx = 0; gx <= 18; gx += 1)
-                for (let gy = 0; gy <= 13; gy += 1)
-                {
-                    const u = (gx / 18) * 2 - 1, v = gy / 13;
-                    points.push([u, 0.55 - v * 1.1, Math.sin(u * Math.PI * 3) * (0.1 + v * 0.22)]);
-                }
-        }
-        else if (shape === 'FloraBed')
-        {
-            points = [];
-            for (let blade = 0; blade < 26; blade += 1)
+            const phase = seededFraction(seedBase + strand * 3.7) * Math.PI * 2;
+            for (let step = 0; step <= 40; step += 1)
             {
-                const a = seededFraction(seedBase + blade * 3.1) * Math.PI * 2;
-                const rootR = Math.sqrt(seededFraction(seedBase + blade * 7.7)) * 0.9;
-                const height = 0.35 + seededFraction(seedBase + blade * 5.3) * 0.75;
-                for (let step = 0; step < 6; step += 1)
-                {
-                    const h = step / 5;
-                    const bend = Math.pow(h, 1.6) * 0.32;
-                    points.push([Math.cos(a) * rootR + Math.sin(a) * bend, -0.45 + h * height, Math.sin(a) * rootR - Math.cos(a) * bend]);
-                }
+                const u = step / 40;
+                const x = width * (0.08 + 0.84 * u);
+                const y = height * 0.5 + Math.sin(u * Math.PI * 2 + phase) * height * 0.18 + (strand - strands / 2) * 2.2;
+                if (step === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
             }
-        }
-        else
-        {
-            points = [];
-            for (let index = 0; index < 220; index += 1)
-            {
-                const y = 1 - (index / 220) * 2;
-                const r = Math.sqrt(Math.max(0, 1 - y * y));
-                const a = index * 2.39996323;
-                const lobe = 0.78 + 0.22 * Math.abs(Math.cos(a * 3));
-                points.push([Math.cos(a) * r * lobe, y * lobe, Math.sin(a) * r * lobe]);
-            }
-        }
-        if (points)
-        {
-            const scale = Math.min(width, height) * 0.34;
-            const cosY = 0.86, sinY = 0.51, cosP = 0.80, sinP = 0.60;
-            for (let index = 0; index < points.length; index += 1)
-            {
-                const [px0, py0, pz0] = points[index];
-                const x = px0 * cosY + pz0 * sinY;
-                const z = -px0 * sinY + pz0 * cosY;
-                const y = py0 * cosP - z * sinP;
-                const depth = py0 * sinP + z * cosP;
-                const px = cx + x * scale;
-                const py = cy - y * scale;
-                const col = palette[index % palette.length];
-                const fade = 0.35 + 0.55 * Math.max(0, 1 - (depth + 1) * 0.5);
-                ctx.fillStyle = hexToRgba(col, fade);
-                ctx.beginPath();
-                ctx.arc(px, py, 1.5, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-    }
-    else if (defaults.DistortionMode === 'GravitationalLens')
-    {
-        // Relativistic accretion swirl + photon ring + dark event horizon
-        for (let index = 0; index < 44; index += 1)
-        {
-            const a = (index / 44) * Math.PI * 2;
-            const rx = 44 + (index % 4) * 7;
-            const ry = rx * 0.34;
-            ctx.strokeStyle = hexToRgba(palette[index % palette.length], 0.52);
-            ctx.lineWidth = 2.0;
-            ctx.beginPath();
-            ctx.ellipse(cx, cy, rx, ry, -0.26, a, a + 0.55);
             ctx.stroke();
         }
-        const ringGlow = ctx.createRadialGradient(cx, cy, 14, cx, cy, 34);
-        ringGlow.addColorStop(0, 'rgba(255, 243, 199, 0.95)');
-        ringGlow.addColorStop(0.45, hexToRgba(palette[1] || '#f59e0b', 0.72));
-        ringGlow.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = ringGlow;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 34, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.fillStyle = '#05060a';
-        ctx.beginPath();
-        ctx.arc(cx, cy, 14, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 236, 179, 0.92)';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
     }
-    else if (defaults.DerezMode && defaults.DerezMode !== 'Off')
+    else if (P.kind === 3 || P.kind === 4)
     {
-        // Isometric voxel formation + glowing derez wave front + released cubes / butterflies
-        const edgeCol = defaults.DerezEdgeColour || '#00f6ff';
-        const isFly = defaults.DerezMode === 'ButterflyMorph';
-        for (let gx = -3; gx <= 3; gx += 1)
+        const half = height * 0.3;
+        ctx.strokeStyle = 'rgba(128, 224, 255, 0.45)';
+        ctx.strokeRect(cx - half, height * 0.5 - half, half * 2, half * 2);
+        const species = P.kind === 4 ? [birth, death, particleDisplayHex(P.colB)] : [birth, particleDisplayHex(P.colB)];
+        for (let index = 0; index < 90; index += 1)
         {
-            for (let gy = -3; gy <= 3; gy += 1)
-            {
-                const diag = (gx - gy) / 6;
-                const released = diag > 0.05;
-                const onEdge = Math.abs(diag - 0.05) < 0.28;
-                let px = cx - 10 + gx * 8 + gy * 4;
-                let py = cy + 8 + gy * 7 - gx * 3;
-                if (released)
-                {
-                    const burst = (diag - 0.05) * 34;
-                    px += burst * 1.1 + (seededFraction(seedBase + gx * 7 + gy * 13) - 0.3) * 14;
-                    py -= burst * (isFly ? 1.25 : 0.65) + seededFraction(seedBase + gx * 3 + gy * 19) * 12;
-                }
-                const col = onEdge ? edgeCol : palette[Math.abs(gx + gy) % palette.length];
-                ctx.fillStyle = hexToRgba(col, onEdge ? 0.98 : (released ? 0.78 : 0.88));
-                if (released && isFly)
-                {
-                    ctx.beginPath();
-                    ctx.ellipse(px - 3, py, 3.6, 2.2, -0.4, 0, Math.PI * 2);
-                    ctx.ellipse(px + 3, py, 3.6, 2.2, 0.4, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                else
-                {
-                    const sz = onEdge ? 5.6 : 4.6;
-                    ctx.fillRect(px - sz * 0.5, py - sz * 0.5, sz, sz);
-                }
-            }
-        }
-    }
-    else if (shape === 'MocapFigure' || (defaults.MocapClip && defaults.MocapClip !== 'Off'))
-    {
-        // Articulated 15-joint mocap performer + ribbons / hologram scanlines
-        const joints = [
-            [0, -36], [0, -24], [0, -2], [-15, -20], [-26, -6], [-18, 8],
-            [15, -20], [26, -12], [32, -24], [-9, 0], [-16, 20], [-24, 38],
-            [9, 0], [18, 16], [12, 36],
-        ].map(([jx, jy]) => [cx + jx, cy + jy]);
-        const bones = [[0, 1], [1, 2], [1, 3], [3, 4], [4, 5], [1, 6], [6, 7], [7, 8], [2, 9], [9, 10], [10, 11], [2, 12], [12, 13], [13, 14]];
-        if (hasTrails)
-        {
-            for (const idx of [5, 8, 11, 14])
-            {
-                const [jx, jy] = joints[idx];
-                ctx.strokeStyle = hexToRgba(palette[idx % palette.length], 0.65);
-                ctx.lineWidth = 2.0;
-                ctx.beginPath();
-                ctx.moveTo(jx, jy);
-                ctx.bezierCurveTo(jx - 18, jy + 4, jx - 34, jy - 8, jx - 48, jy + 6);
-                ctx.stroke();
-            }
-        }
-        for (let b = 0; b < bones.length; b += 1)
-        {
-            const [p0, p1] = bones[b];
-            ctx.strokeStyle = hexToRgba(palette[b % palette.length], 0.85);
-            ctx.lineWidth = 3.2;
+            ctx.fillStyle = hexToRgba(species[index % species.length], 0.9);
             ctx.beginPath();
-            ctx.moveTo(joints[p0][0], joints[p0][1]);
-            ctx.lineTo(joints[p1][0], joints[p1][1]);
-            ctx.stroke();
-        }
-        for (let j = 0; j < joints.length; j += 1)
-        {
-            ctx.fillStyle = hexToRgba(palette[j % palette.length], 0.96);
-            ctx.beginPath();
-            ctx.arc(joints[j][0], joints[j][1], j === 0 ? 6.2 : 2.8, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        if ((defaults.GlitchAmount || 0) > 0.1)
-        {
-            for (let s = -2; s <= 2; s += 1)
-            {
-                ctx.fillStyle = hexToRgba(palette[(s + 4) % palette.length], 0.5);
-                ctx.fillRect(cx - 38 + s * 7, cy + s * 13, 76, 1.8);
-            }
-        }
-    }
-    else if (defaults.Sprite === 'HexTile')
-    {
-        // Hexagonal dome / torus energy shield lattice
-        const hexR = 8.5;
-        for (let row = -3; row <= 3; row += 1)
-        {
-            for (let col = -4; col <= 4; col += 1)
-            {
-                const hx = cx + col * hexR * 1.65 + (row % 2) * hexR * 0.82;
-                const hy = cy + row * hexR * 1.42;
-                const dist = Math.hypot((hx - cx) / 56, (hy - cy) / 42);
-                if (dist > 1.0) continue;
-                const ripple = 0.45 + 0.55 * Math.cos(dist * 7.5 - 1.4);
-                ctx.strokeStyle = hexToRgba(palette[Math.abs(row + col) % palette.length], 0.35 + 0.6 * ripple);
-                ctx.lineWidth = 1.3;
-                ctx.beginPath();
-                for (let k = 0; k < 6; k += 1)
-                {
-                    const ang = (k / 6) * Math.PI * 2 + Math.PI / 6;
-                    const vx = hx + Math.cos(ang) * (hexR * 0.82);
-                    const vy = hy + Math.sin(ang) * (hexR * 0.82);
-                    if (k === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
-                }
-                ctx.closePath();
-                ctx.stroke();
-            }
-        }
-    }
-    else if (defaults.Sprite === 'Butterfly')
-    {
-        for (let index = 0; index < 22; index += 1)
-        {
-            const a = (index / 22) * Math.PI * 2;
-            const r = 14 + (index % 5) * 9;
-            const px = cx + Math.cos(a) * r * 1.35;
-            const py = cy + Math.sin(a * 1.5) * r * 0.72;
-            ctx.fillStyle = hexToRgba(palette[index % palette.length], 0.88);
-            ctx.beginPath();
-            ctx.ellipse(px - 3.2, py, 3.8, 2.3, -0.45, 0, Math.PI * 2);
-            ctx.ellipse(px + 3.2, py, 3.8, 2.3, 0.45, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    }
-    else if (isCloner && shape === 'Grid')
-    {
-        for (let gx = -4; gx <= 4; gx += 1)
-        {
-            for (let gy = -2; gy <= 2; gy += 1)
-            {
-                const wave = Math.sin(gx * 0.7 + gy * 0.9) * 5;
-                const px = cx + gx * 18 + gy * 4;
-                const py = cy + gy * 15 + wave;
-                const col = palette[(Math.abs(gx + gy)) % palette.length];
-                ctx.fillStyle = hexToRgba(col, 0.88);
-                ctx.beginPath();
-                ctx.arc(px, py, 2.5, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-    }
-    else if (shape === 'Ring' || /ring|galaxy|pulse/i.test(template.Id))
-    {
-        const count = 56;
-        for (let index = 0; index < count; index += 1)
-        {
-            const a = (index / count) * Math.PI * 2;
-            const ringR = 34 + Math.sin(a * 3 + seedBase) * 5;
-            const px = cx + Math.cos(a) * ringR * 1.35;
-            const py = cy + Math.sin(a) * ringR * 0.68;
-            const col = palette[index % palette.length];
-            ctx.fillStyle = hexToRgba(col, 0.86);
-            ctx.beginPath();
-            ctx.arc(px, py, 2.2, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    }
-    else if (hasTrails || /strand|ribbon|filament|stream|meteor|rain/i.test(template.Id))
-    {
-        const strands = 18;
-        for (let index = 0; index < strands; index += 1)
-        {
-            const col = palette[index % palette.length];
-            ctx.strokeStyle = hexToRgba(col, 0.72);
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            let px = width * (0.16 + seededFraction(seedBase + index * 3.7) * 0.68);
-            let py = height * (0.2 + seededFraction(seedBase + index * 5.9) * 0.6);
-            ctx.moveTo(px, py);
-            for (let step = 0; step < 10; step += 1)
-            {
-                const angle = Math.sin(px * 0.03 + index * 0.5) * 1.4;
-                px += Math.cos(angle) * 7;
-                py += Math.sin(angle) * 5;
-                ctx.lineTo(px, py);
-            }
-            ctx.stroke();
-            ctx.fillStyle = hexToRgba(col, 0.95);
-            ctx.beginPath();
-            ctx.arc(px, py, 2.1, 0, Math.PI * 2);
+            ctx.arc(cx + (seededFraction(seedBase + index * 2.3) * 2 - 1) * half * 0.92, height * 0.5 + (seededFraction(seedBase + index * 5.9) * 2 - 1) * half * 0.92, 2.1, 0, Math.PI * 2);
             ctx.fill();
         }
     }
     else
     {
-        const count = 68;
+        // Ballistic side view: origin height, launch cone from dir / spread / speed, gravity (g) and buoyancy, coloured birth → death.
+        const origin = P.origin || [0, 1, 0];
+        const ox = cx + origin[0] * unit * 0.5, oy = floor - Math.min(7, Math.max(0, origin[1])) * unit;
+        const dir = P.dir || [0, 1, 0];
+        const lift = (P.buoyancy || 0) - 9.81 * (P.gravity || 0);
+        const count = 70;
         for (let index = 0; index < count; index += 1)
         {
-            const a = seededFraction(seedBase + index * 4.3) * Math.PI * 2;
-            const r = Math.pow(seededFraction(seedBase + index * 9.1), 0.62) * Math.min(width, height) * 0.36;
-            const px = cx + Math.cos(a) * r * 1.25;
-            const py = cy + Math.sin(a) * r * 0.88;
-            const col = palette[index % palette.length];
-            const size = 1.4 + seededFraction(seedBase + index * 2.1) * 2.8;
-            const glow = ctx.createRadialGradient(px, py, 0.2, px, py, size * 2.4);
-            glow.addColorStop(0, hexToRgba(col, 0.95));
-            glow.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = glow;
+            const a = seededFraction(seedBase + index * 4.7), b = seededFraction(seedBase + index * 8.3), c = seededFraction(seedBase + index * 1.9);
+            const spread = (P.spread || 0) * (a * 2 - 1);
+            const baseAngle = Math.atan2(dir[1], Math.hypot(dir[0], dir[2]) * (dir[0] < 0 ? -1 : 1) || 1e-6);
+            const angle = baseAngle + spread;
+            const speed = (P.speedMin || 0) + ((P.speedMax || 0) - (P.speedMin || 0)) * b;
+            const life = ((P.lifeMin || 1) + ((P.lifeMax || 1) - (P.lifeMin || 1)) * c) * c;
+            const drag = Math.exp(-(P.drag || 0) * life);
+            const radial = (P.radius || 0) * (b * 2 - 1);
+            const x = ox + (radial + Math.cos(angle) * speed * life * drag) * unit * 0.5;
+            let y = oy - (Math.sin(angle) * speed * life * drag + 0.5 * lift * life * life * 0.25) * unit * 0.5;
+            if (y > floor) y = floor - (y - floor) * (P.bounce || 0);
+            const t = Math.min(1, c);
+            ctx.fillStyle = hexToRgba(t < 0.5 ? birth : death, 0.9);
+            const size = Math.max(1.1, Math.min(6, ((P.sizeStart || 0.05) * (1 - t) + (P.sizeEnd || 0.05) * t) * (P.sizeScale || 1) * unit * 2));
             ctx.beginPath();
-            ctx.arc(px, py, size * 2.4, 0, Math.PI * 2);
+            if (P.shape === 0) { ctx.fillRect(x - 0.6, y - size * 1.6, 1.2, size * 3.2); continue; }
+            ctx.arc(Math.max(2, Math.min(width - 2, x)), Math.max(2, Math.min(height - 2, y)), size, 0, Math.PI * 2);
             ctx.fill();
         }
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+        ctx.beginPath();
+        ctx.moveTo(width * 0.06, floor);
+        ctx.lineTo(width * 0.94, floor);
+        ctx.stroke();
     }
     ctx.restore();
     return canvas;

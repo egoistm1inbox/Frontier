@@ -7,7 +7,7 @@
 //    and shares across simulations without polluting scene fingerprints or flat particle schemas.
 
 import { BoundaryModes, FalloffLabels, ForceTypeById, isKeyed } from './ForceGeneratorCatalog.js';
-import { ParticleTemplateById, ParticleTemplates } from './ParticleCatalog.js';
+import { CategoryLabels as ParticleCategoryLabels } from '../Particles/ParticleWorld.js';
 import { SourceLayerCode, evaluateGasStack, applyGasEvaluation } from './LayerStack.js';
 
 const BoundaryShort = { ClosedBox: 'Closed Box', OpenTop: 'Open Top', OpenAll: 'Open All' };
@@ -699,7 +699,7 @@ function describeEntityContext(entry)
         case 'Collider':
             return `Sphere · r ${Number(entry.Radius).toFixed(2)} m`;
         case 'Particles':
-            return `${entry.Mode} · ${entry.Count.toLocaleString()} pts${keyMark}`;
+            return `${ParticleCategoryLabels[entry.P.kind] || 'Particles'} · ${Math.round(entry.P.capacity).toLocaleString('en-US')} cap`;
         default:
             return entry.Ramp ? `${entry.Ramp} ramp` : 'Viewport overlay';
     }
@@ -707,7 +707,7 @@ function describeEntityContext(entry)
 
 function entityGlyph(entry)
 {
-    if (entry.Kind === 'Particles') return (ParticleTemplateById[entry.Template] || ParticleTemplates[0]).Icon;
+    if (entry.Kind === 'Particles') return 'particles';
     if (entry.Kind === 'Force') return ForceTypeById[entry.Type].Icon;
     if (entry.Kind === 'Emitter') return entry.Fuel > 0 ? 'flame' : 'smoke';
     if (entry.Kind === 'Collider') return 'collider';
@@ -720,7 +720,7 @@ function entityAccent(entry)
     if (entry.Kind === 'Force') return ForceTypeById[entry.Type].Tint;
     if (entry.Kind === 'Emitter') return entry.Fuel > 0 ? '#f97316' : '#cbd5e1';
     if (entry.Kind === 'Collider') return '#94a3b8';
-    if (entry.Kind === 'Particles') return (ParticleTemplateById[entry.Template] || ParticleTemplates[0]).Tint;
+    if (entry.Kind === 'Particles') return '#e8c27a';
     if (entry.Kind === 'Domain') return '#e2e8f0';
     return '#38bdf8';
 }

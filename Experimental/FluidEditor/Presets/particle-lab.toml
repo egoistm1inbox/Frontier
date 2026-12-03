@@ -1,0 +1,104 @@
+# Particle Lab — Fluid Studio scene preset (Particles). The Particle Editor's Default Scene tab (PE.defaultScene), on its own camera.
+
+[Document]
+Format = "frontier-fluid-preset"
+Revision = 3
+SpecificationHash = "c0d4526879189117"
+
+[Scene]
+Order = 41
+Id = "preset-particle-lab"
+Name = "Particle Lab"
+Family = "Particles"
+Icon = "particles"
+Summary = "The Particle Editor default scene: sparks, leaves, Lennard-Jones atoms and reacting chemicals in the default wind."
+
+[Camera]
+Yaw = 0.62
+Pitch = 0.34
+Distance = 12.2
+Target = [0.0, 1.5, 0.0]
+Fov = 45.0
+
+[Grid]
+Resolution = [48, 72, 48]
+Size = [4, 6, 4]
+
+[[Volume]]
+  Token = "gas-volume"
+  Category = 1
+
+  [[Volume.Layer]]
+    Token = "layer-1"
+    Category = 101
+    Enabled = true
+    Solo = false
+    Weight = 1.0
+    Blend = 0
+    Parameters = { Gravity = 0.25, ForceResponse = 1.0, PressureIterations = 36, TimeScale = 1.0, SceneLoop = 0.0, Advection = 1 }
+
+  [[Volume.Layer]]
+    Token = "layer-2"
+    Category = 103
+    Enabled = true
+    Solo = false
+    Weight = 1.0
+    Blend = 0
+    Parameters = { Buoyancy = 1.2, AmbientTemperature = 0.0, Cooling = 0.6 }
+
+  [[Volume.Layer]]
+    Token = "layer-3"
+    Category = 104
+    Enabled = true
+    Solo = false
+    Weight = 1.0
+    Blend = 0
+    Parameters = { Combustion = 1.0, Expansion = 0.6 }
+
+  [[Volume.Layer]]
+    Token = "layer-4"
+    Category = 105
+    Enabled = true
+    Solo = false
+    Weight = 1.0
+    Blend = 0
+    Parameters = { Vorticity = 0.35 }
+
+  [[Volume.Layer]]
+    Token = "layer-5"
+    Category = 106
+    Enabled = true
+    Solo = false
+    Weight = 1.0
+    Blend = 0
+    Parameters = { Dissipation = 0.996, VelocityDissipation = 0.999 }
+
+  [[Volume.Layer]]
+    Token = "layer-6"
+    Category = 107
+    Enabled = true
+    Solo = false
+    Weight = 1.0
+    Blend = 0
+    Parameters = { Density = 1.0, Albedo = "#8e8f94", Absorption = 3.2, Anisotropy = 0.45, Ambient = "#3a414c", LightIntensity = 1.4 }
+
+  [[Volume.Layer]]
+    Token = "layer-7"
+    Category = 108
+    Enabled = true
+    Solo = false
+    Weight = 1.0
+    Blend = 0
+    Parameters = { FireIntensity = 4.0, FireThreshold = 1.0, FireSoftness = 3.5, FireOpacity = 1.4, FireEmber = "#ff2a05", FireFlame = "#ff8a16", FireCore = "#fff3cf", FireLight = 1.0 }
+
+[[Particle]]
+  Preset = "sparks"
+
+[[Particle]]
+  Preset = "leaves"
+
+[[Particle]]
+  Preset = "atoms"
+
+[[Particle]]
+  Preset = "chemicals"

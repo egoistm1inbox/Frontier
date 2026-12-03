@@ -9,9 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import * as Shaders from './Engine/FluidShaders.js';
-import * as ParticleShaders from './Engine/ParticleShaders.js';
-import { ParticleSimulation } from './Engine/ParticleSimulation.js';
-import { ParticleTemplates, ParticleShapes, ParticleColourModes, ParticleSprites, createParticleSystem, particleTextureSide } from './Engine/ParticleCatalog.js';
+import { PE, createParticleEffect, createParticleField, MaximumParticleEffects } from './Particles/ParticleWorld.js';
 import { GpuContext } from './Engine/GpuContext.js';
 import { FluidSolver } from './Engine/FluidSolver.js';
 import { VolumeRenderer } from './Engine/VolumeRenderer.js';
@@ -53,20 +51,15 @@ for (const preset of ScenePresets)
     check(preset.Grid.Resolution.every((cells) => cells >= 8 && cells <= 160), `${preset.Name}: resolution inside solver limits`);
 }
 
-for (const shape of ParticleShapes) check(shape === 'Point' || ParticleShaders.ParticleShapeChunk.includes(`uShape == ${ParticleShapes.indexOf(shape)}`), `Particle shape ${shape} sampled by GLSL`);
-for (const mode of ParticleColourModes) check(mode === 'Life' || ParticleShaders.ParticleRenderVertex.includes(`uColourMode == ${ParticleColourModes.indexOf(mode)}`), `Particle colour rule ${mode} shaded by GLSL`);
-check(ParticleShaders.TrailVertex.includes('CatmullRom') && ParticleShaders.TrailUpdateFragment.includes('uHead'), 'Trail history ring + Catmull-Rom ribbon shaders present');
-for (const sprite of ParticleSprites) check(sprite === 'Square' || ParticleShaders.ParticleFragment.includes(`uSprite == ${ParticleSprites.indexOf(sprite)}`), `Sprite footprint ${sprite} shaded by GLSL`);
-check(ParticleTemplates.length >= 10 && particleTextureSide(16384) === 128 && particleTextureSide(500) === 24, `${ParticleTemplates.length} particle templates · texture sizing`);
-check(ParticleTemplates.every((template) => (template.Defaults.Palette || []).length >= 2 && template.Defaults.Palette.length <= 8) && createParticleSystem('sparks', { ColourStart: '#ff0000', ColourEnd: '#0000ff', Palette: [] }).Palette.join() === '#ff0000,#0000ff', 'Palettes: every template carries 2–8 stops; legacy Start/End back-fill');
-for (const preset of ScenePresets) for (const node of preset.Particles || []) check(ParticleTemplates.some((template) => template.Id === node.Template), `${preset.Name}: particle template ${node.Template} resolves`);
+for (const preset of ScenePresets) for (const node of preset.Particles || []) check(Boolean(PE.presetById(node.Preset)), `${preset.Name}: Particle Editor preset ${node.Preset} resolves`);
+check(PE.Presets.length === 52 && PE.Presets.every((preset) => createParticleEffect(preset.id).P.kind === preset.p.kind), `${PE.Presets.length} Particle Editor presets each build an effect`);
 
 //------------------------------------------------------------------------------------------------------------------------
 //                                                  2. GLSL STATIC COMPILATION
 //------------------------------------------------------------------------------------------------------------------------
 
 console.log('\n[2] GLSL ES 3.00 shaders');
-const shaderEntries = [...Object.entries(Shaders), ...Object.entries(ParticleShaders)].filter(([, source]) => typeof source === 'string' && source.startsWith('#version 300 es'));
+const shaderEntries = [...Object.entries(Shaders)].filter(([, source]) => typeof source === 'string' && source.startsWith('#version 300 es'));
 check(shaderEntries.length >= 18, `${shaderEntries.length} shader stages exported`);
 const candidates = [
     process.env.GLSLANG_VALIDATOR,
@@ -181,9 +174,7 @@ const mockCanvas = { width: 1280, height: 720, getContext: () => mockGl };
 const context = new GpuContext(mockCanvas);
 const solver = new FluidSolver(context);
 const renderer = new VolumeRenderer(context, solver);
-const particles = new ParticleSimulation(context, solver);
-renderer.particles = particles;
-for (const programRecord of [...Object.values(solver.programs), ...Object.values(renderer.programs), ...Object.values(particles.programs)]) mockGl.__labelProgram(programRecord);
+for (const programRecord of [...Object.values(solver.programs), ...Object.values(renderer.programs)]) mockGl.__labelProgram(programRecord);
 
 const preset = ScenePresetById['preset-wind-tunnel'];
 const domain = buildSceneFromDocument(preset.Document).Domain;
@@ -193,7 +184,7 @@ const scene = {
     Emitters: preset.Emitters.map((emitter) => createEmitter(emitter)),
     Forces: [...preset.Forces.map((force) => createForceGenerator(force.Type, force)), ...ForceGeneratorTypes.map((type) => createForceGenerator(type.Id)), ],
     Colliders: preset.Colliders.map((collider) => createCollider(collider)),
-    Particles: ParticleTemplates.map((template) => createParticleSystem(template.Id)),
+    Particles: PE.Presets.map((preset) => createParticleEffect(preset.id)),
     Visualizers: createVisualizerSet(),
 };
 scene.Visualizers.ScalarSlice.Visible = true;
@@ -215,9 +206,8 @@ solver.updateTracers(1 / 60, 4);
 const camera = new OrbitCamera();
 camera.setViewport(1280, 720);
 renderer.render(scene, camera, scene.Forces[0].Id, 1 / 60);
-particles.update(scene, 1 / 60); particles.update(scene, 1 / 60);
 renderer.render(scene, new OrbitCamera(), null, 1 / 60);
-check(particles.records.size === ParticleTemplates.length, `Every particle template allocates GPU state (${particles.records.size} systems)`);
+check(mockGl.__calls.draws > drawsSemi, 'The WebGL2 gas renderer ignores Particle Editor effects (they draw on the WebGPU canvas)');
 check(mockGl.__calls.uniformErrors.length === 0, `Every uniform written exists in its shader (${mockGl.__calls.uniformErrors.length} mismatches)`);
 for (const error of mockGl.__calls.uniformErrors.slice(0, 12)) console.log('     ↳ ' + error);
 check(renderer.lineVertexCount === 0, `Gizmos and wireframe overlays completely off by default (${renderer.lineVertexCount} line vertices)`);
@@ -480,102 +470,84 @@ console.log('\n[7] Layer specifications + gas layer stack');
     app.removeNode(extra.Id);
     check(!app.scene.GasStack.Layers.some((layer) => layer.Parameters.Emitter === extra.Id), 'Deleting the emitter removes its Source layer');
 
-    // Files: Version 5 keeps the gas stack (and tracks, §9) (and particle stacks, §8); Version 2 files convert exactly.
+    // Files: Version 6 keeps the gas stack (and tracks, §9, and Particle Editor effects, §8); Version 2 files convert exactly.
     app.updateNode('domain', 'Vorticity', 1.1);
     const version3 = app.exportJson();
     app.importJson(version3);
-    check(JSON.parse(version3).Version === 5 && app.scene.Domain.Vorticity === 1.1 && app.scene.GasStack.Layers.filter((layer) => layer.Category === 102).every((layer) => app.scene.Emitters.some((emitter) => emitter.Id === layer.Parameters.Emitter)), 'Version 5 export → import keeps the stack and relinks Source layers to the re-created emitters');
+    check(JSON.parse(version3).Version === 6 && app.scene.Domain.Vorticity === 1.1 && app.scene.GasStack.Layers.filter((layer) => layer.Category === 102).every((layer) => app.scene.Emitters.some((emitter) => emitter.Id === layer.Parameters.Emitter)), 'Version 6 export → import keeps the stack and relinks Source layers to the re-created emitters');
     const version2 = JSON.parse(version3); delete version2.GasStack; version2.Version = 2;
     app.importJson(JSON.stringify(version2));
     check(app.scene.Domain.Vorticity === 1.1 && app.scene.GasStack.Layers[0].Category === 101, 'Version 2 files (no stack) convert to a stack with the same values');
     app.loadPreset('preset-campfire');
 }
 
-console.log('\n[8] Particle layer stacks + templates as documents');
+console.log('\n[8] Particle Editor effects (Particles/, ported verbatim from Experimental/ParticleEditor)');
 {
-    const Stack = await import('./Engine/LayerStack.js');
-    const Catalog = await import('./Engine/ParticleCatalog.js');
     const Presets = await import('./Engine/PresetScenes.js');
-    const PresetGenerator = await import('./GeneratePresetLibrary.mjs');
-    const { parseToml, writeToml } = await import('./Engine/TomlSubset.js');
-    const { specificationHash } = await import('./Engine/LayerSpecificationValidation.js');
-    check(fs.readFileSync(PresetGenerator.ParticleTemplateLibraryOutput, 'utf8') === PresetGenerator.generateParticleTemplateLibrary(), `Engine/ParticleTemplateLibrary.js is up to date with ParticleTemplates/*.toml · library ${Catalog.ParticleTemplateLibraryHash}`);
-    check(Stack.ParticleLayerSpecifications.length === 19 && Stack.ParticleLayerSpecifications.every((layer) => layer.Parameter.every((parameter) => parameter.Target === 'Particles')), `${Stack.ParticleLayerSpecifications.length} particle layer categories (201–219), all writing the particle node`);
-    const owned = new Set(Stack.ParticleLayerSpecifications.flatMap((layer) => layer.Parameter.map((parameter) => parameter.Name)));
-    const flatOnly = Object.keys(createParticleSystem('sparks')).filter((key) => !owned.has(key));
-    check(flatOnly.join(',') === 'Id,Kind,Template,Name,Enabled,Visible,StartTime,Duration,Fade,Repeat,Tracks,Stack', `Every GPU field of a particle node is owned by a layer; only identity and timing stay flat (${flatOnly.join(', ')})`);
-
-    // The 26 legacy templates: each document builds the identical node (fingerprints recorded at conversion).
-    const conversion = JSON.parse(fs.readFileSync(path.join(Folder, '../../Exhibits/FluidEditor/Results/ParticleTemplateConversion.json'), 'utf8'));
-    let exact = 0, clean = 0, roundTrips = 0;
-    for (const [id, recorded] of Object.entries(conversion.Templates))
+    const { parseToml } = await import('./Engine/TomlSubset.js');
+    // The engine is the Particle Editor's own: seven files byte for byte, engine.js only gains the four opt-in additions.
+    const Reference = path.join(Folder, '../ParticleEditor/Engine');
+    const Copies = path.join(Folder, 'Particles/Engine');
+    const verbatim = ['pe.js', 'fibres.js', 'presets.js', 'shaders.js', 'lightning.js', 'forcefields.js', 'edits.js'];
+    if (fs.existsSync(Reference))
     {
-        // An empty track list (phase 4) is no keys: the recorded legacy fingerprints still apply to the rest of the node.
-        const { Id, Stack: _stack, Tracks, ...rest } = createParticleSystem(id);
-        if (Catalog.ParticleTemplateById[id] && Tracks.length === 0 && specificationHash(JSON.parse(JSON.stringify(rest))) === recorded.Legacy) exact += 1;
-        else console.log(`     ↳ ${id}: node differs from the legacy template (fingerprint ${recorded.Legacy})`);
+        check(verbatim.every((file) => fs.readFileSync(path.join(Reference, file), 'utf8') === fs.readFileSync(path.join(Copies, file), 'utf8')), `${verbatim.join(', ')} are byte-identical to Experimental/ParticleEditor/Engine`);
+        const original = fs.readFileSync(path.join(Reference, 'engine.js'), 'utf8').split('\n');
+        const copy = fs.readFileSync(path.join(Copies, 'engine.js'), 'utf8').split('\n');
+        const copied = new Set(copy);
+        const changed = original.filter((line) => !copied.has(line));
+        check(changed.length === 6 && changed.every((line) => /blend \}|blend: ADD \}|a: 1 \}|loadOp: "clear"|if \(frame\.floor\) \{|setPipeline\(this\.pipe\.floor\)/.test(line)), `engine.js keeps every Particle Editor line except the 6 that gained an opt-in switch (load, depth-only floor, clear alpha, keep-alpha blends: ${changed.length} changed)`);
     }
-    for (const template of ParticleTemplates)
-    {
-        if (!template.Stopped && template.Problems.length === 0) clean += 1;
-        const text = writeToml({ Layer: template.Stack.Layers }, Stack.FloatKeys);
-        if (writeToml({ Layer: Stack.readParticleStack(parseToml(text)).Layers }, Stack.FloatKeys) === text) roundTrips += 1;
-    }
-    check(exact === 26 && Object.keys(conversion.Templates).length === 26, `${exact}/26 legacy templates rebuild the identical particle node from their document`);
-    check(clean === ParticleTemplates.length && roundTrips === ParticleTemplates.length, `${clean}/${ParticleTemplates.length} template stacks evaluate without problems; ${roundTrips} round-trip through TOML byte for byte`);
-    const exactConversions = [...ParticleTemplates.map((template) => createParticleSystem(template.Id)), ...ScenePresets.flatMap((preset) => buildSceneFromDocument(preset.Document).Particles)]
-        .filter((node) => { const copy = JSON.parse(JSON.stringify(node)); Stack.applyParticleEvaluation(copy, Stack.evaluateParticleStack(Stack.convertParticleSystemToStack(node))); return JSON.stringify(copy) === JSON.stringify(node); }).length;
-    check(exactConversions === ParticleTemplates.length + ScenePresets.reduce((total, preset) => total + preset.Particles.length, 0), `evaluate(convert(node)) equals the node field for field for every template and preset particle system (${exactConversions})`);
-    const empty = Catalog.ParticleTemplateById['empty-cloud'];
-    check(empty && empty.Stack.Layers.map((layer) => layer.Category).join(',') === '201,211' && !empty.Stopped, 'Empty Cloud template = Spawn + Sprite (the "+ New particle cloud" starting point) and evaluates');
+    else console.log('     ↳ Experimental/ParticleEditor not present: verbatim engine comparison skipped');
 
-    // Editing: layers own the fields; flat edits route to them; problems hold only that system.
-    app.loadPreset('preset-form');
-    const node = app.scene.Particles[0];
-    app.select(node.Id);
-    check(node.Stack.Layers[0].Category === Stack.SpawnLayerCode && node.Gravity === 0, `Form Sphere stack: ${node.Stack.Layers.map((layer) => Stack.LayerSpecificationByCode[layer.Category].Name).join(' → ')}`);
-    const gravity = app.addLayer(203);
-    check(gravity && node.Gravity === 9.8, `+ Add layer → Gravity adds 9.8 m/s² to the selected particle system (${node.Gravity})`);
-    app.updateLayer(gravity.Token, 'Weight', 0.5);
-    check(Math.abs(node.Gravity - 4.9) < 1e-12, `Weight 0.5 halves it (${node.Gravity})`);
-    app.updateLayer(gravity.Token, 'Enabled', false);
-    check(node.Gravity === 0, 'Disabling the layer returns gravity to neutral (0)');
-    app.removeLayer(gravity.Token);
-    app.updateNode(node.Id, 'Gravity', 2);
-    const inserted = node.Stack.Layers.find((layer) => layer.Category === 203);
-    check(inserted && node.Gravity === 2 && node.Stack.Layers.indexOf(inserted) < node.Stack.Layers.findIndex((layer) => layer.Category === 209), 'A flat edit with no owning layer inserts it in phase order (Advance before Shade)');
-    app.placeNode(node, [0.5, 0.25, -0.5]);
-    check(node.Stack.Layers[0].Parameters.Position.join(',') === '0.5,0.25,-0.5' && node.Position.join(',') === '0.5,0.25,-0.5', 'Moving the gizmo writes the Spawn layer position');
-    check(app.removeLayer(node.Stack.Layers[0].Token) === false, 'The required Spawn layer cannot be deleted');
-    check(node.Stack.Layers.some((layer) => layer.Category === 211) && app.addLayer(211) === null, 'Capacity holds: a second Sprite layer is refused');
-    app.updateLayer(node.Stack.Layers[0].Token, 'Count', 4096, true);
-    check(node.Count === 4096 && node.Stack.Layers[0].Parameters.Count === 4096, 'Editing a Spawn layer parameter evaluates into the node the GPU reads');
-    const tweaked = JSON.parse(JSON.stringify(ScenePresetById['preset-form'].Document));
-    tweaked.Particle[0].Layer[0].Parameters.Radius += 0.01;
-    check(Presets.sceneFingerprint(Presets.buildSceneFromDocument(tweaked)) !== Presets.sceneFingerprint(Presets.buildSceneFromDocument(ScenePresetById['preset-form'].Document)), 'Scene fingerprint detects a 0.01 change in one particle layer parameter');
-    const saved = parseToml(app.exportPresetToml({ Id: 'preset-saved', Family: 'Custom' }));
-    check(Presets.validatePresetDocument(saved).length === 0 && Presets.sceneFingerprint(Presets.buildSceneFromDocument(saved)) === Presets.sceneFingerprint(app.scene) && saved.Particle[0].Layer.length === node.Stack.Layers.length, 'Save as preset writes each particle system with its layer stack and rebuilds it exactly');
-    const weighted = node.Stack.Layers.find((layer) => layer.Category === 205);
-    app.updateLayer(weighted.Token, 'Weight', 0.25);
-    const exported = app.exportJson();
-    app.importJson(exported);
-    const back = app.scene.Particles[0];
-    check(back.Stack.Layers.length === node.Stack.Layers.length && back.Stack.Layers.find((layer) => layer.Category === 205).Weight === 0.25 && back.Gravity === 2, 'Version 4 export → import keeps every particle stack (layers, weights, amounts)');
-    const duplicate = app.duplicateNode(back.Id);
-    check(duplicate && duplicate.Stack.Layers.every((layer, index) => layer.Token !== back.Stack.Layers[index].Token) && duplicate.Position[0] === back.Position[0] + 0.4, 'Duplicating a particle system copies its stack with fresh layer tokens and offsets the Spawn position');
-    duplicate.Stack.Layers.push(Stack.createLayer(103));
-    const foreign = app.particleEvaluation(duplicate);
-    check(Boolean(foreign.Stopped) && foreign.Problems.some((problem) => /belongs to a GasVolume/.test(problem.Text)), `A gas layer inside a particle stack stops that system with a reason ("${foreign.Stopped}")`);
-    duplicate.Stack.Layers.pop();
-    duplicate.Stack.Layers.shift();
-    app.evaluateParticles(duplicate);
-    check(Catalog.HaltedParticleSystems.has(duplicate), 'A particle stack without Spawn holds that system (not simulated or drawn)');
-    const before = app.solver.frame;
-    app.playing = true; app.frame(6000); app.frame(6016);
-    check(app.supported && app.solver.frame > before && !Catalog.HaltedParticleSystems.has(back), 'The rest of the scene keeps running while one particle system is held');
-    const fresh = app.addParticles('empty-cloud');
-    if (!fresh) console.log(`     ↳ ${app.scene.Particles.length} particle systems in the scene`);
-    check(fresh && !Catalog.HaltedParticleSystems.has(fresh) && fresh.Stack.Layers.length === 2, 'A new particle system from Empty Cloud is created and runs without failures');
+    // Every preset builds an effect whose parameters are the preset's own (a deep copy, so edits never leak into PE.Presets).
+    const field = createParticleField();
+    const effects = PE.Presets.map((preset) => createParticleEffect(preset.id, {}, field));
+    check(effects.every((node, index) => node.Kind === 'Particles' && node.PresetId === PE.Presets[index].id && node.P !== PE.Presets[index].p), `${effects.length} effects from ${new Set(PE.Presets.map((preset) => preset.group)).size} Particle Editor groups, each with its own copy of the preset parameters`);
+    check(PE.Presets.every((preset) => JSON.stringify(createParticleEffect(preset.id).P) === JSON.stringify(createParticleEffect(preset.id).P)), 'Every preset rebuilds deterministically');
+
+    // App flow: add, edit, swap, cap, inspector pages, Version 6 file round trip, preset TOML round trip.
+    app.loadPreset('preset-blank');
+    const sparks = app.addParticles('sparks');
+    check(sparks && app.selection === sparks.Id && app.scene.Particles.length === 1 && sparks.Name === 'Sparks', 'Add Particle Effect → Sparks adds and selects the effect');
+    const second = app.addParticles('sparks');
+    check(second && second.Name === 'Sparks 2' && second.Id !== sparks.Id, 'A repeated preset is named "Sparks 2" like the Particle Editor names it');
+    app.updateParticleParameter(sparks.Id, 'gravity', 0.5);
+    app.updateParticleParameter(sparks.Id, 'origin', [1, 2, 3]);
+    check(sparks.P.gravity === 0.5 && sparks.Position[0] === 1 && Math.abs(sparks.Position[1] - (2 + app.particleGround())) < 1e-12, 'Parameter edits write the Particle Editor parameter; Position follows origin + ground');
+    const swapped = app.replaceParticlePreset(second.Id, 'leaves');
+    check(swapped && swapped.Id === second.Id && swapped.PresetId === 'leaves' && app.scene.Particles.length === 2, 'Swapping the preset keeps the effect id and slot');
+    const walk = (node) => [node, ...((node && node.children) || []).flatMap(walk)];
+    app.select(sparks.Id);
+    ui.renderAll(app.snapshot());
+    const pills = walk(refs.inspector).filter((node) => node._className && node._className.includes('pz-tab-pill'));
+    let pageChildren = 0;
+    for (let index = 0; index < pills.length; index += 1)
+    {
+        walk(refs.inspector).filter((node) => node._className && node._className.includes('pz-tab-pill'))[index].click();
+        pageChildren += walk(refs.inspector).length;
+    }
+    check(pills.length === 5 && pageChildren > 500, `Particle inspector renders its ${pills.length} pages (Overview, Source, Motion & FX, Modules & Record, Field: ${pageChildren} elements)`);
+    for (const preset of PE.Presets) app.replaceParticlePreset(sparks.Id, preset.id), ui.renderAll(app.snapshot());
+    check(app.scene.Particles.length === 2, `The inspector renders every one of the ${PE.Presets.length} presets (fibres, molecular, swarms, transitions)`);
+    while (app.scene.Particles.length < MaximumParticleEffects) app.addParticles('fireflies');
+    check(app.addParticles('fireflies') === null && app.scene.Particles.length === MaximumParticleEffects, `At most ${MaximumParticleEffects} effects, the Particle Editor's limit`);
+
+    app.loadPreset('preset-particle-lab');
+    check(app.scene.Particles.map((node) => node.PresetId).join() === 'sparks,leaves,atoms,chemicals', 'Particle Lab loads the Particle Editor default scene (sparks, leaves, atoms, chemicals)');
+    app.updateParticleField('TimeScale', 0.5);
+    app.updateParticleParameter(app.scene.Particles[1].Id, 'drag', 1.25);
+    const file = JSON.parse(app.exportJson());
+    app.importJson(JSON.stringify(file));
+    check(file.Version === 6 && app.scene.ParticleField.TimeScale === 0.5 && app.scene.Particles[1].P.drag === 1.25 && JSON.stringify(app.scene.Particles.map((node) => node.P)) === JSON.stringify(file.Particles.map((node) => node.P)), 'Version 6 export → import keeps every effect parameter and the particle field');
+    const legacy = { ...file, Version: 5, Particles: [{ Id: 'old', Kind: 'Particles', Template: 'sparks', Stack: { Layers: [] } }] };
+    app.importJson(JSON.stringify(legacy));
+    check(app.scene.Particles.length === 0, 'Version ≤ 5 particle clouds (removed particle system) are dropped on import; the gas loads');
+    app.loadPreset('preset-particle-lab');
+    const saved = parseToml(app.exportPresetToml({ Id: 'preset-particle-lab-saved', Family: 'Custom' }));
+    check(Presets.validatePresetDocument(saved).length === 0 && Presets.sceneFingerprint(Presets.buildSceneFromDocument(saved)) === Presets.sceneFingerprint(app.scene), 'Save as preset writes [[Particle]] Preset = … and rebuilds the identical scene');
+    app.removeNode(app.scene.Particles[0].Id);
+    check(app.scene.Particles.length === 3, 'Deleting an effect removes it from the scene');
     app.loadPreset('preset-campfire');
 }
 
@@ -681,8 +653,8 @@ console.log('\n[9] Timeline, keys and scrubbing (phase 4)');
     const document = Stack.writeStackDocument([stack]);
     const reread = Stack.readStackToml(Stack.writeStackToml([stack])).Stacks[0];
     check(JSON.stringify(reread.Tracks) === JSON.stringify(stack.Tracks) && /\[\[Volume\.Track\]\]/.test(Stack.writeStackToml([stack])) && /\[\[Volume\.Track\.Keys\]\]/.test(Stack.writeStackToml([stack])) && document.Volume[0].Track.length === 2, 'Tracks round-trip through TOML as [[Volume.Track]] / [[Volume.Track.Keys]] (Time, Amount, In, Out written as floats)');
-    const fresh = Stack.readParticleStack({ Layer: [{ Token: 'layer-1', Category: 201 }, { Token: 'layer-2', Category: 205 }], Track: [{ Path: 'layer-2/Noise', Keys: [{ Time: 0, Amount: 1 }] }] }, true);
-    check(fresh.Tracks[0].Path === `${fresh.Layers[1].Token}/Noise`, 'Fresh layer tokens (duplicates, template instances) carry their tracks along');
+    const fresh = Stack.readLayerStack({ Layer: [{ Token: 'layer-1', Category: 101 }, { Token: 'layer-2', Category: 103 }], Track: [{ Path: 'layer-2/Buoyancy', Keys: [{ Time: 0, Amount: 1 }] }] }, undefined, true);
+    check(fresh.Tracks[0].Path === `${fresh.Layers[1].Token}/Buoyancy`, 'Fresh layer tokens (duplicated stacks) carry their tracks along');
     const { validateTracks } = await import('./Engine/PresetDocumentValidation.js');
     check(validateTracks('t', [{ Path: 'layer-9/Buoyancy', Keys: [{ Time: 0, Amount: 1 }] }], [{ Token: 'layer-1', Category: 103 }]).length === 1
         && validateTracks('t', [{ Path: 'layer-1/Buoyancy', Keys: [{ Time: 1, Amount: 1 }, { Time: 0.5, Amount: 2 }] }], [{ Token: 'layer-1', Category: 103 }]).length === 1
@@ -736,24 +708,10 @@ console.log('\n[9] Timeline, keys and scrubbing (phase 4)');
     check(Keys.keyedNode(force, 0.25).Strength === 5 && force.Strength === 38 && near(Keys.keyedNode(force, 0.125).Strength, Keys.sampleTrack(Keys.findTrack(force.Tracks, 'Strength'), 0.125)), 'Force fields are keyable; the solver packs the keyed amount, the static one stays');
     const saved = parseToml(app.exportPresetToml({ Id: 'preset-keyed', Family: 'Custom' }));
     const rebuilt = Presets.buildSceneFromDocument(saved);
-    check(Presets.validatePresetDocument(saved).length === 0 && saved.Document.Revision === 2 && saved.Force[0].Track.length === 1 && Presets.sceneFingerprint(rebuilt) === Presets.sceneFingerprint(app.scene), 'Save as preset (Revision 2) writes [[Force.Track]] and rebuilds the keyed scene exactly');
+    check(Presets.validatePresetDocument(saved).length === 0 && saved.Document.Revision === 3 && saved.Force[0].Track.length === 1 && Presets.sceneFingerprint(rebuilt) === Presets.sceneFingerprint(app.scene), 'Save as preset (Revision 3) writes [[Force.Track]] and rebuilds the keyed scene exactly');
     const json = JSON.parse(app.exportJson());
     app.importJson(JSON.stringify(json));
-    check(json.Version === 5 && json.Timeline.End > 0 && Keys.findTrack(app.scene.Forces[0].Tracks, 'Strength').Keys.length === 2, 'Version 5 scene files keep tracks and the timeline');
-
-    // Particle layer keys follow the stack through duplicate and save.
-    app.loadPreset('preset-form');
-    const cloud = app.scene.Particles[0];
-    const spawn = cloud.Stack.Layers[0];
-    app.seekNow(0);
-    app.toggleKey({ Kind: 'Layer', Token: spawn.Token, Name: 'Radius' });
-    app.seekNow(0.5);
-    app.updateLayer(spawn.Token, 'Radius', spawn.Parameters.Radius * 2, true);
-    check(near(cloud.Radius, spawn.Parameters.Radius * 2) && cloud.Stack.Tracks.length === 1, 'Particle layer parameters are keyable; the cloud reads the keyed amount');
-    const copy = app.duplicateNode(cloud.Id);
-    check(copy.Stack.Tracks.length === 1 && copy.Stack.Tracks[0].Path.startsWith(copy.Stack.Layers[0].Token + '/'), 'Duplicating a cloud copies its tracks onto the fresh layer tokens');
-    const formSaved = parseToml(app.exportPresetToml({ Id: 'preset-form-keyed', Family: 'Custom' }));
-    check(Presets.validatePresetDocument(formSaved).length === 0 && formSaved.Particle[0].Track[0].Path === 'layer-1/Radius' && Presets.sceneFingerprint(Presets.buildSceneFromDocument(formSaved)) === Presets.sceneFingerprint(app.scene), 'Particle tracks are saved as [[Particle.Track]] with document layer tokens and rebuild exactly');
+    check(json.Version === 6 && json.Timeline.End > 0 && Keys.findTrack(app.scene.Forces[0].Tracks, 'Strength').Keys.length === 2, 'Version 6 scene files keep tracks and the timeline');
 
     // §5.4 — checkpoints and scrubbing (mock GPU: the bookkeeping; the browser capture checks the bits).
     app.loadPreset('preset-campfire');
@@ -858,8 +816,8 @@ console.log('\n[10] Scene-only Outliner, Project Zero Inspector + Content Direct
     check(presetCards === ScenePresets.length && firstThumbHasCanvas, `Content Directory renders all ${presetCards} Scene Presets with canvas previews`);
 
     ui.toggleDrawer(true, 'particles');
-    const particleCards = refs.drawer.children[1].children.reduce((sum, group) => sum + group.children[1].children.length, 0);
-    check(particleCards === ParticleTemplates.length, `Content Directory renders all ${particleCards} Particle Cloud templates with previews`);
+    const particleCards = refs.drawer.children[1].children.filter((group) => group._className === 'asset-group').reduce((sum, group) => sum + group.children[1].children.length, 0);
+    check(particleCards === PE.Presets.length, `Content Directory renders all ${particleCards} Particle Editor presets with previews`);
 
     ui.toggleDrawer(true, 'emitters');
     check(refs.drawer.children[1].children.length === 4, 'Content Directory Sources & Colliders tab renders 4 visual cards');
@@ -952,51 +910,17 @@ console.log('\n[11] Project Zero Simulation Folders, Global/Local scoping + Fold
     );
 }
 
-console.log('\n[12] Phase 5 LayerStack Effects (Derez, Mocap, MoGraph, Glitch, Lensing, Shimmer) & Zero-Default Overlays');
+console.log('\n[12] Zero-default overlays + post-composite pass (gas heat shimmer)');
 {
-    const Stack = await import('./Engine/LayerStack.js');
-
-    // 1. Overlays & Gizmos strictly disabled by default — even after spawning particles!
+    // Overlays & Gizmos stay off by default, even with particle effects in the scene.
     app.loadPreset('preset-blank');
-    const spawnedDerez = app.addParticles('derez-cube');
-    const spawnedMocap = app.addParticles('mocap-sprint-ribbons');
+    app.addParticles('sparks'); app.addParticles('black-hole');
     app.frame(7000); app.frame(7016);
     const vis = app.scene.Visualizers;
     const allDiagnosticsOff = !vis.VelocityVectors.Visible && !vis.ScalarSlice.Visible && !vis.Tracers.Visible && !vis.ForceVectors.Visible && !vis.ForceGizmos.Visible;
     const outlinerRowIds = refs.outliner.children[3].children.map((child) => child.getAttribute('data-outliner-row'));
-    check(
-        spawnedDerez && spawnedMocap
-        && allDiagnosticsOff
-        && app.renderer.lineVertexCount === 0
-        && outlinerRowIds.every((id) => !String(id).includes('overlays')),
-        'Spawning particles never enables Overlays or Force Gizmos (0 gizmo line vertices, 0 Outliner overlay rows)'
-    );
+    check(allDiagnosticsOff && app.renderer.lineVertexCount === 0 && outlinerRowIds.every((id) => !String(id).includes('overlays')), 'Adding particle effects never enables Overlays or Force Gizmos (0 gizmo line vertices, 0 Outliner overlay rows)');
 
-    // 2. Dissolve & Derez (213) evaluates through LayerStack: Weight scales mix/glow/shatter; disabling resets to Neutral.
-    app.select(spawnedDerez.Id);
-    const derezLayer = spawnedDerez.Stack.Layers.find((layer) => layer.Category === 213);
-    check(derezLayer && spawnedDerez.DerezMode === 'Derez' && spawnedDerez.DerezMix === 1 && spawnedDerez.Sprite === 'Cube3D', 'Derez Voxel Shatter evaluates Layer 213 (Dissolve & Derez) + Voxel Cube sprite');
-    app.updateLayer(derezLayer.Token, 'Weight', 0.5);
-    check(Math.abs(spawnedDerez.DerezMix - 0.5) < 1e-12 && Math.abs(spawnedDerez.DerezEdgeGlow - 1.4) < 1e-12, 'Weighting Dissolve & Derez to 0.5 halves DerezMix and DerezEdgeGlow');
-    app.updateLayer(derezLayer.Token, 'Enabled', false);
-    check(spawnedDerez.DerezMode === 'Off' && spawnedDerez.DerezMix === 0 && spawnedDerez.DerezEdgeGlow === 0, 'Disabling Dissolve & Derez resets DerezMode to Off and intensities to 0');
-    app.updateLayer(derezLayer.Token, 'Enabled', true); app.updateLayer(derezLayer.Token, 'Weight', 1);
-
-    // 3. Mocap Performer (214) + MoGraph Effector (215) stack composition (including additive dual effectors).
-    app.select(spawnedMocap.Id);
-    const mocapLayer = spawnedMocap.Stack.Layers.find((layer) => layer.Category === 214);
-    check(mocapLayer && spawnedMocap.Shape === 'MocapFigure' && spawnedMocap.MocapClip === 'Sprint' && spawnedMocap.MocapAmplitude === 1, 'Mocap Sprint Ribbons evaluates Layer 214 (Mocap performer) on MocapFigure shape');
-    app.updateLayer(mocapLayer.Token, 'Weight', 0.25);
-    check(Math.abs(spawnedMocap.MocapAmplitude - 0.25) < 1e-12, 'Weighting Mocap performer scales skeletal pose blend');
-    app.loadPreset('preset-blank');
-    const matrix = app.addParticles('effector-cube-matrix');
-    app.select(matrix.Id);
-    const eff2 = app.addLayer(215);
-    app.updateLayer(eff2.Token, 'Blend', 1);
-    app.updateLayer(eff2.Token, 'EffectorPush', 0.25, true);
-    check(Math.abs(matrix.EffectorPush - 0.60) < 1e-12 && app.addLayer(215) === null, 'Dual MoGraph effector layers compose additively and enforce Capacity = 2');
-
-    // 4. Overlay layers: Gas Heat Shimmer (109), Particle Glitch (217), and Distortion & Lensing (218) drive post-composite pass.
     app.loadPreset('preset-inferno-shimmer');
     const shimmerLayer = app.scene.GasStack.Layers.find((layer) => layer.Category === 109);
     check(shimmerLayer && app.scene.Visualizers.Volume.ShimmerStrength === 0.45 && app.renderer.hasActivePostOverlay(app.scene), 'Gas Layer 109 (Heat shimmer) evaluates into Volume and activates PostOverlay pass');
@@ -1004,225 +928,18 @@ console.log('\n[12] Phase 5 LayerStack Effects (Derez, Mocap, MoGraph, Glitch, L
     check(app.scene.Visualizers.Volume.ShimmerStrength === 0 && !app.renderer.hasActivePostOverlay(app.scene), 'Muting Heat shimmer bypasses the PostOverlay pass cleanly (zero overhead)');
 
     app.loadPreset('preset-singularity-lens');
-    const bh = app.scene.Particles[0];
-    const lensLayer = bh.Stack.Layers.find((layer) => layer.Category === 218);
-    check(lensLayer && bh.DistortionMode === 'GravitationalLens' && bh.DistortionHorizon === 0.11 && app.renderer.hasActivePostOverlay(app.scene), 'Singularity Lensing evaluates Layer 218 (Distortion & Lensing) with relativistic event horizon');
+    check(app.scene.Particles.length === 1 && app.scene.Particles[0].PresetId === 'black-hole' && app.scene.Particles[0].P.blackHole && app.scene.Particles[0].P.blackHole.horizon > 0, 'Singularity Lens uses the Particle Editor black hole (its WebGPU lens bends the gas frame)');
     app.frame(7100); app.frame(7116);
-    check(app.supported && app.renderer.postTarget !== null, 'PostOverlay offscreen capture target renders cleanly through the live frame loop');
-
-    const holo = app.addParticles('hologram-glitch');
-    const glitchLayer = holo.Stack.Layers.find((layer) => layer.Category === 217);
-    check(glitchLayer && holo.GlitchAmount === 0.65 && holo.Sprite === 'HoloGlyph', 'Hologram Data Glitch evaluates Layer 217 (Glitch) + HoloGlyph sprite');
-
-    // 5. TOML round-trip of all 40 presets and 40 particle templates including Phase 5 effect layers.
-    const savedVfx = Stack.readStackToml(Stack.writeStackToml([holo.Stack]));
-    check(savedVfx.Stacks[0].Layers.some((l) => l.Category === 217) && savedVfx.Stacks[0].Layers.some((l) => l.Category === 214), 'Phase 5 ParticleCloud stacks round-trip through TOML');
-
-    // 6. Unlimited Particle Clouds (> 4) + All Delete Surfaces (Inline Outliner, Inspector Scope Bar, Keyboard/Folder Delete).
-    app.loadPreset('preset-blank');
-    const eightIds = [
-        'derez-cube', 'mocap-sprint-ribbons', 'butterfly-dissolve', 'effector-cube-matrix',
-        'hologram-glitch', 'black-hole-lens', 'energy-hex-shield', 'butterfly-murmuration',
-    ];
-    for (const tplId of eightIds) app.addParticles(tplId);
-    const ninth = app.duplicateNode(app.scene.Particles[0].Id);
-    app.frame(7200); app.frame(7216);
-    check(
-        ninth && app.scene.Particles.length === 9 && app.particles.records.size === 9,
-        'No 4-particle limit: 9 simultaneous particle clouds spawn, duplicate, and step on GPU'
-    );
-    const swapped = app.replaceParticleTemplate(ninth.Id, 'reverse-derez');
-    check(swapped && swapped.Template === 'reverse-derez' && app.scene.Particles.length === 9, 'replaceParticleTemplate swaps template in-place at 9 clouds');
-
-    // Inline Outliner delete button
-    const outlinerRowsEl = refs.outliner.children[3].children;
-    const ninthRow = outlinerRowsEl.find((rowEl) => rowEl.getAttribute('data-outliner-row') === ninth.Id);
-    const inlineDelBtn = ninthRow && ninthRow.children.find((btn) => btn.className && btn.className.includes('row-delete'));
-    if (inlineDelBtn) inlineDelBtn.click();
-    check(Boolean(inlineDelBtn) && app.scene.Particles.length === 8 && !app.particles.records.has(ninth.Id), 'Inline Outliner delete button removes particle cloud and prunes GPU record immediately');
-
-    // Top Inspector scope-bar delete button
-    app.select(app.scene.Particles[0].Id);
-    const scopeBar = refs.inspector.children[0].children.find((el) => el.className === 'pz-scope-bar');
-    const headerDelBtn = scopeBar && scopeBar.children.find((el) => el.className && el.className.includes('pz-scope-action') && el.className.includes('danger'));
-    if (headerDelBtn) headerDelBtn.click();
-    check(Boolean(headerDelBtn) && app.scene.Particles.length === 7, 'Inspector header quick-delete button removes selected particle cloud');
-
-    // Keyboard / removeSelection on entity, then on Particle Clouds folder
-    app.select(app.scene.Particles[0].Id);
-    check(app.removeSelection() && app.scene.Particles.length === 6, 'removeSelection() deletes selected particle cloud');
-    const particleFolderRow = refs.outliner.children[3].children.find((rowEl) => String(rowEl.getAttribute('data-outliner-row')).startsWith('folder-particles::'));
-    app.select(particleFolderRow.getAttribute('data-outliner-row'));
-    check(app.removeSelection() && app.scene.Particles.length === 0 && app.particles.records.size === 0, 'Deleting Particle Clouds folder removes all local particle clouds and frees all GPU records');
+    check(app.supported, 'Singularity Lens renders through the live frame loop');
 }
 
 //------------------------------------------------------------------------------------------------------------------------
-//            13. 3D OBJECT CARRIERS, OBJECT-SURFACE SPAWN, BACKING SURFACES + CUSTOM MESH IMPORT
+//                                            13. STRICT WEBGL2 HANDLE SWEEP
 //------------------------------------------------------------------------------------------------------------------------
 
-console.log('\n[13] 3D Object visual carriers, object-surface spawn & custom mesh import');
+console.log('\n[13] Strict WebGL2 handle sweep over every preset');
 {
-    const Mesh = await import('./Engine/ObjectMeshCatalog.js');
-    const Stack = await import('./Engine/LayerStack.js');
-    const Catalog = await import('./Engine/ParticleCatalog.js');
-    const SpawnSpec = Stack.ParticleLayerSpecifications.find((layer) => layer.Code === 201);
-    const CarrierSpec = Stack.ParticleLayerSpecifications.find((layer) => layer.Code === 211);
-    const spawnObject = SpawnSpec.Parameter.find((parameter) => parameter.Name === 'SpawnObject');
-    const spawnMode = SpawnSpec.Parameter.find((parameter) => parameter.Name === 'SpawnSampleMode');
-    const backing = SpawnSpec.Parameter.find((parameter) => parameter.Name === 'BackingSurface');
-    const shapeParameter = SpawnSpec.Parameter.find((parameter) => parameter.Name === 'Shape');
-    const carrierMode = CarrierSpec.Parameter.find((parameter) => parameter.Name === 'CarrierMode');
-    const carrierObject = CarrierSpec.Parameter.find((parameter) => parameter.Name === 'CarrierObject');
-    const spriteParameter = CarrierSpec.Parameter.find((parameter) => parameter.Name === 'Sprite');
-
-    check(Mesh.ObjectNames.length === 19 && spawnObject.Options.map((option) => option.Token).join() === Mesh.ObjectNames.join()
-        && carrierObject.Options.map((option) => option.Token).join() === Mesh.ObjectNames.join(),
-        `Spawn and Sprite & Object both offer the same ${Mesh.ObjectNames.length} 3D objects (built-in + CustomObject)`);
-    check(spawnMode.Options.map((option) => option.Token).join() === Mesh.ObjectSampleModes.join()
-        && backing.Options.map((option) => option.Token).join() === 'Hidden,ObsidianGlossy,BrushedChrome,GhostWireframe'
-        && carrierMode.Options.map((option) => option.Token).join() === 'Sprite,Object3D',
-        'Object sampling modes, backing surfaces and the Sprite/Object3D carrier choice are specified');
-    check(shapeParameter.Options.some((option) => option.Token === 'ObjectSurface')
-        && ['Spiderweb', 'ClothGrid', 'FloraBed', 'FireworkBurst'].every((token) => shapeParameter.Options.some((option) => option.Token === token)),
-        'Spawn shape catalogue carries the 3D object surface plus the web / cloth / flora / shell origins');
-    check(spriteParameter.Options.length === Catalog.ParticleSprites.length && spriteParameter.Options.length === 18,
-        `Sprite & Object offers ${spriteParameter.Options.length} cutouts (9 original + 9 ported analytical SDFs)`);
-
-    let meshesOk = true;
-    for (const name of Mesh.ObjectNames)
-    {
-        const mesh = Mesh.ResolveObjectMesh(name);
-        if (!mesh || !mesh.Triangles || !mesh.Corners.every(Number.isFinite) || !mesh.Normals.every(Number.isFinite)) meshesOk = false;
-    }
-    check(meshesOk, `All ${Mesh.ObjectNames.length} object meshes build with finite corners and normals (${Mesh.ObjectNames.map((name) => Mesh.ResolveObjectMesh(name).Triangles).reduce((a, b) => a + b, 0)} triangles total)`);
-
-    const teapot = Mesh.ResolveObjectMesh('UtahTeapot');
-    const even = Mesh.SampleObjectAnchors(teapot, 512, 'EvenSurface', 0);
-    const ridge = Mesh.SampleObjectAnchors(teapot, 512, 'RidgeAccent', 35);
-    const volume = Mesh.SampleObjectAnchors(teapot, 256, 'SurfaceVolume', 0);
-    const repeat = Mesh.SampleObjectAnchors(teapot, 512, 'EvenSurface', 0);
-    const inside = volume.Anchors.filter((anchor) => Math.hypot(...anchor.Position) < Math.hypot(...even.Anchors[0].Position) * 0.98).length;
-    check(even.Count === 512 && even.Positions.every(Number.isFinite) && inside > 0,
-        `Surface, interior-volume and ridge anchor sampling produce finite positions (${inside} of 256 volume anchors pulled inward)`);
-    check(ridge.Anchors.filter((anchor) => anchor.Ridge > 0.5).length > 300 && ridge.Anchors.some((anchor) => Math.abs(anchor.Position[0] - even.Anchors[0].Position[0]) > 1e-6),
-        `RidgeAccent walks ${teapot.Creases.length} crease segments (${ridge.Anchors.filter((anchor) => anchor.Ridge > 0.5).length} of 512 anchors on ridges)`);
-    check(repeat.Positions.every((value, index) => value === even.Positions[index]), 'Anchor sampling is deterministic (same mesh, count, mode and yaw → identical texels)');
-    const texels = Mesh.PackObjectTexels(teapot);
-    const anchorTexels = Mesh.PackAnchorTexels(even);
-    check(texels.VertexCount === teapot.Triangles * 3 && texels.Width * texels.Height * 4 === texels.Data.length
-        && anchorTexels.Width === 256 && anchorTexels.Height === Math.ceil(512 * 2 / 256) && anchorTexels.Data.length === anchorTexels.Width * anchorTexels.Height * 4,
-        `Texel packing: ${texels.TriangleCount} triangles → ${texels.Width}×${texels.Height} mesh texture, ${even.Count} anchors → ${anchorTexels.Width}×${anchorTexels.Height} anchor texture`);
-
-    // Custom mesh import through the three supported formats.
-    const objText = 'v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\nf 1 2 3\nf 1 2 4\nf 2 3 4\nf 1 3 4\n';
-    const objEntry = Mesh.ImportCustomObject('pyramid.obj', objText);
-    const stlBuffer = new ArrayBuffer(84 + 50);
-    new DataView(stlBuffer).setUint32(80, 1, true);
-    const stlView = new DataView(stlBuffer);
-    [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0].forEach((value, index) => stlView.setFloat32(84 + index * 4, value, true));
-    const stlEntry = Mesh.ImportCustomObject('plate.stl', stlBuffer);
-    const jsonEntry = Mesh.ImportCustomObject('tetra.json', JSON.stringify({ vertices: [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], indices: [0, 1, 2, 0, 1, 3, 1, 2, 3, 0, 2, 3] }));
-    check(objEntry && objEntry.TriangleCount === 4 && stlEntry && jsonEntry && jsonEntry.TriangleCount === 4,
-        `Custom mesh import parses .obj (${objEntry && objEntry.TriangleCount} tris), binary .stl (${stlEntry && stlEntry.TriangleCount} tri) and .json (${jsonEntry && jsonEntry.TriangleCount} tris)`);
-    check(Mesh.ResolveObjectMesh('CustomObject', objEntry.Id).Triangles === 4 && Mesh.ResolveObjectMesh('CustomObject', 'missing').Name === 'UtahTeapot',
-        'CustomObject resolves the imported mesh and falls back to the Teapot when the id is unknown');
-
-    // The importer, GPU object pass and backing surface, driven through the live app against the mock context.
-    app.loadPreset('preset-mocap-stage');
-    const cloud = app.scene.Particles[0];
-    const spawnLayer = cloud.Stack.Layers.find((layer) => layer.Category === 201);
-    app.updateLayer(spawnLayer.Token, 'Shape', Catalog.ParticleShapes.indexOf('ObjectSurface'), true);
-    app.updateLayer(spawnLayer.Token, 'SpawnObject', Mesh.ObjectNames.indexOf('CrystalCluster'), true);
-    app.updateLayer(spawnLayer.Token, 'SpawnSampleMode', 2, true);
-    app.updateLayer(spawnLayer.Token, 'BackingSurface', 1, true);
-    const carrierLayer = cloud.Stack.Layers.find((layer) => layer.Category === 211);
-    app.updateLayer(carrierLayer.Token, 'CarrierMode', 1, true);
-    app.updateLayer(carrierLayer.Token, 'CarrierObject', Mesh.ObjectNames.indexOf('ObsidianHand'), true);
-    app.updateLayer(carrierLayer.Token, 'ObjectSpin', 2.4, true);
-    app.updateLayer(carrierLayer.Token, 'ObjectMetallic', 0.8, true);
-    app.frame(7400); app.frame(7440);
-    const record = app.particles.records.get(cloud.Id);
-    const objectMesh = app.particles.objectTexture('ObsidianHand');
-    // The studio app runs on its own mock context (section 3 owns the standalone one), so count its draw calls.
     const appGl = app.context.gl;
-    const drawsBeforeObject = appGl.__calls.draws;
-    app.particles.render(app.scene, { viewProjection: new Float32Array(16) }, 1, app.camera);
-    check(record && record.anchors && record.anchorCount === cloud.Count,
-        `ObjectSurface spawn bakes ${record && record.anchorCount} ridge anchors for ${cloud.Count} particles and uploads them as ${record && record.anchorWidth}×${record && record.anchors.height} RGBA32F`);
-    check(objectMesh.triangleCount > 1000 && objectMesh.vertexCount === objectMesh.triangleCount * 3,
-        `Obsidian Hand packs ${objectMesh.triangleCount} triangles into a ${objectMesh.width}-wide texel mesh for gl_VertexID instancing`);
-    check(appGl.__calls.draws > drawsBeforeObject && appGl.__calls.uniformErrors.length === 0,
-        `3D carrier + obsidian backing surface draw through gl_TRIANGLES with every uniform resolved (${appGl.__calls.draws - drawsBeforeObject} draw calls, ${appGl.__calls.uniformErrors.length} mismatches)`);
-    const ghost = app.scene.Particles[0];
-    const ghostSpawn = ghost.Stack.Layers.find((layer) => layer.Category === 201);
-    app.updateLayer(ghostSpawn.Token, 'BackingSurface', 3, true);
-    app.frame(7480);
-    const drawsBeforeWire = appGl.__calls.draws;
-    app.particles.render(app.scene, { viewProjection: new Float32Array(16) }, 1, app.camera);
-    check(appGl.__calls.draws > drawsBeforeWire && appGl.__calls.uniformErrors.length === 0, 'Ghost wireframe backing surface draws gl_LINES through the same object program');
-
-    // Inspector: importing a mesh through the app points both the origin and the carrier at it, and the panel exposes the importer.
-    const imported = app.importCustomObject('hand.obj', objText);
-    check(imported && imported.TriangleCount === 4 && app.scene.Particles[0].Stack.Layers.find((layer) => layer.Category === 201).Parameters.CustomObjectId === imported.Id
-        && app.scene.Particles[0].Stack.Layers.find((layer) => layer.Category === 211).Parameters.CarrierObject === Mesh.ObjectNames.indexOf('CustomObject'),
-        'Importing a mesh sets the shared CustomObjectId and switches both the spawn object and the 3D carrier to CustomObject');
-    app.select(app.scene.Particles[0].Id);
-    app.selectLayer(carrierLayer.Token);
-    ui.renderAll(app.snapshot());
-    const findAttribute = (node, attribute) =>
-    {
-        if (!node) return null;
-        if (node.attributes && node.attributes[attribute] !== undefined) return node;
-        for (const child of node.children || []) { const hit = findAttribute(child, attribute); if (hit) return hit; }
-        return null;
-    };
-    const carrierPanel = refs.inspector.children.find((panel) => panel.getAttribute && panel.getAttribute('data-layer-inspector') === carrierLayer.Token);
-    const importer = findAttribute(refs.inspector, 'data-custom-object');
-    check(Boolean(carrierPanel) && Boolean(importer) && importer.getAttribute('data-custom-object') === imported.Id,
-        'Sprite & Object Inspector renders the custom object importer with the active mesh id');
-    app.selectLayer(spawnLayer.Token);
-    ui.renderAll(app.snapshot());
-    check(Boolean(findAttribute(refs.inspector, 'data-custom-object')), 'Spawn Inspector renders the same custom object importer');
-
-    // Independent Spawn vs Sprite & Object custom objects + Frontier binary FCT1 .facet import + vRidge packing + Particle Studio parity.
-    const cubeTexels = Mesh.PackObjectTexels(Mesh.ResolveObjectMesh('Cube'));
-    let nonZeroRidges = 0;
-    for (let i = 7; i < cubeTexels.Data.length; i += 8) if (cubeTexels.Data[i] > 0) nonZeroRidges += 1;
-    check(nonZeroRidges > 0, `PackObjectTexels populates non-zero vRidge crease weights (${nonZeroRidges} corners)`);
-
-    const facetPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '../Shared/Models/ControlVehicleBody.facet');
-    if (fs.existsSync(facetPath))
-    {
-        const rawFacet = fs.readFileSync(facetPath);
-        const facetBuf = rawFacet.buffer.slice(rawFacet.byteOffset, rawFacet.byteOffset + rawFacet.byteLength);
-        const facetEntry = Mesh.ImportCustomObject('ControlVehicleBody.facet', facetBuf);
-        check(Boolean(facetEntry) && facetEntry.TriangleCount > 1000,
-            `Binary FCT1 .facet import parses ControlVehicleBody.facet (${facetEntry && facetEntry.TriangleCount} tris)`);
-        const secondObj = app.importCustomObject('carrier-shard.obj', objText, cloud.Id, 'carrier');
-        const spawnCustom = app.importCustomObject('ControlVehicleBody.facet', facetBuf, cloud.Id, 'spawn');
-        check(Boolean(secondObj) && Boolean(spawnCustom)
-            && spawnLayer.Parameters.CustomObjectId === spawnCustom.Id
-            && carrierLayer.Parameters.CarrierCustomObjectId === secondObj.Id
-            && spawnLayer.Parameters.CustomObjectId !== carrierLayer.Parameters.CarrierCustomObjectId,
-            'Spawn (201) and Sprite & Object (211) hold independent custom 3D objects without clobbering each other');
-    }
-
-    // Verify zero duplicate template IDs/names and all 7 ported Particle Studio templates + 4 flagship presets + forces.
-    const templateIds = new Set(Catalog.ParticleTemplates.map((t) => t.Id));
-    const templateNames = new Set(Catalog.ParticleTemplates.map((t) => t.Name.toLowerCase()));
-    const portedIds = ['light-speed-streaks', 'digital-twin-car', 'vehicle-airflow', 'ev-charging-conduit', 'orbital-light-rings', 'vehicle-transition', 'optical-fibre-wave'];
-    check(templateIds.size === Catalog.ParticleTemplates.length && templateNames.size === Catalog.ParticleTemplates.length
-        && portedIds.every((id) => templateIds.has(id)),
-        `All ${Catalog.ParticleTemplates.length} particle templates have unique IDs/names and include all 7 ported Particle Studio looks`);
-
-    const flagshipPresets = ['preset-launch-reveal', 'preset-aero-study', 'preset-charging-bay', 'preset-orbit-garden', 'preset-obsidian-gallery', 'preset-aviary-dusk', 'preset-coral-reef', 'preset-mint-vault', 'preset-sakura-courtyard', 'preset-signal-array'];
-    const allPresetsHaveForcesAndClouds = flagshipPresets.every((id) =>
-    {
-        const p = ScenePresetById[id];
-        return p && p.Document && Array.isArray(p.Document.Force) && p.Document.Force.length >= 2 && Array.isArray(p.Document.Particle) && p.Document.Particle.length >= 2;
-    });
-    check(allPresetsHaveForcesAndClouds, `All ${flagshipPresets.length} showcase & ported Particle Studio presets combine >=2 coordinated forces with multi-cloud staging`);
-
     // Strict WebGL2 handle sweep: load and render EVERY preset (50) and EVERY particle template (61) through real frame() + dispose() calls.
     let presetFramesOk = 0;
     let tSweep = 8000;
@@ -1236,19 +953,6 @@ console.log('\n[13] 3D Object visual carriers, object-surface spawn & custom mes
     check(presetFramesOk === ScenePresets.length && appGl.__calls.uniformErrors.length === 0,
         `All ${presetFramesOk} scene presets load and render cleanly under strict WebGL2 handle validation (0 uniform mismatches)`);
 
-    app.loadPreset('preset-blank');
-    let templateFramesOk = 0;
-    for (const tmpl of Catalog.ParticleTemplates)
-    {
-        if (app.scene.Particles.length === 0) app.addParticles(tmpl.Id);
-        else app.replaceParticleTemplate(app.scene.Particles[0].Id, tmpl.Id);
-        tSweep += 40;
-        app.frame(tSweep);
-        templateFramesOk += 1;
-    }
-    app.particles.destroy();
-    check(templateFramesOk === Catalog.ParticleTemplates.length && appGl.__calls.uniformErrors.length === 0,
-        `All ${templateFramesOk} particle templates step, render and dispose cleanly under strict WebGL2 handle validation`);
 }
 
 console.log(Failures === 0 ? '\n🟢 Fluid Studio validation passed' : `\n🔴 Fluid Studio validation failed (${Failures})`);

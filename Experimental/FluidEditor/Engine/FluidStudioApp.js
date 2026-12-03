@@ -1,6 +1,6 @@
 //============================================================================================================================================
 //                                                        FLUIDSTUDIOAPP.JS
-//              Fluid Studio Application State — Scene Graph (Domain · Emitters · Forces · Colliders · Visualizers),
+//      Fluid Studio Application State — Scene Graph (Domain · Emitters · Forces · Colliders · Particle Editor Effects · Visualizers),
 //           Preset Loading, Transport (Play / Pause / Step / Reset), Viewport Input (Orbit / Pan / Dolly / Pick / Drag),
 //                                        JSON Serialisation, and Live Metric Reporting
 //============================================================================================================================================
@@ -10,12 +10,10 @@ import { FluidSolver } from './FluidSolver.js';
 import { VolumeRenderer } from './VolumeRenderer.js';
 import { OrbitCamera, Vec3 } from './OrbitCamera.js';
 import { createDomain, createEmitter, createForceGenerator, createCollider, createVisualizerSet, ForceTypeById, resolveDomainGrid, emitterTransform, gridWindowCentre, gridTileOf } from './ForceGeneratorCatalog.js';
-import { ParticleSimulation } from './ParticleSimulation.js';
-import { createParticleSystem, evaluateParticleSystem, ParticleTemplateById, MaximumParticleSystems, ObjectNames } from './ParticleCatalog.js';
-import { ImportCustomObject, CustomObjectEntry } from './ObjectMeshCatalog.js';
+import { ParticleWorld, PE, createParticleEffect, createParticleField, MaximumParticleEffects } from '../Particles/ParticleWorld.js';
 import {
     convertSceneToGasStack, evaluateGasStack, applyGasEvaluation, owningLayer, createLayer, createLinkedSource, readGasStack, coerceAmount,
-    LayerSpecificationByCode, SourceLayerCode, MaximumLayers, SpecificationHash, FloatKeys, evaluateParticleStack, insertLayerInPhaseOrder,
+    LayerSpecificationByCode, SourceLayerCode, MaximumLayers, SpecificationHash, FloatKeys, insertLayerInPhaseOrder,
 } from './LayerStack.js';
 import { ScenePresets, ScenePresetById, buildSceneFromDocument, sceneToDocument } from './PresetScenes.js';
 import { writeToml } from './TomlSubset.js';
@@ -23,7 +21,7 @@ import {
     findTrack, setKey, removeKey, keyIndexAt, transformKeys, sampleTrack, nodeWeight, weightTrackOf, keyedNode, isKeyableField, fieldParameter, affectedFrom,
     SteppedTypes, TimingFields, KeyTimeEpsilon, roundTime,
 } from './KeyTracks.js';
-import { layerAmountAt, resolveTrackPath, isKeyableParameter, WeightParameter, ParameterOwners, ParticleParameterOwners } from './LayerStack.js';
+import { layerAmountAt, resolveTrackPath, isKeyableParameter, WeightParameter, ParameterOwners } from './LayerStack.js';
 import { CheckpointRing } from './SimulationCheckpoints.js';
 import {
     ensureSceneDirectory,
@@ -38,6 +36,7 @@ import {
     deleteFolder,
     toggleFolderVisibility,
     serializeSceneDirectory,
+    buildSceneRows,
 } from './SceneFolders.js';
 
 /** Timeline defaults (plan §5.1): the ruler spans at least this long; Loop wraps the playhead at End. */
@@ -102,6 +101,10 @@ export class FluidStudioApp
         this.resumeAfterSeek = false;         // playback continues once a re-simulation reaches the playhead
         this.seekBudgetMilliseconds = 24;
         this.authoredText = '';
+        this.particleWorld = null;            // Particles/ParticleWorld.js: the Particle Editor's WebGPU runtime over the viewport
+        this.particleProblem = null;          // why particles cannot run (no WebGPU), shown by the UI
+        this.particleDelta = 0;               // the Particle Editor clock's step for this frame (see frame())
+        this.lastParticleTick = 0;
     }
 
     //------------------------------------------------------------------------------------------------------------------------
@@ -115,8 +118,6 @@ export class FluidStudioApp
             this.context = new GpuContext(this.canvas);
             this.solver = new FluidSolver(this.context);
             this.renderer = new VolumeRenderer(this.context, this.solver);
-            this.particles = new ParticleSimulation(this.context, this.solver);
-            this.renderer.particles = this.particles;
             this.checkpoints = new CheckpointRing(this.context);
         }
         catch (error)
@@ -125,6 +126,7 @@ export class FluidStudioApp
             this.onError(error);
             return;
         }
+        this.startParticleWorld();
         this.loadPreset(ScenePresets[0].Id, false);
         this.attachInput();
         this.resize();
@@ -157,13 +159,18 @@ export class FluidStudioApp
         this.resize();
         const domain = this.scene.Domain;
         const deltaTime = this.fixedDeltaTime * domain.TimeScale;
+        // The Particle Editor's clock (its Advance): real frame time capped at 50 ms while playing, one 16.6 ms frame on Step, 0 paused.
+        // Its own TimeScale (ParticleField.TimeScale) is applied by ParticleWorld.frame. Scrubbing holds the particles.
+        const realDelta = this.lastParticleTick ? Math.min(0.05, (time - this.lastParticleTick) / 1000) : 0.016;
+        this.lastParticleTick = time;
+        this.particleDelta = this.seekTarget !== null ? 0 : this.playing ? realDelta : this.stepRequested ? 0.0166 : 0;
         try
         {
             if (this.seekTarget !== null) this.continueSeek(this.seekBudgetMilliseconds);
             else if (this.playing || this.stepRequested)
             {
                 const timeline = this.timeline();
-                if (this.playing && timeline.Loop && this.solver.time >= timeline.End - deltaTime * 0.5) this.restartTimeline();
+                if (this.playing && timeline.Loop && this.solver.time >= timeline.End - deltaTime * 0.5) this.restartTimeline(false);
                 else this.advanceSimulation(deltaTime);
                 this.stepRequested = false;
             }
@@ -171,9 +178,9 @@ export class FluidStudioApp
             {
                 if (this.solver.tracersNeedReset) this.solver.updateTracers(0, this.scene.Visualizers.Tracers.Lifetime);
                 if (this.solver.debrisNeedReset) this.solver.updateDebris(0, this.scene.Visualizers.Debris);
-                this.particles.update(this.scene, 0);
             }
             this.lastMatrices = this.renderer.render(this.scene, this.camera, this.selection, deltaTime);
+            this.renderParticles();
         }
         catch (error)
         {
@@ -184,21 +191,21 @@ export class FluidStudioApp
         this.reportMetrics(elapsed);
     }
 
-    /** One simulation step of everything that moves: grid, tracers, debris and particle systems. */
+    /** One simulation step of everything that moves: grid, tracers, debris; Particle Editor effects advance by the same time per frame. */
     advanceSimulation(deltaTime)
     {
         // A gas stack that cannot evaluate (missing Domain layer, over capacity) holds the gas still; particles keep moving.
-        if (this.gasEvaluation && this.gasEvaluation.Stopped) { this.particles.update(this.scene, deltaTime); return; }
+        if (this.gasEvaluation && this.gasEvaluation.Stopped) return;
         const domain = this.scene.Domain;
-        if (domain.SceneLoop > 0 && this.solver.time >= domain.SceneLoop) { this.solver.reset(); this.particles.resetAll(); this.recentreGrid(); }
+        // Loops restart the gas only: Particle Editor effects run on its continuous clock, exactly as they do in the Particle Editor.
+        if (domain.SceneLoop > 0 && this.solver.time >= domain.SceneLoop) { this.solver.reset(); this.recentreGrid(); }
         // Keyed stacks are sampled at the solver clock before the step, like the timing envelope always was.
         if (this.hasStackTracks()) this.applyKeys(this.solver.time);
         this.followGrid();
         this.solver.step(this.scene, deltaTime);
         this.solver.updateTracers(deltaTime, this.scene.Visualizers.Tracers.Lifetime);
         this.solver.updateDebris(deltaTime, this.scene.Visualizers.Debris);
-        this.particles.update(this.scene, deltaTime);
-        if (this.checkpoints && this.checkpoints.due(this.solver.time, deltaTime)) this.checkpoints.capture(this.solver, this.particles, this.scene, deltaTime);
+        if (this.checkpoints && this.checkpoints.due(this.solver.time, deltaTime)) this.checkpoints.capture(this.solver, this.scene, deltaTime);
     }
 
     //------------------------------------------------------------------------------------------------------------------------
@@ -232,8 +239,8 @@ export class FluidStudioApp
         this.notify();
     }
 
-    /** Back to t = 0: the empty grid every run starts from (the implicit first checkpoint). */
-    restartTimeline()
+    /** Back to t = 0: the empty grid every run starts from (the implicit first checkpoint). An automatic loop keeps the particles running. */
+    restartTimeline(resetParticles = true)
     {
         const domain = this.scene.Domain;
         if (domain.GridOrigin && domain.GridOrigin.some((value) => value !== 0))
@@ -242,7 +249,7 @@ export class FluidStudioApp
             this.solver.relocate([0, 0, 0], gridWindowCentre(domain));
         }
         this.solver.reset();
-        this.particles.resetAll();
+        if (resetParticles) this.resetParticles();
         this.applyKeys(0);
     }
 
@@ -275,8 +282,8 @@ export class FluidStudioApp
         if (target < this.solver.time - deltaTime * 0.5 || this.resimulate)
         {
             this.resimulate = false;
-            const entry = this.checkpoints && this.checkpoints.newestAtOrBefore(target, this.solver, this.particles);
-            if (entry) { this.applyKeys(entry.Time); this.checkpoints.restore(entry, this.solver, this.particles, this.scene); }
+            const entry = this.checkpoints && this.checkpoints.newestAtOrBefore(target, this.solver);
+            if (entry) { this.applyKeys(entry.Time); this.checkpoints.restore(entry, this.solver, this.scene); this.resetParticles(); }
             else this.restartTimeline();
             this.statistics.seekRestores += 1;
         }
@@ -308,7 +315,7 @@ export class FluidStudioApp
         return best;
     }
 
-    checkpointSummary() { return this.checkpoints ? this.checkpoints.summary(this.solver, this.particles) : { Count: 0, Capacity: 0, Bytes: 0, Times: [] }; }
+    checkpointSummary() { return this.checkpoints ? this.checkpoints.summary(this.solver) : { Count: 0, Capacity: 0, Bytes: 0, Times: [] }; }
 
     /** Edits that change authored data invalidate checkpoints. Runtime fields (evaluated amounts, grid origin) are not authored. */
     authoredSignature()
@@ -318,9 +325,9 @@ export class FluidStudioApp
         const evaluated = new Set([...Object.keys(ParameterOwners.Domain), ...Object.keys(ParameterOwners.Volume), 'GridOrigin']);
         const domain = Object.fromEntries(Object.entries(scene.Domain).filter(([key]) => !evaluated.has(key)));
         const volume = Object.fromEntries(Object.entries(scene.Visualizers.Volume).filter(([key]) => !evaluated.has(key)));
-        const particles = scene.Particles.map((node) => [node.Id, node.Enabled, node.Stack, node.Tracks, ...TimingFields.map((key) => node[key])]);
+        // Particle Editor effects do not touch the gas, so editing them leaves the gas checkpoints valid.
         const emitters = scene.Emitters.map((emitter) => ({ ...emitter, Enabled: undefined }));
-        return JSON.stringify([domain, volume, scene.GasStack, emitters, scene.Forces, scene.Colliders, particles, scene.Visualizers.Debris, scene.Visualizers.Tracers]);
+        return JSON.stringify([domain, volume, scene.GasStack, emitters, scene.Forces, scene.Colliders, scene.Visualizers.Debris, scene.Visualizers.Tracers]);
     }
 
     /** Drops checkpoints an edit could affect: all of them for a static edit, those after `fromTime` for a key edit. */
@@ -336,8 +343,7 @@ export class FluidStudioApp
 
     hasStackTracks()
     {
-        if (this.scene.GasStack && this.scene.GasStack.Tracks && this.scene.GasStack.Tracks.length) return true;
-        return this.scene.Particles.some((node) => node.Stack && node.Stack.Tracks && node.Stack.Tracks.length);
+        return Boolean(this.scene.GasStack && this.scene.GasStack.Tracks && this.scene.GasStack.Tracks.length);
     }
 
     /** Folds every keyed stack at `time` into the flat fields the GPU reads (forces and emitters are sampled inside the solver). */
@@ -349,7 +355,6 @@ export class FluidStudioApp
             this.gasEvaluation = evaluateGasStack(stack, this.scene.Emitters, time);
             applyGasEvaluation(this.scene, this.gasEvaluation);
         }
-        for (const node of this.scene.Particles) if (node.Stack && node.Stack.Tracks && node.Stack.Tracks.length) this.evaluateParticles(node, time);
     }
 
     /** Every track in the scene with its owner: { Track, Target, Stack, Node, Derived }. Derived = Weight generated by timing fields. */
@@ -359,31 +364,24 @@ export class FluidStudioApp
         if (!this.scene) return result;
         const stack = this.scene.GasStack;
         for (const track of (stack && stack.Tracks) || []) { const [token, name] = track.Path.split('/'); result.push({ Track: track, Target: { Kind: 'Layer', Token: token, Name: name }, Stack: stack, Node: null }); }
-        for (const node of [...this.scene.Emitters, ...this.scene.Forces, ...this.scene.Particles])
+        for (const node of [...this.scene.Emitters, ...this.scene.Forces])
         {
             for (const track of node.Tracks || []) result.push({ Track: track, Target: { Kind: 'Node', Id: node.Id, Name: track.Path }, Stack: null, Node: node });
             if (includeDerived && !findTrack(node.Tracks, 'Weight') && weightTrackOf(node)) result.push({ Track: weightTrackOf(node), Target: { Kind: 'Node', Id: node.Id, Name: 'Weight' }, Stack: null, Node: node, Derived: true });
-            if (node.Kind === 'Particles' && node.Stack) for (const track of node.Stack.Tracks || []) { const [token, name] = track.Path.split('/'); result.push({ Track: track, Target: { Kind: 'Layer', Token: token, Name: name }, Stack: node.Stack, Node: node }); }
         }
         return result;
     }
 
-    /** A flat inspector field → its key target: layer-owned fields (Domain, Volume Render, particle GPU fields) key their owning layer. */
+    /** A flat inspector field → its key target: layer-owned fields (Domain, Volume Render) key their owning layer. */
     keyTargetForField(node, key)
     {
-        if (!node) return null;
-        if (node.Kind === 'Particles' && key !== 'Weight')
-        {
-            const found = node.Stack && owningLayer(node.Stack, 'Particles', key);
-            return found && found.Layer && isKeyableParameter(found.Owner.Parameter) ? { Kind: 'Layer', Token: found.Layer.Token, Name: key } : null;
-        }
+        if (!node || node.Kind === 'Particles') return null;
         if (node.Kind === 'Domain' || node.Id === 'vis-volume')
         {
             const found = this.scene.GasStack && owningLayer(this.scene.GasStack, node.Kind === 'Domain' ? 'Domain' : 'Volume', key);
             return found && found.Layer && isKeyableParameter(found.Owner.Parameter) ? { Kind: 'Layer', Token: found.Layer.Token, Name: key } : null;
         }
         if ((node.Kind === 'Force' || node.Kind === 'Emitter') && isKeyableField(node, key)) return { Kind: 'Node', Id: node.Id, Name: key };
-        if (node.Kind === 'Particles' && key === 'Weight') return { Kind: 'Node', Id: node.Id, Name: 'Weight' };
         return null;
     }
 
@@ -493,8 +491,7 @@ export class FluidStudioApp
 
     afterKeyEdit(resolved, fromTime)
     {
-        if (resolved && resolved.Node && resolved.Node.Kind === 'Particles' && resolved.Stack) this.evaluateParticles(resolved.Node);
-        else if (resolved && resolved.Stack) this.evaluateStack();
+        if (resolved && resolved.Stack) this.evaluateStack();
         this.invalidateCheckpoints(fromTime);
         this.resimulateFrom(fromTime);
         this.notify();
@@ -537,14 +534,13 @@ export class FluidStudioApp
     {
         const owners = [];
         if (this.scene.GasStack && this.scene.GasStack.Tracks) owners.push(this.scene.GasStack.Tracks);
-        for (const node of [...this.scene.Emitters, ...this.scene.Forces, ...this.scene.Particles]) { if (node.Tracks) owners.push(node.Tracks); if (node.Stack && node.Stack.Tracks) owners.push(node.Stack.Tracks); }
+        for (const node of [...this.scene.Emitters, ...this.scene.Forces]) if (node.Tracks) owners.push(node.Tracks);
         return owners;
     }
 
     refreshAfterKeys(fromTime)
     {
         this.evaluateStack();
-        for (const node of this.scene.Particles) if (node.Stack) this.evaluateParticles(node);
         this.invalidateCheckpoints(fromTime);
         this.resimulateFrom(fromTime);
         this.notify();
@@ -594,7 +590,7 @@ export class FluidStudioApp
         };
         try
         {
-            if (settings.Restart) { this.solver.reset(); this.particles.resetAll(); this.recentreGrid(); }
+            if (settings.Restart) { this.solver.reset(); this.resetParticles(); this.recentreGrid(); }
             // Square frames: the camera keeps its vertical field of view and frames the same subject as the viewport.
             camera.setViewport(layout.Size / ratio, layout.Size / ratio);
             const start = this.solver.time;
@@ -661,8 +657,8 @@ export class FluidStudioApp
             textureSize: [layout.textureWidth, layout.textureHeight],
             forces: this.scene.Forces.filter((force) => force.Enabled).length,
             emitters: this.scene.Emitters.filter((emitter) => emitter.Enabled).length,
-            particleSystems: this.particles.statistics.systems,
-            particles: this.particles.statistics.particles,
+            particleSystems: this.particleWorld ? this.particleWorld.Statistics.systems : 0,
+            particles: this.particleWorld ? this.particleWorld.Statistics.particles : 0,
             playing: this.playing,
         });
     }
@@ -677,7 +673,7 @@ export class FluidStudioApp
         const preset = ScenePresetById[presetId] || ScenePresets[0];
         // Presets are documents (Presets/*.toml): grid, emitters, force fields, colliders, particles and the gas layer stack.
         this.scene = buildSceneFromDocument(preset.Document);
-        this.particles.resetAll();
+        this.resetParticles();
         this.selectedLayer = null;
         this.seekTarget = null;
         if (this.checkpoints) this.checkpoints.destroy();
@@ -687,7 +683,8 @@ export class FluidStudioApp
         this.applyKeys(0);
         this.authoredText = this.authoredSignature();
         this.camera.frame(this.solver.domainHalfExtent, this.solver.domainCentre);
-        this.selection = this.scene.Forces[0] ? this.scene.Forces[0].Id : 'domain';
+        if (this.scene.Camera) this.applySceneCamera(this.scene.Camera);
+        this.selection = this.scene.Forces[0] ? this.scene.Forces[0].Id : this.scene.Particles[0] ? this.scene.Particles[0].Id : 'domain';
         this.playing = true;
         if (announce) this.notify();
     }
@@ -697,8 +694,10 @@ export class FluidStudioApp
         if (this.baking || !this.scene) return null;
         const preset = ScenePresetById[presetId] || ScenePresets[0];
         const imported = buildSceneFromDocument(preset.Document);
+        // Imported effects are numbered on after this scene's (their GPU random streams stay distinct), as AddEffect numbers them.
+        for (const node of imported.Particles) node.Number = this.scene.ParticleField.NextNumber++;
         const simulation = appendImportedSimulation(this.scene, imported);
-        this.particles.resetAll();
+        this.resetParticles();
         this.selectedLayer = null;
         this.seekTarget = null;
         if (this.checkpoints) this.checkpoints.destroy();
@@ -717,7 +716,7 @@ export class FluidStudioApp
         const domainChanged = activateSimulationFolder(this.scene, simulationId);
         if (domainChanged)
         {
-            this.particles.resetAll();
+            this.resetParticles();
             this.seekTarget = null;
             if (this.checkpoints) this.checkpoints.destroy();
             this.evaluateStack();
@@ -771,7 +770,6 @@ export class FluidStudioApp
         const prevDomain = this.scene.Domain;
         if (deleteFolder(this.scene, folderId))
         {
-            if (this.particles) this.particles.prune(this.scene);
             this.evaluateStack();
             if (this.scene.Domain !== prevDomain)
             {
@@ -902,7 +900,7 @@ export class FluidStudioApp
                 {
                     if (activateSimulationFolder(this.scene, simPart))
                     {
-                        this.particles.resetAll();
+                        this.resetParticles();
                         this.seekTarget = null;
                         if (this.checkpoints) this.checkpoints.destroy();
                         this.evaluateStack();
@@ -921,7 +919,7 @@ export class FluidStudioApp
             {
                 if (activateSimulationFolder(this.scene, id))
                 {
-                    this.particles.resetAll();
+                    this.resetParticles();
                     this.seekTarget = null;
                     if (this.checkpoints) this.checkpoints.destroy();
                     this.evaluateStack();
@@ -936,7 +934,7 @@ export class FluidStudioApp
                 {
                     if (activateSimulationFolder(this.scene, assignment.SimulationId))
                     {
-                        this.particles.resetAll();
+                        this.resetParticles();
                         this.seekTarget = null;
                         if (this.checkpoints) this.checkpoints.destroy();
                         this.evaluateStack();
@@ -974,90 +972,145 @@ export class FluidStudioApp
         return emitter;
     }
 
-    addParticles(templateId)
+    /** AddEffect from ParticleEditor.js: a Particle Editor preset as a new effect, named "<preset> 2", "<preset> 3" … for repeats. */
+    addParticles(presetId)
     {
-        const template = ParticleTemplateById[templateId];
-        if (!template) return null;
-        const existing = this.scene.Particles.filter((node) => node.Template === templateId).length;
-        const half = this.solver.domainHalfExtent, centre = this.solver.domainCentre;
-        const centredShapes = new Set(['MocapFigure', 'SurfaceShell', 'Torus', 'Dome', 'Sphere', 'Grid']);
-        const placeAtCentre = template.Defaults.Mode === 'Cloner' || centredShapes.has(template.Defaults.Shape);
-        const node = createParticleSystem(templateId, {
-            Name: existing > 0 ? `${template.Name} ${existing + 1}` : template.Name,
-            Position: placeAtCentre ? [...centre] : [centre[0], centre[1] + (template.Defaults.Direction && template.Defaults.Direction[1] < 0 ? half[1] * 0.9 : -half[1] * 0.85), centre[2]],
-        });
-        // Never auto-enable diagnostic overlays or force gizmos when spawning particles.
-        if (this.scene.Visualizers && this.scene.Visualizers.ForceGizmos) this.scene.Visualizers.ForceGizmos.Visible = false;
+        const preset = PE.presetById(presetId);
+        if (!preset || !this.scene || this.scene.Particles.length >= MaximumParticleEffects) return null;
+        const same = this.scene.Particles.filter((node) => node.PresetId === presetId).length;
+        const node = createParticleEffect(presetId, { Name: same ? `${preset.name} ${same + 1}` : preset.name }, this.scene.ParticleField);
+        this.syncParticlePosition(node);
         this.scene.Particles.push(node);
         this.select(node.Id);
         return node;
     }
 
-    replaceParticleTemplate(id, templateId)
+    /** Swaps an effect for another Particle Editor preset in place (same id, folder and flags; fresh parameters and GPU state). */
+    replaceParticlePreset(id, presetId)
     {
-        const template = ParticleTemplateById[templateId];
-        if (!template || !this.scene) return null;
+        const preset = PE.presetById(presetId);
+        if (!preset || !this.scene) return null;
         const index = this.scene.Particles.findIndex((node) => node.Id === id);
-        if (index < 0) return this.addParticles(templateId);
+        if (index < 0) return this.addParticles(presetId);
         const current = this.scene.Particles[index];
-        const existing = this.scene.Particles.filter((node) => node.Id !== id && node.Template === templateId).length;
-        const replacement = createParticleSystem(templateId, {
-            Name: existing > 0 ? `${template.Name} ${existing + 1}` : template.Name,
-            Position: [...current.Position],
-            Enabled: current.Enabled,
-            Visible: current.Visible,
-        });
-        replacement.Id = current.Id;
+        const replacement = createParticleEffect(presetId, { Id: current.Id, Enabled: current.Enabled, Visible: current.Visible }, this.scene.ParticleField);
+        this.syncParticlePosition(replacement);
         this.scene.Particles[index] = replacement;
-        if (this.particles) this.particles.reset(replacement.Id);
-        this.selectedLayer = null;
         this.select(replacement.Id);
         return replacement;
     }
 
     //------------------------------------------------------------------------------------------------------------------------
-    //                                        CUSTOM 3D OBJECT IMPORT (mesh → node → GPU)
+    //                                        PARTICLE EDITOR EFFECTS (Particles/ParticleWorld.js)
     //------------------------------------------------------------------------------------------------------------------------
 
-    /**
-     * Registers an imported .obj / .stl / .facet / .json mesh and points the selected particle system at it.
-     * target = 'spawn' updates only Spawn (201), 'carrier' updates only Sprite & Object (211), and 'both' updates both layers.
-     */
-    importCustomObject(fileName, bufferOrText, particleId = null, target = 'both')
+    /** Starts the Particle Editor's WebGPU engine over the viewport. Particles are unavailable (and say so) without WebGPU. */
+    startParticleWorld()
     {
-        const entry = ImportCustomObject(fileName, bufferOrText);
-        if (!entry) return null;
-        const node = this.scene && (this.scene.Particles.find((candidate) => candidate.Id === (particleId || this.selection)) || this.scene.Particles[0]);
-        if (!node) return entry;
-        this.setCustomObject(entry.Id, node.Id, target);
-        return entry;
+        if (typeof navigator === 'undefined' || !navigator.gpu || typeof document === 'undefined')
+        {
+            this.particleProblem = 'Particles run on the Particle Editor\'s WebGPU engine, and this browser has no WebGPU. Use a current Chrome, Edge or Safari.';
+            return;
+        }
+        ParticleWorld.create(this.canvas).then((world) =>
+        {
+            if (!world.Ready) { this.particleProblem = `WebGPU could not start: ${world.Error && world.Error.message}`; this.notify(); return; }
+            this.particleWorld = world;
+            world.Engine.onLost = (info) => { this.particleProblem = `WebGPU device lost: ${info.message || info.reason}`; this.notify(); };
+            this.notify();
+        });
     }
 
-    /** Points a particle system's Spawn, Sprite & Object carrier, or both at a registered custom mesh. */
-    setCustomObject(id, particleId = null, target = 'both')
+    /** Floor of particle space: the gas domain's ground (the infinite grid stands on y = 0). */
+    particleGround()
     {
-        const node = this.scene && (this.scene.Particles.find((candidate) => candidate.Id === (particleId || this.selection)) || this.scene.Particles[0]);
-        if (!node) return null;
-        const customCode = Math.max(0, ObjectNames.indexOf('CustomObject'));
-        const resolvedId = typeof id === 'string' ? id : '';
-        const spawn = node.Stack.Layers.find((layer) => layer.Category === 201);
-        const carrier = node.Stack.Layers.find((layer) => layer.Category === 211);
-        if (spawn && (target === 'spawn' || target === 'both'))
-        {
-            spawn.Parameters.CustomObjectId = resolvedId;
-            spawn.Parameters.SpawnObject = customCode;
-            if (target === 'spawn') spawn.Parameters.Shape = 11;
-        }
-        if (carrier && (target === 'carrier' || target === 'both'))
-        {
-            carrier.Parameters.CarrierCustomObjectId = resolvedId;
-            carrier.Parameters.CarrierObject = customCode;
-            if (target === 'carrier') carrier.Parameters.CarrierMode = 1;
-        }
-        this.evaluateOwner(node);
-        this.invalidateCheckpoints();
+        if (!this.solver) return 0;
+        return this.solver.sparse ? 0 : this.solver.domainCentre[1] - this.solver.domainHalfExtent[1];
+    }
+
+    /** node.Position is the effect origin in Fluid Studio world space (gizmo picking, Follow); P.origin is the Particle Editor's. */
+    syncParticlePosition(node)
+    {
+        const ground = this.particleGround();
+        node.Position = [node.P.origin[0], node.P.origin[1] + ground, node.P.origin[2]];
+    }
+
+    /** Ids hidden by a muted folder: the Particle Editor has no folders, so a muted folder hides its effects like Visible off. */
+    hiddenParticleIds()
+    {
+        const dir = this.scene && this.scene.Directory;
+        if (!dir || !this.scene.Particles.length) return null;
+        const hidden = new Set();
+        if (Object.values(dir.Hidden || {}).some(Boolean))
+            for (const row of buildSceneRows(this.scene).rows) if (row.Panel === 'Particles' && row.InheritedHidden) hidden.add(row.UnderlyingId);
+        return hidden;
+    }
+
+    renderParticles()
+    {
+        const delta = this.particleDelta;
+        this.particleDelta = 0;
+        for (const node of this.scene.Particles) this.syncParticlePosition(node);
+        if (!this.particleWorld) return;
+        this.particleWorld.frame(this.scene, this.camera, delta, {
+            selection: this.selection, ground: this.particleGround(), hiddenIds: this.hiddenParticleIds(), playing: delta > 0,
+        });
+    }
+
+    /** ResetAll: every effect re-seeded, lightning cleared, particle clock back to 0. */
+    resetParticles()
+    {
+        this.particleDelta = 0;
+        if (this.particleWorld) this.particleWorld.resetAll();
+    }
+
+    /** RebuildGpu for one effect (capacity edits, preset swaps). */
+    rebuildParticles(id) { if (this.particleWorld) this.particleWorld.reset(id); }
+
+    /** The Particle Editor's B key: a burst on every effect (or one). */
+    burstParticles(id = null)
+    {
+        if (!this.particleWorld) return;
+        if (id) this.particleWorld.burst(id); else this.particleWorld.burstAll(this.scene);
+    }
+
+    /** The Particle Editor's L key: a lightning strike now. */
+    strikeLightning() { return this.particleWorld ? this.particleWorld.strikeNow(this.scene) : null; }
+
+    /** Writes one Particle Editor parameter (dotted path into P, e.g. "attractor.radius") and rebuilds when capacity or kind changed. */
+    updateParticleParameter(id, path, value)
+    {
+        const node = this.findNode(id);
+        if (!node || node.Kind !== 'Particles') return;
+        const keys = path.split('.');
+        let target = node.P;
+        for (const key of keys.slice(0, -1)) target = target[key];
+        target[keys[keys.length - 1]] = value;
+        if (path === 'capacity' || path === 'kind') this.rebuildParticles(id);
+        if (path === 'origin') this.syncParticlePosition(node);
         this.notify();
-        return CustomObjectEntry(resolvedId);
+    }
+
+    /** Writes a field of the scene-wide particle field (force list, wind display, lightning, web). */
+    updateParticleField(path, value)
+    {
+        if (!this.scene || !this.scene.ParticleField) return;
+        const keys = path.split('.');
+        let target = this.scene.ParticleField;
+        for (const key of keys.slice(0, -1)) target = target[key];
+        target[keys[keys.length - 1]] = value;
+        this.notify();
+    }
+
+    /** Applies a document camera (the Particle Editor's yaw / pitch / distance / target, in particle space). */
+    applySceneCamera(view)
+    {
+        const ground = this.particleGround();
+        if (Number.isFinite(view.Yaw)) this.camera.yaw = view.Yaw;
+        if (Number.isFinite(view.Pitch)) this.camera.pitch = view.Pitch;
+        if (Number.isFinite(view.Distance)) this.camera.distance = view.Distance;
+        if (Array.isArray(view.Target)) this.camera.target = [view.Target[0], view.Target[1] + ground, view.Target[2]];
+        if (Number.isFinite(view.Fov)) this.camera.fovY = (view.Fov * Math.PI) / 180;
     }
 
     addCollider()
@@ -1082,11 +1135,6 @@ export class FluidStudioApp
                 {
                     this.scene.GasStack.Layers = this.scene.GasStack.Layers.filter((layer) => !(layer.Category === SourceLayerCode && layer.Parameters.Emitter === id));
                     this.evaluateStack();
-                }
-                if (key === 'Particles')
-                {
-                    if (this.particles) this.particles.prune(this.scene);
-                    if (removed && removed.Stack && removed.Stack.Layers.some((layer) => layer.Token === this.selectedLayer)) this.selectedLayer = null;
                 }
                 if (this.selection === id)
                 {
@@ -1143,7 +1191,15 @@ export class FluidStudioApp
         let copy;
         if (node.Kind === 'Force') { copy = createForceGenerator(node.Type, { ...node, Name: node.Name + ' Copy' }); this.scene.Forces.push(copy); }
         else if (node.Kind === 'Emitter') { copy = createEmitter({ ...node, Name: node.Name + ' Copy' }); this.scene.Emitters.push(copy); this.linkSource(copy); }
-        else if (node.Kind === 'Particles') { copy = createParticleSystem(node.Template, { ...node, Name: node.Name + ' Copy' }); this.scene.Particles.push(copy); }
+        else if (node.Kind === 'Particles')
+        {
+            // DuplicateEffect from ParticleEditor.js: same preset and parameters, the next effect number, "<name> copy", same origin.
+            copy = createParticleEffect(node.PresetId, { Name: `${node.Name} copy`, P: node.P }, this.scene.ParticleField);
+            this.syncParticlePosition(copy);
+            this.scene.Particles.push(copy);
+            this.select(copy.Id);
+            return copy;
+        }
         else { copy = createCollider({ ...node, Name: node.Name + ' Copy' }); this.scene.Colliders.push(copy); }
         this.placeNode(copy, [node.Position[0] + 0.4, node.Position[1], node.Position[2]]);
         this.select(copy.Id);
@@ -1190,7 +1246,7 @@ export class FluidStudioApp
      */
     routeToLayer(node, key, value)
     {
-        if (node.Kind === 'Particles') return this.routeToParticleLayer(node, key, value);
+        if (node.Kind === 'Particles') return false;
         const stack = this.scene && this.scene.GasStack;
         if (!stack) return false;
         if (node.Kind === 'Emitter' && key === 'Enabled')
@@ -1218,63 +1274,30 @@ export class FluidStudioApp
         return true;
     }
 
-    //------------------------------------------------------------------------------------------------------------------------
-    //                                                  PARTICLE LAYER STACKS
-    //------------------------------------------------------------------------------------------------------------------------
-
-    /** Folds a particle node's stack into its flat fields; rebuilds the GPU state when the formation (mode, shape, count) changed. */
-    evaluateParticles(node, time = this.solver ? this.solver.time : 0)
-    {
-        const before = `${node.Mode}|${node.Shape}|${node.Count}`;
-        const evaluation = evaluateParticleSystem(node, time);
-        if (`${node.Mode}|${node.Shape}|${node.Count}` !== before) this.particles.reset(node.Id);
-        return evaluation;
-    }
-
-    /** Evaluation of a particle node's stack for the Inspector (problems, contributing layers). Pure; nothing is applied. */
-    particleEvaluation(node) { return evaluateParticleStack(node.Stack, this.solver ? this.solver.time : undefined); }
-
-    /** Flat particle edits (gizmo drag, status tiles) write into the owning layer; a missing layer is added in phase order. */
-    routeToParticleLayer(node, key, value)
-    {
-        if (!node.Stack) return false;
-        const found = owningLayer(node.Stack, 'Particles', key);
-        if (!found) return false;
-        let layer = found.Layer;
-        if (!layer)
-        {
-            // The new layer starts at the node's current (neutral) amounts, so only the edited field moves.
-            const current = Object.fromEntries(found.Owner.Layer.Parameter.map((parameter) => [parameter.Name, parameter.Type === 'Choice' ? (parameter.Options.find((option) => option.Token === node[parameter.Name]) || parameter.Options[0]).Code : node[parameter.Name]]));
-            layer = insertLayerInPhaseOrder(node.Stack, found.Owner.Layer.Code, { Parameters: current });
-            if (!layer) return false;
-        }
-        if (!layer.Enabled) layer.Enabled = true;
-        if (isKeyableParameter(found.Owner.Parameter) && this.writeKeyed({ Kind: 'Layer', Token: layer.Token, Name: key }, coerceAmount(found.Owner.Parameter, value))) return true;
-        layer.Parameters[key] = coerceAmount(found.Owner.Parameter, value);
-        this.evaluateParticles(node);
-        return true;
-    }
-
-    /** Moves a node; a particle system's position lives in its Spawn layer. */
+    /** Moves a node; a Particle Editor effect's position is its origin in particle space (P.origin). */
     placeNode(node, position)
     {
-        if (node.Kind === 'Particles' && this.routeToParticleLayer(node, 'Position', position)) return;
+        if (node.Kind === 'Particles')
+        {
+            const ground = this.particleGround();
+            node.P.origin = [position[0], position[1] - ground, position[2]];
+            node.Position = [...position];
+            return;
+        }
         if ((node.Kind === 'Force' || node.Kind === 'Emitter') && this.writeKeyed({ Kind: 'Node', Id: node.Id, Name: 'Position' }, position)) return;
         node.Position = position;
     }
 
-    /** The stack holding a layer token, and the particle node that owns it (null for the gas stack). */
+    /** The stack holding a layer token (the gas stack is the only layer stack). */
     stackOfLayer(token)
     {
         if (this.scene.GasStack && this.scene.GasStack.Layers.some((layer) => layer.Token === token)) return { stack: this.scene.GasStack, node: null };
-        for (const node of this.scene.Particles || []) if (node.Stack && node.Stack.Layers.some((layer) => layer.Token === token)) return { stack: node.Stack, node };
         return { stack: null, node: null };
     }
 
-    /** Re-evaluates whichever stack a layer edit touched. Returns true when the gas advection scheme changed. */
-    evaluateOwner(node)
+    /** Re-evaluates the gas stack after a layer edit. Returns true when the gas advection scheme changed. */
+    evaluateOwner()
     {
-        if (node) { this.evaluateParticles(node); return false; }
         return this.evaluateStack();
     }
 
@@ -1297,14 +1320,10 @@ export class FluidStudioApp
     addLayer(categoryCode)
     {
         if (categoryCode === SourceLayerCode) { this.addEmitter('Sphere'); return null; }
-        const specification = LayerSpecificationByCode[categoryCode];
-        // Particle layers go into the selected particle system's stack.
-        const node = specification && specification.Stack === 'ParticleCloud' ? this.findNode(this.selection) : null;
-        if (specification && specification.Stack === 'ParticleCloud' && (!node || node.Kind !== 'Particles')) return null;
-        const layer = this.insertLayer(categoryCode, node ? node.Stack : this.scene.GasStack);
+        const layer = this.insertLayer(categoryCode, this.scene.GasStack);
         if (!layer) return null;
         this.selectedLayer = layer.Token;
-        this.evaluateOwner(node);
+        this.evaluateOwner();
         this.notify();
         return layer;
     }
@@ -1383,10 +1402,11 @@ export class FluidStudioApp
             // The fixed box floor sits at −Size.y/2; the infinite grid's ground is y = 0. Lift / lower every node so the scene
             // keeps standing on the floor when the mode flips.
             const lift = node.Size[1] * 0.5 * (node.Grid === 'Infinite' ? 1 : -1);
-            for (const list of [this.scene.Emitters, this.scene.Forces, this.scene.Colliders, this.scene.Particles || []]) for (const item of list) this.placeNode(item, [item.Position[0], item.Position[1] + lift, item.Position[2]]);
+            // Particle Editor effects live in particle space, which already stands on the ground, so they do not move.
+            for (const list of [this.scene.Emitters, this.scene.Forces, this.scene.Colliders]) for (const item of list) this.placeNode(item, [item.Position[0], item.Position[1] + lift, item.Position[2]]);
             this.applyDomainResolution();
             this.solver.reset();
-            this.particles.resetAll();
+            this.resetParticles();
             this.camera.frame(this.solver.domainHalfExtent, this.solver.domainCentre);
         }
         if (node.Kind === 'Domain' && (key === 'TileSize' || key === 'TileResolution' || key === 'TilePool'))
@@ -1401,8 +1421,7 @@ export class FluidStudioApp
         }
         if (node.Kind === 'Visualizer' && key === 'Lifetime' && node.Id === 'vis-tracers') this.solver.tracersNeedReset = true;
         if (node.Kind === 'Visualizer' && key === 'Lifetime' && node.Id === 'vis-debris') this.solver.debrisNeedReset = true;
-        if (node.Kind === 'Particles' && (key === 'Mode' || key === 'Shape' || key === 'Count')) this.particles.reset(node.Id);
-        if ((node.Kind === 'Force' || node.Kind === 'Emitter' || node.Kind === 'Particles') && (key === 'StartTime' || key === 'Duration' || key === 'Repeat') && this.solver.time > (node.StartTime || 0) + (node.Duration || 0) + 0.5) this.solver.reset();
+        if ((node.Kind === 'Force' || node.Kind === 'Emitter') && (key === 'StartTime' || key === 'Duration' || key === 'Repeat') && this.solver.time > (node.StartTime || 0) + (node.Duration || 0) + 0.5) this.solver.reset();
     }
 
     //------------------------------------------------------------------------------------------------------------------------
@@ -1432,12 +1451,13 @@ export class FluidStudioApp
     exportJson()
     {
         if (this.scene) syncSceneDirectory(this.scene);
-        const { Domain, Emitters, Forces, Colliders, Particles, Visualizers, Name, GasStack, Directory } = this.scene;
-        // Version 3 adds the gas layer stack, Version 4 a layer stack per particle system (Particles[n].Stack), Version 5 keyed tracks
-        // (GasStack.Tracks, Stack.Tracks, node Tracks) and the Timeline. Flat fields still hold the evaluated amounts so older readers keep working.
+        const { Domain, Emitters, Forces, Colliders, Particles, ParticleField, Visualizers, Name, GasStack, Directory } = this.scene;
+        // Version 3 adds the gas layer stack, Version 5 keyed tracks (GasStack.Tracks, node Tracks) and the Timeline, Version 6 makes
+        // Particles Particle Editor effects ({ PresetId, Number, P }) with the scene-wide ParticleField. Flat fields still hold the
+        // evaluated amounts so older readers keep working.
         return JSON.stringify({
             Format: 'FrontierFluidScene',
-            Version: 5,
+            Version: 6,
             SpecificationHash,
             Name,
             Timeline: this.timeline(),
@@ -1446,6 +1466,7 @@ export class FluidStudioApp
             Forces,
             Colliders,
             Particles,
+            ParticleField,
             Visualizers,
             GasStack,
             ...(Directory ? { Directory: serializeSceneDirectory(this.scene) } : {}),
@@ -1465,12 +1486,15 @@ export class FluidStudioApp
         if (data.Format !== 'FrontierFluidScene') throw new Error('Not a FrontierFluidScene document.');
         const domain = createDomain(data.Domain);
         const remappedIds = new Map();
+        const particleField = createParticleField(data.ParticleField || {});
+        // Version ≤ 5 particle clouds (template + layer stack) were removed with that particle system; only Particle Editor effects load.
+        const particleEffect = (node) => (node && PE.presetById(node.PresetId) ? createParticleEffect(node.PresetId, node, particleField) : null);
         const mapList = (rawList, factory) => (rawList || []).map((raw) =>
         {
             const created = factory(raw);
-            if (raw && raw.Id) remappedIds.set(raw.Id, created.Id);
+            if (created && raw && raw.Id) remappedIds.set(raw.Id, created.Id);
             return created;
-        });
+        }).filter(Boolean);
         this.scene = {
             Name: data.Name || 'Imported Scene',
             PresetId: null,
@@ -1478,7 +1502,8 @@ export class FluidStudioApp
             Emitters: mapList(data.Emitters, (emitter) => createEmitter(emitter)),
             Forces: mapList(data.Forces, (force) => createForceGenerator(force.Type, force)),
             Colliders: mapList(data.Colliders, (collider) => createCollider(collider)),
-            Particles: mapList(data.Particles, (node) => createParticleSystem(node.Template, node)),
+            Particles: mapList(data.Particles, particleEffect),
+            ParticleField: particleField,
             Visualizers: Object.fromEntries(Object.entries(createVisualizerSet()).map(([key, defaults]) => [key, { ...defaults, ...((data.Visualizers || {})[key] || {}) }])),
         };
         // Version 2 files have no stack: convert their flat fields exactly. Stack links follow emitter ids only when they still exist.
@@ -1560,7 +1585,7 @@ export class FluidStudioApp
                     const simEmitters = (rawSim.LocalEmitters || []).map((e) => { const c = createEmitter(e); if (e.Id) simRemap.set(e.Id, c.Id); nextAssignments[c.Id] = { ...(rawAssignments[e.Id] || { Scope: 'Local', SimulationId: rawSim.Id, CustomFolderId: null }) }; return c; });
                     const simForces = (rawSim.LocalForces || []).map((f) => { const c = createForceGenerator(f.Type, f); if (f.Id) simRemap.set(f.Id, c.Id); nextAssignments[c.Id] = { ...(rawAssignments[f.Id] || { Scope: 'Local', SimulationId: rawSim.Id, CustomFolderId: null }) }; return c; });
                     const simColliders = (rawSim.LocalColliders || []).map((col) => { const c = createCollider(col); if (col.Id) simRemap.set(col.Id, c.Id); nextAssignments[c.Id] = { ...(rawAssignments[col.Id] || { Scope: 'Local', SimulationId: rawSim.Id, CustomFolderId: null }) }; return c; });
-                    const simParticles = (rawSim.LocalParticles || []).map((p) => { const c = createParticleSystem(p.Template, p); if (p.Id) simRemap.set(p.Id, c.Id); nextAssignments[c.Id] = { ...(rawAssignments[p.Id] || { Scope: 'Local', SimulationId: rawSim.Id, CustomFolderId: null }) }; return c; });
+                    const simParticles = (rawSim.LocalParticles || []).map((p) => { const c = particleEffect(p); if (!c) return null; if (p.Id) simRemap.set(p.Id, c.Id); nextAssignments[c.Id] = { ...(rawAssignments[p.Id] || { Scope: 'Local', SimulationId: rawSim.Id, CustomFolderId: null }) }; return c; }).filter(Boolean);
                     const simDomain = createDomain(rawSim.Domain || data.Domain);
                     const simStack = rawSim.GasStack ? readGasStack(rawSim.GasStack) : convertSceneToGasStack({ Domain: simDomain, Emitters: simEmitters, Visualizers: rawSim.Visualizers || createVisualizerSet() });
                     for (const layer of simStack.Layers) if (layer.Category === SourceLayerCode && simRemap.get(layer.Parameters.Emitter)) layer.Parameters.Emitter = simRemap.get(layer.Parameters.Emitter);
@@ -1592,6 +1617,7 @@ export class FluidStudioApp
         }
         this.applyDomainResolution();
         this.applyKeys(0);
+        this.resetParticles();
         this.selection = 'domain';
         this.notify();
     }
@@ -1616,6 +1642,8 @@ export class FluidStudioApp
             else if (event.key === 'r' || event.key === 'R') this.reset();
             else if (event.key === 'Delete' || event.key === 'Backspace') { if (this.removeSelection()) event.preventDefault(); }
             else if (event.key === '.') this.stepOnce();
+            else if (event.key === 'l' || event.key === 'L') this.strikeLightning();
+            else if (event.key === 'b' || event.key === 'B') this.burstParticles();
         });
     }
 
@@ -1707,7 +1735,9 @@ export class FluidStudioApp
                 const offset = Vec3.sub(current, start);
                 const half = this.solver.domainHalfExtent, centre = this.solver.domainCentre;
                 const position = Vec3.add(planePoint, event.shiftKey ? [offset[0], 0, offset[2]] : offset);
-                this.placeNode(node, position.map((value, axis) => Math.max(centre[axis] - half[axis] * 1.5, Math.min(centre[axis] + half[axis] * 1.5, Math.round(value * 100) / 100))));
+                this.placeNode(node, node.Kind === 'Particles'
+                    ? position.map((value) => Math.round(value * 100) / 100)
+                    : position.map((value, axis) => Math.max(centre[axis] - half[axis] * 1.5, Math.min(centre[axis] + half[axis] * 1.5, Math.round(value * 100) / 100))));
                 this.notify();
             }
             return;

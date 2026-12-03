@@ -24,10 +24,7 @@ export const MaximumLayers = LayerSpecificationDocument.Document.MaximumLayers;
 export const LayerSpecifications = deepFreeze(JSON.parse(JSON.stringify(LayerSpecificationDocument.Layer)));
 export const LayerSpecificationByCode = Object.freeze(Object.fromEntries(LayerSpecifications.map((layer) => [layer.Code, layer])));
 export const GasLayerSpecifications = Object.freeze(LayerSpecifications.filter((layer) => layer.Stack === 'GasVolume'));
-export const ParticleLayerSpecifications = Object.freeze(LayerSpecifications.filter((layer) => layer.Stack === 'ParticleCloud'));
 export const GasVolumeCategory = 1;
-export const ParticleCloudCategory = 2;
-export const SpawnLayerCode = 201;
 export const PhaseOrder = Object.freeze(['Inject', 'Advance', 'Shade', 'Overlay']);
 export const BlendModes = Object.freeze([
     Object.freeze({ Code: 0, Token: 'Replace', Label: 'Replace' }),
@@ -43,11 +40,9 @@ const ownersOf = (specifications, targets) => Object.freeze(Object.fromEntries(t
     specifications.flatMap((layer) => layer.Parameter.filter((parameter) => parameter.Target === target).map((parameter) => [parameter.Name, Object.freeze({ Layer: layer, Parameter: parameter })])),
 ))])));
 export const ParameterOwners = ownersOf(GasLayerSpecifications, ['Domain', 'Volume']);
-export const ParticleParameterOwners = ownersOf(ParticleLayerSpecifications, ['Particles']);
 /** Per stack kind: its category code, layer specifications, owned blocks and default token. */
 export const StackKinds = Object.freeze({
     GasVolume: Object.freeze({ Category: GasVolumeCategory, Specifications: GasLayerSpecifications, Owners: ParameterOwners, Token: 'gas-volume' }),
-    ParticleCloud: Object.freeze({ Category: ParticleCloudCategory, Specifications: ParticleLayerSpecifications, Owners: ParticleParameterOwners, Token: 'particle-cloud' }),
 });
 const kindOfCategory = (category) => Object.values(StackKinds).find((kind) => kind.Category === category) || StackKinds.GasVolume;
 const stackNameOf = (kind) => Object.keys(StackKinds).find((name) => StackKinds[name] === kind);
@@ -245,7 +240,6 @@ export function evaluateLayerStack(stack, emitters = [], time = undefined)
 }
 
 export function evaluateGasStack(stack, emitters = [], time = undefined) { return evaluateLayerStack(stack, emitters, time); }
-export function evaluateParticleStack(stack, time = undefined) { return evaluateLayerStack(stack, [], time); }
 
 /** The parameter a stack track path points at: { Layer, Specification, Parameter (null for Weight), Name }, or null. */
 export function resolveTrackPath(stack, path)
@@ -291,12 +285,6 @@ export function layerAmountAt(stack, layer, name, time)
     const parameter = name === 'Weight' ? WeightParameter : specification && specification.Parameter.find((candidate) => candidate.Name === name);
     if (!track || !parameter || !Number.isFinite(time)) return name === 'Weight' ? layer.Weight : layer.Parameters[name];
     return coerceAmount(parameter, sampleTrackAs(track, time, parameter));
-}
-
-/** Writes a particle evaluation into the node the GPU reads. */
-export function applyParticleEvaluation(node, evaluation)
-{
-    for (const [name, amount] of Object.entries(evaluation.Particles)) node[name] = Array.isArray(amount) ? [...amount] : amount;
 }
 
 /** Writes an evaluation into the scene blocks the solver and renderer read. */
@@ -349,7 +337,6 @@ export function readLayerStack(source, category = GasVolumeCategory, fresh = fal
 }
 
 export function readGasStack(source) { return readLayerStack(source, GasVolumeCategory); }
-export function readParticleStack(source, fresh = false) { return readLayerStack(source, ParticleCloudCategory, fresh); }
 
 /** Inserts a layer after the last layer of the same or an earlier phase; returns null at capacity or at the layer limit. */
 export function insertLayerInPhaseOrder(stack, categoryCode, overrides = {})
@@ -368,55 +355,6 @@ export function insertLayerInPhaseOrder(stack, categoryCode, overrides = {})
     const layer = createLayer(categoryCode, overrides);
     stack.Layers.splice(at, 0, layer);
     return layer;
-}
-
-/**
- * A template instance: the template's own layers (fresh tokens), with every field of `node` that differs from the template written
- * into its owning layer. A missing layer is inserted in phase order holding the node's current amounts, so nothing else moves.
- * Returns null when the result would not evaluate to `node` exactly (the caller then converts the node instead).
- */
-export function instantiateParticleStack(templateStack, node)
-{
-    const stack = readParticleStack(templateStack, true);
-    const base = evaluateParticleStack(stack);
-    if (base.Stopped) return null;
-    for (const [name, { Layer: specification, Parameter }] of Object.entries(ParticleParameterOwners.Particles))
-    {
-        const wanted = blockAmount(node, Parameter);
-        if (JSON.stringify(wanted) === JSON.stringify(blockAmount(base.Particles, Parameter))) continue;
-        let { Layer: layer } = owningLayer(stack, 'Particles', name);
-        if (!layer)
-        {
-            const current = Object.fromEntries(specification.Parameter.map((parameter) => [parameter.Name, blockAmount(base.Particles, parameter)]));
-            layer = insertLayerInPhaseOrder(stack, specification.Code, { Parameters: current });
-            if (!layer) return null;
-        }
-        layer.Parameters[name] = clone(wanted);
-    }
-    const evaluation = evaluateParticleStack(stack);
-    const copy = clone(node);
-    if (evaluation.Stopped) return null;
-    applyParticleEvaluation(copy, evaluation);
-    return JSON.stringify(copy) === JSON.stringify(node) ? stack : null;
-}
-
-/**
- * Builds the particle stack that reproduces a resolved particle node exactly: Spawn always, every other layer whenever any of its
- * parameters differs from Neutral. Amounts are copied unrounded, so evaluate(convert(node)) equals the node field for field.
- */
-export function convertParticleSystemToStack(node)
-{
-    const layers = [];
-    for (const specification of ParticleLayerSpecifications)
-    {
-        const amounts = Object.fromEntries(specification.Parameter.map((parameter) => [parameter.Name, blockAmount(node, parameter)]));
-        const differs = specification.Parameter.some((parameter) => JSON.stringify(amounts[parameter.Name]) !== JSON.stringify(parameter.Neutral));
-        if (!specification.Required && !differs) continue;
-        const layer = createLayer(specification.Code);
-        layer.Parameters = clone(amounts);
-        layers.push(layer);
-    }
-    return { Token: 'particle-cloud', Category: ParticleCloudCategory, Layers: layers, Tracks: [] };
 }
 
 export function writeStackDocument(stacks)

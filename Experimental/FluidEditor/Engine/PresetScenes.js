@@ -3,13 +3,12 @@
 //============================================================================================================================================
 // 🧩 Scene presets as data (Fluid layer stack plan §4, phase 2). Each preset is a `frontier-fluid-preset` TOML document in Presets/,
 // bundled into Engine/PresetLibrary.js by GeneratePresetLibrary.mjs. Behaviour and shading live in the gas layer stack; grid, emitters,
-// force fields and colliders are the document's flat entries (force fields stay flat by design); each particle system entry carries its
-// own particle layer stack (phase 3).
+// force fields and colliders are the document's flat entries (force fields stay flat by design). A particle entry is a Particle Editor effect:
+// `Preset` names an Experimental/ParticleEditor preset id, and an optional `P` table overrides its parameter block (Particles/ParticleWorld.js).
 
 import { PresetDocuments, PresetLibraryHash } from './PresetLibrary.js';
 import { createDomain, createEmitter, createForceGenerator, createCollider, createVisualizerSet } from './ForceGeneratorCatalog.js';
-import { createParticleSystem } from './ParticleCatalog.js';
-import { evaluateParticleStack, applyParticleEvaluation } from './LayerStack.js';
+import { createParticleEffect, createParticleField } from '../Particles/ParticleWorld.js';
 import { readGasStack, evaluateGasStack, applyGasEvaluation, SourceLayerCode, SpecificationHash, LayerSpecificationByCode } from './LayerStack.js';
 import { canonicalJson, specificationHash } from './LayerSpecificationValidation.js';
 
@@ -40,14 +39,6 @@ export const ScenePresetById = Object.freeze(Object.fromEntries(ScenePresets.map
 const strip = (entry, keys) => Object.fromEntries(Object.entries(entry).filter(([key]) => !keys.includes(key)));
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
-/** A particle entry's `Track` list holds both kinds: `Weight` (the cloud's timing) and `layer-N/Parameter` (its stack). */
-function particleOverrides(entry)
-{
-    const tracks = entry.Track || [];
-    const overrides = { ...strip(entry, ['Template', 'Layer', 'Track']), Tracks: tracks.filter((track) => !String(track.Path).includes('/')) };
-    if (entry.Layer) overrides.Stack = { Layer: entry.Layer, Track: tracks.filter((track) => String(track.Path).includes('/')) };
-    return overrides;
-}
 
 /** Tracks as a document writes them (`Track`), only when there are any. */
 const trackEntry = (tracks) => (tracks && tracks.length ? { Track: clone(tracks) } : {});
@@ -62,10 +53,15 @@ export function buildSceneFromDocument(document)
         Emitters: [],
         Forces: (document.Force || []).map((force) => createForceGenerator(force.Type, force)),
         Colliders: (document.Collider || []).map((collider) => createCollider(collider)),
-        // Particle entries carry their own layer stack (phase 3); entries without one (older documents) are template + flat overrides.
-        Particles: (document.Particle || []).map((node) => createParticleSystem(node.Template, particleOverrides(node))),
+        Particles: [],
+        ParticleField: createParticleField(document.ParticleField || {}),
         Visualizers: createVisualizerSet(),
     };
+    // Particle Editor effects, numbered in document order exactly as the Particle Editor numbers a scene tab's effects (1, 2, …).
+    // A saved scene keeps each effect's Number (it seeds the effect's random stream) and the field's NextNumber.
+    for (const entry of document.Particle || [])
+        scene.Particles.push(createParticleEffect(entry.Preset, { Name: entry.Name, Number: entry.Number, P: entry.P, Enabled: entry.Enabled, Visible: entry.Visible }, scene.ParticleField));
+    if (document.Camera) scene.Camera = { ...document.Camera };
     const relink = new Map();
     for (const entry of document.Emitter || [])
     {
@@ -91,7 +87,7 @@ export function sceneFingerprint(scene)
 {
     // Keyed stacks fold their amount at the playhead into the flat fields; the identity is the static fold (what a load builds).
     const keyed = (stack) => Boolean(stack && stack.Tracks && stack.Tracks.length);
-    if (keyed(scene.GasStack) || scene.Particles.some((node) => keyed(node.Stack))) scene = staticFold(scene);
+    if (keyed(scene.GasStack)) scene = staticFold(scene);
     const { Name, Domain, Emitters, Forces, Colliders, Particles, Visualizers } = scene;
     const ids = new Map();
     // Keyed tracks change what is simulated over time, so they are part of the identity; empty track lists are not (scenes without keys
@@ -103,7 +99,6 @@ export function sceneFingerprint(scene)
     const text = JSON.stringify({ Name, Domain, Emitters, Forces, Colliders, Particles, Visualizers, ...(gasTracks ? { GasTracks: gasTracks } : {}) }, (key, value) =>
     {
         if (key === 'Tracks' && Array.isArray(value) && value.length === 0) return undefined;
-        if (key === 'Stack') return stackTracks(value) ? { Tracks: stackTracks(value) } : undefined;      // particle layer stacks: their evaluation (the node fields) is included
         if (typeof value === 'string' && /^(force|emitter|collider|particles)-[0-9a-z]+$/.test(value))
         {
             if (!ids.has(value)) ids.set(value, `node-${ids.size + 1}`);
@@ -117,30 +112,21 @@ export function sceneFingerprint(scene)
 /** A copy of the scene with every keyed stack folded statically (no playhead), as `buildSceneFromDocument` would fold it. */
 function staticFold(scene)
 {
-    const copy = { ...scene, Domain: { ...scene.Domain }, Visualizers: { ...scene.Visualizers, Volume: { ...scene.Visualizers.Volume } }, Particles: scene.Particles.map((node) => ({ ...node })) };
+    const copy = { ...scene, Domain: { ...scene.Domain }, Visualizers: { ...scene.Visualizers, Volume: { ...scene.Visualizers.Volume } } };
     if (copy.GasStack && copy.GasStack.Tracks && copy.GasStack.Tracks.length) applyGasEvaluation(copy, evaluateGasStack(copy.GasStack, copy.Emitters));
-    for (const node of copy.Particles) if (node.Stack && node.Stack.Tracks && node.Stack.Tracks.length)
-    {
-        const evaluation = evaluateParticleStack(node.Stack);
-        if (!evaluation.Stopped) applyParticleEvaluation(node, evaluation);
-    }
     return copy;
 }
 
 /** Library hash over every document (canonical), so a changed preset is visible in the validation log. */
 export function presetLibraryHash(documents = PresetDocuments) { return specificationHash(documents.map((document) => JSON.parse(canonicalJson(document)))); }
 
-/** A particle system as a preset entry: identity and timing flat, everything the GPU reads in its layer stack. */
+/** A Particle Editor effect as a preset entry: its preset id, name, flags and full parameter block. */
 export function particleEntry(node)
 {
-    const entry = { Template: node.Template, Name: node.Name };
-    if (!node.Enabled) entry.Enabled = false;
-    if (!node.Visible) entry.Visible = false;
-    for (const key of ['StartTime', 'Duration', 'Fade', 'Repeat']) entry[key] = node[key];
-    const tokens = new Map(node.Stack.Layers.map((layer, index) => [layer.Token, `layer-${index + 1}`]));
-    entry.Layer = node.Stack.Layers.map((layer) => ({ ...JSON.parse(JSON.stringify(layer)), Token: tokens.get(layer.Token) }));
-    const layerTracks = (node.Stack.Tracks || []).map((track) => { const [token, ...rest] = track.Path.split('/'); return { ...clone(track), Path: [tokens.get(token) || token, ...rest].join('/') }; });
-    Object.assign(entry, trackEntry([...(node.Tracks || []), ...layerTracks]));
+    const entry = { Preset: node.PresetId, Name: node.Name, Number: node.Number };
+    if (node.Enabled === false) entry.Enabled = false;
+    if (node.Visible === false) entry.Visible = false;
+    entry.P = clone(node.P);
     return entry;
 }
 
@@ -165,6 +151,8 @@ export function sceneToDocument(scene, summary = {})
         Force: scene.Forces.map((force) => ({ ...strip(force, drop), ...trackEntry(force.Tracks) })),
         Collider: scene.Colliders.map((collider) => strip(collider, drop)),
         Particle: scene.Particles.map((node) => particleEntry(node)),
+        ...(scene.Particles.length ? { ParticleField: clone(scene.ParticleField) } : {}),
+        ...(scene.Camera ? { Camera: { ...scene.Camera } } : {}),
     };
     return document;
 }

@@ -7,9 +7,10 @@
 //                         └──── no ──► restore the newest checkpoint ≤ t (or the empty grid at 0) ──► step forward to t
 //
 // A checkpoint is an exact GPU copy (blit, nearest) of everything a step reads: velocity, density / temperature / fuel, pressure (warm
-// start), tracers, debris, every particle system's position / velocity / previous / trail textures, plus the CPU state that steers the
-// next step: solver clock and step index, the sparse tile table, the World Grid origin and each particle record's flags. Noise is seeded
-// from the solver clock, so restore + re-step reproduces the live run bit for bit (FluidValidation §9 and the scrub capture check it).
+// start), tracers and debris, plus the CPU state that steers the next step: solver clock and step index, the sparse tile table and the
+// World Grid origin. Noise is seeded from the solver clock, so restore + re-step reproduces the live run bit for bit (FluidValidation §9
+// and the scrub capture check it). Particle Editor effects (Particles/ParticleWorld.js) live on their own WebGPU device and are not
+// checkpointed; a restore re-seeds them, as the Particle Editor's Reset does.
 // Checkpoints live in a ring inside a GPU memory budget; the oldest is dropped first. Any edit invalidates the checkpoints it could affect.
 
 export const DefaultCheckpointInterval = 0.5;                  // seconds of simulation time between checkpoints
@@ -36,7 +37,7 @@ export class CheckpointRing
     //------------------------------------------------------------------------------------------------------------------------
 
     /** Every GPU target a step reads, by stable name. Write sides of ping-pongs are fully overwritten before use, so only read sides count. */
-    sources(solver, particles)
+    sources(solver)
     {
         const list = [];
         const fields = solver.fields;
@@ -44,26 +45,21 @@ export class CheckpointRing
         list.push(['velocity', fields.velocity.read], ['state', fields.state.read], ['pressure', fields.pressure.read], ['curl', fields.curl]);
         if (solver.tracers) list.push(['tracers', solver.tracers.read], ['tracerPrevious', solver.tracerPrevious]);
         if (solver.debrisPositions) list.push(['debrisPositions', solver.debrisPositions.read], ['debrisVelocities', solver.debrisVelocities.read], ['debrisPrevious', solver.debrisPrevious]);
-        for (const [id, record] of particles.records)
-        {
-            list.push([`${id}:positions`, record.positions.read], [`${id}:velocities`, record.velocities.read], [`${id}:previous`, record.previous]);
-            if (record.trails) list.push([`${id}:trails`, record.trails.read]);
-        }
         return list;
     }
 
-    /** Layout signature: a checkpoint only restores into the same grid and particle records. */
-    signature(solver, particles)
+    /** Layout signature: a checkpoint only restores into the same grid. */
+    signature(solver)
     {
-        return this.sources(solver, particles).map(([name, target]) => `${name}:${target.width}x${target.height}${target.rgba32f ? 'f' : 'h'}`).join('|') + `|${solver.sparse ? 'sparse' : 'fixed'}`;
+        return this.sources(solver).map(([name, target]) => `${name}:${target.width}x${target.height}${target.rgba32f ? 'f' : 'h'}`).join('|') + `|${solver.sparse ? 'sparse' : 'fixed'}`;
     }
 
-    bytesPerCheckpoint(solver, particles) { return this.sources(solver, particles).reduce((sum, [, target]) => sum + bytesOf(target), 0); }
+    bytesPerCheckpoint(solver) { return this.sources(solver).reduce((sum, [, target]) => sum + bytesOf(target), 0); }
 
     /** How many checkpoints fit the budget for the current scene. */
-    capacity(solver, particles)
+    capacity(solver)
     {
-        const bytes = this.bytesPerCheckpoint(solver, particles);
+        const bytes = this.bytesPerCheckpoint(solver);
         return bytes > 0 ? Math.max(1, Math.min(MaximumCheckpoints, Math.floor(this.budget / bytes))) : 0;
     }
 
@@ -80,17 +76,17 @@ export class CheckpointRing
         return !this.entries.some((entry) => entry.Slot === slot);
     }
 
-    capture(solver, particles, scene, deltaTime)
+    capture(solver, scene, deltaTime)
     {
-        const signature = this.signature(solver, particles);
+        const signature = this.signature(solver);
         if (this.entries.length && this.entries[0].Signature !== signature) this.clear();
-        const capacity = this.capacity(solver, particles);
+        const capacity = this.capacity(solver);
         while (this.entries.length >= capacity) this.drop(this.entries.shift());
         for (const stale of this.spare.filter((spare) => spare.Signature !== signature)) for (const target of stale.Targets.values()) this.context.destroyTarget(target);
         this.spare = this.spare.filter((spare) => spare.Signature === signature);
         const reuse = this.spare.findIndex((spare) => spare.Signature === signature);
         const entry = reuse >= 0 ? this.spare.splice(reuse, 1)[0] : { Signature: signature, Targets: new Map() };
-        for (const [name, source] of this.sources(solver, particles))
+        for (const [name, source] of this.sources(solver))
         {
             let target = entry.Targets.get(name);
             if (!target) { target = this.context.createTarget(source.width, source.height, { rgba32f: source.rgba32f, nearest: true }); entry.Targets.set(name, target); }
@@ -106,7 +102,6 @@ export class CheckpointRing
             pool: solver.sparse && solver.tilePool ? { entries: cloneEntries(solver.tilePool.entries), lookupOrigin: [...solver.tilePool.lookupOrigin], allocations: solver.tilePool.allocations, frees: solver.tilePool.frees } : null,
         };
         entry.GridOrigin = scene.Domain.GridOrigin ? [...scene.Domain.GridOrigin] : null;
-        entry.Records = new Map([...particles.records].map(([id, record]) => [id, { needsReset: record.needsReset, signature: record.signature, trailHead: record.trailHead, trailClock: record.trailClock, trailNeedsReset: record.trailNeedsReset, trailLength: record.trailLength }]));
         this.entries.push(entry);
         this.entries.sort((left, right) => left.Time - right.Time);
         this.statistics.captures += 1;
@@ -114,18 +109,18 @@ export class CheckpointRing
     }
 
     /** Newest checkpoint at or before `time` that still matches the scene layout, or null. */
-    newestAtOrBefore(time, solver, particles)
+    newestAtOrBefore(time, solver)
     {
-        const signature = this.signature(solver, particles);
+        const signature = this.signature(solver);
         for (let index = this.entries.length - 1; index >= 0; index -= 1)
             if (this.entries[index].Time <= time + 1e-9 && this.entries[index].Signature === signature) return this.entries[index];
         return null;
     }
 
-    /** Writes a checkpoint back into the live solver and particle records. */
-    restore(entry, solver, particles, scene)
+    /** Writes a checkpoint back into the live solver. */
+    restore(entry, solver, scene)
     {
-        for (const [name, source] of this.sources(solver, particles))
+        for (const [name, source] of this.sources(solver))
         {
             const saved = entry.Targets.get(name);
             if (saved) this.context.copyTarget(saved, source);
@@ -151,11 +146,6 @@ export class CheckpointRing
             solver.uploadTileTables();
         }
         if (entry.GridOrigin && scene.Domain.GridOrigin) scene.Domain.GridOrigin = [...entry.GridOrigin];
-        for (const [id, record] of particles.records)
-        {
-            const saved = entry.Records.get(id);
-            if (saved) Object.assign(record, saved);
-        }
         this.statistics.restores += 1;
     }
 
@@ -189,9 +179,9 @@ export class CheckpointRing
         this.spare = [];
     }
 
-    summary(solver, particles)
+    summary(solver)
     {
-        const bytes = this.bytesPerCheckpoint(solver, particles);
-        return { Count: this.entries.length, Capacity: this.capacity(solver, particles), Bytes: bytes * this.entries.length, BytesEach: bytes, Interval: this.interval, Times: this.entries.map((entry) => entry.Time) };
+        const bytes = this.bytesPerCheckpoint(solver);
+        return { Count: this.entries.length, Capacity: this.capacity(solver), Bytes: bytes * this.entries.length, BytesEach: bytes, Interval: this.interval, Times: this.entries.map((entry) => entry.Time) };
     }
 }

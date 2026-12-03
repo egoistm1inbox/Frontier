@@ -1,14 +1,18 @@
 //============================================================================================================================================
 //                                                       PRESETDOCUMENTVALIDATION.JS
 //============================================================================================================================================
-// 🧩 Rules for `frontier-fluid-preset` and `frontier-particle-template` documents. Kept apart from PresetScenes.js so the generator can check documents before the bundle
+// 🧩 Rules for `frontier-fluid-preset` documents. Kept apart from PresetScenes.js so the generator can check documents before the bundle
 // (Engine/PresetLibrary.js) exists.
 
-import { SourceLayerCode, SpawnLayerCode, LayerSpecificationByCode } from './LayerStack.js';
+import { SourceLayerCode, LayerSpecificationByCode } from './LayerStack.js';
+import { PE } from '../Particles/Engine/pe.js';
+import '../Particles/Engine/fibres.js';
+import '../Particles/Engine/presets.js';
 
 export const PresetDocumentFormat = 'frontier-fluid-preset';
-// Revision 2 (phase 4) adds keyed tracks (`Track` on Volume, Emitter, Force and Particle entries) and an optional [Timeline].
-export const PresetDocumentRevision = 2;
+// Revision 2 (phase 4) adds keyed tracks (`Track` on Volume, Emitter and Force entries) and an optional [Timeline].
+// Revision 3 makes [[Particle]] entries Particle Editor effects: `Preset` names an Experimental/ParticleEditor preset id.
+export const PresetDocumentRevision = 3;
 
 /** Rules a preset document must follow; an empty list means it loads. */
 export function validatePresetDocument(document)
@@ -26,7 +30,6 @@ export function validatePresetDocument(document)
     for (const volume of volumes) problems.push(...validateTracks(`${label} volume`, volume.Track, volume.Layer || []));
     (document.Emitter || []).forEach((entry) => problems.push(...validateTracks(`${label} emitter ${entry.Token}`, entry.Track, null)));
     (document.Force || []).forEach((entry, index) => problems.push(...validateTracks(`${label} force ${index + 1}`, entry.Track, null)));
-    (document.Particle || []).forEach((entry, index) => problems.push(...validateTracks(`${label} particle ${index + 1}`, entry.Track, entry.Layer || [])));
     if (document.Timeline && !(document.Timeline.End > 0)) problems.push(`${label}: Timeline.End must be above 0`);
     for (const volume of volumes)
         for (const layer of volume.Layer || [])
@@ -36,51 +39,14 @@ export function validatePresetDocument(document)
         }
     (document.Particle || []).forEach((entry, index) =>
     {
-        if (!entry.Template) problems.push(`${label}: particle ${index + 1} needs a Template`);
-        if (entry.Layer) problems.push(...validateParticleLayers(`${label} particle ${index + 1}`, entry.Layer));
+        if (!entry.Preset || !PE.presetById(entry.Preset)) problems.push(`${label}: particle ${index + 1} needs a Preset naming a Particle Editor preset (got ${entry.Preset})`);
+        if (entry.Template || entry.Layer) problems.push(`${label}: particle ${index + 1} uses the removed template / layer-stack particle format`);
     });
     for (const emitter of document.Emitter || [])
         if (!volumes.some((volume) => (volume.Layer || []).some((layer) => layer.Category === SourceLayerCode && layer.Parameters.Emitter === emitter.Token))) problems.push(`${label}: emitter ${emitter.Token} has no Source layer`);
     return problems;
 }
 
-
-//------------------------------------------------------------------------------------------------------------------------
-//                                                  PARTICLE TEMPLATES (phase 3)
-//------------------------------------------------------------------------------------------------------------------------
-
-export const ParticleTemplateFormat = 'frontier-particle-template';
-export const ParticleTemplateRevision = 2;
-
-/** Rules a `frontier-particle-template` document must follow; an empty list means it loads. */
-export function validateParticleTemplateDocument(document)
-{
-    const problems = [];
-    const label = (document.Template && document.Template.Id) || 'template';
-    if (!document.Document || document.Document.Format !== ParticleTemplateFormat) problems.push(`${label}: Document.Format must be "${ParticleTemplateFormat}"`);
-    if (document.Document && document.Document.Revision > ParticleTemplateRevision) problems.push(`${label}: revision ${document.Document.Revision} is newer than this editor`);
-    if (!document.Template || !document.Template.Id || !document.Template.Name || !document.Template.Category) problems.push(`${label}: Template needs Id, Name and Category`);
-    problems.push(...validateParticleLayers(label, document.Layer));
-    problems.push(...validateTracks(label, document.Track, document.Layer || []));
-    return problems;
-}
-
-/** Layer rules shared by templates and the particle entries of preset documents. */
-export function validateParticleLayers(label, layers = [])
-{
-    const problems = [];
-    if (!layers.length || layers[0].Category !== SpawnLayerCode) problems.push(`${label}: the first layer must be Spawn (${SpawnLayerCode})`);
-    const tokens = new Set();
-    for (const layer of layers)
-    {
-        const specification = LayerSpecificationByCode[layer.Category];
-        if (!specification) problems.push(`${label}: layer ${layer.Token} has unknown category ${layer.Category}`);
-        else if (specification.Stack !== 'ParticleCloud') problems.push(`${label}: layer ${layer.Token} (${specification.Name}) belongs to a ${specification.Stack}`);
-        if (tokens.has(layer.Token)) problems.push(`${label}: layer token ${layer.Token} is used twice`);
-        tokens.add(layer.Token);
-    }
-    return problems;
-}
 
 //------------------------------------------------------------------------------------------------------------------------
 //                                                  KEYED TRACKS (phase 4)

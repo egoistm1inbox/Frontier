@@ -23,15 +23,12 @@ import {
 } from '../Engine/ForceGeneratorCatalog.js';
 import { ScenePresets } from '../Engine/PresetScenes.js';
 import {
-    LayerSpecificationByCode, GasLayerSpecifications, ParticleLayerSpecifications, BlendModes, PhaseOrder, MaximumLayers, SourceLayerCode,
+    LayerSpecificationByCode, GasLayerSpecifications, BlendModes, PhaseOrder, MaximumLayers, SourceLayerCode,
     layerAmountAt,
 } from '../Engine/LayerStack.js';
 import { keyedNode, findTrack } from '../Engine/KeyTracks.js';
-import { CustomObjectEntry, CustomObjectIds } from '../Engine/ObjectMeshCatalog.js';
 import { mountTimeline } from './TimelinePanel.js';
-import {
-    ParticleTemplates, ParticleTemplateById, ParticleCategories, PalettePresets, MaximumPaletteStops, MaximumParticleSystems,
-} from '../Engine/ParticleCatalog.js';
+import { PE, CategoryLabels as ParticleKindLabels, MaximumParticleEffects } from '../Particles/ParticleWorld.js';
 import {
     GlobalFolderId,
     CollectionTypeLabels,
@@ -42,8 +39,20 @@ import {
 } from '../Engine/SceneFolders.js';
 
 const BoundaryLabels = { ClosedBox: 'Closed Box', OpenTop: 'Open Top', OpenAll: 'Open All' };
-const SpawnCategoryCode = 201;
-const CarrierCategoryCode = 211;
+// Particle Editor vocabulary (Experimental/ParticleEditor/ParticleEditor.js), so labels, groups and colours read the same.
+const ParticleGroups = [...new Set(PE.Presets.map((preset) => preset.group))];
+const ParticleShapeLabels = ['Streak', 'Sphere', 'Leaf', 'Glow', 'Cube', 'Coin', 'Bubble'];
+const ForceContributions = { flow: 'Flow', accelerate: 'Accelerate', damp: 'Damp' };
+const ForceContributionUnits = { Flow: 'm/s', Accelerate: 'm/s²', Damp: '1/s' };
+const Wrap360 = (degrees) => ((degrees % 360) + 360) % 360;
+const CompassFromField = (field) => Wrap360(180 - PE.Forces.Bearing(field));
+const FieldFromCompass = (degrees) => PE.Forces.Along(Wrap360(180 - degrees));
+const LinearToDisplay = (value) => (value <= 0.0031308 ? 12.92 * value : 1.055 * Math.pow(value, 1 / 2.4) - 0.055);
+const DisplayToLinear = (value) => (value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4));
+const clampUnit = (value) => Math.min(1, Math.max(0, value));
+/** DisplayColour from ParticleEditor.js: a linear colour as the sRGB hex the colour pickers show. */
+const particleHex = (linear) => '#' + [0, 1, 2].map((channel) => Math.round(clampUnit(LinearToDisplay(clampUnit(linear[channel]))) * 255).toString(16).padStart(2, '0')).join('');
+const particleLinear = (hex, alpha) => [1, 3, 5].map((offset) => DisplayToLinear(parseInt(hex.slice(offset, offset + 2), 16) / 255)).concat([alpha ?? 1]);
 const OutlinerFilterCategories = ['Global', 'Domains', 'Sources', 'Forces', 'Particles', 'Overlays'];
 
 function element(tag, className, html)
@@ -196,7 +205,7 @@ export function mountStudioUI({ app, refs })
             { label: 'Sphere Collider', icon: 'collider', action: () => app.addCollider() },
             { separator: true },
             { label: 'Add Force Generator…', icon: 'wind', action: () => toggleDrawer(true, 'forces') },
-            { label: 'Add Particle Cloud…', icon: 'particles', action: () => toggleDrawer(true, 'particles') },
+            { label: 'Add Particle Effect…', icon: 'particles', action: () => toggleDrawer(true, 'particles') },
             { separator: true },
             { label: 'New Collection Folder', icon: 'folder', action: () => app.createFolder(null, 'Collection') },
             { label: 'Import Simulation Preset as Folder…', icon: 'scene', action: () => toggleDrawer(true, 'presets') },
@@ -1031,8 +1040,8 @@ export function mountStudioUI({ app, refs })
                 return `No-slip solid sphere boundary · radius ${formatNumber(entry.Radius, 2)} m`;
             case 'Particles':
             {
-                const template = ParticleTemplateById[entry.Template] || ParticleTemplates[0];
-                return `${template.Name} · ${entry.Mode} · ${entry.Count.toLocaleString()} particles`;
+                const preset = PE.presetById(entry.PresetId);
+                return `${preset ? preset.group : 'Particles'} · ${ParticleKindLabels[entry.P.kind] || 'Particles'} · ${formatCells(entry.P.capacity)} capacity`;
             }
             default:
                 return 'Viewport diagnostic & shading overlay';
@@ -1804,8 +1813,7 @@ export function mountStudioUI({ app, refs })
         {
             const write = writeParameter(parameter.Name);
             const amounts = view.Parameters;
-            if (owner && !particleParameterShown(parameter.Name, amounts, owner)) continue;
-            const range = owner ? particleParameterRange(parameter, owner) : parameter;
+            const range = parameter;
             if (parameter.Type === 'Float32' || parameter.Type === 'Int32' || parameter.Type === 'UInt32')
             {
                 controls.push(keyed(
@@ -1817,7 +1825,6 @@ export function mountStudioUI({ app, refs })
             {
                 controls.push(keyed(vector(amounts, parameter.Name, parameter.Unit ? `${parameter.Label} (${parameter.Unit})` : parameter.Label, parameter.Step ?? 0.05, false, write), parameter.Name));
             }
-            else if (parameter.Type === 'Ramp8') controls.push(paletteControl(selected.Parameters, write));
             else if (parameter.Type === 'Choice')
             {
                 controls.push(keyed(
@@ -1855,87 +1862,9 @@ export function mountStudioUI({ app, refs })
             }
         }
 
-        if (selected.Category === SpawnCategoryCode || selected.Category === CarrierCategoryCode)
-            controls.push(objectImportControl(stack, selected.Category === CarrierCategoryCode ? 'carrier' : 'spawn'));
-
         const panel = card(specification.Name, specification.Phase, controls, `SELECTED LAYER · ${specification.Phase.toUpperCase()}`);
         panel.setAttribute('data-layer-inspector', selected.Token);
         host.appendChild(panel);
-    }
-
-    //------------------------------------------------------------------------------------------------------------------------
-    //                                     CUSTOM 3D OBJECT IMPORT (Spawn + Sprite & Object)
-    //------------------------------------------------------------------------------------------------------------------------
-
-    /** Importer supporting independent Spawn vs Sprite & Object custom meshes (plus drag-and-drop onto the viewport). */
-    function importCustomObjectFile(file, target = 'both')
-    {
-        if (!file) return;
-        const name = file.name || 'Custom Object';
-        const lower = name.toLowerCase();
-        const reader = new FileReader();
-        reader.addEventListener('load', () =>
-        {
-            const result = app.importCustomObject(name, reader.result, null, target);
-            if (!result) alert(`Could not read "${name}". Supported: .obj, binary/ascii .stl, Frontier .facet (FCT1), .json { vertices, indices }.`);
-        });
-        reader.addEventListener('error', () => alert(`Could not read "${name}".`));
-        if (lower.endsWith('.stl') || lower.endsWith('.facet')) reader.readAsArrayBuffer(file);
-        else reader.readAsText(file);
-    }
-
-    function pickCustomObjectFile(target = 'both')
-    {
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = '.obj,.stl,.facet,.json';
-        input.addEventListener('change', () => { const file = input.files && input.files[0]; if (file) importCustomObjectFile(file, target); });
-        input.click();
-    }
-
-    function objectImportControl(stack, target = 'spawn')
-    {
-        const spawn = stack.Layers.find((layer) => layer.Category === SpawnCategoryCode);
-        const carrier = stack.Layers.find((layer) => layer.Category === CarrierCategoryCode);
-        const currentId = target === 'carrier'
-            ? ((carrier && carrier.Parameters.CarrierCustomObjectId) || (spawn && spawn.Parameters.CustomObjectId) || '')
-            : ((spawn && spawn.Parameters.CustomObjectId) || '');
-        const entry = CustomObjectEntry(currentId);
-        const holder = element('div', 'control');
-        const heading = target === 'carrier' ? 'Custom 3D carrier object' : 'Custom 3D spawn object';
-        holder.appendChild(element('div', 'control-head', `<span>${heading}</span>`));
-        holder.appendChild(element('p', 'note', entry
-            ? `Using "${entry.Name}" · ${entry.TriangleCount} triangles · supports .obj / .stl / .facet / .json (or drop onto viewport).`
-            : 'No mesh imported yet. Import .obj, .stl, .facet or .json — or drop onto the viewport. Without one the Utah Teapot stands in.'));
-        const row = element('div', 'action-row');
-        const importButton = element('button', '', `${icon('upload', 12)} Import 3D object`);
-        importButton.addEventListener('click', () => pickCustomObjectFile(target));
-        row.appendChild(importButton);
-        const ids = CustomObjectIds();
-        if (ids.length)
-        {
-            const select = document.createElement('select');
-            select.className = 'layer-add';
-            select.setAttribute('aria-label', heading);
-            const none = document.createElement('option');
-            none.value = '';
-            none.textContent = 'Teapot stand-in';
-            select.appendChild(none);
-            for (const id of ids)
-            {
-                const option = document.createElement('option');
-                option.value = id;
-                option.textContent = `${CustomObjectEntry(id).Name} (${CustomObjectEntry(id).TriangleCount} tris)`;
-                select.appendChild(option);
-            }
-            select.value = currentId || '';
-            select.addEventListener('change', () => app.setCustomObject(select.value, null, target));
-            row.appendChild(select);
-        }
-        holder.appendChild(row);
-        holder.setAttribute('data-custom-object', currentId || 'none');
-        holder.setAttribute('data-custom-target', target);
-        return holder;
     }
 
     //------------------------------------------------------------------------------------------------------------------------
@@ -2115,185 +2044,461 @@ export function mountStudioUI({ app, refs })
         ], snapshot);
     }
 
-    function renderParticleInspector(host, cloud, snapshot)
+    //------------------------------------------------------------------------------------------------------------------------
+    //                         PARTICLE EDITOR EFFECTS — inspector transcribed from ParticleEditor.js
+    //------------------------------------------------------------------------------------------------------------------------
+    // Every control below is one of ConstructEffectInspector / ConstructFibre* / ConstructFieldInspector / ConstructWindInspector /
+    // ConstructForceInspector / ConstructLightningInspector in Experimental/ParticleEditor/ParticleEditor.js, with the same
+    // parameter, label, range, step, digits and unit, drawn with the Fluid Studio's controls.
+
+    const particleNumber = (value) => Math.round(value).toLocaleString('en-US');
+
+    /** Range(Host, BindEffect(Effect, Target, Key, { Label }), Min, Max, Step, Digits, Unit) from ParticleEditor.js. */
+    function particleRange(node, target, key, path, label, min, max, step, digits, unit, write = null)
     {
-        const template = ParticleTemplateById[cloud.Template] || ParticleTemplates[0];
-        const evaluation = app.particleEvaluation(cloud);
-        const live = keyedNode(cloud, app.solver ? app.solver.time : 0);
-        const activeLayers = cloud.Stack ? cloud.Stack.Layers.filter((layer) => layer.Enabled).length : 0;
+        return slider(target, key, label, min, max, step, unit, digits, write || ((amount) => app.updateParticleParameter(node.Id, path, amount)));
+    }
+
+    function particleVector(node, target, key, path, label, step = 0.05)
+    {
+        return vector(target, key, label, step, false, (amount) => app.updateParticleParameter(node.Id, path, amount));
+    }
+
+    /** SelectRow / SegmentedRow: options are [label, value] pairs exactly as ParticleEditor.js lists them. */
+    function particleChoice(node, target, key, path, label, options, write = null)
+    {
+        const control = element('div', 'control');
+        control.appendChild(element('div', 'control-head', `<span>${label}</span>`));
+        const apply = write || ((amount) => app.updateParticleParameter(node.Id, path, amount));
+        if (options.length > 4)
+        {
+            const select = document.createElement('select');
+            select.className = 'layer-add';
+            select.setAttribute('aria-label', label);
+            options.forEach(([text, value], index) =>
+            {
+                const item = document.createElement('option');
+                item.value = String(index);
+                item.textContent = text;
+                select.appendChild(item);
+            });
+            select.value = String(Math.max(0, options.findIndex(([, value]) => value === target[key])));
+            select.addEventListener('change', () => apply(options[Number(select.value)][1]));
+            control.appendChild(select);
+            return control;
+        }
+        const row = element('div', 'choice-row');
+        for (const [text, value] of options)
+        {
+            const button = element('button', target[key] === value ? 'active' : '', text);
+            button.addEventListener('click', () => apply(value));
+            row.appendChild(button);
+        }
+        control.appendChild(row);
+        return control;
+    }
+
+    /** ColourRow: a linear RGBA colour shown as sRGB, with the alpha slider when the Particle Editor shows one. */
+    function particleColour(node, target, key, path, label, alpha = false)
+    {
+        const holder = element('div', 'control');
+        const value = target[key] || [1, 1, 1, 1];
+        holder.appendChild(colour({ [key]: particleHex(value) }, key, label, (hex) => app.updateParticleParameter(node.Id, path, particleLinear(hex, (target[key] || value)[3]))));
+        if (alpha) holder.appendChild(slider({ A: Number(value[3] ?? 1) }, 'A', `${label} · alpha`, 0, 1, 0.01, '', 2, (amount) =>
+        {
+            const next = [...(target[key] || value)];
+            next[3] = amount;
+            app.updateParticleParameter(node.Id, path, next);
+        }));
+        return holder;
+    }
+
+    function particleSwitch(label, on, write, iconName = 'power', reason = '')
+    {
+        return statusTile(label, reason || (on ? 'ON' : 'OFF'), iconName, on, reason ? null : () => write(!on));
+    }
+
+    function particleRibbon(P)
+    {
+        const ribbon = element('div', 'palette-strip');
+        ribbon.style.background = `linear-gradient(90deg, ${particleHex(P.colA)}, ${particleHex(P.colC || P.colB)}, ${particleHex(P.colB)})`;
+        return ribbon;
+    }
+
+    /** RenderRecordCard: the effect's ParticleEffect .levelspace record (EncodeEffect / EncodeForces from ParticleEditor.js). */
+    function particleRecordCard(title, lines)
+    {
+        const block = element('pre', 'note');
+        block.style.whiteSpace = 'pre-wrap';
+        block.style.userSelect = 'text';
+        block.textContent = lines.join('\n');
+        const actions = element('div', 'action-row');
+        const copy = element('button', '', `${icon('copy', 12)} Copy TOML Record`);
+        copy.addEventListener('click', () => navigator.clipboard && navigator.clipboard.writeText(lines.join('\n')));
+        actions.appendChild(copy);
+        return card(title, 'TOML RECORD', [actions, block], 'RECORD');
+    }
+
+    function encodeParticleEffect(node)
+    {
+        const preset = PE.presetById(node.PresetId);
+        const lines = ['[[Records]]', `Identity = "${node.Id}"`, 'Type = "ParticleEffect"', `Name = "${node.Name}"`, '[Records.Configuration]', `Enabled = ${node.P.visible}`, `Preset = "${node.PresetId}"`];
+        for (const [key, value] of Object.entries(node.P))
+        {
+            if (key === 'visible' || (typeof value === 'object' && !Array.isArray(value))) continue;
+            if (preset && JSON.stringify(value) === JSON.stringify(preset.p[key])) continue;
+            const text = Array.isArray(value) ? `[${value.map((n) => Number(n.toFixed(3))).join(', ')}]` : typeof value === 'string' ? `"${value}"` : String(Number(value.toFixed(4)));
+            lines.push(`${key.charAt(0).toUpperCase() + key.slice(1)} = ${text}`);
+        }
+        return lines;
+    }
+
+    function encodeParticleForces(forces)
+    {
+        const lines = [];
+        forces.forEach((field, index) =>
+        {
+            if (index) lines.push('');
+            lines.push('[[Records]]', `Identity = "ForceSource${index}"`, 'Type = "ForceSource"', `Name = "${field.Name}"`, '[Records.Configuration]',
+                `Enabled = ${field.Enabled}`, `Source = "${field.Kind}"`, `Strength = ${field.Strength}`, `BearingDegrees = ${CompassFromField(field).toFixed(1)}`);
+        });
+        return lines;
+    }
+
+    function renderParticleInspector(host, node, snapshot)
+    {
+        const P = node.P;
+        const preset = PE.presetById(node.PresetId);
+        const molecular = P.kind === 3 || P.kind === 4, fibre = P.kind === 7;
+        const stored = uiMemory.particleStored || (uiMemory.particleStored = new Map());
+        const memory = stored.get(node.Id) || {};
+        stored.set(node.Id, memory);
+        const effect = app.particleWorld && app.particleWorld.Effects.get(node.Id);
+        const capacity = effect && effect.Gpu ? effect.Gpu.cap : P.capacity;
+        if (app.particleProblem) host.appendChild(element('p', 'layer-stopped', `⚠️ ${app.particleProblem}`));
 
         renderInspectorPages(host, 'Particles', [
             {
-                label: 'Stack',
+                label: 'Overview',
                 build: (target) =>
                 {
-                    target.appendChild(statPair('Particles', formatCells(cloud.Count), 'blue', 'Active layers', activeLayers, ''));
-                    const status = element('div', 'status-grid');
-                    status.appendChild(statusTile('Enabled', cloud.Enabled ? 'ON' : 'OFF', 'power', cloud.Enabled, () => app.updateNode(cloud.Id, 'Enabled', !cloud.Enabled)));
-                    status.appendChild(statusTile('Mode', cloud.Mode === 'Cloner' ? 'CLONER' : 'EMIT', cloud.Mode === 'Cloner' ? 'gridcloner' : 'sparks', cloud.Mode === 'Cloner', () => app.updateNode(cloud.Id, 'Mode', cloud.Mode === 'Cloner' ? 'Emit' : 'Cloner')));
-                    target.appendChild(status);
+                    // The alive count is refreshed in place by updateMetrics (data-particle-alive) as GPU statistics arrive.
+                    const alive = particleNumber(effect && effect.Gpu && effect.Gpu.stats_ ? effect.Gpu.stats_.alive : 0);
+                    target.appendChild(statPair(fibre ? 'Strands rendered' : 'Particles alive',
+                        fibre ? particleNumber(P.fibre.strands) : `<span data-particle-alive="${node.Id}">${alive}</span>`, 'blue',
+                        fibre ? 'Loop' : molecular ? 'Rate' : 'Spawn rate',
+                        fibre ? `${P.fibre.loopSeconds.toFixed(0)} s` : molecular ? 'fill · locked' : `${particleNumber(P.rate)} /s`, 'amber'));
+                    target.appendChild(statPair(
+                        'Shape', ParticleShapeLabels[P.shape] || 'Strand', '',
+                        molecular ? 'Box half' : fibre ? 'Segments' : 'Gravity', molecular ? `${P.boxHalf[0].toFixed(2)} m` : fibre ? particleNumber(P.fibre.segments) : `${P.gravity.toFixed(2)} g`, ''));
+                    target.appendChild(statPair(
+                        fibre ? 'Loop speed' : 'Wind coupling', fibre ? `${P.fibre.loopSeconds.toFixed(1)} s` : `${P.windCoupling.toFixed(2)} /s`, 'amber',
+                        fibre ? 'Blend' : 'Capacity', fibre ? 'analytic' : particleNumber(capacity), ''));
+                    const tiles = element('div', 'status-grid');
+                    tiles.appendChild(particleSwitch('Visible', P.visible, (on) => app.updateParticleParameter(node.Id, 'visible', on), P.visible ? 'eye' : 'eyeOff'));
+                    tiles.appendChild(particleSwitch('Wind-driven', P.windCoupling > 0, (on) =>
+                    {
+                        if (on) app.updateParticleParameter(node.Id, 'windCoupling', memory.StoredCoupling || 1);
+                        else { memory.StoredCoupling = P.windCoupling; app.updateParticleParameter(node.Id, 'windCoupling', 0); }
+                    }, 'wind', molecular || fibre ? (fibre ? 'Fibres ignore wind' : 'Molecular gas ignores wind') : ''));
+                    tiles.appendChild(particleSwitch('Additive glow', P.blend === 'add', (on) => app.updateParticleParameter(node.Id, 'blend', on ? 'add' : 'alpha'), 'sparks', fibre ? 'Fibres glow analytically' : ''));
+                    tiles.appendChild(particleSwitch('Floor bounce', P.bounce > 0, (on) =>
+                    {
+                        if (on) app.updateParticleParameter(node.Id, 'bounce', memory.StoredBounce || 0.4);
+                        else { memory.StoredBounce = P.bounce; app.updateParticleParameter(node.Id, 'bounce', 0); }
+                    }, 'boundary', molecular || fibre ? 'No floor plane collision' : ''));
+                    target.appendChild(card('Quick controls', preset ? preset.group : 'Particles', [tiles], 'PARTICLE EDITOR EFFECT'));
 
-                    renderLayerStack(target, snapshot, {
-                        stack: cloud.Stack,
-                        evaluation,
-                        specifications: ParticleLayerSpecifications,
-                        stopped: (reason) => `⚠️ ${cloud.Name} held: ${reason}.`,
-                        note: 'Particle layers evaluate Spawn → Advance → Shade → Overlay.',
-                        owner: cloud,
-                    });
-                    target.appendChild(entryActions(cloud));
+                    const actions = element('div', 'action-row');
+                    const burst = element('button', '', `${icon('burst', 12)} Burst`);
+                    burst.disabled = fibre;
+                    burst.addEventListener('click', () => app.burstParticles(node.Id));
+                    const clear = element('button', '', `${icon('reset', 12)} ${molecular ? 'Re-seed' : 'Clear'}`);
+                    clear.addEventListener('click', () => app.rebuildParticles(node.Id));
+                    actions.append(burst, clear);
+                    target.appendChild(actions);
+                    target.appendChild(entryActions(node));
+
+                    if (!fibre) target.appendChild(card('Emitter cone & spectrum', 'colour ramp', [particleRibbon(P)], '02 / OPTICS'));
+
+                    const swap = particleChoice(node, { PresetId: node.PresetId }, 'PresetId', '', 'Swap preset (resets parameters)',
+                        PE.Presets.map((candidate) => [`${candidate.group} · ${candidate.name}`, candidate.id]), (id) => app.replaceParticlePreset(node.Id, id));
+                    target.appendChild(card(preset ? preset.name : node.PresetId, ParticleKindLabels[P.kind] || '', [element('p', 'note', preset ? preset.blurb : ''), swap], 'PRESET'));
                 },
             },
             {
-                label: 'Catalogue',
+                label: fibre ? 'Form & Path' : 'Source',
                 build: (target) =>
                 {
-                    const previewBox = element('div', 'pz-schematic-box');
-                    previewBox.appendChild(renderParticleThumbnail(template, 290, 128));
-                    previewBox.appendChild(element('div', 'pz-schematic-caption', `<span>${template.Name}</span><span>${template.Category}</span>`));
-                    target.appendChild(card('Active Template', template.Category, [
-                        previewBox,
-                        element('p', 'note', template.Summary),
-                    ], 'PARTICLE CLOUD / TEMPLATE'));
-
-                    for (const category of ParticleCategories)
+                    if (fibre)
                     {
-                        const rail = element('div', 'pz-catalogue-rail');
-                        for (const candidate of ParticleTemplates.filter((entry) => entry.Category === category))
-                        {
-                            const item = element('button', 'pz-catalogue-item' + (candidate.Id === cloud.Template ? ' active' : ''));
-                            item.appendChild(renderParticleThumbnail(candidate, 80, 80));
-                            item.appendChild(element('b', '', candidate.Name));
-                            item.title = candidate.Summary;
-                            item.addEventListener('click', () =>
-                            {
-                                app.replaceParticleTemplate(cloud.Id, candidate.Id);
-                            });
-                            rail.appendChild(item);
-                        }
-                        target.appendChild(card(category, `${rail.children.length} templates`, [rail], 'CATALOGUE'));
+                        const F = P.fibre;
+                        target.appendChild(card('Fibre curve form', '01 / FORM', [
+                            particleChoice(node, F, 'shape', 'fibre.shape', 'Curve topology', [['Streak (light head)', 'streak'], ['Ribbon (sheet)', 'ribbon'], ['Trail (path)', 'trail']]),
+                            particleRange(node, F, 'strands', 'fibre.strands', 'Strand count', 1, 1200, 1, 0, ''),
+                            particleRange(node, F, 'segments', 'fibre.segments', 'Curve segments', 4, 160, 1, 0, ''),
+                            particleRange(node, F, 'spread', 'fibre.spread', 'Bundle spread', 0, 10, 0.02, 2, 'm'),
+                            particleRange(node, F, 'amplitude', 'fibre.amplitude', 'Wave wobble', 0, 4, 0.02, 2, 'm'),
+                        ]));
+                        target.appendChild(card('Placement & timing', '02 / MOTION', [
+                            particleVector(node, P, 'origin', 'origin', 'Origin (m)'),
+                            particleRange(node, F, 'scale', 'fibre.scale', 'Geometry scale', 0.05, 10, 0.02, 2, '×'),
+                            particleRange(node, F, 'loopSeconds', 'fibre.loopSeconds', 'Loop duration', 0.5, 20, 0.1, 1, 's'),
+                        ]));
+                        return;
+                    }
+                    const capacities = [...new Set([384, 512, 1024, 1536, 2048, 4096, 8192, P.capacity])].sort((a, b) => a - b);
+                    target.appendChild(card('Emission source', '01 / SOURCE', [
+                        element('p', 'note', molecular ? 'Molecular systems fill once at initialization and conserve total count inside the box.' : 'Birth rate, emitter volume geometry and spawn origin.'),
+                        particleChoice(node, P, 'capacity', 'capacity', 'Pool capacity', capacities.map((count) => [particleNumber(count), count])),
+                        molecular ? null : particleRange(node, P, 'rate', 'rate', 'Spawn rate', 0, 2000, 1, 0, '/s'),
+                        particleChoice(node, P, 'emitShape', 'emitShape', 'Volume shape', [['Point', 0], ['Sphere volume', 1], ['Disc', 2], ['Box', 3], ['Box surface grid', 4]]),
+                        particleVector(node, P, 'origin', 'origin', 'Emitter origin (m)'),
+                        particleRange(node, P, 'radius', 'radius', 'Emitter radius', 0, 8, 0.01, 2, 'm'),
+                        molecular
+                            ? particleRange(node, { R: P.boxHalf[0] }, 'R', 'boxHalf', 'Box half extent', 0.2, 4, 0.01, 2, 'm', (radius) => app.updateParticleParameter(node.Id, 'boxHalf', [radius, radius, radius]))
+                            : particleVector(node, P, 'boxHalf', 'boxHalf', 'Box half extents (m)'),
+                    ]));
+                    if (!molecular)
+                    {
+                        target.appendChild(card('Launch velocity & lifetime', '02 / KINEMATICS', [
+                            particleVector(node, P, 'dir', 'dir', 'Launch direction', 0.01),
+                            particleRange(node, P, 'spread', 'spread', 'Cone spread', 0, 3.1416, 0.01, 2, 'rad'),
+                            particleRange(node, P, 'speedMin', 'speedMin', 'Speed minimum', 0, 20, 0.05, 2, 'm/s', (v) => app.updateParticleParameter(node.Id, 'speedMin', Math.min(v, P.speedMax))),
+                            particleRange(node, P, 'speedMax', 'speedMax', 'Speed maximum', 0, 20, 0.05, 2, 'm/s', (v) => app.updateParticleParameter(node.Id, 'speedMax', Math.max(v, P.speedMin))),
+                            particleRange(node, P, 'lifeMin', 'lifeMin', 'Life minimum', 0.05, 20, 0.05, 2, 's', (v) => app.updateParticleParameter(node.Id, 'lifeMin', Math.min(v, P.lifeMax))),
+                            particleRange(node, P, 'lifeMax', 'lifeMax', 'Life maximum', 0.05, 20, 0.05, 2, 's', (v) => app.updateParticleParameter(node.Id, 'lifeMax', Math.max(v, P.lifeMin))),
+                        ]));
                     }
                 },
             },
             {
-                label: 'Transform',
+                label: fibre ? 'Glow & Colour' : 'Motion & FX',
                 build: (target) =>
                 {
-                    target.appendChild(transformTableCard(cloud, live, [
-                        { key: 'Position', label: 'Origin', unit: 'm', step: 0.05, reset: [0, 0, 0] },
-                        { key: 'Direction', label: 'Axis', unit: 'dir', step: 0.05, reset: [0, 1, 0] },
-                    ], 'SPAWN TRANSFORM'));
-                    target.appendChild(entryActions(cloud));
+                    if (fibre)
+                    {
+                        const F = P.fibre;
+                        target.appendChild(card('Optical glow & ribbon profile', '01 / OPTICS', [
+                            particleRange(node, F, 'thickness', 'fibre.thickness', 'Ribbon thickness', 0.5, 8, 0.05, 2, 'px'),
+                            particleRange(node, F, 'intensity', 'fibre.intensity', 'Emissive intensity', 0, 12, 0.05, 2, ''),
+                            particleRange(node, F, 'halo', 'fibre.halo', 'Outer halo', 0, 2, 0.02, 2, ''),
+                            particleRange(node, F, 'baseline', 'fibre.baseline', 'Idle brightness', 0, 1, 0.01, 2, ''),
+                        ]));
+                        target.appendChild(card('Gradient stops', '02 / COLOUR', [
+                            particleChoice(node, F, 'colourMode', 'fibre.colourMode', 'Colouring mode', [['Solid', 'solid'], ['Ramp along fibre', 'ramp'], ['Palette per strand', 'palette']]),
+                            ...F.stops.map((stop, index) => particleColour(node, stop, 'col', `fibre.stops.${index}.col`, `Gradient stop ${index + 1}`)),
+                        ]));
+                        return;
+                    }
+                    target.appendChild(card('Particle appearance', '01 / SHADING', [
+                        particleRibbon(P),
+                        molecular ? null : particleChoice(node, P, 'shape', 'shape', 'Billboard / mesh shape', [['Streak', 0], ['Sphere', 1], ['Leaf / paper', 2], ['Soft glow', 3], ['Chip cube', 4], ['Coin', 5], ['Bubble', 6]]),
+                        particleChoice(node, P, 'blend', 'blend', 'Compositing blend', [['Additive glow', 'add'], ['Alpha · premultiplied', 'alpha']]),
+                        molecular ? null : particleRange(node, P, 'sizeStart', 'sizeStart', 'Size at birth', 0.002, 2, 0.002, 3, 'm'),
+                        molecular ? null : particleRange(node, P, 'sizeEnd', 'sizeEnd', 'Size at death', 0.002, 3, 0.002, 3, 'm'),
+                        particleRange(node, P, 'sizeScale', 'sizeScale', 'Size multiplier', 0.1, 4, 0.02, 2, '×'),
+                        particleColour(node, P, 'colA', 'colA', molecular ? 'Species / birth colour A' : 'Birth colour', true),
+                        particleColour(node, P, 'colB', 'colB', molecular ? 'Species / death colour B' : 'Death colour', true),
+                        P.kind === 4 ? particleColour(node, P, 'colC', 'colC', 'Reaction product colour C', true) : null,
+                    ]));
+                    if (!molecular)
+                    {
+                        target.appendChild(card('Forces & motion response', '02 / DYNAMICS', [
+                            particleRange(node, P, 'windCoupling', 'windCoupling', 'Wind lattice coupling', 0, 5, 0.02, 2, '1/s'),
+                            particleRange(node, P, 'drag', 'drag', 'Aerodynamic drag', 0, 5, 0.02, 2, '1/s'),
+                            particleRange(node, P, 'gravity', 'gravity', 'Gravity factor', -1, 2, 0.02, 2, 'g'),
+                            particleRange(node, P, 'buoyancy', 'buoyancy', 'Thermal buoyancy', -4, 6, 0.05, 2, 'm/s²'),
+                            particleRange(node, P, 'bounce', 'bounce', 'Floor restitution', 0, 1, 0.01, 2, ''),
+                            particleRange(node, P, 'flutter', 'flutter', 'Flutter turbulence', 0, 5, 0.05, 2, 'm/s²'),
+                        ]));
+                    }
+                    else
+                    {
+                        target.appendChild(card('Molecular physics', '02 / THERMOSTAT', [
+                            particleRange(node, P, 'temperature', 'temperature', 'Temperature kT', 0.02, 3, 0.01, 2, 'ε'),
+                            particleRange(node, P, 'damping', 'damping', 'Thermostat γ', 0, 10, 0.05, 2, '1/s'),
+                            particleRange(node, P, 'sigma', 'sigma', 'Particle diameter σ', 0.03, 0.2, 0.002, 3, 'm'),
+                            P.kind === 3 ? particleRange(node, P, 'epsilon', 'epsilon', 'Well depth ε', 0, 1, 0.01, 2, '') : null,
+                            P.kind === 4 ? particleRange(node, P, 'reactRate', 'reactRate', 'Forward rate A+B→C', 0, 30, 0.1, 1, '1/s') : null,
+                            P.kind === 4 ? particleRange(node, P, 'dissociation', 'dissociation', 'Dissociation C→A+B', 0, 5, 0.05, 2, '1/s') : null,
+                        ]));
+                    }
                 },
             },
             {
-                label: 'Timing',
+                label: fibre ? 'Sparks & Record' : 'Modules & Record',
                 build: (target) =>
                 {
-                    target.appendChild(timingCard(cloud));
-                    target.appendChild(entryActions(cloud));
+                    if (fibre)
+                    {
+                        const F = P.fibre;
+                        target.appendChild(card('Leading head sparks', 'HEAD FX', [
+                            particleRange(node, F, 'sparks', 'fibre.sparks', 'Spark emission share', 0, 1, 0.01, 2, ''),
+                            particleRange(node, F, 'sparkSize', 'fibre.sparkSize', 'Spark radius', 0, 0.4, 0.005, 3, 'm'),
+                            particleRange(node, F, 'sparkBrightness', 'fibre.sparkBrightness', 'Spark bloom', 0, 12, 0.05, 2, ''),
+                        ]));
+                        target.appendChild(particleRecordCard('ParticleEffect (.levelspace)', encodeParticleEffect(node)));
+                        return;
+                    }
+                    if (P.transition)
+                    {
+                        const T = P.transition;
+                        target.appendChild(card('Derez / assembly wave', 'TRANSITION', [
+                            particleChoice(node, T, 'wave', 'transition.wave', 'Release wave pattern', [['Corner (derez)', 'corner'], ['Melt (patchy)', 'melt'], ['Glitch (blocky)', 'glitch']]),
+                            particleChoice(node, T, 'assemble', 'transition.assemble', 'Flight mode', [['Burst or fall', 0], ['Rebuild from outside', 1], ['Stack in column', 2]]),
+                            particleRange(node, T, 'holdBase', 'transition.holdBase', 'Hold duration', 0, 10, 0.05, 2, 's'),
+                            particleRange(node, T, 'holdSpread', 'transition.holdSpread', 'Wave spread', 0, 10, 0.05, 2, 's'),
+                        ]));
+                    }
+                    if (P.blackHole && P.attractor)
+                    {
+                        target.appendChild(card('Black hole lensing & well', 'RELATIVITY', [
+                            particleRange(node, P.blackHole, 'horizon', 'blackHole.horizon', 'Event horizon radius', 0.1, 2, 0.01, 2, 'm'),
+                            particleRange(node, P.blackHole, 'einstein', 'blackHole.einstein', 'Einstein ring lensing', 0, 6, 0.05, 2, '×'),
+                            particleRange(node, P.attractor, 'strength', 'attractor.strength', 'Gravity pull strength', 0, 30, 0.1, 1, 'm/s²'),
+                            particleRange(node, P.attractor, 'swirl', 'attractor.swirl', 'Accretion swirl', 0, 12, 0.05, 2, 'm/s²'),
+                        ]));
+                    }
+                    if (P.heatShimmer)
+                    {
+                        target.appendChild(card('Heat shimmer distortion', 'OPTICAL', [
+                            particleRange(node, P.heatShimmer, 'radius', 'heatShimmer.radius', 'Refraction radius', 0.2, 6, 0.05, 2, 'm'),
+                            particleRange(node, P.heatShimmer, 'strength', 'heatShimmer.strength', 'Distortion amplitude', 0, 0.05, 0.001, 3, ''),
+                        ]));
+                    }
+                    if (P.magneticField)
+                    {
+                        target.appendChild(card('Magnetic dipole field', 'DIPOLE', [
+                            particleRange(node, P.magneticField, 'strength', 'magneticField.strength', 'Drive strength', 0, 10, 0.05, 2, 'm/s²'),
+                            particleRange(node, P.magneticField, 'guide', 'magneticField.guide', 'Field-line guide', 0, 12, 0.05, 2, '1/s'),
+                        ]));
+                    }
+                    target.appendChild(particleRecordCard('ParticleEffect (.levelspace)', encodeParticleEffect(node)));
                 },
+            },
+            {
+                label: 'Field',
+                build: (target) => renderParticleFieldPage(target, snapshot),
             },
         ], snapshot);
     }
 
-    function particleParameterShown(name, parameters, cloud)
+    /**
+     * The Particle Editor's scene-wide outliner entries — Force Fields, Wind Lattice, Lightning — as one page: these act on every
+     * effect at once, exactly as they do in the Particle Editor, so they live with the effects rather than with the gas forces.
+     */
+    function renderParticleFieldPage(target, snapshot)
     {
-        const emit = parameters.Mode === 0;
-        const scalar = [1, 2, 3].includes(parameters.ColourMode);
-        const trail = parameters.Trail !== 0;
-        void cloud;
-        switch (name)
+        const field = snapshot.scene.ParticleField;
+        if (!field) return;
+        const write = (path) => (amount) => app.updateParticleField(path, amount);
+        const W = field.Wind, L = field.Lightning, Web = field.Web;
+
+        target.appendChild(card('Particle clock', 'TIME', [
+            slider(field, 'TimeScale', 'Time scale', 0, 3, 0.05, '×', 2, write('TimeScale')),
+            element('p', 'note', 'Particles run on the Particle Editor\'s clock: real frame time (at most 50 ms per frame) × time scale while playing.'),
+        ], 'PARTICLE EDITOR'));
+
+        target.appendChild(card('Global wind controls', '24·12·24', [
+            slider(W, 'windScale', 'Global wind scale', 0, 3, 0.01, '×', 2, write('Wind.windScale')),
+            slider(W, 'turbulence', 'Value-noise turbulence', 0, 2, 0.01, 'm/s', 2, write('Wind.turbulence')),
+            slider(W, 'swirl', 'Divergence-free swirl', 0, 4, 0.05, 'm/s', 2, write('Wind.swirl')),
+        ], 'WIND LATTICE'));
+
+        const display = element('div', 'status-grid');
+        display.appendChild(particleSwitch('3D voxel velocity arrows', W.showArrows, write('Wind.showArrows'), 'vectors'));
+        display.appendChild(particleSwitch('Ground reference grid', W.showFloor, write('Wind.showFloor'), 'grid'));
+        display.appendChild(particleSwitch('Domain wire bounding box', W.showDomain, write('Wind.showDomain'), 'domain'));
+        target.appendChild(card('Viewport lattice display', 'DEBUG', [
+            display,
+            slider(W, 'arrowRef', 'Arrow speed ceiling', 1, 15, 0.1, 'm/s', 1, write('Wind.arrowRef')),
+            slider(W, 'arrowStride', 'Arrow voxel stride', 1, 6, 1, '', 0, write('Wind.arrowStride')),
+        ], 'WIND LATTICE'));
+
+        // Force fields: the list, the selected field's controls (ConstructForceInspector), and the add chips.
+        const forces = field.Forces;
+        const selectedIndex = Math.min(uiMemory.particleForce ?? 0, forces.length - 1);
+        const list = element('div', 'choice-row');
+        forces.forEach((force, index) =>
         {
-            case 'Fill': return (parameters.Mode === 1 && parameters.Shape === 1) || [11, 12, 13, 14, 15].includes(parameters.Shape);
-            case 'ShapeDetail': return [12, 13, 14, 15].includes(parameters.Shape);
-            case 'FireworkPattern': return parameters.Shape === 15;
-            case 'FireworkText': return parameters.Shape === 15 && (parameters.FireworkPattern === 1 || parameters.FireworkPattern === 9);
-            case 'SpawnObject': case 'SpawnSampleMode': case 'ObjectYaw': return parameters.Shape === 11;
-            case 'BackingSurface': return parameters.Shape === 11 || parameters.BackingSurface > 0;
-            case 'Sprite': case 'Style': return parameters.CarrierMode !== 1;
-            case 'CarrierObject': case 'ObjectSpin': case 'ObjectTilt': case 'ObjectRoughness': case 'ObjectMetallic': case 'ObjectGlow':
-                return parameters.CarrierMode === 1;
-            case 'CustomObjectId': case 'CarrierCustomObjectId': return false;
-            case 'StrandVariant': return [3, 4, 9].includes(parameters.StrandMode);
-            case 'StrandCount': case 'StrandDetail': case 'StrandSag': case 'StrandThickness': case 'StrandSway': case 'StrandSpan': case 'StrandGlow':
-                return parameters.StrandMode > 0;
-            case 'Rate': case 'Lifetime': case 'Linger': case 'Speed': case 'Spread': case 'Radial': return emit;
-            case 'RampSource': return scalar;
-            case 'Ramp': return scalar && parameters.RampSource === 1;
-            case 'Palette': return (!scalar || parameters.RampSource === 0) && parameters.ColourMode !== 4;
-            case 'MaxSpeed': return parameters.ColourMode === 1;
-            case 'DisplacementRange': return parameters.ColourMode === 2;
-            case 'CycleSpeed': return parameters.ColourMode === 6;
-            case 'Aperture': return parameters.FocusDistance > 0;
-            case 'Spring': case 'Damping': case 'Dissolve': return true;
-            default: return !(name.startsWith('Trail') && name !== 'Trail') || trail;
-        }
-    }
-
-    function particleParameterRange(parameter, cloud)
-    {
-        if (!['SizeStart', 'SizeEnd', 'TrailWidth'].includes(parameter.Name)) return parameter;
-        const world = cloud.SizeMode !== 'Pixels';
-        return world
-            ? { ...parameter, Minimum: 0.001, Maximum: parameter.Name === 'TrailWidth' ? 0.1 : 0.15, Step: 0.001, Unit: 'm', Digits: 3 }
-            : { ...parameter, Minimum: 0.5, Maximum: 12, Step: 0.5, Unit: 'px', Digits: 1 };
-    }
-
-    function paletteControl(holder, write)
-    {
-        const palette = holder.Palette;
-        const control = element('div', 'control palette');
-        const head = element('div', 'control-head', `<span>Palette <span class="unit">${palette.length} stops</span></span>`);
-        const tools = element('div', 'palette-tools');
-        const add = element('button', 'mini', '+');
-        add.title = 'Add stop';
-        add.disabled = palette.length >= MaximumPaletteStops;
-        add.addEventListener('click', () => write([...palette, palette[palette.length - 1]]));
-        const shuffle = element('button', 'mini', icon('reset', 10));
-        shuffle.title = 'Shuffle order';
-        shuffle.addEventListener('click', () => write([...palette].sort(() => Math.random() - 0.5)));
-        const reverse = element('button', 'mini', '⇄');
-        reverse.title = 'Reverse';
-        reverse.addEventListener('click', () => write([...palette].reverse()));
-        tools.append(add, shuffle, reverse);
-        head.appendChild(tools);
-        control.appendChild(head);
-
-        const strip = element('div', 'palette-strip');
-        strip.style.background = `linear-gradient(90deg, ${palette.length > 1 ? palette.join(', ') : `${palette[0]}, ${palette[0]}`})`;
-        control.appendChild(strip);
-
-        const stops = element('div', 'palette-stops');
-        palette.forEach((hex, index) =>
-        {
-            const stop = element('div', 'palette-stop');
-            const input = document.createElement('input');
-            input.type = 'color';
-            input.value = hex;
-            input.title = `Stop ${index + 1}`;
-            input.addEventListener('input', () => { const next = [...palette]; next[index] = input.value; write(next); });
-            stop.appendChild(input);
-            if (palette.length > 1)
-            {
-                const remove = element('button', 'mini', '×');
-                remove.title = 'Remove stop';
-                remove.addEventListener('click', () => write(palette.filter((_, i) => i !== index)));
-                stop.appendChild(remove);
-            }
-            stops.appendChild(stop);
+            const kind = PE.Forces.KindById(force.Kind);
+            const contribution = kind ? ForceContributions[kind.Give] : '';
+            const button = element('button', index === selectedIndex ? 'active' : '', `${force.Name} · ${force.Enabled ? `${force.Strength.toFixed(1)} ${ForceContributionUnits[contribution] || ''}` : 'Off'}`);
+            button.addEventListener('click', () => { uiMemory.particleForce = index; renderInspector(snapshot); });
+            list.appendChild(button);
         });
-        control.appendChild(stops);
-
-        const presets = element('div', 'choice-row');
-        for (const [name, swatches] of Object.entries(PalettePresets))
+        const controls = [list];
+        const force = forces[selectedIndex];
+        if (force)
         {
-            const button = element('button', '', `<span class="swatch-dots">${swatches.map((hex) => `<i style="background:${hex}"></i>`).join('')}</span>${name}`);
-            button.addEventListener('click', () => write([...swatches]));
-            presets.appendChild(button);
+            const kind = PE.Forces.KindById(force.Kind) || { Name: force.Kind, Give: 'flow', Unit: '' };
+            const path = (key) => `Forces.${selectedIndex}.${key}`;
+            controls.push(element('p', 'note', `${kind.Name} · ${ForceContributions[kind.Give]} · ${PE.Forces.Packable(force) ? 'GPU active' : 'Authored only'}`));
+            controls.push(particleSwitch('Enabled', force.Enabled, write(path('Enabled')), 'power'));
+            controls.push(slider(force, 'Strength', 'Strength amplitude', -20, 20, 0.05, kind.Unit, 2, write(path('Strength'))));
+            if (kind.Give === 'flow' && force.Kind !== 'tornado' && force.Kind !== 'outflow')
+                controls.push(slider({ Bearing: CompassFromField(force) }, 'Bearing', 'Compass bearing (travels toward)', 0, 360, 1, '°', 0, (degrees) => app.updateParticleField(path('Direction'), FieldFromCompass(degrees))));
+            if (force.Reaches !== 'everywhere')
+            {
+                controls.push(vector(force, 'Centre', 'World centre (m)', 0.05, false, write(path('Centre'))));
+                controls.push(slider(force, 'Radius', 'Influence radius', 0.5, 30, 0.05, 'm', 2, write(path('Radius'))));
+                controls.push(particleChoice({ Id: '' }, force, 'Fades', '', 'Falloff profile',
+                    Object.values(PE.Forces.Falloff).map((name) => [name === 'inverse-square' ? 'Inv²' : name[0].toUpperCase() + name.slice(1), name]), write(path('Fades'))));
+            }
+            else controls.push(element('p', 'note', 'Everywhere fields affect the full unbounded particle space.'));
+            controls.push(slider(force, 'Begins', 'Start delay', 0, 60, 0.1, 's', 1, write(path('Begins'))));
+            controls.push(slider(force, 'Lasts', 'Duration (0 = forever)', 0, 120, 0.1, 's', 1, write(path('Lasts'))));
+            controls.push(slider(force, 'Repeats', 'Repeat interval', 0, 120, 0.1, 's', 1, write(path('Repeats'))));
+            const remove = element('button', 'danger', `${icon('trash', 12)} Remove force field`);
+            remove.addEventListener('click', () => { app.updateParticleField('Forces', forces.filter((_, index) => index !== selectedIndex)); uiMemory.particleForce = 0; });
+            const actions = element('div', 'action-row');
+            actions.appendChild(remove);
+            controls.push(actions);
         }
-        control.appendChild(presets);
-        return control;
+        target.appendChild(card('Scene force fields', `${forces.length} ACTIVE`, controls, 'FORCE FIELDS'));
+
+        const chips = element('div', 'choice-row');
+        for (const kind of PE.Forces.ForceFieldKinds)
+        {
+            const button = element('button', '', `+ ${kind.Name}`);
+            button.addEventListener('click', () =>
+            {
+                // AddForceField from ParticleEditor.js.
+                const fresh = PE.Forces.BaseField(kind.Id);
+                const same = forces.filter((candidate) => candidate.Kind === kind.Id).length;
+                if (same) fresh.Name = `${fresh.Name} ${same + 1}`;
+                if (fresh.Reaches !== PE.Forces.Reach.Everywhere) { fresh.Centre = [0, 2, 0]; fresh.Radius = 4; }
+                uiMemory.particleForce = forces.length;
+                app.updateParticleField('Forces', [...forces, fresh]);
+            });
+            chips.appendChild(button);
+        }
+        target.appendChild(card('Add localized force', 'TAXONOMY', [chips]));
+
+        const storm = element('div', 'status-grid');
+        storm.appendChild(particleSwitch('Auto strikes', L.Auto, write('Lightning.Auto'), 'electric'));
+        storm.appendChild(particleSwitch('Lightning web', Web.Enabled, write('Web.Enabled'), 'strands'));
+        const thunder = app.particleWorld && app.particleWorld.Lightning.thunder;
+        if (thunder) storm.appendChild(particleSwitch('Thunder audio', thunder.enabled, (on) => { if (on) thunder.enable(); else thunder.disable(); renderInspector(snapshot); }, 'pulsering'));
+        const strike = element('button', '', `${icon('electric', 12)} Strike Lightning Bolt (L)`);
+        strike.addEventListener('click', () => app.strikeLightning());
+        const strikeRow = element('div', 'action-row');
+        strikeRow.appendChild(strike);
+        target.appendChild(card('Lightning', app.particleWorld ? `${particleNumber(app.particleWorld.Lightning.strikes || 0)} strikes` : '', [
+            storm,
+            strikeRow,
+            slider(L, 'IntervalMin', 'Minimum interval', 0.2, 30, 0.1, 's', 1, write('Lightning.IntervalMin')),
+            slider(L, 'IntervalMax', 'Maximum interval', 0.2, 60, 0.1, 's', 1, write('Lightning.IntervalMax')),
+            slider(L, 'Distance', 'Storm distance (thunder delay)', 50, 6000, 20, 'm', 0, write('Lightning.Distance')),
+            slider(L, 'Amp', 'Jagged roughness', 0.2, 5, 0.05, 'm', 2, write('Lightning.Amp')),
+            slider(L, 'Levels', 'Subdivision depth', 3, 7, 1, '', 0, (amount) => app.updateParticleField('Lightning.Levels', Math.round(amount))),
+            slider(L, 'BranchChance', 'Secondary branching probability', 0, 1, 0.02, '', 2, write('Lightning.BranchChance')),
+            slider(Web, 'Interval', 'Re-arc interval', 0.1, 3, 0.05, 's', 2, write('Web.Interval')),
+            slider(Web, 'Links', 'Arcs per node', 1, 4, 1, '', 0, (amount) => app.updateParticleField('Web.Links', Math.round(amount))),
+        ], 'STORM'));
+
+        target.appendChild(particleRecordCard('ForceSource (.levelspace)', encodeParticleForces(forces)));
     }
 
     function renderColliderInspector(host, collider, snapshot)
@@ -2696,7 +2901,7 @@ export function mountStudioUI({ app, refs })
         const tabDefs = [
             ['presets', 'Scene Presets', ScenePresets.length],
             ['forces', 'Force Generators', ForceGeneratorTypes.length],
-            ['particles', 'Particle Clouds', ParticleTemplates.length],
+            ['particles', 'Particle Effects', PE.Presets.length],
             ['emitters', 'Sources & Colliders', 4],
             ['flipbook', 'Flipbook', ''],
         ];
@@ -2739,15 +2944,15 @@ export function mountStudioUI({ app, refs })
 
         const subBar = element('div', 'drawer-subfilters');
         const subCategories = uiMemory.drawerTab === 'presets'
-            ? ['All', 'VFX', 'Studio', 'Pyro']
+            ? ['All', 'Particles', 'VFX', 'Studio', 'Pyro']
             : uiMemory.drawerTab === 'forces'
                 ? ['All', ...ForceCategories]
                 : uiMemory.drawerTab === 'particles'
-                    ? ['All', ...ParticleCategories]
+                    ? ['All', ...ParticleGroups]
                     : [];
         for (const sub of subCategories)
         {
-            const chip = element('button', uiMemory.drawerFilter === sub ? 'active' : '', sub === 'VFX' ? 'VFX Suite (4)' : sub === 'Studio' ? 'Fluid Studio (18)' : sub === 'Pyro' ? 'Pyro Suite (18)' : sub);
+            const chip = element('button', uiMemory.drawerFilter === sub ? 'active' : '', sub === 'All' ? sub : `${sub === 'Particles' ? 'Particle Editor' : sub === 'VFX' ? 'VFX Suite' : sub === 'Studio' ? 'Fluid Studio' : 'Pyro Suite'} (${ScenePresets.filter((preset) => preset.Family === sub).length})`);
             chip.addEventListener('click', () =>
             {
                 uiMemory.drawerFilter = sub;
@@ -2758,7 +2963,7 @@ export function mountStudioUI({ app, refs })
         const hintText = uiMemory.drawerTab === 'forces'
             ? `${app.scene.Forces.length} / ${MaximumForceGenerators} force slots · click to add into active Simulation Folder`
             : uiMemory.drawerTab === 'particles'
-                ? `${(app.scene.Particles || []).length} particle ${(app.scene.Particles || []).length === 1 ? 'cloud' : 'clouds'} in active simulation · click to add`
+                ? `${(app.scene.Particles || []).length} / ${MaximumParticleEffects} particle effects · Particle Editor presets · click to add`
                 : uiMemory.drawerTab === 'presets'
                     ? `Click card to replace scene · or click "+ Folder" to add alongside existing simulations`
                     : uiMemory.drawerTab === 'flipbook'
@@ -2792,7 +2997,7 @@ export function mountStudioUI({ app, refs })
 
         if (uiMemory.drawerTab === 'presets')
         {
-            const families = [['VFX', 'Derez, Mocap & Lensing VFX'], ['Studio', 'Fluid Studio Scenes'], ['Pyro', 'Pyro & Ordnance Scenes']];
+            const families = [['Particles', 'Particle Editor Scenes'], ['VFX', 'Lensing VFX'], ['Studio', 'Fluid Studio Scenes'], ['Pyro', 'Pyro & Ordnance Scenes']];
             for (const [family, title] of families)
             {
                 if (uiMemory.drawerFilter !== 'All' && uiMemory.drawerFilter !== family) continue;
@@ -2851,27 +3056,28 @@ export function mountStudioUI({ app, refs })
 
         if (uiMemory.drawerTab === 'particles')
         {
-            for (const category of ParticleCategories)
+            if (app.particleProblem) body.appendChild(element('p', 'note', app.particleProblem));
+            for (const group of ParticleGroups)
             {
-                if (uiMemory.drawerFilter !== 'All' && uiMemory.drawerFilter !== category) continue;
-                const members = ParticleTemplates.filter((entry) => entry.Category === category && matchesDrawerQuery(entry.Name, entry.Summary));
+                if (uiMemory.drawerFilter !== 'All' && uiMemory.drawerFilter !== group) continue;
+                const members = PE.Presets.filter((preset) => preset.group === group && matchesDrawerQuery(preset.name, preset.blurb));
                 if (members.length === 0) continue;
-                const group = element('div', 'asset-group');
-                group.appendChild(element('h4', '', `${category} <span>${members.length}</span>`));
+                const box = element('div', 'asset-group');
+                box.appendChild(element('h4', '', `${group} <span>${members.length}</span>`));
                 const row = element('div', 'asset-row');
-                for (const template of members)
+                for (const preset of members)
                 {
                     row.appendChild(buildVisualCard({
-                        previewCanvas: renderParticleThumbnail(template),
-                        pillText: `${template.Defaults.Count} pts`,
-                        title: template.Name,
-                        summary: template.Summary,
-                        badge: `${template.Defaults.Mode} · ${template.Defaults.Shape}`,
-                        onClick: () => app.addParticles(template.Id),
+                        previewCanvas: renderParticleThumbnail(preset),
+                        pillText: preset.p.kind === 7 ? `${preset.p.fibre.strands} strands` : `${formatCells(preset.p.capacity)} cap`,
+                        title: preset.name,
+                        summary: preset.blurb,
+                        badge: ParticleKindLabels[preset.p.kind] || 'Particles',
+                        onClick: () => app.addParticles(preset.id),
                     }));
                 }
-                group.appendChild(row);
-                body.appendChild(group);
+                box.appendChild(row);
+                body.appendChild(box);
             }
             return;
         }
@@ -2922,6 +3128,12 @@ export function mountStudioUI({ app, refs })
         refs.statusStep.textContent = `${metrics.stepMilliseconds.toFixed(1)} ms · ${metrics.passes} passes`;
         refs.statusGrid.textContent = `${metrics.resolution.join('×')} · ${formatCells(metrics.cells)}`;
         refs.statusForces.textContent = `${metrics.forces} active · ${metrics.emitters} sources${metrics.particleSystems ? ` · ${formatCells(metrics.particles)} particles` : ''}`;
+        // Live "Particles alive" readout of the selected effect (the Particle Editor's 01 / LIVE SOLVER figure, read back every 3rd step).
+        for (const cell of refs.inspector.querySelectorAll('[data-particle-alive]'))
+        {
+            const effect = app.particleWorld && app.particleWorld.Effects.get(cell.getAttribute('data-particle-alive'));
+            cell.textContent = Math.round(effect && effect.Gpu && effect.Gpu.stats_ ? effect.Gpu.stats_.alive : 0).toLocaleString('en-US');
+        }
         refs.statusText.innerHTML = `HTML preview · <b>WebGL2 GPU solver</b> · ${metrics.playing ? 'simulating' : 'paused'}`;
     }
 
@@ -3116,30 +3328,5 @@ export function mountStudioUI({ app, refs })
         }
     });
 
-    //------------------------------------------------------------------------------------------------------------------------
-    //                                 VIEWPORT DRAG & DROP — drop a mesh file straight onto the stage
-    //------------------------------------------------------------------------------------------------------------------------
-
-    const dropTarget = app.canvas;
-    if (dropTarget && dropTarget.addEventListener)
-    {
-        dropTarget.addEventListener('dragover', (event) =>
-        {
-            if (!event.dataTransfer) return;
-            event.preventDefault();
-            event.dataTransfer.dropEffect = 'copy';
-            dropTarget.classList.add('mesh-drop');
-        });
-        dropTarget.addEventListener('dragleave', () => dropTarget.classList.remove('mesh-drop'));
-        dropTarget.addEventListener('drop', (event) =>
-        {
-            const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
-            if (!file) return;
-            event.preventDefault();
-            dropTarget.classList.remove('mesh-drop');
-            importCustomObjectFile(file);
-        });
-    }
-
-    return { renderAll, updateMetrics, toggleDrawer, timeline, state: uiMemory, importCustomObjectFile };
+    return { renderAll, updateMetrics, toggleDrawer, timeline, state: uiMemory };
 }

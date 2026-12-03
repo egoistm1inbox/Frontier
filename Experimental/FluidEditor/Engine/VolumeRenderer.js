@@ -7,7 +7,6 @@
 import * as Shaders from './FluidShaders.js';
 import { Vec3 } from './OrbitCamera.js';
 import { ForceTypeById, ColourRamps, ScalarChannels, SliceAxes, VolumeFilters, VectorModes, emitterTransform } from './ForceGeneratorCatalog.js';
-import { ParticleDistortionModes, HaltedParticleSystems } from './ParticleCatalog.js';
 import { nodeWeight, keyedNode } from './KeyTracks.js';
 
 function hexToRgb(hex)
@@ -79,12 +78,6 @@ export class VolumeRenderer
     {
         const volume = scene.Visualizers && scene.Visualizers.Volume;
         if (volume && (volume.ShimmerStrength || 0) > 0.0005) return true;
-        for (const node of scene.Particles || [])
-        {
-            if (!node.Visible || !node.Enabled || HaltedParticleSystems.has(node)) continue;
-            if (node.DistortionMode && node.DistortionMode !== 'Off' && (node.DistortionStrength || 0) > 0.0005) return true;
-            if ((node.GlitchAmount || 0) > 0.001 && ((node.GlitchScanlines || 0) > 0.001 || (node.GlitchChromatic || 0) > 0.001)) return true;
-        }
         return false;
     }
 
@@ -149,31 +142,11 @@ export class VolumeRenderer
             gl.uniform3f(uniforms.uShimmerParams, 14, 2.2, 0);
         }
 
-        // 2. Particle Distortion & Lensing (Layer 218) + Screen-Space Glitch (Layer 217)
-        let lensCount = 0, glitchCount = 0;
+        // 2. Screen-space lens and glitch slots: the template particle system that filled them was removed (Particle Editor effects draw
+        //    their own lensing in Particles/ParticleWorld.js), so they stay empty.
+        const lensCount = 0, glitchCount = 0;
         this.lensScratchA.fill(0); this.lensScratchB.fill(0);
         this.glitchScratchA.fill(0); this.glitchScratchB.fill(0);
-        for (const node of scene.Particles || [])
-        {
-            if (!node.Visible || !node.Enabled || HaltedParticleSystems.has(node)) continue;
-            const proj = this.projectWorldSphere(node.Position, Math.max(0.25, node.Radius * 1.35), camera, matrices.viewProjection);
-            if (!proj) continue;
-            const dMode = Math.max(0, ParticleDistortionModes.indexOf(node.DistortionMode));
-            if (dMode > 0 && (node.DistortionStrength || 0) > 0.0005 && lensCount < 16)
-            {
-                const lensRad = Math.max(0.03, (node.DistortionRadius ?? 0.28) * Math.min(1.6, proj.screenRadius * 3.2));
-                const horizon = (node.DistortionHorizon ?? 0) * Math.min(1.6, proj.screenRadius * 3.2);
-                this.lensScratchA.set([proj.uvX, proj.uvY, node.DistortionStrength, lensRad], lensCount * 4);
-                this.lensScratchB.set([dMode, horizon, node.DistortionChromatic ?? 0, 0], lensCount * 4);
-                lensCount += 1;
-            }
-            if ((node.GlitchAmount || 0) > 0.001 && ((node.GlitchScanlines || 0) > 0.001 || (node.GlitchChromatic || 0) > 0.001) && glitchCount < 16)
-            {
-                this.glitchScratchA.set([proj.uvX, proj.uvY, Math.max(0.08, proj.screenRadius * 1.25), node.GlitchAmount], glitchCount * 4);
-                this.glitchScratchB.set([node.GlitchRate ?? 14, node.GlitchScanlines ?? 0, node.GlitchChromatic ?? 0, 0], glitchCount * 4);
-                glitchCount += 1;
-            }
-        }
         gl.uniform1i(uniforms.uLensCount, lensCount);
         gl.uniform4fv(uniforms.uLensA, this.lensScratchA);
         gl.uniform4fv(uniforms.uLensB, this.lensScratchB);
@@ -211,7 +184,6 @@ export class VolumeRenderer
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         const visualizers = scene.Visualizers;
         if (visualizers.Debris && visualizers.Debris.Visible) this.renderDebris(visualizers.Debris, matrices);
-        if (this.particles && scene.Particles) this.particles.render(scene, matrices, typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1, camera);
 
         if (usePost)
         {
@@ -992,52 +964,6 @@ export class VolumeRenderer
         }
     }
 
-    particleGizmo(node, selected, opacity, time)
-    {
-        const alpha = (node.Enabled ? 1 : 0.35) * opacity;
-        const colour = selected ? [1, 1, 1, alpha] : [0.66, 0.55, 0.98, alpha * 0.9];
-        const faint = [colour[0], colour[1], colour[2], alpha * 0.4];
-        const c = node.Position, r = Math.max(0.05, node.Radius);
-        const axis = Vec3.normalize(node.Direction);
-        switch (node.Shape)
-        {
-            case 'Sphere':
-            case 'Dome': this.sphereWire(c, r, colour); break;
-            case 'Box':
-            case 'SurfaceShell': this.box(c, [r, r, r], colour); break;
-            case 'Grid':
-                this.box(c, [r, r, r], colour);
-                this.box(c, [r * 0.5, r * 0.5, r * 0.5], faint);
-                break;
-            case 'Torus':
-                this.circle(c, axis, r * 1.25, colour, 48);
-                this.circle(c, axis, r * 0.72, faint, 36);
-                break;
-            case 'MocapFigure':
-                this.box(c, [r * 0.45, r * 0.92, r * 0.3], colour);
-                this.circle(Vec3.add(c, [0, r * 0.78, 0]), [0, 1, 0], r * 0.14, faint, 24);
-                break;
-            case 'Disc': this.circle(c, axis, r, colour, 40); this.circle(c, axis, r * 0.5, faint, 24); break;
-            case 'Ring': this.circle(c, axis, r, colour, 48); this.dashedCircle(c, axis, r * 1.08, faint, 32); break;
-            case 'Line':
-                this.polyline([Vec3.add(c, Vec3.scale(axis, -r)), Vec3.add(c, Vec3.scale(axis, r))], colour);
-                this.chevron(Vec3.add(c, Vec3.scale(axis, r)), axis, 0.12, colour);
-                this.chevron(Vec3.add(c, Vec3.scale(axis, -r)), Vec3.scale(axis, -1), 0.12, colour);
-                break;
-            default:
-                this.polyline([Vec3.add(c, [-0.15, 0, 0]), Vec3.add(c, [0.15, 0, 0])], colour);
-                this.polyline([Vec3.add(c, [0, -0.15, 0]), Vec3.add(c, [0, 0.15, 0])], colour);
-                this.polyline([Vec3.add(c, [0, 0, -0.15]), Vec3.add(c, [0, 0, 0.15])], colour);
-        }
-        if (node.Mode === 'Emit' && node.Speed > 1e-3) this.arrow(c, axis, Math.min(1.2, 0.3 + node.Speed * 0.08), colour);
-        if (node.Mode === 'Cloner')
-        {
-            // Breathing marker: cloners pulse so they read as "held formation" rather than a source.
-            const pulse = 1 + 0.06 * Math.sin(time * 3);
-            this.dashedCircle(c, [0, 1, 0], r * pulse * 1.15, faint, 28);
-        }
-    }
-
     emitterGizmo(emitter, selected, opacity, time = 0)
     {
         const alpha = (emitter.Enabled ? 1 : 0.35) * opacity;
@@ -1152,7 +1078,7 @@ export class VolumeRenderer
         const show = (node) => node.Visible;
         for (const force of scene.Forces) if (show(force)) this.forceGizmo(keyedNode(force, solver.time), force.Id === selection, gizmos.Opacity * (0.3 + 0.7 * nodeWeight(force, solver.time)), solver.time);
         for (const emitter of scene.Emitters) if (show(emitter)) this.emitterGizmo(keyedNode(emitter, solver.time), emitter.Id === selection, gizmos.Opacity * (0.3 + 0.7 * nodeWeight(emitter, solver.time)), solver.time);
-        for (const node of scene.Particles || []) if (show(node)) this.particleGizmo(node, node.Id === selection, gizmos.Opacity * (0.3 + 0.7 * nodeWeight(node, solver.time)), solver.time);
+        // Particle Editor effects draw their own origin markers (Particles/ParticleWorld.js constructLines), as the Particle Editor does.
         for (const collider of scene.Colliders) if (collider.Visible && collider.Id === selection) this.sphereWire(collider.Position, collider.Radius * 1.04, [1, 1, 1, 0.8]);
         if (this.lineVertexCount === 0) return;
         const uniforms = context.use(this.programs.lines);

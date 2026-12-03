@@ -5,7 +5,7 @@
 //
 // A track animates one amount of one owner:
 //   - a layer parameter or layer Weight inside a stack  → stack.Tracks[]  Path = "<layer token>/<Parameter or Weight>"
-//   - a field of a flat node (force, emitter, particle) → node.Tracks[]   Path = "<Field>"; Path "Weight" is the node's timing
+//   - a field of a flat node (force, emitter) → node.Tracks[]   Path = "<Field>"; Path "Weight" is the node's timing
 // Track = { Path, Extrapolation, Period, Keys: [{ Time, Amount, Ease, In, Out }] }, keys sorted by Time (seconds).
 //   Ease (of the key that starts a segment): 0 Constant · 1 Linear · 2 Smooth (monotone cubic Hermite, auto tangents) ·
 //                                            3 Bezier (cubic Hermite with explicit tangents: Out of this key, In of the next, amount/s)
@@ -272,7 +272,7 @@ export function envelopeToTrack(node)
 //                                                  NODE WEIGHT AND KEYED FIELDS
 //------------------------------------------------------------------------------------------------------------------------
 
-/** Timing fields of a force, emitter or particle cloud: the generator of its Weight track until Weight is keyed by hand. */
+/** Timing fields of a force or emitter: the generator of its Weight track until Weight is keyed by hand. */
 export const TimingFields = Object.freeze(['StartTime', 'Duration', 'Fade', 'Repeat']);
 const EnvelopeTracks = new WeakMap();
 
@@ -290,7 +290,7 @@ export function weightTrackOf(node)
     return track;
 }
 
-/** Weight (0..1) of a force, emitter or particle cloud at `time`: scales its strength or emission. 1 when nothing is keyed. */
+/** Weight (0..1) of a force or emitter at `time`: scales its strength or emission. 1 when nothing is keyed. */
 export function nodeWeight(node, time)
 {
     const track = weightTrackOf(node);
@@ -300,11 +300,11 @@ export function nodeWeight(node, time)
 /** True when the node's Weight changes over time (timing fields or an explicit Weight track). */
 export function hasWeightTrack(node) { return Boolean(weightTrackOf(node)); }
 
-/** Fields of a flat node that cannot be keyed: identity, the Weight generator, and the GPU fields a particle cloud's layers own. */
+/** Fields of a flat node that cannot be keyed: identity and the Weight generator. Particle Editor effects keep no keyed tracks. */
 const UnkeyableFields = new Set(['Id', 'Kind', 'Name', 'Type', 'Template', 'Tracks', 'Stack', 'Visible', ...TimingFields]);
 export function isKeyableField(node, name)
 {
-    if (name === 'Weight') return node.Kind === 'Force' || node.Kind === 'Emitter' || node.Kind === 'Particles';
+    if (name === 'Weight') return node.Kind === 'Force' || node.Kind === 'Emitter';
     if (node.Kind === 'Particles' || UnkeyableFields.has(name) || !(name in node)) return false;
     const value = node[name];
     return typeof value === 'number' || typeof value === 'boolean' || (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value))

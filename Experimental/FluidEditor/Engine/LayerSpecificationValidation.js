@@ -6,10 +6,10 @@
 
 export const ParameterTypes = Object.freeze(['Float32', 'Int32', 'UInt32', 'Bool', 'Vector3', 'ColourLinear', 'Choice', 'Ramp8', 'Token']);
 export const LayerPhases = Object.freeze(['Inject', 'Advance', 'Shade', 'Overlay']);
-export const LayerStacks = Object.freeze(['GasVolume', 'ParticleCloud']);
-export const ParameterTargets = Object.freeze(['Domain', 'Volume', 'Link', 'Particles']);
+export const LayerStacks = Object.freeze(['GasVolume']);
+export const ParameterTargets = Object.freeze(['Domain', 'Volume', 'Link']);
 // Which evaluated blocks each stack may write.
-export const StackTargets = Object.freeze({ GasVolume: ['Domain', 'Volume', 'Link'], ParticleCloud: ['Particles'] });
+export const StackTargets = Object.freeze({ GasVolume: ['Domain', 'Volume', 'Link'] });
 
 const isHexColour = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 

@@ -60,37 +60,33 @@ Fields are 3D grids stored as 2D tile atlases (`RGBA16F`, hardware bilinear + ma
 | 6 | Projection | `DivergenceFragment` → `PressureFragment` × N Jacobi → `GradientFragment` with closed / open-top / open boundaries and solid Neumann cells |
 | 7 | Tracers | `TracerUpdateFragment` — RK2 particle integration, lifetime respawn, previous-frame copy for trails |
 
-### Particle / mograph system (`Engine/ParticleCatalog.js` · `ParticleShaders.js` · `ParticleSimulation.js`)
+### Particles: the Particle Editor, ported verbatim (`Particles/`)
 
-A self-contained GPU particle module that shares the force-generator gizmos with the gas solver — drag any force through a system and it reacts. Unlimited simultaneous systems (no 4-system cap) × 16 384 particles each.
-
-| Layer | Contents |
-| :--- | :--- |
-| **Catalog** (portable, no WebGL) | 16 shapes `Point · Sphere · Box · Disc · Ring · Line · Grid · Torus · Box Shell · Mocap Figure · Dome · Object Surface · Spiderweb · Cloth Grid · Flora Bed · Firework Shell`, modes `Emit · Cloner`, colour rules `Life · Speed · Displacement · Height · Seed · Swatch · Cycle`, blend/style, 18 sprite cutouts, 54 templates |
-| **Cinematic look** | World-space sprite sizing with log-spread size randomness (dust ↔ bokeh), sprite footprints `Glow · Disc · Bokeh · Star · Square`, fake depth of field (focus distance + aperture → circle of confusion grows/fades), additive glow halo pass, turbulence field (scale + evolution), Form-style cloner **Dissolve**, sphere **Fill**. Templates *Stardust Ribbon, Nebula Burst, Dissolving Sphere, Bioluminescent Bloom*; presets *Stardust* and *Dissolving Form* |
-| **Trails** | Per-particle GPU history ring (`side × side·L` texture, up to 64 samples at a chosen interval), rendered as Catmull-Rom splines extruded into screen-space ribbons (width in metres or pixels, taper, fade, 1–4 subdivisions, particle or along-trail palette colour, glow halo pass, trailed fraction). Templates *Light Strands, Silk Ribbons, Neon Filaments*; preset *Light Strands* |
-| **World Grid** | The domain size is one *tile*; `Tiles` (up to 5 per axis) runs several adjacent tiles as one seamless field, so gas crosses seams freely. `Follow` (Emitter / Particles / Camera) slides the window across an infinite tile lattice by whole tiles whenever the target enters a neighbour tile — fields are moved by an exact cell offset (`ShiftFragment`), so smoke already laid down keeps simulating in world space instead of being clipped at the old box. Emitter paths *Straight* and *Slalom* give unbounded drives; preset *Drift Run · World Grid* |
-| **Infinite Grid** | `Domain.Grid = Infinite`: no box. An unbounded lattice of cubic tiles (`TileSize`, `TileResolution`³ cells) lives in a slot atlas (`TilePool`); a 64×16×64 tile→slot lookup texture around a sliding focus gives tile-aware addressing (`SparseVolumeChunk`, swapped into every kernel by `sparse()`), so advection / projection / overlays / particles run unchanged across tile seams. Emitter tiles are pinned; an occupancy pass (`OccupancyFragment`) is read back every 3 frames to allocate neighbours across faces gas presses on and free tiles that emptied. Ground is y = 0. Presets *Infinite Grid · Drift / Plume* |
-| **Shaders** | `ParticleShapeChunk` (lattice + random sampling per shape), update kernel (spawn, force field × influence, gas coupling, gravity, drag, curl wander, cloner spring, floor bounce, timing envelope), soft-sprite + streak render |
-| **Simulation** | One ping-pong record per scene node, lazily created and pruned; borrows solver force uniforms + velocity volume |
-
-**Cloners** hold a formation (Fibonacci sphere, sunflower disc, cubic lattice, ring, line) with a spring and colour by displacement — the mograph effector workflow: your force gizmos are the effectors. Presets *Mograph Field* and *Celebration* hide the volume render entirely. Adding a shape/colour rule/template = one catalog entry + one shader branch; the C++ port mirrors the same numeric codes.
-
-#### 3D object carriers & object-surface spawn (`Engine/ObjectMeshCatalog.js`)
-
-A particle's visual is not necessarily a sprite, and a spawn is not necessarily a primitive: **Layer 211 *Sprite & Object*** picks the visual carrier (`Sprite` or `Object3D`) and **Layer 201 *Spawn*** can use `ObjectSurface` as its origin. Both read the same mesh catalogue and the same imported custom mesh.
+The particle system is the Particle Editor's own (`Experimental/ParticleEditor`, WebGPU). `Particles/Engine/` holds unmodified copies of
+its engine (`pe.js · fibres.js · presets.js · shaders.js · lightning.js · forcefields.js · edits.js`) plus `engine.js`. `engine.js` has
+four opt-in additions and is otherwise byte for byte the same: keep the colour target, a depth-only floor, the clear alpha, and
+additive blends that keep alpha. `FluidValidation.mjs` §8 compares the copies with the reference files. `Particles/ParticleWorld.js`
+hosts the engine the way `ParticleEditor.js` does:
 
 | Piece | What it does |
 | :--- | :--- |
-| **19 object meshes** | `Cube · Sphere · Coin · CrystalShard · HexPrism · StarPoly · UtahTeapot · SportsCar · ObsidianHand · SculptedBust · TorusKnot · PrecisionGear · CrystalCluster · Archway · FacetedSpire · WingedButterfly · WingedBird · FishBody · CustomObject` — 10 061 procedural triangles, built and cached on first use |
-| **Spawn sampling** | Area-weighted CDF over the mesh with stratified quasirandom picks: `EvenSurface`, `SurfaceVolume` (a third of the anchors pulled toward the interior) and `RidgeAccent` (crease edges found by dihedral angle, 72% of anchors on ridges). Anchors are baked on the CPU, uploaded once as `RGBA32F` (two texels per anchor) and fetched per particle with `texelFetch` |
-| **3D carrier pass** | `gl_VertexID / verticesPerParticle` = particle, remainder = mesh corner; corners come from an `RGBA32F` texel mesh, so the whole pass is `emptyVao` + `drawArrays(TRIANGLES)` — no vertex buffers, attributes or instanced divisors. Per-particle spin + tilt matrix, Blinn-Phong with roughness→spec-power, metallic boost and grazing Fresnel (`ObjectSpin · ObjectTilt · ObjectRoughness · ObjectMetallic · ObjectGlow`) |
-| **Backing surfaces** | `BackingSurface` draws the spawn mesh behind the cloud once per system: `ObsidianGlossy` (dual studio softboxes + deep Fresnel on black), `BrushedChrome` (anisotropic brushed bands) or `GhostWireframe` (emissive silhouette drawn with `gl.LINES` over the same program) |
-| **Custom mesh import** | `.obj`, binary/ascii `.stl` and `.json` (`{vertices, indices}`) parse into a runtime registry, normalised to a unit bounding radius. Import from the Inspector button on **either** layer or by dropping the file **onto the viewport**; the id is stored once on the Spawn layer and both the origin and the carrier follow it (`CustomObjectId`). Unknown ids fall back to the Utah Teapot |
-| **New origins & cutouts** | Spawn shapes `Spiderweb` (spokes + sagging rings), `ClothGrid` (drape folds), `FloraBed` (rooted, wind-bent blades), `FireworkBurst` (lobed shells) plus the object surface; sprite cutouts 9–17 `SnowCrystal · RainDrop · LeafBlade · BlossomPetal · CrystalShard2D · ShockRing · RadarArc · AuroraCurtain · CoinDisc` |
-| **Content** | 54 particle templates and 46 scene presets — 14 new templates (*Spiderweb Orb, Cloth Flag, Flora Meadow, Object Ridge Pour, Obsidian Hand Halftone, Coin Fountain, Crystal Shatter, Starling Murmuration, Bioluminescent Fish School, Ferrofluid Spikes, Aurora Curtain, Radar Sweep, Autumn Leaves, Sakura Petals*) and 6 multi-cloud presets (*Obsidian Gallery, Aviary at Dusk, Coral Reef Drift, Mint Vault, Sakura Courtyard, Signal Array*) |
+| **Effects** | Every one of the Particle Editor's 52 presets (14 groups: Effects, Weather, Wind-blown, Physics, VFX, Storms, Ground, Aircraft, Ambient, Water, Light fibres, Transitions, Space, Fields), up to 24 at once. Effects are numbered 1, 2, … like a Particle Editor scene tab. The number seeds each effect's random stream (`(Step·7919 + Number·104729) >>> 0`) |
+| **Clock** | `dt = min(0.05 s, frame time) × TimeScale` and Step advances 16.6 ms, as in the Particle Editor. Pausing, scrubbing and the timeline stop the particle clock. Reset re-seeds every effect |
+| **Particle field** | The scene-wide wind grid, force sources, lightning, web and thunder (`scene.ParticleField`), edited on the inspector's *Field* page |
+| **Space** | Particle space is the Particle Editor's: the floor is y = 0, placed on the gas domain's ground (y = 0 on the Infinite Grid). `node.Position` mirrors `P.origin` + ground for gizmos and Follow |
+| **Compositing** | The WebGPU canvas lies over the WebGL2 gas canvas. It is transparent: additive light adds onto the gas, and alpha-blended particles cover it, the same sums as blending onto the Particle Editor's clear colour. While a black hole or heat shimmer is visible, the gas frame is copied into the WebGPU canvas so their lens pass bends the gas too |
+| **Inspector** | The Particle Editor's inspector on 5 pages (Overview · Source / Form & Path · Motion & FX / Glow & Colour · Modules & Record / Sparks & Record · Field), with the same ranges and labels. Keys **B** (burst) and **L** (lightning strike) |
+| **Files** | Preset documents (Revision 3) carry `[[Particle]] Preset = "<Particle Editor preset>"` with the full parameter block `P`, plus `[ParticleField]` and an optional `[Camera]`. Scene JSON Version 6. Particle clouds from older files (the removed template / layer-stack system) are dropped on import |
+| **Presets** | *Particle Lab* (the Particle Editor's default scene: sparks, leaves, atoms, chemicals), *Storm & Lightning*, and *Singularity Lens* (black hole) |
 
-Evidence: `Exhibits/FluidEditor/Results/ObjectCarriers_SpawnObjects_CustomMesh.png` (all 19 meshes, the nine new cutouts, the four backing surfaces and the anchor/texel numbers) and `ObjectCarriers_NewTemplatesAndPresets.png` (rendered thumbnails of the 14 templates and the composition of the 6 presets). `FluidValidation.mjs` §13 covers the catalogue, anchor sampling determinism, texel packing, all three import formats, and the GPU object + backing passes.
+Particles need WebGPU. Without it the gas runs as before, and the Particles drawer says why particles are unavailable.
+
+### World grid
+
+| Piece | What it does |
+| :--- | :--- |
+| **World Grid** | The domain size is one *tile*; `Tiles` (up to 5 per axis) runs several adjacent tiles as one seamless field, so gas crosses seams freely. `Follow` (Emitter / Particles / Camera) slides the window across an infinite tile lattice by whole tiles whenever the target enters a neighbour tile — fields are moved by an exact cell offset (`ShiftFragment`), so smoke already laid down keeps simulating in world space instead of being clipped at the old box. Emitter paths *Straight* and *Slalom* give unbounded drives; preset *Drift Run · World Grid* |
+| **Infinite Grid** | `Domain.Grid = Infinite`: no box. An unbounded lattice of cubic tiles (`TileSize`, `TileResolution`³ cells) lives in a slot atlas (`TilePool`); a 64×16×64 tile→slot lookup texture around a sliding focus gives tile-aware addressing (`SparseVolumeChunk`, swapped into every kernel by `sparse()`), so advection / projection / overlays / particles run unchanged across tile seams. Emitter tiles are pinned; an occupancy pass (`OccupancyFragment`) is read back every 3 frames to allocate neighbours across faces gas presses on and free tiles that emptied. Ground is y = 0. Presets *Infinite Grid · Drift / Plume* |
 
 ### Gas layer stack (`Engine/LayerStack.js` · plan `Documentation/Plans/Ongoing/FluidLayerStack.md`, phases 1–2)
 
@@ -99,19 +95,14 @@ Evidence: `Exhibits/FluidEditor/Results/ObjectCarriers_SpawnObjects_CustomMesh.p
   validates the rules and writes `Engine/LayerSpecifications.js` with its hash. `FluidValidation.mjs` fails if the generated file is stale.
 - **Evaluation:** layers fold top to bottom (Inject → Advance → Shade → Overlay) into `scene.Domain` and `Visualizers.Volume`, so the solver and
   renderer are unchanged. A disabled or missing layer contributes its neutral amount (for example, no Smoke shading = smoke not drawn).
-  Weight 0–1, Blend (Replace / Add / Multiply / Maximum) and Solo per layer. Without the Domain layer the gas stops and particles keep running.
+  Weight 0–1, Blend (Replace / Add / Multiply / Maximum) and Solo per layer. Without the Domain layer the gas stops.
 - **Presets:** all 36 convert on load and evaluate to the identical fields (checked). Existing Domain and Volume Render sliders write into
   the owning layer. Each emitter has a linked Source layer.
 - **Presets are documents:** `Presets/*.toml` (36 `frontier-fluid-preset` files: scene summary, grid, render settings, debris, the gas
-  stack, emitters, force fields, colliders, particle systems). After editing run `node Experimental/FluidEditor/GeneratePresetLibrary.mjs`
+  stack, emitters, force fields, colliders, Particle Editor effects). After editing run `node Experimental/FluidEditor/GeneratePresetLibrary.mjs`
   (writes `Engine/PresetLibrary.js`). *Save as preset* in the top menu downloads the current scene as a document. The conversion from the
   old hardcoded objects is recorded in `Exhibits/FluidEditor/Results/PresetConversion.json` (36/36 identical scenes, identical FluidMetrics).
-- **Particle systems are layer stacks:** every particle system has its own stack (Spawn, Home spring, Gravity, Drag, Noise, Field
-  influence, Gas coupling, Bounce, Colour rule, Size over life, Sprite, Trail; categories 201–212 in `Engine/LayerSpecifications.toml`).
-  The Inspector shows the stack (+ Add layer, enable, weight, blend, solo, reorder, delete) and the selected layer's settings. Templates
-  are `ParticleTemplates/*.toml` (`frontier-particle-template`, 26 converted plus *Empty Cloud* = Spawn + Sprite), bundled by the same
-  `GeneratePresetLibrary.mjs` into `Engine/ParticleTemplateLibrary.js`. Each particle entry of a preset carries its stack
-  (`[[Particle.Layer]]`). Conversion record: `Exhibits/FluidEditor/Results/ParticleTemplateConversion.json`.
+- **Particles are not layer stacks:** particle effects are Particle Editor effects (see *Particles* above). The stack covers the gas only.
 - **Files:** scene JSON Version 3 adds `GasStack`; Version 2 files convert. Stack TOML (`frontier-effect-stack`) round-trips byte for byte;
   unknown categories and parameters are kept verbatim and inert.
 
