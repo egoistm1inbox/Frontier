@@ -127,12 +127,14 @@ void PrintDrivingControlsLegend()
         << "  T                    Cycle Assists (Sport -> Drift/Off -> Safe)\n"
         << "  C / V / Tab          Cycle Camera (Chase / Drift / Interior Cockpit / HMI / Orbit / Portal B)\n"
         << "  P / O                Cycle 2D Portal Shape (Rect/Circle/Hex/Octagon/Cutout) / Toggle World B Cam\n"
-        << "  H                    Toggle HMI Touchscreen Focus View (click 3D HMI buttons with mouse)\n"
+        << "  H                    Toggle tabletHMI Focus View (touch / drag the 3D tablet with the mouse)\n"
+        << "                       In HMI Focus: Esc = Android Back, Messenger typing + Enter, Arcade 1/2/3 WASD Space\n"
+        << "  K                    Cycle RPM Cluster Theme (Sport / Hockey / Filigree / Cobalt / Grand Tourer + boot)\n"
         << "  U / G                Toggle On-Screen HUD / Windshield Glass Optical HUD\n"
         << "  F5 / F6 / F7 / F8    Switch Render Engine (PBR / SDF+GI / MatCap / PathTracer) - HMI syncs live\n"
-        << "  Mouse Drag / Wheel   Orbit Camera / Zoom (Left-Click interacts with HMI in Cockpit/HMI view)\n"
+        << "  Mouse Drag / Wheel   Orbit Camera / Zoom (Left-Click/Drag touches the tabletHMI in Cockpit/HMI view)\n"
         << "  R                    Reset Car (or Reset Camera)\n"
-        << "  Esc                  Exit\n"
+        << "  Esc                  Exit (Android Back while in HMI Focus view)\n"
         << "======================================================================\n\n";
 }
 
@@ -245,6 +247,8 @@ int main(int ArgumentCount, char** ArgumentVector)
     bool                  ExplicitRenderEngine = false;
     AutoSpace::HmiControlPanel HmiPanel   {};
     int32_t               AutoClickHmiBtnIdx  = -1;
+    int32_t               InitialTabletPage   = -1; // --hmi-page=0..13   (HmiPageCategory)
+    int32_t               InitialClusterTheme = -1; // --cluster-theme=0..4 (ClusterDesignTheme)
 
     for (int Idx = 1; Idx < ArgumentCount; ++Idx)
     {
@@ -358,6 +362,15 @@ int main(int ArgumentCount, char** ArgumentVector)
             else if (Cam == "chase") HmiPanel.FeedMode = AutoSpace::HmiCameraFeedMode::ChaseFollowCam;
             else if (Cam == "bumper")HmiPanel.FeedMode = AutoSpace::HmiCameraFeedMode::FrontBumperCam;
             else if (Cam == "drift") HmiPanel.FeedMode = AutoSpace::HmiCameraFeedMode::DriftWheelCam;
+            else if (Cam == "drone") HmiPanel.FeedMode = AutoSpace::HmiCameraFeedMode::OverheadDroneCam;
+        }
+        else if (Arg.starts_with("--hmi-page="))
+        {
+            InitialTabletPage = static_cast<int32_t>(std::strtol(RawArg + 11, nullptr, 10));
+        }
+        else if (Arg.starts_with("--cluster-theme="))
+        {
+            InitialClusterTheme = static_cast<int32_t>(std::strtol(RawArg + 16, nullptr, 10));
         }
         else if (Arg.starts_with("--hmi-engine="))
         {
@@ -615,10 +628,63 @@ int main(int ArgumentCount, char** ArgumentVector)
     uint32_t             LastCpuHeightPx = 0u;
 
     AutoSpace::VehicleCockpitInstrumentation CockpitUi {};
+    {
+        // tabletHMI (Poppins + ControlVehicle studio meshes) & RPM cluster assets live at the repository root
+        std::error_code RootEc {};
+        std::filesystem::path RepositoryRoot = ProjectRoot.parent_path().parent_path();
+        if (!std::filesystem::exists(RepositoryRoot / "Workbench" / "Fonts", RootEc))
+        {
+            RepositoryRoot = std::filesystem::path(FRONTIER_REPO_ROOT_DIR);
+        }
+        CockpitUi.InitializeInstrumentation(RepositoryRoot);
+        // Deterministic --screenshot captures wait for each tablet/cluster raster; interactive runs rasterize asynchronously
+        CockpitUi.SetSynchronousInstrumentation(!ScreenshotPath.empty());
+        auto& TabletCfg = CockpitUi.AccessTabletConfiguration();
+        using Frontier::Components::Instrumentation::CameraViewpointSource;
+        if (HmiPanel.FeedMode == AutoSpace::HmiCameraFeedMode::FrontBumperCam)
+            TabletCfg.CameraSource = CameraViewpointSource::FrontSplitter;
+        else if (HmiPanel.FeedMode == AutoSpace::HmiCameraFeedMode::OverheadDroneCam)
+            TabletCfg.CameraSource = CameraViewpointSource::QuarterWheel;
+        else if (HmiPanel.FeedMode == AutoSpace::HmiCameraFeedMode::RearBackupCam)
+            TabletCfg.CameraSource = CameraViewpointSource::RearReverse;
+        if (InitialTabletPage >= 0 && InitialTabletPage <= 13)
+        {
+            CockpitUi.SelectTabletPage(static_cast<Frontier::Components::Instrumentation::HmiPageCategory>(InitialTabletPage));
+        }
+        if (InitialClusterTheme >= 0 && InitialClusterTheme <= 4)
+        {
+            CockpitUi.SelectClusterTheme(static_cast<Frontier::Components::Instrumentation::ClusterDesignTheme>(InitialClusterTheme));
+        }
+    }
     const AutoSpace::VehicleCockpitAnchorLayout CockpitLayout = AutoSpace::QueryControlVehicleCockpitLayout();
     std::vector<uint8_t> HmiFeedRgba8 {};
     uint32_t             HmiFeedW = 0u;
     uint32_t             HmiFeedH = 0u;
+
+    // Sport (0) / Drift-Off (1) / Safe-Track (2) driver-assist directive shared by the T hotkey and tabletHMI drive modes
+    auto ApplyAssistMode = [&](uint32_t Mode)
+    {
+        AssistModeIndex = Mode % 3u;
+        Frontier::SimulationSpace::PhysicsSpace::VehicleControlDirective AssistCmd {};
+        AssistCmd.Category   = Frontier::SimulationSpace::PhysicsSpace::VehicleDirectiveCategory::AssignDriverAssists;
+        AssistCmd.AbsEnabled = true;
+        if (AssistModeIndex == 0u)
+        {
+            AssistCmd.TcsCategory = Frontier::SimulationSpace::PhysicsSpace::TractionAssistCategory::Sport;
+            AssistCmd.EscEnabled  = true;
+        }
+        else if (AssistModeIndex == 1u)
+        {
+            AssistCmd.TcsCategory = Frontier::SimulationSpace::PhysicsSpace::TractionAssistCategory::Off;
+            AssistCmd.EscEnabled  = false;
+        }
+        else
+        {
+            AssistCmd.TcsCategory = Frontier::SimulationSpace::PhysicsSpace::TractionAssistCategory::Track;
+            AssistCmd.EscEnabled  = true;
+        }
+        (void)Session.AccessLobbyLifecycle().SubmitHeroVehicleDirective(AssistCmd);
+    };
 
     auto TriggerHmiButtonCommand = [&](AutoSpace::HmiButtonId Btn)
     {
@@ -767,10 +833,72 @@ int main(int ArgumentCount, char** ArgumentVector)
             break;
         }
 
-        const auto& InputReading = RuntimeLoop.InspectInput().InspectEditorSnapshot();
+        const auto& RawInputReading = RuntimeLoop.InspectInput().InspectEditorSnapshot();
 
-        // Exit on Escape
-        if (InputReading.QueryKeyPressed(Frontier::Input::InputLogicalKey::Escape))
+        // tabletHMI keyboard focus: in HMI Focus view (cam 3) Esc = Android Back; Messenger / Arcade pages own the keyboard
+        const bool TabletFocusView =
+            Session.InspectLobbyLifecycle().QueryHeroVehiclePhysicsActive() &&
+            (ActiveLobby == AutoSpace::StudioLobbyId::StudioLobby4TrainingGround) &&
+            ((CameraPresetIndex % 6u) == 3u);
+        const bool TabletOwnsKeyboard = TabletFocusView && CockpitUi.QueryTabletKeyboardFocus();
+        if (TabletFocusView)
+        {
+            using Frontier::Input::InputLogicalKey;
+            AutoSpace::CockpitTabletKeyboard TabletKeys {};
+            TabletKeys.Escape = RawInputReading.QueryKeyPressed(InputLogicalKey::Escape);
+            if (TabletOwnsKeyboard)
+            {
+                TabletKeys.TypedUtf8  = RawInputReading.QueryTypedUtf8();
+                TabletKeys.Enter      = RawInputReading.QueryKeyPressed(InputLogicalKey::Enter, true) ||
+                                        RawInputReading.QueryKeyPressed(InputLogicalKey::KeypadEnter, true);
+                TabletKeys.Backspace  = RawInputReading.QueryKeyPressed(InputLogicalKey::Backspace, true);
+                TabletKeys.SteerLeft  = RawInputReading.QueryKeyPressed(InputLogicalKey::A) ||
+                                        RawInputReading.QueryKeyPressed(InputLogicalKey::LeftArrow);
+                TabletKeys.SteerRight = RawInputReading.QueryKeyPressed(InputLogicalKey::D) ||
+                                        RawInputReading.QueryKeyPressed(InputLogicalKey::RightArrow);
+                TabletKeys.Reverse    = RawInputReading.QueryKeyPressed(InputLogicalKey::R) ||
+                                        RawInputReading.QueryKeyPressed(InputLogicalKey::S) ||
+                                        RawInputReading.QueryKeyPressed(InputLogicalKey::DownArrow);
+                TabletKeys.Boost      = RawInputReading.QueryKeyPressed(InputLogicalKey::Space) ||
+                                        RawInputReading.QueryKeyPressed(InputLogicalKey::UpArrow) ||
+                                        RawInputReading.QueryKeyPressed(InputLogicalKey::W);
+                TabletKeys.Game1      = RawInputReading.QueryKeyPressed(InputLogicalKey::Digit1);
+                TabletKeys.Game2      = RawInputReading.QueryKeyPressed(InputLogicalKey::Digit2);
+                TabletKeys.Game3      = RawInputReading.QueryKeyPressed(InputLogicalKey::Digit3);
+            }
+            if (TabletKeys.Escape || TabletOwnsKeyboard)
+            {
+                CockpitUi.ProcessTabletKeyboard(TabletKeys);
+            }
+        }
+
+        // While the tablet owns the keyboard, mask every hotkey / driving key except Tab (camera) and F5..F8 (engines)
+        Frontier::Input::EditorInputSnapshot MaskedInputReading = RawInputReading;
+        if (TabletOwnsKeyboard)
+        {
+            using Frontier::Input::InputLogicalKey;
+            constexpr InputLogicalKey kPassThrough[] = {
+                InputLogicalKey::Tab, InputLogicalKey::F5, InputLogicalKey::F6, InputLogicalKey::F7, InputLogicalKey::F8 };
+            auto Preserve = [&](auto& Keys, const auto& Src)
+            {
+                Keys.fill(false);
+                for (const InputLogicalKey Key : kPassThrough)
+                {
+                    const auto Slot = static_cast<std::size_t>(Key);
+                    if (Slot < Keys.size()) Keys[Slot] = Src[Slot];
+                }
+            };
+            Preserve(MaskedInputReading.HeldLogicalKeys,     RawInputReading.HeldLogicalKeys);
+            Preserve(MaskedInputReading.PressedLogicalKeys,  RawInputReading.PressedLogicalKeys);
+            Preserve(MaskedInputReading.RepeatedLogicalKeys, RawInputReading.RepeatedLogicalKeys);
+            Preserve(MaskedInputReading.ReleasedLogicalKeys, RawInputReading.ReleasedLogicalKeys);
+            MaskedInputReading.TypedUtf8Length     = 0u;
+            MaskedInputReading.TypedCodepointCount = 0u;
+        }
+        const auto& InputReading = MaskedInputReading;
+
+        // Exit on Escape (outside the tabletHMI Focus view, where Escape navigates Android Back)
+        if (!TabletFocusView && InputReading.QueryKeyPressed(Frontier::Input::InputLogicalKey::Escape))
         {
             RuntimeLoop.RequestTermination();
             break;
@@ -863,6 +991,11 @@ int main(int ArgumentCount, char** ArgumentVector)
         {
             HmiPanel.WindshieldHudEnabled = !HmiPanel.WindshieldHudEnabled;
         }
+        if (InputReading.QueryKeyPressed(Frontier::Input::InputLogicalKey::K))
+        {
+            // RPM Cluster Editor theme hotkey (replays the 4 s boot sweep, ClusterEditor autoBootOnSwitch parity)
+            CockpitUi.CycleClusterTheme();
+        }
         if (InputReading.QueryKeyPressed(Frontier::Input::InputLogicalKey::F5))
         {
             ExplicitRenderEngine = true;
@@ -897,28 +1030,7 @@ int main(int ArgumentCount, char** ArgumentVector)
         if (InputReading.QueryKeyPressed(Frontier::Input::InputLogicalKey::T) &&
             Session.InspectLobbyLifecycle().QueryHeroVehiclePhysicsActive())
         {
-            AssistModeIndex = (AssistModeIndex + 1u) % 3u;
-            Frontier::SimulationSpace::PhysicsSpace::VehicleControlDirective AssistCmd {};
-            AssistCmd.Category = Frontier::SimulationSpace::PhysicsSpace::VehicleDirectiveCategory::AssignDriverAssists;
-            if (AssistModeIndex == 0u)
-            {
-                AssistCmd.AbsEnabled  = true;
-                AssistCmd.TcsCategory = Frontier::SimulationSpace::PhysicsSpace::TractionAssistCategory::Sport;
-                AssistCmd.EscEnabled  = true;
-            }
-            else if (AssistModeIndex == 1u)
-            {
-                AssistCmd.AbsEnabled  = true;
-                AssistCmd.TcsCategory = Frontier::SimulationSpace::PhysicsSpace::TractionAssistCategory::Off;
-                AssistCmd.EscEnabled  = false;
-            }
-            else
-            {
-                AssistCmd.AbsEnabled  = true;
-                AssistCmd.TcsCategory = Frontier::SimulationSpace::PhysicsSpace::TractionAssistCategory::Track;
-                AssistCmd.EscEnabled  = true;
-            }
-            (void)Session.AccessLobbyLifecycle().SubmitHeroVehicleDirective(AssistCmd);
+            ApplyAssistMode(AssistModeIndex + 1u);
         }
 
         // Portal 2D shape cycling (P key: Hexagon -> Circle -> Rectangle -> Concave Cutout -> Octagon)
@@ -1222,17 +1334,27 @@ int main(int ArgumentCount, char** ArgumentVector)
         HmiPanel.HoveredButton = AutoSpace::HmiButtonId::None;
         if (DrivingCamActive && InteriorViewActive && InputReading.PointerSeeded && WindowWidthPx > 0u && WindowHeightPx > 0u)
         {
+            // 3D ray-plane tabletHMI touch: hover highlight, tap commands, slider scrubbing and studio orbit / heave drag
             const float CursorNormX = std::clamp(InputReading.PositionX / static_cast<float>(WindowWidthPx), 0.0f, 1.0f);
             const float CursorNormY = std::clamp(InputReading.PositionY / static_cast<float>(WindowHeightPx), 0.0f, 1.0f);
-            const auto Hit = CockpitUi.EvaluateHmiRayHit(ActiveCamera, CursorNormX, CursorNormY, HeroPosWorld, HeroYawWorldDeg);
-            if (Hit.HitScreen)
+            AutoSpace::CockpitTabletPointer TabletPointer {};
+            TabletPointer.Hit             = CockpitUi.EvaluateHmiRayHit(ActiveCamera, CursorNormX, CursorNormY, HeroPosWorld, HeroYawWorldDeg);
+            TabletPointer.PrimaryPressed  = InputReading.QueryButtonPressed(0u);
+            TabletPointer.PrimaryHeld     = InputReading.QueryButtonDown(0u);
+            TabletPointer.PrimaryReleased = InputReading.QueryButtonReleased(0u);
+            const AutoSpace::CockpitTabletActions TabletActions = CockpitUi.ProcessTabletPointer(TabletPointer, HmiPanel);
+            if (TabletActions.ToggleStabilityAssist)
             {
-                HmiPanel.HoveredButton = Hit.HoveredButton;
-                if (InputReading.QueryButtonPressed(0u) && Hit.HoveredButton != AutoSpace::HmiButtonId::None)
-                {
-                    TriggerHmiButtonCommand(Hit.HoveredButton);
-                }
+                TriggerHmiButtonCommand(AutoSpace::HmiButtonId::ToggleStabilityAssist);
             }
+            if (TabletActions.RequestedAssistMode >= 0)
+            {
+                ApplyAssistMode(static_cast<uint32_t>(TabletActions.RequestedAssistMode));
+            }
+        }
+        else
+        {
+            CockpitUi.ClearTabletHover();
         }
 
         Frontier::GeometricRaster::WorldRenderConfiguration RenderConfiguration {};
@@ -1317,6 +1439,7 @@ int main(int ArgumentCount, char** ArgumentVector)
             const bool ShouldRenderHmiFeed =
                 GpuWorldReady &&
                 InteriorViewActive &&
+                CockpitUi.QueryWantsLiveCameraFeed() && // Only while the tablet shows CameraTelemetry
                 (HmiFeedRgba8.empty() || ((HmiClockNowSec - LastHmiFeedClockSec) >= (1.0 / 15.0)));
             if (ShouldRenderHmiFeed)
             {
