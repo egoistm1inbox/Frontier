@@ -119,6 +119,7 @@ public:
     void               QueryHeroVehicleWorldPose(
         Frontier::Mathematics::Axis3D& OutPositionZUp,
         float&                         OutYawZUpDegrees) const noexcept;
+    [[nodiscard]] Frontier::Mathematics::Axis3D QueryHeroVehicleWorldEulerDegrees() const noexcept { return HeroCurrentEulerZUpDegrees; }
 
     [[nodiscard]] LobbyLifecycleTelemetry                                       InspectTelemetry() const noexcept;
     [[nodiscard]] const LobbyPolicy&                                            InspectPolicy() const noexcept { return ActivePolicy; }

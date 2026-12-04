@@ -8,6 +8,7 @@
 //------------------------------------------------------------------------------------------------------------------------
 
 #include "Source/Gameplay/AutoSpaceLifecycle.h"
+#include "Source/Gameplay/HeroDriveKeyboardTranslator.h"
 #include "Source/Cockpit/VehicleCockpitInstrumentation.h"
 
 #include "Engine/Constants/MathConstants.h"
@@ -515,7 +516,7 @@ int main(int ArgumentCount, char** ArgumentVector)
     float          ChaseOrbitYawOffsetRad  = 0.0f;
     float          ChaseOrbitElevOffsetRad = 0.0f;
     float          ChaseDistanceScale      = 1.0f;
-    float          SmoothedSteerInput      = 0.0f;
+    AutoSpace::HeroDriveKeyboardTranslator DriveTranslator {};
     uint32_t       AssistModeIndex         = 0u; // 0 = Sport, 1 = Drift (TCS/ESC Off), 2 = Safe
     double         TitleRefreshAccumSec    = 0.0;
 
@@ -981,7 +982,7 @@ int main(int ArgumentCount, char** ArgumentVector)
             if (Session.InspectLobbyLifecycle().QueryHeroVehiclePhysicsActive())
             {
                 Session.AccessLobbyLifecycle().ResetHeroVehicleToSpawn();
-                SmoothedSteerInput = 0.0f;
+                DriveTranslator.ResetSteeringRamp();
             }
             SeedCameraFromActivePreset();
         }
@@ -990,27 +991,9 @@ int main(int ArgumentCount, char** ArgumentVector)
         if (InputReading.QueryKeyPressed(Frontier::Input::InputLogicalKey::T) &&
             Session.InspectLobbyLifecycle().QueryHeroVehiclePhysicsActive())
         {
-            AssistModeIndex = (AssistModeIndex + 1u) % 3u;
-            Frontier::SimulationSpace::PhysicsSpace::VehicleControlDirective AssistCmd {};
-            AssistCmd.Category = Frontier::SimulationSpace::PhysicsSpace::VehicleDirectiveCategory::AssignDriverAssists;
-            if (AssistModeIndex == 0u)
-            {
-                AssistCmd.AbsEnabled  = true;
-                AssistCmd.TcsCategory = Frontier::SimulationSpace::PhysicsSpace::TractionAssistCategory::Sport;
-                AssistCmd.EscEnabled  = true;
-            }
-            else if (AssistModeIndex == 1u)
-            {
-                AssistCmd.AbsEnabled  = true;
-                AssistCmd.TcsCategory = Frontier::SimulationSpace::PhysicsSpace::TractionAssistCategory::Off;
-                AssistCmd.EscEnabled  = false;
-            }
-            else
-            {
-                AssistCmd.AbsEnabled  = true;
-                AssistCmd.TcsCategory = Frontier::SimulationSpace::PhysicsSpace::TractionAssistCategory::Track;
-                AssistCmd.EscEnabled  = true;
-            }
+            DriveTranslator.AssignAssistModeIndex(AssistModeIndex);
+            const auto AssistCmd = DriveTranslator.ConstructNextAssistDirective();
+            AssistModeIndex      = DriveTranslator.QueryAssistModeIndex();
             (void)Session.AccessLobbyLifecycle().SubmitHeroVehicleDirective(AssistCmd);
         }
 
@@ -1074,74 +1057,36 @@ int main(int ArgumentCount, char** ArgumentVector)
         // Interactive Hero vehicle driving controls (skip overwriting when deterministic --drive-test is active)
         if (DriveTestScenario.empty() && Session.InspectLobbyLifecycle().QueryHeroVehiclePhysicsActive())
         {
-            Frontier::SimulationSpace::PhysicsSpace::VehicleControlDirective DriveDir {};
-            const bool ForwardHeld =
+            AutoSpace::HeroDriveKeyReading Keys {};
+            Keys.ForwardHeld =
                 InputReading.QueryKeyHeld(Frontier::Input::InputLogicalKey::W) ||
                 InputReading.QueryKeyHeld(Frontier::Input::InputLogicalKey::UpArrow);
-            const bool BrakeHeld =
+            Keys.BrakeHeld =
                 InputReading.QueryKeyHeld(Frontier::Input::InputLogicalKey::S) ||
                 InputReading.QueryKeyHeld(Frontier::Input::InputLogicalKey::DownArrow);
-            const bool LeftHeld =
+            Keys.SteerLeftHeld =
                 InputReading.QueryKeyHeld(Frontier::Input::InputLogicalKey::A) ||
                 InputReading.QueryKeyHeld(Frontier::Input::InputLogicalKey::LeftArrow);
-            const bool RightHeld =
+            Keys.SteerRightHeld =
                 InputReading.QueryKeyHeld(Frontier::Input::InputLogicalKey::D) ||
                 InputReading.QueryKeyHeld(Frontier::Input::InputLogicalKey::RightArrow);
-            const bool HandbrakeHeld =
+            Keys.HandbrakeHeld =
                 InputReading.QueryKeyHeld(Frontier::Input::InputLogicalKey::Space);
-            const bool BurnoutHeld =
+            Keys.BurnoutHeld =
                 InputReading.QueryKeyHeld(Frontier::Input::InputLogicalKey::B);
-            const bool ShiftUpPressed =
+            Keys.ShiftUpPressed =
                 InputReading.QueryKeyPressed(Frontier::Input::InputLogicalKey::E) ||
                 InputReading.QueryKeyPressed(Frontier::Input::InputLogicalKey::LeftShift);
-            const bool ShiftDownPressed =
+            Keys.ShiftDownPressed =
                 InputReading.QueryKeyPressed(Frontier::Input::InputLogicalKey::Q) ||
                 InputReading.QueryKeyPressed(Frontier::Input::InputLogicalKey::LeftControl);
 
-            // Smooth progressive keyboard steering with fast center return
-            const float TargetSteer = (RightHeld ? 1.0f : 0.0f) - (LeftHeld ? 1.0f : 0.0f);
-            const float SteerRate   = (std::fabs(TargetSteer) > 0.01f) ? 4.8f : 6.8f;
-            const float MaxStep     = SteerRate * static_cast<float>(WallDt);
-            const float DeltaSteer  = TargetSteer - SmoothedSteerInput;
-            if (std::fabs(DeltaSteer) <= MaxStep)
-            {
-                SmoothedSteerInput = TargetSteer;
-            }
-            else
-            {
-                SmoothedSteerInput += (DeltaSteer > 0.0f ? MaxStep : -MaxStep);
-            }
-
-            // Auto-reverse when holding Brake while nearly stationary
             float CurForwardMps = 0.0f;
             if (const auto Reading = Session.InspectLobbyLifecycle().AcquireHeroVehicleReading(); Reading.Valid())
             {
                 CurForwardMps = Reading->ForwardSpeedMps;
             }
-            const bool EngageReverse = BrakeHeld && !ForwardHeld && !BurnoutHeld && (CurForwardMps < 0.75f);
-
-            if (BurnoutHeld)
-            {
-                DriveDir.ThrottleNormalized  = 1.0f;
-                DriveDir.BrakeNormalized     = 0.06f; // Light front brake hold + full rear throttle smoke spin
-                DriveDir.HandbrakeNormalized = 0.0f;
-            }
-            else if (EngageReverse)
-            {
-                DriveDir.ReverseRequested    = true;
-                DriveDir.ThrottleNormalized  = 0.78f;
-                DriveDir.BrakeNormalized     = 0.0f;
-                DriveDir.HandbrakeNormalized = HandbrakeHeld ? 1.0f : 0.0f;
-            }
-            else
-            {
-                DriveDir.ThrottleNormalized  = ForwardHeld ? 1.0f : 0.0f;
-                DriveDir.BrakeNormalized     = BrakeHeld ? 1.0f : 0.0f;
-                DriveDir.HandbrakeNormalized = HandbrakeHeld ? 1.0f : 0.0f;
-            }
-            DriveDir.SteeringNormalized = SmoothedSteerInput;
-            DriveDir.ShiftUpRequested   = ShiftUpPressed;
-            DriveDir.ShiftDownRequested = ShiftDownPressed;
+            const auto DriveDir = DriveTranslator.TranslateDriverKeys(Keys, WallDt, CurForwardMps);
             LastThrottle01              = DriveDir.ThrottleNormalized;
             LastBrake01                 = DriveDir.BrakeNormalized;
             LastHandbrake01             = DriveDir.HandbrakeNormalized;
@@ -1524,7 +1469,7 @@ int main(int ArgumentCount, char** ArgumentVector)
             Tel.Throttle01            = LastThrottle01;
             Tel.Brake01               = LastBrake01;
             Tel.Handbrake01           = LastHandbrake01;
-            Tel.SteerInput            = SmoothedSteerInput;
+            Tel.SteerInput            = DriveTranslator.QuerySmoothedSteer();
             Tel.VehicleYawDeg         = HeroYawWorldDeg;
             Tel.DeltaTimeSeconds      = std::clamp(static_cast<float>(WallDt), 1.0f / 240.0f, 0.1f);
             Tel.StabilityAssistOn     = (AssistModeIndex != 1u);

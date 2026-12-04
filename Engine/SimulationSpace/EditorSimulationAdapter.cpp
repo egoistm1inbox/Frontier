@@ -239,7 +239,9 @@ bool EditorSimulationAdapter::SynchronizeToolbarControls(
                 (void)EnsureVulkanAttached(worldSession);
             }
 #endif
-            if (toolbarState.BoundWorldScene != nullptr && !WorldExchange_.QueryActive())
+            if (toolbarState.WorldPhysicsExchangeEnabled &&
+                toolbarState.BoundWorldScene != nullptr &&
+                !WorldExchange_.QueryActive())
             {
                 WorldPhysicsExchangeConfiguration ExchangeCfg {};
                 ExchangeCfg.FixedStepHz            = 120.0f;

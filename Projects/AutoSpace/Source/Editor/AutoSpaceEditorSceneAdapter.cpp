@@ -16,6 +16,7 @@
 #include "Engine/Lifecycle/ProjectEditorSceneRegistry.h"
 #include "Engine/Mathematics/AxisCoordinates.h"
 #include "Engine/Serialization/Container/TextFormatPrimitives.h"
+#include "Source/Gameplay/HeroDriveKeyboardTranslator.h"
 #include "Source/Gameplay/LobbyLifecycle.h"
 #include "Source/Serialization/AutoSpaceSpaceResourceArchive.h"
 
@@ -25,6 +26,8 @@
 #include <limits>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -400,16 +403,391 @@ namespace
     return OrbUpdated;
 }
 
+//------------------------------------------------------------------------------------------------------------------------
+//                                          PLAY-IN-EDITOR · AUTOSPACE RUNTIME MAIN LOOP
+//------------------------------------------------------------------------------------------------------------------------
+
+// Last pose mirrored from one lobby ClusterInstance into the editor bundle (diff gate: static props are never pushed,
+// so editor-side placement edits of non-simulated geometry survive Play untouched).
+struct MirroredInstancePose
+{
+    Frontier::Mathematics::Axis3D WorldTranslation  {};
+    float                         RotationXDegrees  = 0.0f;
+    float                         RotationYDegrees  = 0.0f;
+    float                         RotationZDegrees  = 0.0f;
+    bool                          VisibilityEnabled = true;
+    bool                          ClipPlaneEnabled  = false;
+    std::array<float, 4>          ClipPlaneWorld    { 0.0f, 0.0f, 1.0f, 0.0f };
+};
+
+[[nodiscard]] MirroredInstancePose CaptureMirroredPose(const Frontier::GeometricRaster::RigidClusterInstance& Inst) noexcept
+{
+    MirroredInstancePose Pose {};
+    Pose.WorldTranslation  = Inst.WorldTranslation;
+    Pose.RotationXDegrees  = Inst.RotationXDegrees;
+    Pose.RotationYDegrees  = Inst.RotationYDegrees;
+    Pose.RotationZDegrees  = Inst.RotationZDegrees;
+    Pose.VisibilityEnabled = Inst.VisibilityEnabled;
+    Pose.ClipPlaneEnabled  = Inst.ClipPlaneEnabled;
+    for (std::size_t K = 0u; K < 4u; ++K)
+    {
+        Pose.ClipPlaneWorld[K] = Inst.ClipPlaneWorld[K];
+    }
+    return Pose;
+}
+
+[[nodiscard]] bool VerifyMirroredPoseMatches(
+    const MirroredInstancePose&                               Last,
+    const Frontier::GeometricRaster::RigidClusterInstance& Inst) noexcept
+{
+    constexpr float Tolerance = 1.0e-5f;
+    auto Near = [](float A, float B) noexcept { return std::fabs(A - B) <= Tolerance; };
+    if (!Near(Last.WorldTranslation.X, Inst.WorldTranslation.X) ||
+        !Near(Last.WorldTranslation.Y, Inst.WorldTranslation.Y) ||
+        !Near(Last.WorldTranslation.Z, Inst.WorldTranslation.Z) ||
+        !Near(Last.RotationXDegrees, Inst.RotationXDegrees) ||
+        !Near(Last.RotationYDegrees, Inst.RotationYDegrees) ||
+        !Near(Last.RotationZDegrees, Inst.RotationZDegrees) ||
+        Last.VisibilityEnabled != Inst.VisibilityEnabled ||
+        Last.ClipPlaneEnabled != Inst.ClipPlaneEnabled)
+    {
+        return false;
+    }
+    for (std::size_t K = 0u; K < 4u; ++K)
+    {
+        if (!Near(Last.ClipPlaneWorld[K], Inst.ClipPlaneWorld[K]))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] uint16_t FindMaterialSlotByName(
+    const Frontier::MaterialSpace::CompactMaterialRegister& Register,
+    std::string_view                                        MaterialName) noexcept
+{
+    const uint32_t SlotCount = Register.QuerySlotCount();
+    for (uint32_t Slot = 1u; Slot < SlotCount; ++Slot)
+    {
+        if (Register.InspectAuthoredMaterial(static_cast<uint16_t>(Slot)).MaterialName == MaterialName)
+        {
+            return static_cast<uint16_t>(Slot);
+        }
+    }
+    return 0u;
+}
+
+// Owns a full-fidelity LobbyLifecycle (Jolt Hero vehicle, wheel/portal sync, world category loops incl. force-field
+// instances, engine particles) and ticks it at the AutoSpace RuntimeLifecycle fixed cadence while the editor plays.
+class AutoSpaceEditorPlaySession
+{
+public:
+    [[nodiscard]] bool BeginSession(
+        const Frontier::Lifecycle::ProjectEditorSceneRequest&  Request,
+        const Frontier::GeometricRaster::ShowcaseWorldSceneBundle& EditorBundle,
+        std::string&                                           OutDiagnostic)
+    {
+        EndSession();
+
+        const StudioLobbyId SelectedLobby = ResolveLobbyFromVariant(Request.SceneVariantIndex);
+        // 📝 Same LobbyPolicy the standalone AutoSpace executable builds (Hero Jolt physics + engine particles on).
+        const LobbyPolicy Policy = LobbyPolicyEngine::BuildDefault(SelectedLobby);
+
+        auto Built = std::make_unique<LobbyLifecycle>();
+        if (!Built->InitializeAndBuild(Request.RepositoryRoot, Policy, OutDiagnostic))
+        {
+            Built->Shutdown();
+            return false;
+        }
+        Lobby = std::move(Built);
+
+        // ① Bind lobby ClusterInstances to editor scene entries by StableIdentifier (disk & lobby orderings differ)
+        std::unordered_map<std::string, std::vector<uint32_t>> EntriesByStableId {};
+        EntriesByStableId.reserve(EditorBundle.Objects.size());
+        for (std::size_t EntryIdx = EditorBundle.Objects.size(); EntryIdx-- > 0u;)
+        {
+            const auto& Obj = EditorBundle.Objects[EntryIdx];
+            if (!Obj.StableIdentifier.empty())
+            {
+                EntriesByStableId[Obj.StableIdentifier].push_back(static_cast<uint32_t>(EntryIdx));
+            }
+        }
+
+        const auto& SrcScene      = Lobby->InspectWorldScene();
+        const auto& SrcGeometries = Lobby->InspectGeometryAssets();
+        const std::size_t LobbyInstanceCount = std::min(SrcGeometries.size(), SrcScene.ClusterInstances.size());
+        LobbyToEntry.assign(LobbyInstanceCount, UINT32_MAX);
+        LastMirrored.resize(LobbyInstanceCount);
+        uint32_t BoundCount = 0u;
+        for (std::size_t LobbyIdx = 0u; LobbyIdx < LobbyInstanceCount; ++LobbyIdx)
+        {
+            LastMirrored[LobbyIdx] = CaptureMirroredPose(SrcScene.ClusterInstances[LobbyIdx]);
+            const auto& SrcGeometry = SrcGeometries[LobbyIdx];
+            if (!SrcGeometry || SrcGeometry->StableId.empty())
+            {
+                continue;
+            }
+            auto Found = EntriesByStableId.find(SrcGeometry->StableId);
+            if (Found == EntriesByStableId.end() || Found->second.empty())
+            {
+                continue;
+            }
+            LobbyToEntry[LobbyIdx] = Found->second.back();
+            Found->second.pop_back();
+            ++BoundCount;
+        }
+
+        // ② Lobby-hidden instances (portal exit projections) start hidden in the editor too
+        for (std::size_t LobbyIdx = 0u; LobbyIdx < LobbyInstanceCount; ++LobbyIdx)
+        {
+            if (LobbyToEntry[LobbyIdx] != UINT32_MAX && !SrcScene.ClusterInstances[LobbyIdx].VisibilityEnabled)
+            {
+                LastMirrored[LobbyIdx].VisibilityEnabled = true; // Force first-tick push of the hidden pose
+            }
+        }
+
+        LobbyOrbMaterialSlot  = FindMaterialSlotByName(SrcScene.MaterialRegister, "DynamicEmissiveOrb");
+        EditorOrbMaterialSlot = FindMaterialSlotByName(EditorBundle.Scene.MaterialRegister, "DynamicEmissiveOrb");
+        Translator            = {};
+        AccumulatedSeconds    = 0.0;
+        FixedStepsExecuted    = 0ull;
+        SimulatedSeconds      = 0.0;
+        PendingFullMirror     = true;
+
+        if (BoundCount == 0u)
+        {
+            OutDiagnostic = "AutoSpace Play: no editor scene entry matched a lobby StableIdentifier.";
+            EndSession();
+            return false;
+        }
+        OutDiagnostic.clear();
+        return true;
+    }
+
+    [[nodiscard]] bool TickSession(
+        const Frontier::Lifecycle::ProjectEditorPlayInput& Input,
+        Frontier::GeometricRaster::ShowcaseWorldSceneBundle& InOutBundle,
+        Frontier::Lifecycle::ProjectEditorPlayTickResult&  OutResult)
+    {
+        OutResult = {};
+        if (!Lobby)
+        {
+            return false;
+        }
+        LobbyLifecycle& ActiveLobby = *Lobby;
+        const bool      HeroActive  = ActiveLobby.QueryHeroVehiclePhysicsActive();
+
+        float ForwardSpeedMps = 0.0f;
+        if (HeroActive)
+        {
+            if (const auto Reading = ActiveLobby.AcquireHeroVehicleReading(); Reading.Valid())
+            {
+                ForwardSpeedMps = Reading->ForwardSpeedMps;
+            }
+        }
+
+        // ① Driver input (Play only) — identical rules to the AutoSpace executable via HeroDriveKeyboardTranslator
+        bool PortalsMutated = false;
+        if (Input.DriverInputEnabled)
+        {
+            if (Input.ResetPressed && HeroActive)
+            {
+                ActiveLobby.ResetHeroVehicleToSpawn();
+                Translator.ResetSteeringRamp();
+            }
+            if (Input.AssistCyclePressed && HeroActive)
+            {
+                (void)ActiveLobby.SubmitHeroVehicleDirective(Translator.ConstructNextAssistDirective());
+            }
+            if (Input.PortalShapeCyclePressed)
+            {
+                ActiveLobby.CycleActivePortalShape();
+                PortalsMutated = true;
+            }
+        }
+        if (HeroActive)
+        {
+            HeroDriveKeyReading Keys {};
+            if (Input.DriverInputEnabled)
+            {
+                Keys.ForwardHeld      = Input.ForwardHeld;
+                Keys.BrakeHeld        = Input.BrakeHeld;
+                Keys.SteerLeftHeld    = Input.SteerLeftHeld;
+                Keys.SteerRightHeld   = Input.SteerRightHeld;
+                Keys.HandbrakeHeld    = Input.HandbrakeHeld;
+                Keys.BurnoutHeld      = Input.BurnoutHeld;
+                Keys.ShiftUpPressed   = Input.ShiftUpPressed;
+                Keys.ShiftDownPressed = Input.ShiftDownPressed;
+            }
+            // 💡 Simulate mode submits released pedals so the vehicle coasts under pure physics.
+            (void)ActiveLobby.SubmitHeroVehicleDirective(
+                Translator.TranslateDriverKeys(Keys, Input.WallDeltaSeconds, ForwardSpeedMps));
+        }
+
+        // ② Fixed cadence (mirrors RuntimeLifecycle::ExecuteFixedCadenceTick: 60 Hz, 0.1 s clamp, 4 sub-steps max)
+        constexpr double FixedStepSeconds  = 1.0 / 60.0;
+        constexpr double MaxWallSeconds    = 0.1;
+        constexpr uint32_t MaxStepsPerTick = 4u;
+        const double WallΔt = std::isfinite(Input.WallDeltaSeconds) ? std::clamp(Input.WallDeltaSeconds, 0.0, MaxWallSeconds) : 0.0;
+        AccumulatedSeconds += WallΔt;
+        uint32_t StepsThisTick = 0u;
+        while (AccumulatedSeconds >= FixedStepSeconds && StepsThisTick < MaxStepsPerTick)
+        {
+            ActiveLobby.TickSimulation(FixedStepSeconds);
+            AccumulatedSeconds -= FixedStepSeconds;
+            ++StepsThisTick;
+        }
+        if (StepsThisTick == MaxStepsPerTick && AccumulatedSeconds >= FixedStepSeconds)
+        {
+            AccumulatedSeconds = std::fmod(AccumulatedSeconds, FixedStepSeconds);
+        }
+        FixedStepsExecuted += StepsThisTick;
+        SimulatedSeconds   += static_cast<double>(StepsThisTick) * FixedStepSeconds;
+
+        const auto& SrcScene = ActiveLobby.InspectWorldScene();
+        if (StepsThisTick > 0u || PortalsMutated || PendingFullMirror)
+        {
+            // ③ Mirror lobby runtime poses into the editor bundle (diff-gated)
+            const std::size_t MirrorCount = std::min(LobbyToEntry.size(), SrcScene.ClusterInstances.size());
+            for (std::size_t LobbyIdx = 0u; LobbyIdx < MirrorCount; ++LobbyIdx)
+            {
+                const uint32_t EntryIdx = LobbyToEntry[LobbyIdx];
+                if (EntryIdx == UINT32_MAX || EntryIdx >= InOutBundle.Objects.size())
+                {
+                    continue;
+                }
+                auto& Obj = InOutBundle.Objects[EntryIdx];
+                if (Obj.ClusterInstanceIndex >= InOutBundle.Scene.ClusterInstances.size())
+                {
+                    continue;
+                }
+                const auto& Src = SrcScene.ClusterInstances[LobbyIdx];
+                if (VerifyMirroredPoseMatches(LastMirrored[LobbyIdx], Src))
+                {
+                    continue;
+                }
+                LastMirrored[LobbyIdx] = CaptureMirroredPose(Src);
+
+                auto& Dst               = InOutBundle.Scene.ClusterInstances[Obj.ClusterInstanceIndex];
+                Dst.PreviousTranslation = Dst.WorldTranslation;
+                Dst.WorldTranslation    = Src.WorldTranslation;
+                Dst.RotationXDegrees    = Src.RotationXDegrees;
+                Dst.RotationYDegrees    = Src.RotationYDegrees;
+                Dst.RotationZDegrees    = Src.RotationZDegrees;
+                Dst.VisibilityEnabled   = Src.VisibilityEnabled;
+                Dst.ClipPlaneEnabled    = Src.ClipPlaneEnabled;
+                for (std::size_t K = 0u; K < 4u; ++K)
+                {
+                    Dst.ClipPlaneWorld[K] = Src.ClipPlaneWorld[K];
+                }
+                Obj.CenterWorld      = Src.WorldTranslation;
+                Obj.RotationXDegrees = Src.RotationXDegrees;
+                Obj.RotationYDegrees = Src.RotationYDegrees;
+                Obj.RotationZDegrees = Src.RotationZDegrees;
+
+                Frontier::Lifecycle::ProjectEditorPlayPose Pose {};
+                Pose.SceneEntryIndex   = EntryIdx;
+                Pose.PositionZUp       = Src.WorldTranslation;
+                Pose.EulerDegreesZUp   = { Src.RotationXDegrees, Src.RotationYDegrees, Src.RotationZDegrees };
+                Pose.VisibilityEnabled = Src.VisibilityEnabled;
+                OutResult.Poses.push_back(Pose);
+            }
+            PendingFullMirror = false;
+
+            // ④ Portal apertures, atmosphere clock & Dynamic Emissive Orb material
+            if (PortalsMutated)
+            {
+                InOutBundle.Scene.Portals = SrcScene.Portals;
+            }
+            InOutBundle.Scene.Atmosphere.SimulationSeconds = SrcScene.Atmosphere.SimulationSeconds;
+            if (LobbyOrbMaterialSlot != 0u && EditorOrbMaterialSlot != 0u)
+            {
+                const auto& OrbMaterial = SrcScene.MaterialRegister.InspectAuthoredMaterial(LobbyOrbMaterialSlot);
+                if (InOutBundle.Scene.MaterialRegister.UpdateMaterialSlot(EditorOrbMaterialSlot, OrbMaterial))
+                {
+                    OutResult.MaterialsMutated = true;
+                }
+            }
+            OutResult.SceneMutated = !OutResult.Poses.empty() || PortalsMutated || OutResult.MaterialsMutated;
+        }
+
+        // ⑤ Live readout
+        auto& Reading                  = OutResult.Reading;
+        Reading.HeroVehicleActive      = HeroActive;
+        Reading.FixedStepsExecuted     = FixedStepsExecuted;
+        Reading.SimulatedSeconds       = SimulatedSeconds;
+        Reading.SimulatedParticleCount = ActiveLobby.InspectParticleSimulation().QueryStatistics().ActiveParticleCount;
+        if (HeroActive)
+        {
+            float HeroYawDegrees = 0.0f;
+            ActiveLobby.QueryHeroVehicleWorldPose(Reading.HeroPositionZUp, HeroYawDegrees);
+            Reading.HeroEulerDegreesZUp = ActiveLobby.QueryHeroVehicleWorldEulerDegrees();
+            if (const auto VehicleReading = ActiveLobby.AcquireHeroVehicleReading(); VehicleReading.Valid())
+            {
+                Reading.HeroSpeedKph  = VehicleReading->SpeedKph;
+                Reading.HeroGear      = VehicleReading->ActiveGear;
+                Reading.HeroEngineRpm = VehicleReading->EngineRpm;
+            }
+        }
+        return OutResult.SceneMutated;
+    }
+
+    void EndSession() noexcept
+    {
+        if (Lobby)
+        {
+            Lobby->Shutdown();
+            Lobby.reset();
+        }
+        LobbyToEntry.clear();
+        LastMirrored.clear();
+        LobbyOrbMaterialSlot  = 0u;
+        EditorOrbMaterialSlot = 0u;
+        AccumulatedSeconds    = 0.0;
+        PendingFullMirror     = false;
+    }
+
+private:
+    std::unique_ptr<LobbyLifecycle>   Lobby                 {};
+    HeroDriveKeyboardTranslator       Translator            {};
+    std::vector<uint32_t>             LobbyToEntry          {};        // [idx] - Lobby ClusterInstance -> editor Objects index
+    std::vector<MirroredInstancePose> LastMirrored          {};        // [-]   - Diff gate per lobby ClusterInstance
+    uint16_t                          LobbyOrbMaterialSlot  = 0u;      // [idx] - Lobby DynamicEmissiveOrb material slot
+    uint16_t                          EditorOrbMaterialSlot = 0u;      // [idx] - Editor DynamicEmissiveOrb material slot
+    double                            AccumulatedSeconds    = 0.0;     // [s]   - Fixed-cadence accumulator
+    uint64_t                          FixedStepsExecuted    = 0ull;    // [count]
+    double                            SimulatedSeconds      = 0.0;     // [s]
+    bool                              PendingFullMirror     = false;   // [-]   - First tick pushes lobby-hidden entries
+};
+
 } // namespace
 
 void RegisterAutoSpaceEditorSceneAdapter()
 {
+    auto PlaySession = std::make_shared<AutoSpaceEditorPlaySession>();
+
     Frontier::Lifecycle::ProjectEditorSceneAdapter Adapter {};
     Adapter.ProjectIdentifier      = "AutoSpace";
     Adapter.MatchesProject         = &MatchesAutoSpaceProjectFile;
     Adapter.QueryBrowserDescriptor = &QueryAutoSpaceBrowserDescriptor;
     Adapter.ConstructEditorScene   = &ConstructAutoSpaceEditorScene;
     Adapter.TickEditorScene        = &TickAutoSpaceEditorScene;
+    Adapter.BeginPlaySession       = [PlaySession](
+        const Frontier::Lifecycle::ProjectEditorSceneRequest&      Request,
+        const Frontier::GeometricRaster::ShowcaseWorldSceneBundle& EditorBundle,
+        std::string&                                               OutDiagnostic)
+    {
+        return PlaySession->BeginSession(Request, EditorBundle, OutDiagnostic);
+    };
+    Adapter.TickPlaySession = [PlaySession](
+        const Frontier::Lifecycle::ProjectEditorPlayInput&   Input,
+        Frontier::GeometricRaster::ShowcaseWorldSceneBundle& InOutBundle,
+        Frontier::Lifecycle::ProjectEditorPlayTickResult&    OutResult)
+    {
+        return PlaySession->TickSession(Input, InOutBundle, OutResult);
+    };
+    Adapter.EndPlaySession = [PlaySession]() { PlaySession->EndSession(); };
     Frontier::Lifecycle::ProjectEditorSceneRegistry::RegisterAdapter(std::move(Adapter));
 }
 

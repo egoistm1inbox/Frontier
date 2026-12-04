@@ -473,6 +473,9 @@ void EditorLifecycle::PopulateWorldSceneSession(uint32_t RenderWidthPx, uint32_t
 
     // Stop any live Play/Simulate 120 Hz Jolt physics thread BEFORE tearing down ShowcaseBundle & Outliner!
     SimulationAdapter.StopActiveSession(WorldSimulation, nullptr, nullptr, false);
+    EndProjectPlaySession(nullptr);
+    ActiveProjectSceneAdapter = nullptr;
+    ActiveProjectSceneRequest = {};
     Panes->Viewport.ConfigureExecutionMode(ViewportExecutionMode::Edit, false);
     if (WorldTransformGizmo.QueryDragging())
     {
@@ -586,6 +589,7 @@ void EditorLifecycle::PopulateWorldSceneSession(uint32_t RenderWidthPx, uint32_t
                     ActiveSceneSkipStaticClipmapBake = AdapterSceneResult.DisableStaticClipmapBake;
                     ActiveProjectVariantTitle        = AdapterSceneResult.ActiveVariantTitle;
                     ActiveProjectSceneAdapter        = SceneAdapter;
+                    ActiveProjectSceneRequest        = SceneReq;
                     ActiveProjectSceneVariant        = StartupConfig.ProjectSceneVariantIndex;
                     ProjectSceneSimSeconds           = 0.0;
                 }
@@ -2164,7 +2168,9 @@ void EditorLifecycle::ProcessShowcaseViewportInteraction(
         RightHeld || MiddleHeld || (AltHeld && LeftHeld) || WorldTransformGizmo.QueryDragging() || CameraMoved;
 
     // 4. Gizmo & Frame-Selection Keyboard Shortcuts (when not flying RMB/LMB and not typing in text fields)
-    if (!RightHeld && !LeftHeld && !Io.WantTextInput && !CtrlHeld && !AltHeld)
+    // 📝 Play mode hands W/E/R/Q/F to the driven project (vehicle drive, shift, respawn) instead of the gizmo.
+    const bool PlayOwnsKeyboard = Panes->Viewport.QueryExecutionMode() == ViewportExecutionMode::Play;
+    if (!RightHeld && !LeftHeld && !Io.WantTextInput && !CtrlHeld && !AltHeld && !PlayOwnsKeyboard)
     {
         if (ImGui::IsKeyPressed(ImGuiKey_W, false))
         {
@@ -3829,6 +3835,27 @@ bool EditorLifecycle::ExecuteExternalDesktopTick(double Δt)
             TbState.StepRequested        = ActivePanes->Viewport.ConsumeSimulationStepRequest();
             TbState.BoundOutliner        = &ActivePanes->Outliner;
 
+            // Project-owned Play-in-Editor: Edit -> Play/Simulate starts the project's own runtime main loop;
+            // Stop ends it and restores edit-time poses. Begin runs once per edge (no per-tick retry on failure).
+            const bool ProjectPlayHooksPresent =
+                ShowcaseBundle != nullptr &&
+                ActiveProjectSceneAdapter != nullptr &&
+                ActiveProjectSceneAdapter->BeginPlaySession &&
+                ActiveProjectSceneAdapter->TickPlaySession;
+            if (TbState.PlayOrSimulateActive && ProjectPlayHooksPresent && !ProjectPlayBeginAttempted)
+            {
+                BeginProjectPlaySession(ActivePanes->Outliner);
+            }
+            else if (!TbState.PlayOrSimulateActive && ProjectPlayBeginAttempted)
+            {
+                EndProjectPlaySession(&ActivePanes->Outliner);
+            }
+            if (ProjectPlaySessionActive && TbState.StepRequested)
+            {
+                ProjectPlayStepPending = true;
+            }
+            TbState.WorldPhysicsExchangeEnabled = !ProjectPlaySessionActive;
+
             if (WorldTransformGizmo.QueryDragging() && LastGizmoSlot.Valid())
             {
                 if (const OutlinerRecordEntry* DraggedEntry = ActivePanes->Outliner.FindEntry(LastGizmoSlot))
@@ -3837,7 +3864,8 @@ bool EditorLifecycle::ExecuteExternalDesktopTick(double Δt)
                 }
             }
 
-            if (TbState.PlayOrSimulateActive && ImGui::GetCurrentContext() != nullptr && !ImGui::GetIO().WantTextInput)
+            if (TbState.PlayOrSimulateActive && !ProjectPlaySessionActive &&
+                ImGui::GetCurrentContext() != nullptr && !ImGui::GetIO().WantTextInput)
             {
                 const bool AllowWasdDrive = (ExecMode == ViewportExecutionMode::Play) && !RightMouseFlyActive;
                 const bool FwdHeld   = ImGui::IsKeyDown(ImGuiKey_UpArrow)    || (AllowWasdDrive && ImGui::IsKeyDown(ImGuiKey_W));
@@ -4385,9 +4413,85 @@ bool EditorLifecycle::ExecuteExternalDesktopTick(double Δt)
             // Play / Simulate mode so Edit-mode gizmo transforms are preserved and idle frames incur zero churn.
             const bool ShouldTickProjectAdapter = WorldSimEnabled;
 
-            bool ProjectAdapterMutated        = false;
+            bool ProjectAdapterMutated        = ProjectPlayRestorePending;
             bool ProjectAdapterMaterialsDirty = false;
-            if (ShouldTickProjectAdapter && ActiveProjectSceneAdapter != nullptr && ActiveProjectSceneAdapter->TickEditorScene)
+            ProjectPlayRestorePending         = false;
+            const bool ProjectPlayStepNow     = ProjectPlaySessionActive && Panes->Viewport.QueryPlayPaused() && ProjectPlayStepPending;
+            ProjectPlayStepPending            = false;
+            if (ProjectPlaySessionActive && (ShouldTickProjectAdapter || ProjectPlayStepNow))
+            {
+                // Run the project's own runtime main loop (AutoSpace: LobbyLifecycle fixed cadence, Jolt vehicle,
+                // wheel/portal sync, world category loops, engine particles) and mirror its poses into the editor.
+                ProjectEditorPlayInput PlayInput {};
+                PlayInput.WallDeltaSeconds = ProjectPlayStepNow ? (1.0 / 60.0) : SafeStep;
+                const bool PlayModeActive  = Panes->Viewport.QueryExecutionMode() == ViewportExecutionMode::Play;
+                if (PlayModeActive && !ProjectPlayStepNow &&
+                    ImGui::GetCurrentContext() != nullptr && !ImGui::GetIO().WantTextInput)
+                {
+                    const bool AllowWasdDrive          = !RightMouseFlyActive;
+                    PlayInput.DriverInputEnabled       = true;
+                    PlayInput.ForwardHeld              = ImGui::IsKeyDown(ImGuiKey_UpArrow)    || (AllowWasdDrive && ImGui::IsKeyDown(ImGuiKey_W));
+                    PlayInput.BrakeHeld                = ImGui::IsKeyDown(ImGuiKey_DownArrow)  || (AllowWasdDrive && ImGui::IsKeyDown(ImGuiKey_S));
+                    PlayInput.SteerLeftHeld            = ImGui::IsKeyDown(ImGuiKey_LeftArrow)  || (AllowWasdDrive && ImGui::IsKeyDown(ImGuiKey_A));
+                    PlayInput.SteerRightHeld           = ImGui::IsKeyDown(ImGuiKey_RightArrow) || (AllowWasdDrive && ImGui::IsKeyDown(ImGuiKey_D));
+                    PlayInput.HandbrakeHeld            = ImGui::IsKeyDown(ImGuiKey_Space);
+                    PlayInput.BurnoutHeld              = AllowWasdDrive && ImGui::IsKeyDown(ImGuiKey_B);
+                    PlayInput.ShiftUpPressed           = (AllowWasdDrive && ImGui::IsKeyPressed(ImGuiKey_E, false)) ||
+                                                         ImGui::IsKeyPressed(ImGuiKey_LeftShift, false);
+                    PlayInput.ShiftDownPressed         = (AllowWasdDrive && ImGui::IsKeyPressed(ImGuiKey_Q, false)) ||
+                                                         ImGui::IsKeyPressed(ImGuiKey_LeftCtrl, false);
+                    PlayInput.ResetPressed             = AllowWasdDrive && ImGui::IsKeyPressed(ImGuiKey_R, false);
+                    PlayInput.AssistCyclePressed       = AllowWasdDrive && ImGui::IsKeyPressed(ImGuiKey_T, false);
+                    PlayInput.PortalShapeCyclePressed  = AllowWasdDrive && ImGui::IsKeyPressed(ImGuiKey_P, false);
+                }
+
+                ProjectEditorPlayTickResult& PlayResult = ProjectPlayTickScratch;
+                (void)ActiveProjectSceneAdapter->TickPlaySession(PlayInput, *ShowcaseBundle, PlayResult);
+                ProjectPlayReading           = PlayResult.Reading;
+                ProjectAdapterMutated        = ProjectAdapterMutated || PlayResult.SceneMutated;
+                ProjectAdapterMaterialsDirty = PlayResult.MaterialsMutated;
+
+                // Mirror runtime poses into Outliner entries so SynchronizeShowcaseGallerySceneLive keeps them
+                for (const ProjectEditorPlayPose& Pose : PlayResult.Poses)
+                {
+                    if (Pose.SceneEntryIndex >= ShowcaseBundle->Objects.size())
+                    {
+                        continue;
+                    }
+                    const auto& Obj = ShowcaseBundle->Objects[Pose.SceneEntryIndex];
+                    if (!Obj.SlotToken.Valid())
+                    {
+                        continue;
+                    }
+                    if (OutlinerRecordEntry* PoseEntry = Panes->Outliner.AccessEntry(Obj.SlotToken))
+                    {
+                        PoseEntry->PositionX         = Pose.PositionZUp.X;
+                        PoseEntry->PositionY         = Pose.PositionZUp.Y;
+                        PoseEntry->PositionZ         = Pose.PositionZUp.Z;
+                        PoseEntry->RotationX         = Pose.EulerDegreesZUp.X;
+                        PoseEntry->RotationY         = Pose.EulerDegreesZUp.Y;
+                        PoseEntry->RotationZ         = Pose.EulerDegreesZUp.Z;
+                        PoseEntry->VisibilityEnabled = Pose.VisibilityEnabled;
+                    }
+                }
+
+                // Play mode chase camera tracks the project's driven Hero vehicle (same framing as the generic path)
+                if (PlayModeActive && !RightMouseFlyActive && !CameraInteractiveDrag &&
+                    ProjectPlayReading.HeroVehicleActive && ProjectPlayReading.HeroSpeedKph > 1.2f)
+                {
+                    const Mathematics::Axis3D CarPos   = ProjectPlayReading.HeroPositionZUp;
+                    const Mathematics::Axis3D CarFwd   =
+                        Mathematics::RotateVectorByEulerZyxDegrees({ 1.0f, 0.0f, 0.0f }, ProjectPlayReading.HeroEulerDegreesZUp);
+                    const Mathematics::Axis3D ChaseEye = CarPos - CarFwd * 6.4f + Mathematics::Axis3D{ 0.0f, 0.0f, 2.05f };
+                    const Mathematics::Axis3D ChaseTgt = CarPos + CarFwd * 1.6f + Mathematics::Axis3D{ 0.0f, 0.0f, 0.72f };
+                    const float Alpha = std::clamp(static_cast<float>(SafeStep) * 4.5f, 0.02f, 0.35f);
+                    DesiredCameraOrigin = Mathematics::InterpolateLinear(DesiredCameraOrigin, ChaseEye, Alpha);
+                    DesiredCameraTarget = Mathematics::InterpolateLinear(DesiredCameraTarget, ChaseTgt, Alpha);
+                    DesiredCameraValid  = true;
+                }
+            }
+            else if (!ProjectPlaySessionActive && ShouldTickProjectAdapter &&
+                     ActiveProjectSceneAdapter != nullptr && ActiveProjectSceneAdapter->TickEditorScene)
             {
                 ProjectSceneSimSeconds += SafeStep;
                 ProjectAdapterMutated = ActiveProjectSceneAdapter->TickEditorScene(
@@ -4415,7 +4519,7 @@ bool EditorLifecycle::ExecuteExternalDesktopTick(double Δt)
 
             bool       NeedsPrep = false;
             const bool UseGpuDynamicSync = GpuReady;
-            const bool PhysicsOwnsRigid  = SimulationAdapter.InspectWorldExchange().QueryActive();
+            const bool PhysicsOwnsRigid  = SimulationAdapter.InspectWorldExchange().QueryActive() || ProjectPlaySessionActive;
             const OutlinerSlotToken DragRoot = WorldTransformGizmo.QueryDragging() ? LastGizmoSlot : OutlinerSlotToken{};
             const bool SceneMutated = GeometricRaster::SynchronizeShowcaseGallerySceneLive(
                 Panes->Outliner,
@@ -5072,6 +5176,7 @@ void EditorLifecycle::Finalize() noexcept
 
     // 🔴 CRITICAL: Flush RAM-buffered viewport timing telemetry to disk on editor exit before tearing down subsystems.
     ReleaseTimingLogOnExit();
+    EndProjectPlaySession(nullptr);
     if (RightMouseFlyActive)
     {
         RightMouseFlyActive = false;
@@ -5139,6 +5244,122 @@ bool EditorLifecycle::BeginWorldSimulationPlay(std::string* OutError)
 bool EditorLifecycle::BeginWorldSimulationFromSceneFile(const std::filesystem::path& ScenePath, std::string* OutError)
 {
     return WorldSimulation.BeginPlayFromSceneFile(ScenePath, OutError);
+}
+
+void EditorLifecycle::BeginProjectPlaySession(OutlinerPanel& Outliner)
+{
+    ProjectPlayBeginAttempted = true;
+    ProjectPlaySessionActive  = false;
+    ProjectPlayStepPending    = false;
+    ProjectPlayReading        = {};
+    if (ShowcaseBundle == nullptr || ActiveProjectSceneAdapter == nullptr || !ActiveProjectSceneAdapter->BeginPlaySession)
+    {
+        return;
+    }
+
+    // ① Capture edit-time poses so Stop returns the scene exactly as authored
+    ProjectPlayEditPoses.clear();
+    ProjectPlayEditPoses.reserve(ShowcaseBundle->Objects.size());
+    for (const auto& Obj : ShowcaseBundle->Objects)
+    {
+        if (!Obj.SlotToken.Valid())
+        {
+            continue;
+        }
+        if (const OutlinerRecordEntry* Entry = Outliner.FindEntry(Obj.SlotToken))
+        {
+            ProjectPlayEditPose Pose {};
+            Pose.SlotToken         = Obj.SlotToken;
+            Pose.PositionX         = Entry->PositionX;
+            Pose.PositionY         = Entry->PositionY;
+            Pose.PositionZ         = Entry->PositionZ;
+            Pose.RotationX         = Entry->RotationX;
+            Pose.RotationY         = Entry->RotationY;
+            Pose.RotationZ         = Entry->RotationZ;
+            Pose.VisibilityEnabled = Entry->VisibilityEnabled;
+            ProjectPlayEditPoses.push_back(Pose);
+        }
+    }
+    ProjectPlayEditInstances         = ShowcaseBundle->Scene.ClusterInstances;
+    ProjectPlayEditPortals           = ShowcaseBundle->Scene.Portals;
+    ProjectPlayEditAtmosphereSeconds = ShowcaseBundle->Scene.Atmosphere.SimulationSeconds;
+
+    // ② Start the project's own runtime main loop
+    std::string Diagnostic {};
+    ProjectPlaySessionActive = ActiveProjectSceneAdapter->BeginPlaySession(ActiveProjectSceneRequest, *ShowcaseBundle, Diagnostic);
+    if (ProjectPlaySessionActive)
+    {
+        std::fprintf(
+            stdout,
+            "[EditorLifecycle] Project Play session '%s' running its own runtime main loop.\n",
+            ActiveProjectSceneAdapter->ProjectIdentifier.c_str());
+    }
+    else
+    {
+        std::fprintf(
+            stderr,
+            "[EditorLifecycle] Project Play session '%s' failed to start (falling back to generic world physics): %s\n",
+            ActiveProjectSceneAdapter->ProjectIdentifier.c_str(),
+            Diagnostic.c_str());
+        ProjectPlayEditPoses.clear();
+        ProjectPlayEditInstances.clear();
+        ProjectPlayEditPortals.clear();
+    }
+}
+
+void EditorLifecycle::EndProjectPlaySession(OutlinerPanel* OutlinerToRestore) noexcept
+{
+    const bool SessionWasActive = ProjectPlaySessionActive;
+    ProjectPlayBeginAttempted   = false;
+    ProjectPlaySessionActive    = false;
+    ProjectPlayStepPending      = false;
+    ProjectPlayReading          = {};
+    if (SessionWasActive && ActiveProjectSceneAdapter != nullptr && ActiveProjectSceneAdapter->EndPlaySession)
+    {
+        ActiveProjectSceneAdapter->EndPlaySession();
+    }
+
+    // Restore edit-time poses (only when the scene that was captured is still alive)
+    if (SessionWasActive && OutlinerToRestore != nullptr && ShowcaseBundle != nullptr)
+    {
+        for (const ProjectPlayEditPose& Pose : ProjectPlayEditPoses)
+        {
+            if (OutlinerRecordEntry* Entry = OutlinerToRestore->AccessEntry(Pose.SlotToken))
+            {
+                Entry->PositionX         = Pose.PositionX;
+                Entry->PositionY         = Pose.PositionY;
+                Entry->PositionZ         = Pose.PositionZ;
+                Entry->RotationX         = Pose.RotationX;
+                Entry->RotationY         = Pose.RotationY;
+                Entry->RotationZ         = Pose.RotationZ;
+                Entry->VisibilityEnabled = Pose.VisibilityEnabled;
+            }
+        }
+        auto& Instances = ShowcaseBundle->Scene.ClusterInstances;
+        if (ProjectPlayEditInstances.size() == Instances.size())
+        {
+            Instances = ProjectPlayEditInstances;
+            for (auto& Obj : ShowcaseBundle->Objects)
+            {
+                if (Obj.ClusterInstanceIndex < Instances.size())
+                {
+                    const auto& Inst     = Instances[Obj.ClusterInstanceIndex];
+                    Obj.CenterWorld      = Inst.WorldTranslation;
+                    Obj.RotationXDegrees = Inst.RotationXDegrees;
+                    Obj.RotationYDegrees = Inst.RotationYDegrees;
+                    Obj.RotationZDegrees = Inst.RotationZDegrees;
+                }
+            }
+        }
+        ShowcaseBundle->Scene.Portals                      = ProjectPlayEditPortals;
+        ShowcaseBundle->Scene.Atmosphere.SimulationSeconds = ProjectPlayEditAtmosphereSeconds;
+        ProjectPlayRestorePending      = true;
+        PendingInteractionWorldRefresh = true;
+        PendingInteractionSceneSync    = true;
+    }
+    ProjectPlayEditPoses.clear();
+    ProjectPlayEditInstances.clear();
+    ProjectPlayEditPortals.clear();
 }
 
 EditorLifecycleReading EditorLifecycle::InspectReading() const noexcept

@@ -36,6 +36,9 @@ struct EditorSimulationToolbarState
     bool                                      EnableVehicleDriverInput = false;
     PhysicsSpace::VehicleControlDirective     VehicleDriverInput       {};
     std::filesystem::path                     RepositoryRootPath       {};
+    // 📝 False while a project-owned Play-in-Editor session (e.g. AutoSpace LobbyLifecycle) drives the scene, so the
+    // generic scene-wide Jolt WorldPhysicsExchange never competes with the project's own vehicle physics.
+    bool                                      WorldPhysicsExchangeEnabled = true;
 };
 
 class EditorSimulationAdapter

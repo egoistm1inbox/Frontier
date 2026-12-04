@@ -36,6 +36,7 @@
 #include "Engine/GeometricRaster/GlobalIllumination/VulkanWorldRenderSequence.h"
 #include "Engine/Input/InputExtension.h"
 #include "Engine/Lifecycle/LifecycleSequence.h"
+#include "Engine/Lifecycle/ProjectEditorSceneRegistry.h"
 #include "Engine/Lifecycle/WorkspaceLifecycle.h"
 #include "Engine/Windowing/PlatformWindow.h"
 
@@ -212,7 +213,22 @@ private:
         uint32_t                               ClassIndex     = 0u;
     };
 
+    // Edit-time pose of one Outliner entry captured when a project-owned Play session begins (restored on Stop)
+    struct ProjectPlayEditPose
+    {
+        OutlinerSlotToken SlotToken         {};     // [id]  - Outliner entry bound to a scene entry
+        float             PositionX         = 0.0f; // [m]
+        float             PositionY         = 0.0f; // [m]
+        float             PositionZ         = 0.0f; // [m]
+        float             RotationX         = 0.0f; // [deg]
+        float             RotationY         = 0.0f; // [deg]
+        float             RotationZ         = 0.0f; // [deg]
+        bool              VisibilityEnabled = true; // [-]
+    };
+
     void PopulateWorldSceneSession(uint32_t RenderWidthPx, uint32_t RenderHeightPx);
+    void BeginProjectPlaySession(OutlinerPanel& Outliner);
+    void EndProjectPlaySession(OutlinerPanel* OutlinerToRestore) noexcept;
     void RefreshOutlinerFooterTelemetry() noexcept;
     void SynchronizeShowcaseGizmoAnchor() noexcept;
     void RefreshGizmoOverlayFromCachedWorld();
@@ -380,6 +396,17 @@ private:
     const ProjectEditorSceneAdapter*                                 ActiveProjectSceneAdapter     = nullptr;
     uint32_t                                                         ActiveProjectSceneVariant     = 0u;
     double                                                           ProjectSceneSimSeconds        = 0.0;
+    ProjectEditorSceneRequest                                        ActiveProjectSceneRequest     {};    // [-] - Request that built the active project scene
+    bool                                                             ProjectPlaySessionActive      = false; // [-] - Project runtime main loop owns Play/Simulate
+    bool                                                             ProjectPlayBeginAttempted     = false; // [-] - Begin tried this Play edge (no per-tick retry)
+    bool                                                             ProjectPlayStepPending        = false; // [-] - Toolbar single-step while paused
+    bool                                                             ProjectPlayRestorePending     = false; // [-] - Edit poses restored; force one scene resync
+    ProjectEditorPlayReading                                         ProjectPlayReading            {};    // [-] - Latest project runtime readout
+    ProjectEditorPlayTickResult                                      ProjectPlayTickScratch        {};    // [-] - Reused per-tick result storage
+    std::vector<ProjectPlayEditPose>                                 ProjectPlayEditPoses          {};    // [-] - Outliner poses captured at Play
+    std::vector<GeometricRaster::RigidClusterInstance>               ProjectPlayEditInstances      {};    // [-] - ClusterInstances captured at Play
+    std::vector<World::PortalPairSpecification>                      ProjectPlayEditPortals        {};    // [-] - Portal apertures captured at Play
+    float                                                            ProjectPlayEditAtmosphereSeconds = 0.0f; // [s] - Atmosphere clock captured at Play
     std::filesystem::path                                            ActiveLevelScreenshotPath     {};
     bool                                                             PendingInitialLevelScreenshot = false;
     uint32_t                                                         ActiveLevelRenderedFrames     = 0u;
