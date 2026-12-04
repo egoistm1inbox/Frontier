@@ -38,3 +38,7 @@ Experimental/FrontierEditor/dist/
 # Local Project Details / EOS / Photon secrets must never enter source control
 **/ProjectSettings.local.toml
 **/*.secrets.toml
+
+# Third-party licensed geometry (Fab / TurboSquid / CGTrader / NC / ND scans) — public repo, never redistribute
+Content/ExternalLicensed/*
+!Content/ExternalLicensed/README.md
