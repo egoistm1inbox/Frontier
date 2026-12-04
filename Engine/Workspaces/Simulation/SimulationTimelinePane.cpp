@@ -131,7 +131,7 @@ void SimulationTimelinePane::Render(
     const std::array<Point2D, 3> StepTri {{{ StepBtn.X + 9.0f, StepBtn.Y + 7.0f }, { StepBtn.X + 15.5f, StepBtn.Y + 11.0f }, { StepBtn.X + 9.0f, StepBtn.Y + 15.0f }}};
     Surface.FillPolygon(StepTri, kTextSecondary);
     Surface.StrokeLine({ StepBtn.X + 17.0f, StepBtn.Y + 7.0f }, { StepBtn.X + 17.0f, StepBtn.Y + 15.0f }, kTextSecondary, 1.4f);
-    if (ControlAppearance::QueryPointerOver(StepBtn, Pointer) && Pointer.Pressed) Session.StepSimulation(1.0f / 60.0f);
+    if (ControlAppearance::QueryPointerOver(StepBtn, Pointer) && Pointer.Pressed) Session.StepSimulation(1.0f / 60.0f, true);
 
     // Tabular time readout
     char TimeBuf[48] {};

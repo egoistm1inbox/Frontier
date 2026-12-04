@@ -130,7 +130,12 @@ public:
     void SetPlaying(bool playing) noexcept { Playing = playing; }
     void SetTimeScale(float scale) noexcept { TimeScale = scale; }
     void SetLoopEnabled(bool loop) noexcept { LoopEnabled = loop; }
-    void StepSimulation(float deltaSeconds);
+    /// Continuous playback integrator: advances the timeline & enabled ParticleCloud simulators by
+    /// `deltaSeconds * TimeScale` only while Playing (when paused it still evaluates Mograph/Grid
+    /// effectors live with a zero delta). `forceStep` performs an explicit single-frame step request —
+    /// it pauses playback and integrates one frame regardless of the Playing flag (1:1 TimelinePanel.js
+    /// `stepOnce()`: `this.playing = false; this.stepRequested = true;`).
+    void StepSimulation(float deltaSeconds, bool forceStep = false);
     void ResetSimulation();
 
     // Selection & UI Navigation

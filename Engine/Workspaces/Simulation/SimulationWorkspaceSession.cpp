@@ -350,9 +350,15 @@ void SimulationWorkspaceSession::ClearBallOnSelectedParticle()
 //                                                    STEPPING & QUERIES
 //------------------------------------------------------------------------------------------------------------------------
 
-void SimulationWorkspaceSession::StepSimulation(const float deltaSeconds)
+void SimulationWorkspaceSession::StepSimulation(const float deltaSeconds, const bool forceStep)
 {
-    const float effectiveDt = Playing ? std::max(0.0f, deltaSeconds * TimeScale) : 0.0f;
+    // Explicit single-frame step request (TimelinePanel.js stepOnce): pause playback first, then integrate
+    // one frame regardless of the Playing flag so Step advances the simulation even while paused.
+    if (forceStep)
+    {
+        Playing = false;
+    }
+    const float effectiveDt = (Playing || forceStep) ? std::max(0.0f, deltaSeconds * TimeScale) : 0.0f;
     if (effectiveDt > 0.0f)
     {
         ElapsedSeconds += effectiveDt;

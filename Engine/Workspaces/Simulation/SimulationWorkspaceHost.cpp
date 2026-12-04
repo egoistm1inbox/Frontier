@@ -285,6 +285,10 @@ void SimulationWorkspaceHost::RenderViewportArea(
             const std::array<Point2D, 3> Tri {{{ PlayC.X - 3.5f, PlayC.Y - 5.0f }, { PlayC.X + 5.5f, PlayC.Y }, { PlayC.X - 3.5f, PlayC.Y + 5.0f }}};
             Surface.FillPolygon(Tri, kPrimaryInk);
         }
+        if (ControlAppearance::QueryPointerOver({ PlayC.X - 14.0f, PlayC.Y - 14.0f, 28.0f, 28.0f }, Pointer) && Pointer.Pressed)
+        {
+            Session.SetPlaying(!Session.QueryPlaying());
+        }
 
         char ClkBuf[24] {};
         std::snprintf(ClkBuf, sizeof(ClkBuf), "%.2fs", static_cast<double>(Session.QueryElapsedSeconds()));
@@ -369,6 +373,12 @@ void SimulationWorkspaceHost::RenderWorkspace(
     const PaneInputReading& Input,
     double                  DeltaSeconds) noexcept
 {
+    // Advance the live simulation every rendered frame: Play drives the timeline, elapsed clock and every
+    // enabled ParticleCloud simulator, while Pause keeps Mograph/Grid effectors live (StepSimulation gates
+    // the integrated delta on the Playing flag internally). Clamp the step so a stalled frame cannot jump
+    // the timeline or inject an oversized integration delta into the particle integrators.
+    Session.StepSimulation(static_cast<float>(std::min(DeltaSeconds, 0.100)));
+
     Surface.FillRectangle(WindowBounds, kRootBg, 0.0f);
 
     constexpr float OutlinerW  = 284.0f; // --outliner-w: 284px
