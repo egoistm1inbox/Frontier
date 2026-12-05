@@ -1,0 +1,38 @@
+[SystemHardwareProfile] GPU='SwiftShader Device (Subzero)' Tier=SoftwareCpuIcd VRAM=2048MiB LowVRAM=YES TrueHWRayQuery=NO (DriverRQ=NO) | CPU=1C/2T (BakeWorkers=1) | RAM=3939MiB | Storage=RotationalHdd (BakePack=YES)
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 4427
+[FrontierWorld] VulkanWorldRenderSequence active on SwiftShader Device (Subzero) (Hardware GPU: NO (Software ICD), Lazy Compute Shaders: YES, HW VisBuffer: YES, InstancedClusterVis: YES (vkCmdDrawIndirect))
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 4427
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 4427
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 4427
+
+================ AutoSpace Driving & Cockpit Controls ================
+  1 / 2 / 3 / 4        Switch Lobby (1-3 = Studios, 4 = Training Ground + Multi-World 2D Portal)
+  W / Up               Throttle / Accelerate
+  S / Down             Brake (auto-Reverse when stopped)
+  A / D  or Left/Right Steer Left / Right
+  Space                Handbrake (initiate drifts & rear tire smoke)
+  B                    Burnout Line-Lock (front brake + full rear throttle)
+  E / Q or Shift/Ctrl  Manual Gear Shift Up / Down
+  T                    Cycle Assists (Sport -> Drift/Off -> Safe)
+  C / V / Tab          Cycle Camera (Chase / Drift / Interior Cockpit / HMI / Orbit / Portal B)
+  P / O                Cycle 2D Portal Shape (Rect/Circle/Hex/Octagon/Cutout) / Toggle World B Cam
+  H                    Toggle HMI Touchscreen Focus View (click 3D HMI buttons with mouse)
+  U / G                Toggle On-Screen HUD / Windshield Glass Optical HUD
+  F5 / F6 / F7 / F8    Switch Render Engine (PBR / SDF+GI / MatCap / PathTracer) - HMI syncs live
+  Mouse Drag / Wheel   Orbit Camera / Zoom (Left-Click interacts with HMI in Cockpit/HMI view)
+  R                    Reset Car (or Reset Camera)
+  Esc                  Exit
+======================================================================
+
+[AutoSpace DriveTest=drift] Pos=(14.934, -684.744, 0.000318289) m | Yaw=-100.535 deg | Speed=42.1473 km/h | Gear=4 | RPM=7019.36 | RearSlipRL=0.930143 | RearTempC=182.948 | LocalFogs=0

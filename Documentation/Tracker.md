@@ -129,4 +129,6 @@ New ordinary smoke must require drifting, not stationary/straight wheelspin. No 
 User approved the corrective plan and requires no fixed height obstruction during ramp jumps or airborne flips.
 Implemented vertically translating open dense volume, strict drift gating, finite-fuel delayed combustion/extinction,
 airborne wheel-following lights and lower flame radiance. Chosen moderate grid: 96×32×96 at 16.67 cm, 1.92× cells.
-Runtime validation in progress: [TyreFlightSmokeImplementationReport.md](Plans/TyreFlightSmokeImplementationReport.md).
+131 CPU / 177 combined Vulkan checks passed, including GPU scalar readbacks for pitch flips at 30–130 m.
+Fresh idle and single-frame moving car captures completed; 512×288 moving capture still failed with exit 139.
+Physical-GPU performance and sustained visual acceptance remain open: [report](Plans/TyreFlightSmokeImplementationReport.md).

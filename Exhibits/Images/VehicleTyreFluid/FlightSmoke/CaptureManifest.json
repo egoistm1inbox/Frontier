@@ -1,0 +1,39 @@
+{
+  "Description": "Native engine PNG readbacks without painted additions. NativeMoving is one warm-start presentation, not a sequence or ramp-jump recording.",
+  "Idle": {
+    "Width": 512,
+    "Height": 288,
+    "PresentedCycles": 4,
+    "ExitCode": 0,
+    "DriveTest": "idle",
+    "SimulatedIdleSeconds": 10
+  },
+  "Moving": {
+    "Width": 320,
+    "Height": 180,
+    "PresentedCycles": 1,
+    "ExitCode": 0,
+    "DriveTest": "drift",
+    "DiagnosticSignalTracerPreloaded": true,
+    "Note": "No signal occurred; tracer did not draw or alter frames."
+  },
+  "FailedMovingAttempt": {
+    "Width": 512,
+    "Height": 288,
+    "RequestedPresentedCycles": 4,
+    "ExitCode": 139,
+    "FrameReadbackProduced": false
+  },
+  "Sha256": {
+    "Engine/SimulationSpace/Fluid/VehicleTyreFluidCoupling.cpp": "bb126af9db014324574d1678b51999d667a2149736ab83362a0a2635f89ecf4b",
+    "Engine/SimulationSpace/Fluid/VehicleTyreFluidCoupling.h": "b99db0f73c74e7383b58f269e468d180315ced413c9b33951bef31278dceb048",
+    "Engine/SimulationSpace/PhysicsSpace/TyreCombustion.h": "a6f73e9519825f7baf04863d4c26802ce9c7008c56ea6d1ae95815ca6cd50b3f",
+    "Engine/SimulationSpace/PhysicsSpace/VehicleDynamicsSolver.cpp": "09ef4a8668347522403347823c95a862420ca442d399de5c27afa4b44005d355",
+    "Engine/Shaders/Fluid/FluidVolumeMarchCompute.slang": "64a1636b515996e1620fdfee56035d50eeced53567c3354dd64284a195888593",
+    "Engine/Shaders/Fluid/FluidThermodynamicsCompute.slang": "05cf41679b19a6fd72fd66943c166d7c491f26aa47cf1d8d272a0084321dcf2c",
+    "Build/Projects/AutoSpace/AutoSpace": "f77fa1acf3a7b54c8f859364bd870bf43f0a808db7840d3b7e58685704ef31b8",
+    "Build/CompiledShaders/FluidVolumeMarchCompute.comp.spv": "798d6f2427d59b336066926fd17357c7ea18fb40663060dfd1be691bfa7a801a",
+    "Exhibits/Images/VehicleTyreFluid/FlightSmoke/NativeIdle.png": "e58026dbf3ae60b6626b57d9c99b834d4a53d22f6d193870b26a2d7922aa6fb7",
+    "Exhibits/Images/VehicleTyreFluid/FlightSmoke/NativeMoving.png": "10afd7b3ed59188eebb2de0a248d2563de34a3f80d3382d74f0de033b28d0d70"
+  }
+}
