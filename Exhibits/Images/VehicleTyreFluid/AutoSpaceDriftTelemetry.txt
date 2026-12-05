@@ -1,0 +1,101 @@
+[SystemHardwareProfile] GPU='SwiftShader Device (Subzero)' Tier=SoftwareCpuIcd VRAM=2048MiB LowVRAM=YES TrueHWRayQuery=NO (DriverRQ=NO) | CPU=1C/2T (BakeWorkers=1) | RAM=3939MiB | Storage=RotationalHdd (BakePack=YES)
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 4427
+[FrontierWorld] VulkanWorldRenderSequence active on SwiftShader Device (Subzero) (Hardware GPU: NO (Software ICD), Lazy Compute Shaders: YES, HW VisBuffer: YES, InstancedClusterVis: YES (vkCmdDrawIndirect))
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 55
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 4427
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 4427
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 4427
+
+================ AutoSpace Driving & Cockpit Controls ================
+  1 / 2 / 3 / 4        Switch Lobby (1-3 = Studios, 4 = Training Ground + Multi-World 2D Portal)
+  W / Up               Throttle / Accelerate
+  S / Down             Brake (auto-Reverse when stopped)
+  A / D  or Left/Right Steer Left / Right
+  Space                Handbrake (initiate drifts & rear tire smoke)
+  B                    Burnout Line-Lock (front brake + full rear throttle)
+  E / Q or Shift/Ctrl  Manual Gear Shift Up / Down
+  T                    Cycle Assists (Sport -> Drift/Off -> Safe)
+  C / V / Tab          Cycle Camera (Chase / Drift / Interior Cockpit / HMI / Orbit / Portal B)
+  P / O                Cycle 2D Portal Shape (Rect/Circle/Hex/Octagon/Cutout) / Toggle World B Cam
+  H                    Toggle HMI Touchscreen Focus View (click 3D HMI buttons with mouse)
+  U / G                Toggle On-Screen HUD / Windshield Glass Optical HUD
+  F5 / F6 / F7 / F8    Switch Render Engine (PBR / SDF+GI / MatCap / PathTracer) - HMI syncs live
+  Mouse Drag / Wheel   Orbit Camera / Zoom (Left-Click interacts with HMI in Cockpit/HMI view)
+  R                    Reset Car (or Reset Camera)
+  Esc                  Exit
+======================================================================
+
+[AutoSpace DriveTest=drift-sequence] Pos=(0, 0, 0) m | Yaw=0 deg | Speed=0.000813365 km/h | Gear=1 | RPM=800 | RearSlipRL=0 | RearTempC=55 | LocalFogs=0
+[AutoSpace Capture] Cycle=4 X=0.00476251 Y=-4.47519e-08 YawDegrees=4.77526e-05 SpeedKph=0.265051 RearSlipMps=4.7035 SmokeWheels=4 FluidSolves=1 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=8 X=0.00630103 Y=-3.20383e-08 YawDegrees=4.71687e-05 SpeedKph=0.171317 RearSlipMps=6.95328 SmokeWheels=4 FluidSolves=3 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=12 X=0.0209005 Y=-4.00509e-08 YawDegrees=4.83464e-05 SpeedKph=1.45559 RearSlipMps=8.17088 SmokeWheels=4 FluidSolves=5 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=16 X=0.0725408 Y=3.44095e-08 YawDegrees=4.5106e-05 SpeedKph=3.91869 RearSlipMps=1.59077 SmokeWheels=4 FluidSolves=7 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=20 X=0.171909 Y=1.588e-07 YawDegrees=5.08238e-05 SpeedKph=6.46643 RearSlipMps=2.83766 SmokeWheels=4 FluidSolves=9 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=24 X=0.319681 Y=3.59048e-07 YawDegrees=4.43046e-05 SpeedKph=9.14695 RearSlipMps=10.2903 SmokeWheels=4 FluidSolves=11 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=28 X=0.511277 Y=4.83858e-07 YawDegrees=4.60774e-05 SpeedKph=11.1204 RearSlipMps=3.43686 SmokeWheels=4 FluidSolves=13 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=32 X=0.740159 Y=6.77396e-07 YawDegrees=4.64816e-05 SpeedKph=13.5347 RearSlipMps=4.61219 SmokeWheels=4 FluidSolves=15 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=36 X=1.02239 Y=9.16333e-07 YawDegrees=4.71781e-05 SpeedKph=16.4498 RearSlipMps=9.65105 SmokeWheels=4 FluidSolves=17 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=40 X=1.35899 Y=1.20618e-06 YawDegrees=4.71841e-05 SpeedKph=19.5655 RearSlipMps=25.0439 SmokeWheels=4 FluidSolves=19 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=44 X=1.73546 Y=1.51909e-06 YawDegrees=4.59227e-05 SpeedKph=20.68 RearSlipMps=9.75891 SmokeWheels=4 FluidSolves=21 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=48 X=2.14014 Y=1.84342e-06 YawDegrees=4.49484e-05 SpeedKph=22.5984 RearSlipMps=12.1541 SmokeWheels=4 FluidSolves=23 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=52 X=2.57709 Y=2.19596e-06 YawDegrees=4.51442e-05 SpeedKph=24.3233 RearSlipMps=15.3151 SmokeWheels=4 FluidSolves=25 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=56 X=3.04791 Y=2.57657e-06 YawDegrees=4.53068e-05 SpeedKph=26.4017 RearSlipMps=0.18985 SmokeWheels=4 FluidSolves=27 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=60 X=3.5678 Y=3.0059e-06 YawDegrees=4.40245e-05 SpeedKph=29.3858 RearSlipMps=18.2969 SmokeWheels=4 FluidSolves=29 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=64 X=4.13782 Y=3.47505e-06 YawDegrees=4.43012e-05 SpeedKph=31.7648 RearSlipMps=0.902485 SmokeWheels=4 FluidSolves=31 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=68 X=4.7488 Y=3.97622e-06 YawDegrees=4.4294e-05 SpeedKph=33.9463 RearSlipMps=1.78587 SmokeWheels=4 FluidSolves=33 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=72 X=5.41532 Y=4.5283e-06 YawDegrees=4.59036e-05 SpeedKph=37.6551 RearSlipMps=7.39552 SmokeWheels=4 FluidSolves=35 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=76 X=6.15152 Y=5.18215e-06 YawDegrees=4.95349e-05 SpeedKph=41.2752 RearSlipMps=2.54378 SmokeWheels=4 FluidSolves=37 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=80 X=6.9515 Y=5.89704e-06 YawDegrees=4.6623e-05 SpeedKph=44.6274 RearSlipMps=2.83822 SmokeWheels=4 FluidSolves=39 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=84 X=7.81166 Y=6.64558e-06 YawDegrees=4.46408e-05 SpeedKph=47.7757 RearSlipMps=3.06925 SmokeWheels=4 FluidSolves=41 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=88 X=8.71734 Y=-0.00314484 YawDegrees=-0.128058 SpeedKph=49.1446 RearSlipMps=2.13302 SmokeWheels=4 FluidSolves=43 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=92 X=9.61637 Y=-0.0324652 YawDegrees=-1.12827 SpeedKph=48.1496 RearSlipMps=13.8155 SmokeWheels=4 FluidSolves=45 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=96 X=10.4901 Y=-0.0933864 YawDegrees=-3.06429 SpeedKph=46.5795 RearSlipMps=13.5931 SmokeWheels=4 FluidSolves=47 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=100 X=11.3306 Y=-0.167493 YawDegrees=-5.38613 SpeedKph=44.7731 RearSlipMps=13.2175 SmokeWheels=4 FluidSolves=49 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=104 X=0.640195 Y=-680.252 YawDegrees=-8.00769 SpeedKph=43.3153 RearSlipMps=12.9675 SmokeWheels=4 FluidSolves=51 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=108 X=1.42404 Y=-680.348 YawDegrees=-10.9634 SpeedKph=42.1767 RearSlipMps=12.8255 SmokeWheels=4 FluidSolves=53 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=112 X=2.19132 Y=-680.455 YawDegrees=-14.3182 SpeedKph=41.6383 RearSlipMps=6.13696 SmokeWheels=4 FluidSolves=55 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=116 X=2.9523 Y=-680.576 YawDegrees=-17.8723 SpeedKph=41.6249 RearSlipMps=9.61437 SmokeWheels=4 FluidSolves=57 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=120 X=3.71453 Y=-680.717 YawDegrees=-21.6557 SpeedKph=42.0038 RearSlipMps=7.54586 SmokeWheels=4 FluidSolves=59 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=124 X=4.48066 Y=-680.878 YawDegrees=-25.7236 SpeedKph=42.4944 RearSlipMps=26.3336 SmokeWheels=4 FluidSolves=61 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=128 X=5.2515 Y=-681.057 YawDegrees=-30.0924 SpeedKph=42.918 RearSlipMps=30.0792 SmokeWheels=4 FluidSolves=63 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=132 X=6.02469 Y=-681.255 YawDegrees=-34.728 SpeedKph=43.222 RearSlipMps=28.8498 SmokeWheels=4 FluidSolves=65 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=136 X=6.79776 Y=-681.471 YawDegrees=-39.6015 SpeedKph=43.4088 RearSlipMps=29.6486 SmokeWheels=4 FluidSolves=67 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=140 X=7.56845 Y=-681.703 YawDegrees=-44.6888 SpeedKph=43.4925 RearSlipMps=26.437 SmokeWheels=4 FluidSolves=69 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=144 X=8.33477 Y=-681.951 YawDegrees=-49.9707 SpeedKph=43.4733 RearSlipMps=31.5935 SmokeWheels=4 FluidSolves=71 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=148 X=9.09515 Y=-682.213 YawDegrees=-55.432 SpeedKph=43.389 RearSlipMps=46.0759 SmokeWheels=4 FluidSolves=73 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=152 X=9.84841 Y=-682.488 YawDegrees=-61.0571 SpeedKph=43.2332 RearSlipMps=46.751 SmokeWheels=4 FluidSolves=75 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=156 X=10.5945 Y=-682.775 YawDegrees=-66.7966 SpeedKph=43.1579 RearSlipMps=47.8485 SmokeWheels=4 FluidSolves=77 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=160 X=11.3353 Y=-683.076 YawDegrees=-72.5436 SpeedKph=43.1879 RearSlipMps=49.2012 SmokeWheels=4 FluidSolves=79 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=164 X=12.0708 Y=-683.389 YawDegrees=-78.2327 SpeedKph=43.1443 RearSlipMps=45.9719 SmokeWheels=4 FluidSolves=81 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=168 X=12.7995 Y=-683.714 YawDegrees=-83.873 SpeedKph=43 RearSlipMps=54.8348 SmokeWheels=4 FluidSolves=83 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=172 X=13.5199 Y=-684.048 YawDegrees=-89.475 SpeedKph=42.7796 RearSlipMps=64.9427 SmokeWheels=4 FluidSolves=85 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=176 X=14.2312 Y=-684.39 YawDegrees=-95.0451 SpeedKph=42.4862 RearSlipMps=66.7874 SmokeWheels=4 FluidSolves=87 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=180 X=14.9325 Y=-684.738 YawDegrees=-100.589 SpeedKph=42.1287 RearSlipMps=67.1856 SmokeWheels=4 FluidSolves=89 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=184 X=15.6233 Y=-685.092 YawDegrees=-106.111 SpeedKph=41.7149 RearSlipMps=67.7678 SmokeWheels=4 FluidSolves=91 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=188 X=16.3031 Y=-685.449 YawDegrees=-111.614 SpeedKph=41.2544 RearSlipMps=64.6787 SmokeWheels=4 FluidSolves=93 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=192 X=16.9717 Y=-685.808 YawDegrees=-117.098 SpeedKph=40.7572 RearSlipMps=74.0081 SmokeWheels=4 FluidSolves=95 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=196 X=17.6289 Y=-686.168 YawDegrees=-122.56 SpeedKph=40.2359 RearSlipMps=86.6203 SmokeWheels=4 FluidSolves=97 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=200 X=18.2749 Y=-686.528 YawDegrees=-127.991 SpeedKph=39.6997 RearSlipMps=87.3981 SmokeWheels=4 FluidSolves=99 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=204 X=18.9099 Y=-686.887 YawDegrees=-133.389 SpeedKph=39.152 RearSlipMps=87.7371 SmokeWheels=4 FluidSolves=101 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=208 X=19.5339 Y=-687.244 YawDegrees=-138.75 SpeedKph=38.6012 RearSlipMps=88.2952 SmokeWheels=4 FluidSolves=103 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=212 X=20.1473 Y=-687.6 YawDegrees=-144.071 SpeedKph=38.051 RearSlipMps=84.2096 SmokeWheels=4 FluidSolves=105 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=216 X=20.7504 Y=-687.953 YawDegrees=-149.346 SpeedKph=37.5057 RearSlipMps=94.42 SmokeWheels=4 FluidSolves=107 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=220 X=21.3434 Y=-688.304 YawDegrees=-154.57 SpeedKph=36.962 RearSlipMps=104.931 SmokeWheels=4 FluidSolves=109 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=224 X=21.9265 Y=-688.651 YawDegrees=-159.74 SpeedKph=36.4165 RearSlipMps=110.613 SmokeWheels=4 FluidSolves=111 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=228 X=22.4998 Y=-688.995 YawDegrees=-164.852 SpeedKph=35.8688 RearSlipMps=112.725 SmokeWheels=4 FluidSolves=113 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=232 X=23.0635 Y=-689.336 YawDegrees=-169.904 SpeedKph=35.3183 RearSlipMps=112.493 SmokeWheels=4 FluidSolves=115 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=236 X=23.6172 Y=-689.672 YawDegrees=-174.89 SpeedKph=34.6866 RearSlipMps=109.492 SmokeWheels=4 FluidSolves=117 FluidRendered=1 DepthSource=2
+[AutoSpace Capture] Cycle=240 X=24.1567 Y=-690.002 YawDegrees=-179.718 SpeedKph=33.71 RearSlipMps=108.526 SmokeWheels=4 FluidSolves=119 FluidRendered=1 DepthSource=2
+[AutoSpace] Saved GameMode screenshot (320x180) to Build/NativeDrift320/Final.png
+[AutoSpace] Mode=GameMode Lobby=training-ground PresentedCycles=240 Surface=320x180 Gpu=YES HardwareGpu=Software LiveSwapchain=Offscreen Vehicles=1 Surfaces=12 AreaLights=0 IesLights=0
+[AutoSpace Fluid] Solves=119 Sources=6 SmokeWheels=4 FireWheels=4 GpuResident=1 Rendered=1 DepthOcclusion=1 DepthSource=2
