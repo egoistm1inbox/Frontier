@@ -1,7 +1,7 @@
 /*============================================================================================================================================
                                                        SOLIDARCMODULARCOMPONENTS.H
 ============================================================================================================================================*/
-// 🧩 Registered SolidArc modular component generators: stair plus every procedural studio / garage prop, rebuilt from saved controls
+// 🧩 Registered SolidArc modular component generators: stair plus every procedural set / garage prop, rebuilt from saved controls
 
 #pragma once
 
@@ -73,6 +73,6 @@ struct SolidArcComponentPreset
 [[nodiscard]] SketcherCommandOutcome ReplaceSketcherComponent(SketcherDocument& Document, const SketcherComponentSchema& Schema, const std::string& Label);
 
 // Live drag preview: the document Schema with Control set to Amount would rebuild into (no history; refusal in OutRefusal).
-[[nodiscard]] SketcherDocument StageSketcherComponentControl(const SketcherDocument& Document, const std::string& Control, double Amount, std::string& OutRefusal);
+[[nodiscard]] SketcherDocument PreviewSketcherComponentControl(const SketcherDocument& Document, const std::string& Control, double Amount, std::string& OutRefusal);
 
 } // namespace Frontier::Workspaces::Sketcher

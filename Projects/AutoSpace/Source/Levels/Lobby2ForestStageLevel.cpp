@@ -97,7 +97,7 @@ void BuildLobby2ForestStageLevel(IStudioLobbySceneBuilderContext& Ctx, const Lob
         (void)Ctx.AppendSurfaceEntity(
             "l2-studio-fan", "Studio Wind Fan (Blower)",
             "Procedural studio.studio_fan · wheeled wind blower aimed across stage",
-            ConstructSolidArcPropSurface("Props/StudioFan.solidarc", Palette, { 1.0f, 0.0f, 0.0f, 0.0f }, [&] { return BuildStudioFanSurface({ 1.28f, 0.52f, -4.0f }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }); }),
+            ConstructSolidArcPropSurface("Props/WindFan.solidarc", Palette, { 1.0f, 0.0f, 0.0f, 0.0f }, [&] { return BuildStudioFanSurface({ 1.28f, 0.52f, -4.0f }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }); }),
             ConvertHtmlPositionToWorldZUp(FanHtml.X, FanHtml.Y, FanHtml.Z),
             Palette.Resolve(StudioMaterialCode::FanHousing), AtmosFolder, true,
             ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, AimFan.YawDeg, 0.0f, 0.0f }));

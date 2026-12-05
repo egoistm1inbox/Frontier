@@ -1,7 +1,7 @@
 /*============================================================================================================================================
                                                       SOLIDARCMODULARCOMPONENTS.CPP
 ============================================================================================================================================*/
-// 🧩 Registered SolidArc modular component generators: stair plus every procedural studio / garage prop, rebuilt from saved controls
+// 🧩 Registered SolidArc modular component generators: stair plus every procedural set / garage prop, rebuilt from saved controls
 
 //------------------------------------------------------------------------------------------------------------------------
 //                                                    INCLUDES
@@ -475,12 +475,12 @@ void ConstructStairComponent(ComponentAuthoring& Author, const ControlReader& Re
 }
 
 //------------------------------------------------------------------------------------------------------------------------
-//                                       2. STUDIO / GARAGE PROPS (PORTED FROM AUTOSPACE PROCEDURAL BUILDERS)
+//                                       2. SET / GARAGE PROPS (PORTED FROM AUTOSPACE PROCEDURAL BUILDERS)
 //------------------------------------------------------------------------------------------------------------------------
 
 // 📝 Colour channels named exactly after the AutoSpace StudioMaterialCode they replace, with the palette's sRGB albedo,
 //    so the runtime resolves a channel by name and tints it from the saved colour.
-[[nodiscard]] SketcherComponentControl StudioChannel(std::string_view Material, std::string Gate = {})
+[[nodiscard]] SketcherComponentControl MaterialChannel(std::string_view Material, std::string Gate = {})
 {
     struct ChannelDefault
     {
@@ -556,11 +556,11 @@ void FloorCable(ComponentAuthoring& Author, const std::vector<Vector2>& HtmlXz, 
         CountControl("CaseRibs", "Lid ribs", "Cases", 5, 0, 9, "FlightCases"),
         ToggleControl("CoiledCables", "Coiled cable", "Cables", true, {}, "Floor coil with a lead running off-set"),
         LengthControl("CoilRadius", "Coil radius", "Cables", 0.26, 0.15, 0.45, "CoiledCables"),
-        StudioChannel("DarkMetal"),
-        StudioChannel("TetherScreen", "Laptop"),
-        StudioChannel("PelicanCase"),
-        StudioChannel("ChromeMetal", "FlightCases"),
-        StudioChannel("RubberMat", "CoiledCables"),
+        MaterialChannel("DarkMetal"),
+        MaterialChannel("TetherScreen", "Laptop"),
+        MaterialChannel("PelicanCase"),
+        MaterialChannel("ChromeMetal", "FlightCases"),
+        MaterialChannel("RubberMat", "CoiledCables"),
     };
     return Schema;
 }
@@ -623,13 +623,13 @@ void ConstructWorkstationComponent(ComponentAuthoring& Author, const ControlRead
 }
 
 //------------------------------------------------------------------------------------------------------------------------
-//                                                    2b. STUDIO WIND FAN
+//                                                    2b. WIND FAN
 //------------------------------------------------------------------------------------------------------------------------
 
-[[nodiscard]] SketcherComponentSchema ConstructStudioFanSchema()
+[[nodiscard]] SketcherComponentSchema ConstructWindFanSchema()
 {
     SketcherComponentSchema Schema;
-    Schema.Generator = "StudioFan";
+    Schema.Generator = "WindFan";
     Schema.Controls  = {
         LengthControl("StandHeight", "Hub height", "Stand", 1.28, 0.9, 2.0, {}, "Fan hub above the floor"),
         LengthControl("FanRadius", "Fan radius", "Drum", 0.52, 0.3, 0.8),
@@ -639,17 +639,17 @@ void ConstructWorkstationComponent(ComponentAuthoring& Author, const ControlRead
         CountControl("CageRings", "Cage rings", "Drum", 3, 1, 5, "Cage"),
         CountControl("CageSpokes", "Cage spokes", "Drum", 8, 4, 16, "Cage"),
         ToggleControl("PowerCable", "Power cable", "Stand", true),
-        StudioChannel("DarkMetal"),
-        StudioChannel("ChromeMetal"),
-        StudioChannel("RubberMat"),
-        StudioChannel("FanHousing"),
-        StudioChannel("FanBlade"),
-        StudioChannel("PelicanCase"),
+        MaterialChannel("DarkMetal"),
+        MaterialChannel("ChromeMetal"),
+        MaterialChannel("RubberMat"),
+        MaterialChannel("FanHousing"),
+        MaterialChannel("FanBlade"),
+        MaterialChannel("PelicanCase"),
     };
     return Schema;
 }
 
-void ConstructStudioFanComponent(ComponentAuthoring& Author, const ControlReader& Read)
+void ConstructWindFanComponent(ComponentAuthoring& Author, const ControlReader& Read)
 {
     const double CageR = Read.Length("FanRadius", 0.52);
     const double HubY  = std::max(Read.Length("StandHeight", 1.28), CageR + 0.45);
@@ -756,11 +756,11 @@ void ConstructStudioFanComponent(ComponentAuthoring& Author, const ControlReader
         ToggleControl("ApproachRamps", "Approach ramps", "Details", true),
         ToggleControl("WheelStops", "Wheel stops", "Details", true),
         ToggleControl("CentreJack", "Rolling jack", "Details", true, {}, "Bridge jack between the runways"),
-        StudioChannel("DarkMetal"),
-        StudioChannel("SafetyYellow"),
-        StudioChannel("FanHousing"),
-        StudioChannel("ChromeMetal"),
-        StudioChannel("CherryRedTool"),
+        MaterialChannel("DarkMetal"),
+        MaterialChannel("SafetyYellow"),
+        MaterialChannel("FanHousing"),
+        MaterialChannel("ChromeMetal"),
+        MaterialChannel("CherryRedTool"),
     };
     return Schema;
 }
@@ -836,12 +836,12 @@ void ConstructCarLiftComponent(ComponentAuthoring& Author, const ControlReader& 
         ToggleControl("TyreStack", "Tyre stack", "Load", true, {}, "Wheels stacked on the lower shelf"),
         CountControl("TyreCount", "Tyres", "Load", 2, 1, 3, "TyreStack"),
         ToggleControl("Bucket", "Parts bucket", "Load", true),
-        StudioChannel("ChromeMetal"),
-        StudioChannel("RubberMat"),
-        StudioChannel("CherryRedTool"),
-        StudioChannel("VehicleTireRubber", "TyreStack"),
-        StudioChannel("VehicleRimAlloy", "TyreStack"),
-        StudioChannel("UmbrellaSilver", "Bucket"),
+        MaterialChannel("ChromeMetal"),
+        MaterialChannel("RubberMat"),
+        MaterialChannel("CherryRedTool"),
+        MaterialChannel("VehicleTireRubber", "TyreStack"),
+        MaterialChannel("VehicleRimAlloy", "TyreStack"),
+        MaterialChannel("UmbrellaSilver", "Bucket"),
     };
     return Schema;
 }
@@ -912,13 +912,13 @@ void ConstructToolCartComponent(ComponentAuthoring& Author, const ControlReader&
         CountControl("TyresPerTier", "Tyres / tier", "Rack", 5, 2, 8),
         ToggleControl("FloorKit", "Floor kit", "Floor", true, {}, "Creeper, air line and jack stands in front of the rack"),
         CountControl("JackStands", "Jack stands", "Floor", 2, 0, 4, "FloorKit"),
-        StudioChannel("FanHousing"),
-        StudioChannel("SafetyYellow"),
-        StudioChannel("VehicleTireRubber"),
-        StudioChannel("VehicleRimAlloy"),
-        StudioChannel("CherryRedTool", "FloorKit"),
-        StudioChannel("ChromeMetal", "FloorKit"),
-        StudioChannel("DarkMetal", "FloorKit"),
+        MaterialChannel("FanHousing"),
+        MaterialChannel("SafetyYellow"),
+        MaterialChannel("VehicleTireRubber"),
+        MaterialChannel("VehicleRimAlloy"),
+        MaterialChannel("CherryRedTool", "FloorKit"),
+        MaterialChannel("ChromeMetal", "FloorKit"),
+        MaterialChannel("DarkMetal", "FloorKit"),
     };
     return Schema;
 }
@@ -974,10 +974,10 @@ void ConstructTyreRackComponent(ComponentAuthoring& Author, const ControlReader&
         ToggleControl("TopBox", "Top box", "Top", true, {}, "Hinged top box with an open lid"),
         CountControl("TopDrawers", "Top drawers", "Top", 3, 1, 4, "TopBox"),
         ToggleControl("SocketTray", "Socket tray", "Top", true, {}, "Socket rail and a ratchet on the work top"),
-        StudioChannel("CherryRedTool"),
-        StudioChannel("RubberMat"),
-        StudioChannel("ChromeMetal"),
-        StudioChannel("DarkMetal", "SocketTray"),
+        MaterialChannel("CherryRedTool"),
+        MaterialChannel("RubberMat"),
+        MaterialChannel("ChromeMetal"),
+        MaterialChannel("DarkMetal", "SocketTray"),
     };
     return Schema;
 }
@@ -1055,13 +1055,13 @@ void ConstructToolChestComponent(ComponentAuthoring& Author, const ControlReader
         ToggleControl("ShelfLight", "Shelf light", "Pegboard", true, "Pegboard"),
         ToggleControl("BenchTools", "Bench tools", "Bench", true, {}, "Vice block and portable tool box on the top"),
         ToggleControl("RollingDrum", "Rolling drum", "Bench", true, {}, "Red storage drum beside the bench"),
-        StudioChannel("TimberBench"),
-        StudioChannel("FanHousing"),
-        StudioChannel("DarkMetal"),
-        StudioChannel("ChromeMetal"),
-        StudioChannel("CherryRedTool"),
-        StudioChannel("EmissiveDiffuser", "ShelfLight"),
-        StudioChannel("SafetyYellow", "RollingDrum"),
+        MaterialChannel("TimberBench"),
+        MaterialChannel("FanHousing"),
+        MaterialChannel("DarkMetal"),
+        MaterialChannel("ChromeMetal"),
+        MaterialChannel("CherryRedTool"),
+        MaterialChannel("EmissiveDiffuser", "ShelfLight"),
+        MaterialChannel("SafetyYellow", "RollingDrum"),
     };
     return Schema;
 }
@@ -1133,12 +1133,12 @@ void ConstructWorkbenchComponent(ComponentAuthoring& Author, const ControlReader
         CountControl("HoseLoops", "Hose loops", "Compressor", 5, 2, 9, "HoseReel"),
         ToggleControl("GasCylinders", "Gas cylinders", "Cylinders", true, {}, "Wall rack with two gas cylinders (reveals cylinder controls)"),
         LengthControl("CylinderHeight", "Cylinder height", "Cylinders", 1.38, 1.0, 1.6, "GasCylinders"),
-        StudioChannel("CherryRedTool"),
-        StudioChannel("DarkMetal"),
-        StudioChannel("FanHousing"),
-        StudioChannel("ChromeMetal"),
-        StudioChannel("SafetyYellow"),
-        StudioChannel("StadiumSkyBlue", "GasCylinders"),
+        MaterialChannel("CherryRedTool"),
+        MaterialChannel("DarkMetal"),
+        MaterialChannel("FanHousing"),
+        MaterialChannel("ChromeMetal"),
+        MaterialChannel("SafetyYellow"),
+        MaterialChannel("StadiumSkyBlue", "GasCylinders"),
     };
     return Schema;
 }
@@ -1198,10 +1198,10 @@ void ConstructAirCompressorComponent(ComponentAuthoring& Author, const ControlRe
         LengthControl("CabinetDepth", "Depth", "Cabinet", 0.84, 0.6, 1.0),
         CountControl("Drawers", "Drawers", "Cabinet", 4, 1, 6),
         ToggleControl("Screen", "Scan screen", "Cabinet", true),
-        StudioChannel("CherryRedTool"),
-        StudioChannel("TetherScreen", "Screen"),
-        StudioChannel("ChromeMetal"),
-        StudioChannel("RubberMat"),
+        MaterialChannel("CherryRedTool"),
+        MaterialChannel("TetherScreen", "Screen"),
+        MaterialChannel("ChromeMetal"),
+        MaterialChannel("RubberMat"),
     };
     return Schema;
 }
@@ -1235,8 +1235,8 @@ void ConstructDiagnosticCabinetComponent(ComponentAuthoring& Author, const Contr
         ToggleControl("SignalCable", "Signal cable", "Cables", true),
         ToggleControl("AirHose", "Air hose", "Cables", true),
         ToggleControl("CableRamp", "Cable ramp", "Cables", true, {}, "Rubber protector bridging the bundle"),
-        StudioChannel("RubberMat"),
-        StudioChannel("SafetyYellow"),
+        MaterialChannel("RubberMat"),
+        MaterialChannel("SafetyYellow"),
     };
     return Schema;
 }
@@ -1283,9 +1283,9 @@ const std::array<GeneratorEntry, 11>& RegisteredGenerators()
         { { "Workstation", "Tether workstation", "Props/Workstation.solidarc", "BuildWorkstationSurface",
             "Filleted desk slab, splayed cylinder legs, oriented laptop blocks, filleted flight cases, exact torus cable coil", -0.7853981633974483, 0.48 },
           &ConstructWorkstationSchema, &ConstructWorkstationComponent },
-        { { "StudioFan", "Studio wind fan", "Props/StudioFan.solidarc", "BuildStudioFanSurface",
+        { { "WindFan", "Wind fan", "Props/WindFan.solidarc", "BuildStudioFanSurface",
             "Revolved tapered legs and mast, hollow drum sleeve, torus guard rings, flat swept blade plates, revolved spinner", -0.7853981633974483, 0.30 },
-          &ConstructStudioFanSchema, &ConstructStudioFanComponent },
+          &ConstructWindFanSchema, &ConstructWindFanComponent },
         { { "CarLift", "Four-post car lift", "Props/CarLift.solidarc", "BuildCarLiftSurface",
             "Extruded posts, runways and beams, cylinder rams, rolled approach ramps, pump unit", -0.7853981633974483, 0.42 },
           &ConstructCarLiftSchema, &ConstructCarLiftComponent },
@@ -1463,7 +1463,7 @@ SketcherDocument ConstructSolidArcComponentDocument(const SketcherComponentSchem
     return Document;
 }
 
-SketcherDocument StageSketcherComponentControl(const SketcherDocument& Document, const std::string& Control, double Amount, std::string& OutRefusal)
+SketcherDocument PreviewSketcherComponentControl(const SketcherDocument& Document, const std::string& Control, double Amount, std::string& OutRefusal)
 {
     SketcherComponentSchema Schema = Document.Component;
     SketcherComponentControl* Target = FindSketcherComponentControl(Schema, Control);

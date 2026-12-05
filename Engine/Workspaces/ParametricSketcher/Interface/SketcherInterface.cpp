@@ -33,6 +33,7 @@
 #include "Engine/Workspaces/ParametricSketcher/Document/SketcherDocumentCodec.h"
 #include "Engine/Workspaces/ParametricSketcher/Document/SketcherSpecimen.h"
 #include "Engine/Workspaces/ParametricSketcher/Document/SketcherCurveImport.h"
+#include "Engine/Workspaces/ParametricSketcher/Document/SolidArcModularComponents.h"
 #include "Engine/Constants/MathConstants.h"
 
 #include <algorithm>
@@ -19320,6 +19321,139 @@ namespace
     }
 } // namespace
 
+// 📝 Modular component panel: pick a registered generator, then edit its saved controls. Lengths / angles / counts drag
+//    with a live rebuild preview (ParameterDrag, key "Component:<name>") and land as one undoable rebuild on release;
+//    toggles rebuild at once and reveal the controls they gate; colour channels retint without rebuilding.
+void DrawComponentInspector(SketcherWorkspaceStatus& State)
+{
+    const SketcherComponentSchema&     Schema     = State.Document.Component;
+    const SolidArcComponentDescriptor* Descriptor = FindSolidArcComponentDescriptor(Schema.Generator);
+    BeginCard("Component", Descriptor ? std::string(Descriptor->Caption).c_str() : "modular");
+
+    const float ResetW = 60.0f;
+    ImGui::SetNextItemWidth(std::max(90.0f, ImGui::GetContentRegionAvail().x - ResetW - ImGui::GetStyle().ItemSpacing.x));
+    const std::string Current = Descriptor ? std::string(Descriptor->Caption) : std::string("Generator…");
+    if (ImGui::BeginCombo("###ComponentGenerator", Current.c_str()))
+    {
+        for (const SolidArcComponentDescriptor& Entry : QuerySolidArcComponentDescriptors())
+        {
+            if (!ImGui::Selectable(std::string(Entry.Caption).c_str(), Descriptor == &Entry)) continue;
+            ImGui::EndCombo();
+            Conclude(State, ReplaceSketcherComponent(State.Document, ConstructSolidArcComponentSchema(Entry.Generator), "Component " + std::string(Entry.Caption)));
+            EndCard();
+            return;
+        }
+        ImGui::EndCombo();
+    }
+    RegisterWidget(State, "ComponentGenerator");
+    ImGui::SameLine();
+    if (PressButton(State, "Reset###ComponentReset", ImVec2(ResetW, 0), Descriptor != nullptr))
+    {
+        Conclude(State, ReplaceSketcherComponent(State.Document, ConstructSolidArcComponentSchema(Schema.Generator), "Component reset"));
+        EndCard();
+        return;
+    }
+    if (!Descriptor)
+    {
+        ImGui::TextDisabled("Pick a generator to build a saved, parametric component");
+        EndCard();
+        return;
+    }
+
+    std::string Group;
+    for (const SketcherComponentControl& Control : Schema.Controls)
+    {
+        if (!SketcherControlOpenCondition(Schema, Control)) continue;
+        if (Control.Group != Group)
+        {
+            Group = Control.Group;
+            ImGui::SeparatorText(Group.c_str());
+        }
+        const std::string Key = "Component:" + Control.Name;
+        if (Control.Category == SketcherControlCategory::Toggle)
+        {
+            bool Enabled = Control.Amount > 0.5;
+            if (ImGui::Checkbox((Control.Caption + "###" + Key).c_str(), &Enabled))
+            {
+                Conclude(State, AssignSketcherComponentControl(State.Document, Control.Name, Enabled ? 1.0 : 0.0));
+                break;
+            }
+            RegisterWidget(State, Key.c_str());
+        }
+        else if (Control.Category == SketcherControlCategory::Colour)
+        {
+            const bool Editing = State.ComponentTintControl == Control.Name;
+            if (!Editing) State.ComponentTint = { float(Control.Tint.Red), float(Control.Tint.Green), float(Control.Tint.Blue) };
+            std::array<float, 3> Working = State.ComponentTint;
+            if (ImGui::ColorEdit3((Control.Caption + "###" + Key).c_str(), Working.data(), ImGuiColorEditFlags_NoInputs))
+            {
+                State.ComponentTintControl = Control.Name;
+                State.ComponentTint        = Working;
+            }
+            RegisterWidget(State, Key.c_str());
+            if (ImGui::IsItemDeactivated() && State.ComponentTintControl == Control.Name)
+            {
+                const SketcherControlTint Tint = { State.ComponentTint[0], State.ComponentTint[1], State.ComponentTint[2] };
+                State.ComponentTintControl.clear();
+                ConcludeAppearance(State, AssignSketcherComponentTint(State.Document, Control.Name, Tint, Control.Finish));
+                break;
+            }
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(84.0f);
+            if (ImGui::BeginCombo(("###Finish:" + Key).c_str(), std::string(SketcherTintFinishName(Control.Finish)).c_str()))
+            {
+                bool Chosen = false;
+                for (const SketcherTintFinish Finish : { SketcherTintFinish::Metal, SketcherTintFinish::Brushed, SketcherTintFinish::Plastic, SketcherTintFinish::Paint })
+                {
+                    if (!ImGui::Selectable(std::string(SketcherTintFinishName(Finish)).c_str(), Finish == Control.Finish) || Finish == Control.Finish) continue;
+                    ImGui::EndCombo();
+                    ConcludeAppearance(State, AssignSketcherComponentTint(State.Document, Control.Name, Control.Tint, Finish));
+                    Chosen = true;
+                    break;
+                }
+                if (Chosen) break;
+                ImGui::EndCombo();
+            }
+        }
+        else
+        {
+            SketcherParameterDrag& Drag    = State.ParameterDrag;
+            const bool             Mine    = Drag.Parameter == Key;
+            const bool             Counted = Control.Category == SketcherControlCategory::Count;
+            double                 Dragged = Mine ? Drag.Value : Control.Amount;
+            const double           Speed   = Counted ? 0.05 : std::max(1.0e-4, (Control.High - Control.Low) / 400.0);
+            const char*            Format  = Counted ? "%.0f" : Control.Category == SketcherControlCategory::Angle ? "%.1f°" : "%.3f m";
+            ImGui::SetNextItemWidth(std::max(72.0f, std::floor(ImGui::GetContentRegionAvail().x * 0.58f)));
+            const bool Edited = ImGui::DragScalar((Control.Caption + "###" + Key).c_str(), ImGuiDataType_Double, &Dragged, float(Speed), &Control.Low, &Control.High,
+                                                  Format, ImGuiSliderFlags_AlwaysClamp);
+            RegisterWidget(State, Key.c_str());
+            if (!Control.Description.empty() && ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Control.Description.c_str());
+            if (Counted) Dragged = std::round(Dragged);
+            if (Edited && Dragged != (Mine ? Drag.Value : Control.Amount))
+            {
+                std::string Refusal;
+                Drag.Parameter = Key;
+                Drag.Value     = Dragged;
+                Drag.Preview   = std::make_unique<SketcherDocument>(PreviewSketcherComponentControl(State.Document, Control.Name, Dragged, Refusal));
+                if (Refusal.empty()) { Drag.PreviewScene = BuildSketcherScene(*Drag.Preview); ++Drag.Stagings; }
+                else { Drag.Preview.reset(); Announce(State, Refusal); }
+            }
+            if (ImGui::IsItemDeactivated() && Drag.Parameter == Key)
+            {
+                const double Final = Drag.Value;
+                Drag.Parameter.clear();
+                Drag.Preview.reset();
+                if (Final != Control.Amount)
+                {
+                    Conclude(State, AssignSketcherComponentControl(State.Document, Control.Name, Final));
+                    break;
+                }
+            }
+        }
+    }
+    EndCard();
+}
+
 void DrawVariablesCard(SketcherWorkspaceStatus& State)
 {
     std::vector<FeatureParameter> Variables;
@@ -21373,6 +21507,7 @@ void DrawInspector(SketcherWorkspaceStatus& State, ImVec2 Position, ImVec2 Size,
         {
             DrawEdgeWeightsCard(State);
             if (State.Document.Tree.Modifiers.empty()) DrawModifierStackCard(State);
+            DrawComponentInspector(State);
             DrawVariablesCard(State);
         }
         break;
@@ -21389,6 +21524,7 @@ void DrawInspector(SketcherWorkspaceStatus& State, ImVec2 Position, ImVec2 Size,
         if (!State.Document.Tree.Modifiers.empty()) DrawModifierStackCard(State);
         DrawConstructionHistory(State);
         DrawStepCard(State);
+        DrawComponentInspector(State);
         DrawVariablesCard(State);
         if (State.Document.Tree.Modifiers.empty()) DrawModifierStackCard(State);
         break;

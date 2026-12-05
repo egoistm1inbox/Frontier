@@ -1148,6 +1148,9 @@ struct SketcherWorkspaceStatus
     std::array<char, 64>                  EdgeGroupNameText = { 'C', 'r', 'e', 'a', 's', 'e', 0 };          // [-] - Active edge group name
     double                                EdgeGroupWeight   = 1.0;                           // [-]   - Weight assigned to selected edges
     std::string                           EdgeGroupVariable = {};                            // [-]   - Optional variable bound to edge weight
+    // 💡 Modular component Inspector state (colour channel being edited keeps its working tint until release):
+    std::string                           ComponentTintControl = {};                         // [-]   - Colour control under the picker (empty: none)
+    std::array<float, 3>                  ComponentTint        = { 0, 0, 0 };                // [0-1] - Working sRGB tint of that control
     int                                   AddModifierKind   = 0;                             // [-]   - Selected ModifierCategory in '+ Add Modifier'
     bool                                  DimensionsEnabled = true;                          // [-]   - Persistent CAD dimension lines overlay
     bool                                  ProjectBrowserOpen = false;                        // [-]   - In-app SolidArc Project Browser overlay open
