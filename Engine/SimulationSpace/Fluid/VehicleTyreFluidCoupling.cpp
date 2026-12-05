@@ -247,7 +247,7 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
         // Hysteresis onset combining VehicleHmiPrototype sliding power (W) & physics pyrolysis SmokeEmissionRate
         const float slidingPowerW = std::hypot(w.LongitudinalForceN, w.LateralForceN) * w.SlipSpeedMps;
         // Cold numerical slip is not rubber pyrolysis. Heat must corroborate either smoke path.
-        const float RubberHeat = std::clamp((std::max(w.FlashTempKelvin, w.TreadTempKelvin) - 388.15f) / 90.0f, 0.0f, 1.0f);
+        const float RubberHeat = std::clamp((std::max(w.FlashTempKelvin, w.TreadTempKelvin) - 418.15f) / 100.0f, 0.0f, 1.0f);
         const bool SustainedFire = w.TreadTempKelvin >= 613.15f && w.TireFireIntensity01 > 0.25f;
         FireExposureSec_[i] = SustainedFire ? FireExposureSec_[i] + dt : 0.0f;
         const bool VisibleFire = SustainedFire && FireExposureSec_[i] >= std::max(0.0f, Config_.FireConfirmationSec);
@@ -354,7 +354,7 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
         src.Enabled        = true;
         src.Shape          = ReleaseSourceShapeOrdinal::Sphere;
         src.PositionMeters = WorldZUpToFluidYUp(emitPosZUp);
-        src.RadiusMeters   = std::clamp(0.24f + smokeFlux * 0.05f + fireLevel * 0.10f, Config_.CellSizeMeters, 0.45f);
+        src.RadiusMeters   = std::clamp(0.30f + smokeFlux * 0.06f + fireLevel * 0.10f, Config_.CellSizeMeters, 0.45f);
         src.VelocityMps    = WorldZUpToFluidYUp(ejectVelZUp);
         src.Orientation    = { 0.0f, 1.0f, 0.0f };
         src.Density        = totalDensity; // Transfer the arch share only when a secondary slot is available

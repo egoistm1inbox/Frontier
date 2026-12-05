@@ -596,7 +596,7 @@ int main(int ArgumentCount, char** ArgumentVector)
         AssistModeIndex = 1u;
 
         constexpr double TestDt = 1.0 / 60.0;
-        if (DriveTestScenario == "burnout")
+        if (DriveTestScenario == "burnout" || DriveTestScenario == "settled-stop")
         {
             // Donut / line-lock burnout: short launch + hard steer + full throttle spin for dense billowing smoke
             Frontier::SimulationSpace::PhysicsSpace::VehicleControlDirective Cmd {};
@@ -633,6 +633,14 @@ int main(int ArgumentCount, char** ArgumentVector)
                 Lobby.TickSimulation(TestDt);
             }
         }
+        else if (DriveTestScenario == "idle")
+        {
+            Frontier::SimulationSpace::PhysicsSpace::VehicleControlDirective Cmd {};
+            Cmd.Category = Frontier::SimulationSpace::PhysicsSpace::VehicleDirectiveCategory::DriverInput;
+            Cmd.BrakeNormalized = 0.50f;
+            (void)Lobby.SubmitHeroVehicleDirective(Cmd);
+            for (uint32_t Tick = 0u; Tick < 600u; ++Tick) Lobby.TickSimulation(TestDt);
+        }
         else if (DriveTestScenario == "launch")
         {
             Frontier::SimulationSpace::PhysicsSpace::VehicleControlDirective Cmd {};
@@ -643,6 +651,15 @@ int main(int ArgumentCount, char** ArgumentVector)
             {
                 Lobby.TickSimulation(TestDt);
             }
+        }
+
+        if (DriveTestScenario == "settled-stop")
+        {
+            Frontier::SimulationSpace::PhysicsSpace::VehicleControlDirective Stop {};
+            Stop.Category = Frontier::SimulationSpace::PhysicsSpace::VehicleDirectiveCategory::DriverInput;
+            Stop.BrakeNormalized = 1.0f;
+            (void)Lobby.SubmitHeroVehicleDirective(Stop);
+            for (uint32_t Tick = 0u; Tick < 420u; ++Tick) Lobby.TickSimulation(TestDt);
         }
 
         Frontier::Mathematics::Axis3D HeroPos {};
@@ -909,16 +926,18 @@ int main(int ArgumentCount, char** ArgumentVector)
         PreviousClock = NowClock;
 
         // Advance real vehicle physics during capture rather than animating a frozen drive-test endpoint.
-        if (DriveTestScenario == "drift-sequence" || DriveTestScenario == "smoke-stop")
+        if (DriveTestScenario == "drift-sequence" || DriveTestScenario == "smoke-stop" || DriveTestScenario == "smoke-onset")
         {
             using namespace Frontier::SimulationSpace::PhysicsSpace;
             VehicleControlDirective DriveDirective {};
             DriveDirective.Category = VehicleDirectiveCategory::DriverInput;
             DriveDirective.ThrottleNormalized = (DriveTestScenario == "smoke-stop" && PresentedCycles >= 120u) ? 0.0f : 1.0f;
             DriveDirective.BrakeNormalized = (DriveTestScenario == "smoke-stop" && PresentedCycles >= 120u) ? 1.0f : 0.0f;
-            DriveDirective.SteeringNormalized = (PresentedCycles < 84u) ? 0.0f
-                : ((PresentedCycles < 150u) ? 0.85f : -0.30f);
-            DriveDirective.HandbrakeNormalized = (PresentedCycles >= 84u && PresentedCycles < 106u) ? 0.90f : 0.0f;
+            const uint32_t SteerStart = (DriveTestScenario == "smoke-onset") ? 48u : 84u;
+            DriveDirective.SteeringNormalized = (PresentedCycles < SteerStart) ? 0.0f
+                : ((PresentedCycles < SteerStart + 66u) ? 0.85f : -0.30f);
+            DriveDirective.HandbrakeNormalized = (PresentedCycles >= SteerStart && PresentedCycles < SteerStart + 22u)
+                ? 0.90f : 0.0f;
             (void)Session.AccessLobbyLifecycle().SubmitHeroVehicleDirective(DriveDirective);
         }
 

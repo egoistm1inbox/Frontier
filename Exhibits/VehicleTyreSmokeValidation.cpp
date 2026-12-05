@@ -99,11 +99,12 @@ void VerifySmokeMotionCpu()
         Corner.FlashTempKelvin = 328.15f;
     }
     const RigidOrientationQuaternion Rotation { 0.0f, 0.0f, 0.0f, 1.0f };
+    Frontier::GeometricRaster::WorldSceneSpecification Lighting {};
     const auto Advance = [&](const uint32_t Ticks, const Axis3D Velocity = Axis3D{})
     {
         for (uint32_t Tick = 0u; Tick < Ticks; ++Tick)
         {
-            Smoke.StepFromVehicleCorners({}, Rotation, Velocity, Corners, 1.0f / 60.0f);
+            Smoke.StepFromVehicleCorners({}, Rotation, Velocity, Corners, 1.0f / 60.0f, &Lighting);
         }
     };
     Advance(120u);
@@ -193,6 +194,9 @@ void VerifySmokeMotionCpu()
     Check(Smoke.InspectTelemetry().FluidStepCount == SleepingTicks,
           "Stationary air forces cannot keep a cold vehicle's solver awake");
     Check(Smoke.Initialize(Configuration), "Fire confirmation regression reinitialized");
+    Rear.TreadTempKelvin = 650.0f;
+    Advance(1u);
+    Check(Lighting.PointLights.empty(), "Hot non-burning rubber creates no orange point lights");
     Rear.TireFireIntensity01 = 0.9f;
     Rear.FireFuelRate = 1.0f;
     Rear.TreadTempKelvin = 650.0f;
@@ -200,7 +204,8 @@ void VerifySmokeMotionCpu()
     Advance(30u);
     bool NoEarlyFuel = Smoke.InspectTelemetry().ActiveFireWheels == 0u;
     for (const auto& Source : Smoke.InspectLastSources()) NoEarlyFuel = NoEarlyFuel && Source.Fuel == 0.0f;
-    Check(NoEarlyFuel, "A brief hot flash cannot instantly ignite visible flame sources");
+    Check(NoEarlyFuel && Lighting.PointLights.empty(),
+          "A brief hot flash cannot instantly ignite flame sources or orange point lights");
     Advance(100u);
     Check(Smoke.InspectTelemetry().ActiveFireWheels == 1u,
           "Sustained genuinely hot bulk rubber can still produce tyre fire");
@@ -1046,8 +1051,12 @@ int main(int ArgumentCount, char** Arguments)
         // Verify world-space smoke density & temperature actually accumulated in the fluid volume!
         float peakDensity = 0.0f;
         float peakTemp    = 0.0f;
+        size_t PeakDensityIndex = 0u;
+        size_t DensityIndex = 0u;
         for (const auto& cell : coupling.InspectHeadlessState().State.Cells)
         {
+            if (cell[0] > peakDensity) PeakDensityIndex = DensityIndex;
+            ++DensityIndex;
             peakDensity = std::max(peakDensity, cell[0]);
             peakTemp    = std::max(peakTemp, cell[1]);
         }
@@ -1103,14 +1112,22 @@ int main(int ArgumentCount, char** Arguments)
             volUbo.GridCentreCellSize[1] + halfExt[1],
             volUbo.GridCentreCellSize[2] + halfExt[2]
         };
+        // Project the occupied smoke centre along the sun direction onto tarmac. A fixed contact-point
+        // ray can miss a narrow advected plume; that was only reliable with the earlier oversized sources.
+        const uint32_t PeakX = static_cast<uint32_t>(PeakDensityIndex % cpuSim.State.Width);
+        const uint32_t PeakY = static_cast<uint32_t>((PeakDensityIndex / cpuSim.State.Width) % cpuSim.State.Height);
+        const uint32_t PeakZ = static_cast<uint32_t>(PeakDensityIndex / (cpuSim.State.Width * cpuSim.State.Height));
+        const float CellSize = volUbo.GridCentreCellSize[3];
+        const float PeakHeight = boxMin[1] + (static_cast<float>(PeakY) + 0.5f) * CellSize;
+        const float SunDistance = (PeakHeight - 0.05f) / rayUbo.LightDirectionIntensity[1];
         const std::array<float, 3> shadowSampleWorld {
-            burnCorners[2].ContactPointWorldM.X,
+            boxMin[0] + (static_cast<float>(PeakX) + 0.5f) * CellSize - rayUbo.LightDirectionIntensity[0] * SunDistance,
             0.05f,
-            -burnCorners[2].ContactPointWorldM.Y
+            boxMin[2] + (static_cast<float>(PeakZ) + 0.5f) * CellSize - rayUbo.LightDirectionIntensity[2] * SunDistance
         };
         const float sunTau = EvaluateSunOpticalDepthCpu(rayUbo, cpuSim.State, shadowSampleWorld, boxMin, boxMax);
         const auto fireRgb = EvaluateFireRadianceCpu(rayUbo, peakTemp);
-        Check(sunTau > 0.01f, "Volumetric smoke casts nonzero sun optical-depth shadow onto tarmac below tyre");
+        Check(sunTau > 0.01f, "Actual occupied smoke casts nonzero sun optical-depth shadow along its projected sun ray");
         Check(fireRgb[0] > 0.5f && fireRgb[0] > fireRgb[2], "Volumetric fire radiance outputs hot orange-yellow flame emission");
         std::cout << "    [Info] Tarmac cast smoke shadow optical depth tau = " << sunTau
                   << " (transmittance = " << std::exp(-sunTau) << "), fireRadiance = ("

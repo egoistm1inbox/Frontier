@@ -35,7 +35,7 @@ struct VehicleTyreFluidConfiguration
     float                   FixedFluidStepHz     = 30.0f;           // [Hz]  - Decoupled compute cadence for 60-120+ FPS
     uint32_t                PressureIterations   = 12u;             // [cnt] - Warm-started Jacobi iterations
     float                   IdleSleepGraceSec    = 4.0f;           // [s]   - Short residual tail before idle sleep
-    float                   SmokeGain            = 3.00f;          // [1/s] - Pyrolysis SmokeEmissionRate -> fluid density injection rate
+    float                   SmokeGain            = 4.50f;          // [1/s] - Pyrolysis SmokeEmissionRate -> fluid density injection rate
     float                   FireFuelGain         = 11.00f;          // [1/s] - FireFuelRate -> combustible fuel injection rate
     float                   FireTempGain         = 18.00f;          // [1/s] - Flame temperature injection rate
     float                   WakeSlipstreamGain   = 0.35f;           // [-]   - Chassis rear slipstream wake strength
