@@ -116,3 +116,12 @@ SwiftShader still reports unsupported-capability warnings; native small-grid sol
 **Status: corrective implementation saved; not visual completion.** Before proceeding with further realism work,
 resolve the native first-activation crash and repeat sustained startup, drifting, stationary wheelspin, release/stop,
 and matched force-on/off car captures. Physical-GPU performance and close-up optical quality remain unverified.
+
+
+## Follow-up: remaining fire / resolution defects
+
+The user's next screenshots still show oversized white flames and a roof-height spreading cap.
+The previous passing checks are not visual or fire-lifecycle acceptance. See
+[TyreFireDriftSmokeCorrectionPlan.md](TyreFireDriftSmokeCorrectionPlan.md) for verified source findings,
+current resolution and the new strict drift-only release / ignition / extinction / optical-quality plan.
+This follow-up is documentation only, with no additional runtime fixes claimed.

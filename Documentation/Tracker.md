@@ -113,3 +113,12 @@ Starting focus agreed with user: **`Input/` + `Editor/` groundwork**.
 - Native cold idle verified smoke-free. Native post-burnout stop exposed residual-fire smoke; corrected source gate and
   added exact-reading regression. First-activation SwiftShader crash remains unresolved; no completion claim.
 - Evidence, commands, pending checks and scope: [TyreSmokeMotionReport.md](Plans/TyreSmokeMotionReport.md).
+
+
+### Follow-up request — fire lifecycle and strict drift-only release (plan only)
+
+User reports oversized, overbright, persistent tyre fire and a roof-height cap.
+[Diagnosis and ordered plan](Plans/TyreFireDriftSmokeCorrectionPlan.md) records the bypassed InfiniteFloor sponge,
+edge-clamped sampling, temperature-only flame mask, flash-driven physical ignition and weak extinction.
+Current gas resolution: 80×24×80 at 20 cm; optics half viewport size. Proposed quality grid requires profiling.
+New ordinary smoke must require drifting, not stationary/straight wheelspin. No engine/shader changes this turn.
