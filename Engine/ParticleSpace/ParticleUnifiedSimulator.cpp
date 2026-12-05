@@ -688,9 +688,33 @@ void ParticleUnifiedSimulator::ReleaseParticleBatch(const uint32_t count)
     const std::array<float, 3> basisT = NormalizeVec3(CrossVec3(upRef, dirNorm));
     const std::array<float, 3> basisB = CrossVec3(dirNorm, basisT);
 
-    for (uint32_t i = 0u; i < count; ++i)
+    // Dead-slot-first spawn for free-flying modes: collect expired slots so new smoke recycles corpses instead
+    // of overwriting live puffs. When no dead slot remains, drop the excess (backpressure) rather than killing
+    // live particles. Slot-anchored modes (grid, ferro, crack, strand, firework) keep fixed indices by design.
+    std::vector<uint32_t> deadSlots;
+    uint32_t spawnBudget = count;
+    if (!useSlotIdx)
     {
-        const uint32_t idx = useSlotIdx ? (i % cap) : ((RingHead + i) % cap);
+        deadSlots.reserve(cap);
+        for (uint32_t s = 0u; s < cap; ++s)
+        {
+            const ParticleRecord& rec = Particles[s];
+            if (rec.PosAge[3] >= rec.VelLife[3])
+            {
+                deadSlots.push_back(s);
+            }
+        }
+        spawnBudget = std::min(count, static_cast<uint32_t>(deadSlots.size()));
+        if (spawnBudget == 0u)
+        {
+            LastReleaseCount = 0u;
+            return;
+        }
+    }
+
+    for (uint32_t i = 0u; i < spawnBudget; ++i)
+    {
+        const uint32_t idx = useSlotIdx ? (i % cap) : deadSlots[i];
         if (packedMode == 13u) { EvaluateGridSlot(idx, 0.0f); continue; }
         if (packedMode == 17u) { EvaluateFerroSlot(idx, 0.0f); continue; }
         if (packedMode == 18u) { EvaluateCrackSlot(idx, 0.0f); continue; }
@@ -787,10 +811,10 @@ void ParticleUnifiedSimulator::ReleaseParticleBatch(const uint32_t count)
 
     if (!useSlotIdx)
     {
-        RingHead = (RingHead + count) % cap;
+        RingHead = (RingHead + spawnBudget) % cap;
     }
-    SeedBase += count + 1u;
-    LastReleaseCount = count;
+    SeedBase += spawnBudget + 1u;
+    LastReleaseCount = spawnBudget;
 }
 
 void ParticleUnifiedSimulator::RecordRibbonTrail(

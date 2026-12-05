@@ -88,6 +88,25 @@ void ComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     float lifetime = uParams.SpawnKinematics.z;
     float linger   = uParams.DissolveSwarm.y;
 
+    // Kill fast-path: dead Release-mode puffs park immediately without ShapePointAtTime, CurlNoise, effector,
+    // or derez evaluation. Only a respawn hit falls through. Stops corpses blocking new smoke on GPU.
+    if (mode == 0 && uParams.SwarmControlFlags.y < 0.5 && index < count)
+    {
+        float prevAge = prevState.PositionAge.w;
+        if (prevAge >= lifetime + linger)
+        {
+            float chance = uParams.SpawnKinematics.y * uParams.SpawnKinematics.x * dt;
+            if (Hash31(float3(pixel, simTime)) >= chance)
+            {
+                ParticleStateRecord parked;
+                parked.PositionAge = float4(0.0, -1.0e4, 0.0, lifetime + 1.0);
+                parked.VelocitySeed = float4(0.0, 0.0, 0.0, seed);
+                gWriteStates[index] = parked;
+                return;
+            }
+        }
+    }
+
     float3 limbVel;
     float3 restHome = ShapePointAtTime(uParams.Shape, gAnchorTexels, index, float3(0.0, 0.0, 0.0), true, simTime, limbVel);
     float3 home = restHome;

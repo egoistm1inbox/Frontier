@@ -907,6 +907,9 @@ frontier_compile_particlespace_slang_shader(ParticleXpbdCompute.slang           
 frontier_compile_particlespace_slang_shader(ParticleXpbdCompute.slang               SolveFaceBatchComputeEntry        compute  ParticleXpbdSolveFace.comp.spv)
 frontier_compile_particlespace_slang_shader(ParticleXpbdCompute.slang               SolveHingeBatchComputeEntry       compute  ParticleXpbdSolveHinge.comp.spv)
 frontier_compile_particlespace_slang_shader(ParticleXpbdCompute.slang               FinalizeSubstepComputeEntry       compute  ParticleXpbdFinalizeSubstep.comp.spv)
+frontier_compile_particlespace_slang_shader(TyreSmokeParticleUpdateCompute.slang    ComputeEntry                      compute  TyreSmokeParticleUpdateCompute.comp.spv)
+frontier_compile_particlespace_slang_shader(TyreSmokeParticleRasterization.slang    TyreSmokeSpriteVertexEntry        vertex   TyreSmokeSpriteQuad.vert.spv)
+frontier_compile_particlespace_slang_shader(TyreSmokeParticleRasterization.slang    TyreSmokeSpriteFragmentEntry      fragment TyreSmokeSprite.frag.spv)
 
 function(frontier_compile_fluid_slang_shader SLANG_REL_PATH ENTRY_NAME SHADER_UNIT OUT_SPV_NAME)
     set(IN_SLANG "${CMAKE_SOURCE_DIR}/Engine/Shaders/Fluid/${SLANG_REL_PATH}")
@@ -1460,6 +1463,7 @@ set(FRONTIER_ENGINE_SOURCES
     Engine/ParticleSpace/CarrierSolidRegistry.cpp
     Engine/ParticleSpace/ParticleGpuSimulation.cpp
     Engine/ParticleSpace/ParticleGpuRenderer.cpp
+    Engine/ParticleSpace/TyreSmokeParticleSystem.cpp
     Engine/ParticleSpace/ParticleSpatialHash.cpp
     Engine/ParticleSpace/ParticleXpbdNetworkBuilder.cpp
     Engine/SimulationSpace/Fluid/SparseTileBank.cpp
@@ -1850,6 +1854,7 @@ if(BUILD_TESTING)
     frontier_register_exhibit(ParticleGpuPhysicsValidation              Exhibits/ParticleGpuPhysicsValidation.cpp)
     frontier_register_exhibit(FluidSolverValidation                     Exhibits/FluidSolverValidation.cpp)
     frontier_register_exhibit(VehicleTyreSmokeValidation                Exhibits/VehicleTyreSmokeValidation.cpp)
+    frontier_register_exhibit(TyreSmokeParticleValidation              Exhibits/TyreSmokeParticleValidation.cpp)
     frontier_register_exhibit(SimulationCodecValidation                 Exhibits/SimulationCodecValidation.cpp)
     frontier_register_exhibit(DeformableSolverValidation                Exhibits/DeformableSolverValidation.cpp)
     frontier_register_exhibit(VertexMotionAtlasValidation               Exhibits/VertexMotionAtlasValidation.cpp)

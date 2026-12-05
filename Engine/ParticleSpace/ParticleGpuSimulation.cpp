@@ -725,6 +725,27 @@ void StepParticleCloudCpu(
         record.PreviousPositions[idxU] = prevState.PositionAge;
 
         const float seed = Hash31({ px, py, 4.2f });
+
+        // Kill fast-path: dead Release-mode puffs park immediately without paying ShapePointAtTime, CurlNoise,
+        // effector, or derez evaluation. Only a respawn hit falls through to the full path below. This stops
+        // corpses from blocking new smoke and removes per-tick re-simulation of finished particles.
+        if (mode == 0 && !resetFlag && index < count)
+        {
+            const float prevAge = prevState.PositionAge[3];
+            if (prevAge >= lifetime + linger)
+            {
+                const float chance = uniforms.SpawnKinematics[1] * uniforms.SpawnKinematics[0] * dt;
+                if (Hash31({ px, py, simTime }) >= chance)
+                {
+                    record.WriteStates[idxU] = ParticleStateGpuRecord {
+                        { 0.0f, -1.0e4f, 0.0f, lifetime + 1.0f },
+                        { 0.0f, 0.0f, 0.0f, seed }
+                    };
+                    continue;
+                }
+            }
+        }
+
         Vec3f limbVel { 0.0f, 0.0f, 0.0f };
         const Vec3f restHome = EvaluateShapePointAtTime(uniforms.Shape, anchorData, index, { 0.0f, 0.0f, 0.0f }, true, simTime, &limbVel);
         Vec3f home = restHome;

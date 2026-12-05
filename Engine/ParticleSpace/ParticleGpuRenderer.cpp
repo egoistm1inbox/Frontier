@@ -738,6 +738,12 @@ std::vector<ParticleSpriteDrawCall> ParticleGpuRenderer::BuildSpriteRenderCalls(
             p, rec->TextureSide, rec->AnchorTexels.Width, rec->AnchorTexels.Count,
             camera, simulationTimeSeconds, regionHeightMeters, 1.0f, 1.0f, -1);
 
+        // Depth-correct sprites: test against opaque world depth (smoke stays behind car fenders and wheels),
+        // never write depth (transparent sprites must not occlude each other). Halo glow is additive and also
+        // depth-tested so it cannot bleed in front of the chassis.
+        const bool spriteDepthTest = true;
+        const bool spriteWriteDepth = false;
+
         if (p.Style == ParticleRenderStyleOrdinal::Streak)
         {
             calls.push_back(ParticleSpriteDrawCall {
@@ -746,6 +752,8 @@ std::vector<ParticleSpriteDrawCall> ParticleGpuRenderer::BuildSpriteRenderCalls(
                 p.Blend,
                 count * 2u,
                 false,
+                spriteDepthTest,
+                spriteWriteDepth,
                 mainBlock
             });
         }
@@ -756,6 +764,8 @@ std::vector<ParticleSpriteDrawCall> ParticleGpuRenderer::BuildSpriteRenderCalls(
             p.Blend,
             count * 6u,
             false,
+            spriteDepthTest,
+            spriteWriteDepth,
             mainBlock
         });
 
@@ -770,6 +780,8 @@ std::vector<ParticleSpriteDrawCall> ParticleGpuRenderer::BuildSpriteRenderCalls(
                 ParticleBlendOrdinal::Additive,
                 count * 6u,
                 true,
+                spriteDepthTest,
+                spriteWriteDepth,
                 haloBlock
             });
         }
@@ -1183,6 +1195,12 @@ bool RequiresParticleDepthBuffer(const std::span<const ParticleCloudNode> clouds
     {
         if (!node.Visible || !node.Enabled || node.Halted) continue;
         const ParticleCloudParameters& p = node.Evaluated;
+        // Sprites test against opaque world depth so smoke stays behind car fenders and wheels. The depth
+        // buffer must exist for that test; without it smoke renders in front (attempt-1 failure mode).
+        if (p.CarrierMode == ParticleCarrierOrdinal::Sprite)
+        {
+            return true;
+        }
         if (p.CarrierMode == ParticleCarrierOrdinal::Object3D
             || p.BackingSurface == ParticleBackingSurfaceOrdinal::ObsidianGlossy
             || p.BackingSurface == ParticleBackingSurfaceOrdinal::BrushedChrome)

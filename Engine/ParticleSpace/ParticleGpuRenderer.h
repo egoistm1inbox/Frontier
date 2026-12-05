@@ -203,12 +203,14 @@ enum class ParticleDrawTopologyOrdinal : uint32_t
 
 struct ParticleSpriteDrawCall
 {
-    std::string                 NodeId       {};
-    ParticleDrawTopologyOrdinal Topology     = ParticleDrawTopologyOrdinal::SpriteQuads;
-    ParticleBlendOrdinal        Blend        = ParticleBlendOrdinal::Alpha;
-    uint32_t                    VertexCount  = 0u;
-    bool                        IsHaloCall   = false;
-    ParticleSpriteUniformBlock  UniformBlock {};
+    std::string                 NodeId          {};
+    ParticleDrawTopologyOrdinal Topology        = ParticleDrawTopologyOrdinal::SpriteQuads;
+    ParticleBlendOrdinal        Blend           = ParticleBlendOrdinal::Alpha;
+    uint32_t                    VertexCount     = 0u;
+    bool                        IsHaloCall      = false;
+    bool                        EnableDepthTest = true;  // [-] - Test against opaque world depth so smoke stays behind car
+    bool                        WriteDepth      = false; // [-] - Transparent sprites never write depth (no self-occlusion)
+    ParticleSpriteUniformBlock  UniformBlock    {};
 };
 
 struct ParticleShadeCpuResult
