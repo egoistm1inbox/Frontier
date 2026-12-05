@@ -1,0 +1,940 @@
+# Sketcher document — feature tree of GeometryProcessing (regenerated on load)
+Description = ''
+Format = 'Sketcher'
+FormatVersion = 1
+Parameters = []
+Title = 'LedSpotHead'
+
+[Appearance]
+BodyMatcap = 'GunmetalAnodized'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#14'
+    Matcap = 'Ceramic'
+
+    [[Appearance.Bodies]]
+    Body = 'Pipe#16'
+    Matcap = 'GunmetalAnodized'
+
+    [[Appearance.Bodies]]
+    Body = 'Revolve#12'
+    Matcap = 'CncAluminium'
+
+    [[Appearance.Bodies]]
+    Body = 'Revolve#18'
+    Matcap = 'CncAluminium'
+
+    [[Appearance.Bodies]]
+    Body = 'Revolve#2'
+    Matcap = 'GunmetalAnodized'
+
+    [[Appearance.Bodies]]
+    Body = 'Revolve#20'
+    Matcap = 'SatinPlastic'
+
+    [[Appearance.Bodies]]
+    Body = 'Revolve#22'
+    Matcap = 'SatinPlastic'
+
+[[Steps]]
+Caption = 'Polyline 001'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#1'
+PlaneOrigin = [ 0.0, 0.154, 0.32000000000000001 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, -1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ], [ 0.065000000000000002, 0.0 ], [ 0.074999999999999997, 0.017999999999999999 ], [ 0.074999999999999997, 0.25 ], [ 0.082000000000000003, 0.25 ], [ 0.082000000000000003, 0.308 ], [ 0.0, 0.308 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 1
+        Identifier = 1
+        Kind = 0
+        Radius = 1.0
+        Start = 0
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 2
+        Identifier = 2
+        Kind = 0
+        Radius = 1.0
+        Start = 1
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 3
+        Identifier = 3
+        Kind = 0
+        Radius = 1.0
+        Start = 2
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 4
+        Identifier = 4
+        Kind = 0
+        Radius = 1.0
+        Start = 3
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 5
+        Identifier = 5
+        Kind = 0
+        Radius = 1.0
+        Start = 4
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 6
+        Identifier = 6
+        Kind = 0
+        Radius = 1.0
+        Start = 5
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 0
+        Identifier = 7
+        Kind = 0
+        Radius = 1.0
+        Start = 6
+
+[[Steps]]
+AxisDirection = [ 0.0, 1.0 ]
+AxisIdentifier = -1
+AxisOrigin = [ 0.0, 0.0 ]
+Caption = 'LedSpotHousing'
+Combination = 0
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#2'
+Profile = 'Sketch#1'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.0
+
+[[Steps]]
+Caption = 'Slot 001'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#3'
+PlaneOrigin = [ -0.080000000000000002, 0.115, 0.32000000000000001 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Points = [ [ 0.0, -0.034000000000000002 ], [ 0.0, 0.034000000000000002 ], [ -0.0040000000000000001, -0.034000000000000002 ], [ -0.0040000000000000001, 0.034000000000000002 ], [ 0.0040000000000000001, -0.034000000000000002 ], [ 0.0040000000000000001, 0.034000000000000002 ] ]
+
+        [[Steps.Sketch.Constraints]]
+        First = 0
+        Kind = 16
+        Label = 'T1'
+        Second = 1
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Constraints]]
+        First = 2
+        Kind = 16
+        Label = 'T2'
+        Second = 1
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Constraints]]
+        First = 2
+        Kind = 16
+        Label = 'T3'
+        Second = 3
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Constraints]]
+        First = 0
+        Kind = 16
+        Label = 'T4'
+        Second = 3
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 5
+        Identifier = 1
+        Kind = 0
+        Radius = 1.0
+        Start = 4
+
+        [[Steps.Sketch.Curves]]
+        Centre = 1
+        Construction = false
+        End = 3
+        Identifier = 2
+        Kind = 2
+        Radius = 1.0
+        Start = 5
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 2
+        Identifier = 3
+        Kind = 0
+        Radius = 1.0
+        Start = 3
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = 4
+        Identifier = 4
+        Kind = 2
+        Radius = 1.0
+        Start = 2
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'Extrude1'
+Combination = 2
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#4'
+Profile = 'Sketch#3'
+Target = 'Revolve#2'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.16
+
+[[Steps]]
+Caption = 'Slot 002'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#5'
+PlaneOrigin = [ -0.080000000000000002, 0.081000000000000003, 0.32000000000000001 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Points = [ [ 0.0, -0.034000000000000002 ], [ 0.0, 0.034000000000000002 ], [ -0.0040000000000000001, -0.034000000000000002 ], [ -0.0040000000000000001, 0.034000000000000002 ], [ 0.0040000000000000001, -0.034000000000000002 ], [ 0.0040000000000000001, 0.034000000000000002 ] ]
+
+        [[Steps.Sketch.Constraints]]
+        First = 0
+        Kind = 16
+        Label = 'T1'
+        Second = 1
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Constraints]]
+        First = 2
+        Kind = 16
+        Label = 'T2'
+        Second = 1
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Constraints]]
+        First = 2
+        Kind = 16
+        Label = 'T3'
+        Second = 3
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Constraints]]
+        First = 0
+        Kind = 16
+        Label = 'T4'
+        Second = 3
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 5
+        Identifier = 1
+        Kind = 0
+        Radius = 1.0
+        Start = 4
+
+        [[Steps.Sketch.Curves]]
+        Centre = 1
+        Construction = false
+        End = 3
+        Identifier = 2
+        Kind = 2
+        Radius = 1.0
+        Start = 5
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 2
+        Identifier = 3
+        Kind = 0
+        Radius = 1.0
+        Start = 3
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = 4
+        Identifier = 4
+        Kind = 2
+        Radius = 1.0
+        Start = 2
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'Extrude2'
+Combination = 2
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#6'
+Profile = 'Sketch#5'
+Target = 'Revolve#2'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.16
+
+[[Steps]]
+Caption = 'Slot 003'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#7'
+PlaneOrigin = [ -0.080000000000000002, 0.047, 0.32000000000000001 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Points = [ [ 0.0, -0.034000000000000002 ], [ 0.0, 0.034000000000000002 ], [ -0.0040000000000000001, -0.034000000000000002 ], [ -0.0040000000000000001, 0.034000000000000002 ], [ 0.0040000000000000001, -0.034000000000000002 ], [ 0.0040000000000000001, 0.034000000000000002 ] ]
+
+        [[Steps.Sketch.Constraints]]
+        First = 0
+        Kind = 16
+        Label = 'T1'
+        Second = 1
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Constraints]]
+        First = 2
+        Kind = 16
+        Label = 'T2'
+        Second = 1
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Constraints]]
+        First = 2
+        Kind = 16
+        Label = 'T3'
+        Second = 3
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Constraints]]
+        First = 0
+        Kind = 16
+        Label = 'T4'
+        Second = 3
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 5
+        Identifier = 1
+        Kind = 0
+        Radius = 1.0
+        Start = 4
+
+        [[Steps.Sketch.Curves]]
+        Centre = 1
+        Construction = false
+        End = 3
+        Identifier = 2
+        Kind = 2
+        Radius = 1.0
+        Start = 5
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 2
+        Identifier = 3
+        Kind = 0
+        Radius = 1.0
+        Start = 3
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = 4
+        Identifier = 4
+        Kind = 2
+        Radius = 1.0
+        Start = 2
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'Extrude3'
+Combination = 2
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#8'
+Profile = 'Sketch#7'
+Target = 'Revolve#2'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.16
+
+[[Steps]]
+Caption = 'Slot 004'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#9'
+PlaneOrigin = [ -0.080000000000000002, 0.012999999999999998, 0.32000000000000001 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Points = [ [ 0.0, -0.034000000000000002 ], [ 0.0, 0.034000000000000002 ], [ -0.0040000000000000001, -0.034000000000000002 ], [ -0.0040000000000000001, 0.034000000000000002 ], [ 0.0040000000000000001, -0.034000000000000002 ], [ 0.0040000000000000001, 0.034000000000000002 ] ]
+
+        [[Steps.Sketch.Constraints]]
+        First = 0
+        Kind = 16
+        Label = 'T1'
+        Second = 1
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Constraints]]
+        First = 2
+        Kind = 16
+        Label = 'T2'
+        Second = 1
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Constraints]]
+        First = 2
+        Kind = 16
+        Label = 'T3'
+        Second = 3
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Constraints]]
+        First = 0
+        Kind = 16
+        Label = 'T4'
+        Second = 3
+        SecondValue = 0.0
+        Third = -1
+        Value = 0.0
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 5
+        Identifier = 1
+        Kind = 0
+        Radius = 1.0
+        Start = 4
+
+        [[Steps.Sketch.Curves]]
+        Centre = 1
+        Construction = false
+        End = 3
+        Identifier = 2
+        Kind = 2
+        Radius = 1.0
+        Start = 5
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 2
+        Identifier = 3
+        Kind = 0
+        Radius = 1.0
+        Start = 3
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = 4
+        Identifier = 4
+        Kind = 2
+        Radius = 1.0
+        Start = 2
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'Extrude4'
+Combination = 2
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#10'
+Profile = 'Sketch#9'
+Target = 'Revolve#2'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.16
+
+[[Steps]]
+Caption = 'Polyline 002'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#11'
+PlaneOrigin = [ 0.0, 0.154, 0.32000000000000001 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, -1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.062, 0.30399999999999999 ], [ 0.10000000000000001, 0.30399999999999999 ], [ 0.10000000000000001, 0.318 ], [ 0.062, 0.318 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 1
+        Identifier = 1
+        Kind = 0
+        Radius = 1.0
+        Start = 0
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 2
+        Identifier = 2
+        Kind = 0
+        Radius = 1.0
+        Start = 1
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 3
+        Identifier = 3
+        Kind = 0
+        Radius = 1.0
+        Start = 2
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 0
+        Identifier = 4
+        Kind = 0
+        Radius = 1.0
+        Start = 3
+
+[[Steps]]
+AxisDirection = [ 0.0, 1.0 ]
+AxisIdentifier = -1
+AxisOrigin = [ 0.0, 0.0 ]
+Caption = 'ModifierRing'
+Combination = 4
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#12'
+Profile = 'Sketch#11'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.0
+
+[[Steps]]
+Caption = 'Circle 001'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#13'
+PlaneOrigin = [ 0.0, -0.155, 0.32000000000000001 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 0.0, -1.0, 0.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.044999999999999998
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'FrontOptic'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#14'
+Profile = 'Sketch#13'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.0040000000000000001
+
+[[Steps]]
+Caption = 'Spline 001'
+Fill = false
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#15'
+PlaneOrigin = [ 0.0, 0.0, 0.074999999999999997 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 0.0, -1.0, 0.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [
+        [ -0.11, 0.245 ],
+        [ -0.11, 0.16004474981689459 ],
+        [ -0.11000000000000001, 0.075089499633789164 ],
+        [ -0.084814785042376772, 0.0015057906023445257 ],
+        [ 0.0, -6.9388939039072284e-18 ],
+        [ 0.084814785042376772, 0.0015057906023445251 ],
+        [ 0.11000000000000001, 0.075089499633789164 ],
+        [ 0.11, 0.16004474981689454 ],
+        [ 0.11, 0.245 ]
+    ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 8
+        Form = 4
+        FormLabel = 'Cubic spline'
+        Identifier = 1
+        Kind = 3
+        Points = [ 0, 1, 2, 3, 4, 5, 6, 7, 8 ]
+        Radius = 1.0
+        Start = 0
+
+[[Steps]]
+Caption = 'TiltYoke'
+Combination = 4
+Kind = 15
+KindLabel = 'Pipe'
+Label = 'Pipe#16'
+Profile = 'Sketch#15'
+
+    [Steps.Size]
+    Literal = 0.0089999999999999993
+
+[[Steps]]
+Caption = 'Polyline 003'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#17'
+PlaneOrigin = [ 0.0, 0.0, 0.0 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 0.0, -1.0, 0.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0085000000000000006, 0.0 ], [ 0.025999999999999999, 0.0 ], [ 0.025999999999999999, 0.087999999999999995 ], [ 0.0, 0.087999999999999995 ], [ 0.0, 0.044999999999999998 ], [ 0.0085000000000000006, 0.044999999999999998 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 1
+        Identifier = 1
+        Kind = 0
+        Radius = 1.0
+        Start = 0
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 2
+        Identifier = 2
+        Kind = 0
+        Radius = 1.0
+        Start = 1
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 3
+        Identifier = 3
+        Kind = 0
+        Radius = 1.0
+        Start = 2
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 4
+        Identifier = 4
+        Kind = 0
+        Radius = 1.0
+        Start = 3
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 5
+        Identifier = 5
+        Kind = 0
+        Radius = 1.0
+        Start = 4
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 0
+        Identifier = 6
+        Kind = 0
+        Radius = 1.0
+        Start = 5
+
+[[Steps]]
+AxisDirection = [ 0.0, 1.0 ]
+AxisIdentifier = -1
+AxisOrigin = [ 0.0, 0.0 ]
+Caption = 'StandSocket'
+Combination = 4
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#18'
+Profile = 'Sketch#17'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.0
+
+[[Steps]]
+Caption = 'Polyline 004'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#19'
+PlaneOrigin = [ -0.10000000000000001, 0.0, 0.32000000000000001 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ -1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, -0.0, 1.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ], [ 0.027, 0.0 ], [ 0.027, 0.012 ], [ 0.0, 0.012 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 1
+        Identifier = 1
+        Kind = 0
+        Radius = 1.0
+        Start = 0
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 2
+        Identifier = 2
+        Kind = 0
+        Radius = 1.0
+        Start = 1
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 3
+        Identifier = 3
+        Kind = 0
+        Radius = 1.0
+        Start = 2
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 0
+        Identifier = 4
+        Kind = 0
+        Radius = 1.0
+        Start = 3
+
+[[Steps]]
+AxisDirection = [ 0.0, 1.0 ]
+AxisIdentifier = -1
+AxisOrigin = [ 0.0, 0.0 ]
+Caption = 'LeftTiltKnob'
+Combination = 4
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#20'
+Profile = 'Sketch#19'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.0
+
+[[Steps]]
+Caption = 'Polyline 005'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#21'
+PlaneOrigin = [ 0.10000000000000001, 0.0, 0.32000000000000001 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ], [ 0.027, 0.0 ], [ 0.027, 0.012 ], [ 0.0, 0.012 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 1
+        Identifier = 1
+        Kind = 0
+        Radius = 1.0
+        Start = 0
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 2
+        Identifier = 2
+        Kind = 0
+        Radius = 1.0
+        Start = 1
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 3
+        Identifier = 3
+        Kind = 0
+        Radius = 1.0
+        Start = 2
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 0
+        Identifier = 4
+        Kind = 0
+        Radius = 1.0
+        Start = 3
+
+[[Steps]]
+AxisDirection = [ 0.0, 1.0 ]
+AxisIdentifier = -1
+AxisOrigin = [ 0.0, 0.0 ]
+Caption = 'RightTiltKnob'
+Combination = 4
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#22'
+Profile = 'Sketch#21'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.0

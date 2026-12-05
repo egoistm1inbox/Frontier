@@ -1,0 +1,1659 @@
+# Sketcher document — feature tree of GeometryProcessing (regenerated on load)
+Description = ''
+Format = 'Sketcher'
+FormatVersion = 1
+Parameters = []
+Title = 'CircularSoftbox'
+
+[Appearance]
+BodyMatcap = 'Studio'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#10'
+    Matcap = 'Ceramic'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#12'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#14'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#16'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#18'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#2'
+    Matcap = 'CarbonFibre'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#20'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#22'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#24'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#26'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#28'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#30'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#32'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#34'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#36'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#38'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#40'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Extrude#42'
+    Matcap = 'ClassAChrome'
+
+    [[Appearance.Bodies]]
+    Body = 'Revolve#8'
+    Matcap = 'CncAluminium'
+
+[[Steps]]
+Caption = 'Polygon 001'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#1'
+PlaneOrigin = [ 0.0, 0.0, 0.0 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 0.0, -1.0, 0.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [
+        [ 0.44285720336912771, 0.043617627446654476 ],
+        [ 0.42583844940083299, 0.12917668137823576 ],
+        [ 0.39245496263501806, 0.20977154788756899 ],
+        [ 0.34398965174641799, 0.28230501145282227 ],
+        [ 0.28230501145282227, 0.34398965174641799 ],
+        [ 0.20977154788756905, 0.392454962635018 ],
+        [ 0.12917668137823576, 0.42583844940083304 ],
+        [ 0.043617627446654546, 0.44285720336912765 ],
+        [ -0.04361762744665449, 0.44285720336912771 ],
+        [ -0.12917668137823568, 0.42583844940083304 ],
+        [ -0.20977154788756899, 0.39245496263501806 ],
+        [ -0.28230501145282222, 0.34398965174641805 ],
+        [ -0.34398965174641799, 0.28230501145282227 ],
+        [ -0.39245496263501811, 0.20977154788756888 ],
+        [ -0.42583844940083299, 0.12917668137823579 ],
+        [ -0.44285720336912765, 0.043617627446654574 ],
+        [ -0.44285720336912771, -0.043617627446654469 ],
+        [ -0.42583844940083299, -0.12917668137823585 ],
+        [ -0.39245496263501806, -0.20977154788756899 ],
+        [ -0.34398965174641805, -0.28230501145282216 ],
+        [ -0.2823050114528225, -0.34398965174641788 ],
+        [ -0.20977154788756908, -0.392454962635018 ],
+        [ -0.12917668137823618, -0.42583844940083287 ],
+        [ -0.043617627446654803, -0.44285720336912765 ],
+        [ 0.043617627446654247, -0.44285720336912771 ],
+        [ 0.12917668137823562, -0.42583844940083304 ],
+        [ 0.20977154788756897, -0.39245496263501806 ],
+        [ 0.28230501145282205, -0.34398965174641821 ],
+        [ 0.34398965174641788, -0.2823050114528225 ],
+        [ 0.39245496263501795, -0.2097715478875691 ],
+        [ 0.42583844940083287, -0.12917668137823621 ],
+        [ 0.44285720336912765, -0.043617627446654823 ]
+    ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 1
+        Identifier = 1
+        Kind = 0
+        Radius = 1.0
+        Start = 0
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 2
+        Identifier = 2
+        Kind = 0
+        Radius = 1.0
+        Start = 1
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 3
+        Identifier = 3
+        Kind = 0
+        Radius = 1.0
+        Start = 2
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 4
+        Identifier = 4
+        Kind = 0
+        Radius = 1.0
+        Start = 3
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 5
+        Identifier = 5
+        Kind = 0
+        Radius = 1.0
+        Start = 4
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 6
+        Identifier = 6
+        Kind = 0
+        Radius = 1.0
+        Start = 5
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 7
+        Identifier = 7
+        Kind = 0
+        Radius = 1.0
+        Start = 6
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 8
+        Identifier = 8
+        Kind = 0
+        Radius = 1.0
+        Start = 7
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 9
+        Identifier = 9
+        Kind = 0
+        Radius = 1.0
+        Start = 8
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 10
+        Identifier = 10
+        Kind = 0
+        Radius = 1.0
+        Start = 9
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 11
+        Identifier = 11
+        Kind = 0
+        Radius = 1.0
+        Start = 10
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 12
+        Identifier = 12
+        Kind = 0
+        Radius = 1.0
+        Start = 11
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 13
+        Identifier = 13
+        Kind = 0
+        Radius = 1.0
+        Start = 12
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 14
+        Identifier = 14
+        Kind = 0
+        Radius = 1.0
+        Start = 13
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 15
+        Identifier = 15
+        Kind = 0
+        Radius = 1.0
+        Start = 14
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 16
+        Identifier = 16
+        Kind = 0
+        Radius = 1.0
+        Start = 15
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 17
+        Identifier = 17
+        Kind = 0
+        Radius = 1.0
+        Start = 16
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 18
+        Identifier = 18
+        Kind = 0
+        Radius = 1.0
+        Start = 17
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 19
+        Identifier = 19
+        Kind = 0
+        Radius = 1.0
+        Start = 18
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 20
+        Identifier = 20
+        Kind = 0
+        Radius = 1.0
+        Start = 19
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 21
+        Identifier = 21
+        Kind = 0
+        Radius = 1.0
+        Start = 20
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 22
+        Identifier = 22
+        Kind = 0
+        Radius = 1.0
+        Start = 21
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 23
+        Identifier = 23
+        Kind = 0
+        Radius = 1.0
+        Start = 22
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 24
+        Identifier = 24
+        Kind = 0
+        Radius = 1.0
+        Start = 23
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 25
+        Identifier = 25
+        Kind = 0
+        Radius = 1.0
+        Start = 24
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 26
+        Identifier = 26
+        Kind = 0
+        Radius = 1.0
+        Start = 25
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 27
+        Identifier = 27
+        Kind = 0
+        Radius = 1.0
+        Start = 26
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 28
+        Identifier = 28
+        Kind = 0
+        Radius = 1.0
+        Start = 27
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 29
+        Identifier = 29
+        Kind = 0
+        Radius = 1.0
+        Start = 28
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 30
+        Identifier = 30
+        Kind = 0
+        Radius = 1.0
+        Start = 29
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 31
+        Identifier = 31
+        Kind = 0
+        Radius = 1.0
+        Start = 30
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 0
+        Identifier = 32
+        Kind = 0
+        Radius = 1.0
+        Start = 31
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'CircularSoftboxCanopy'
+Combination = 0
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#2'
+Profile = 'Sketch#1'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.59999999999999998
+
+[[Steps]]
+Caption = 'Polyline 001'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#3'
+PlaneOrigin = [ 0.0, 0.0, 0.0 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, -1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, -0.0050000000000000001 ], [ 0.10000000000000001, -0.0050000000000000001 ], [ 0.44900000000000001, 0.59999999999999998 ], [ 0.0, 0.59999999999999998 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 1
+        Identifier = 1
+        Kind = 0
+        Radius = 1.0
+        Start = 0
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 2
+        Identifier = 2
+        Kind = 0
+        Radius = 1.0
+        Start = 1
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 3
+        Identifier = 3
+        Kind = 0
+        Radius = 1.0
+        Start = 2
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 0
+        Identifier = 4
+        Kind = 0
+        Radius = 1.0
+        Start = 3
+
+[[Steps]]
+AxisDirection = [ 0.0, 1.0 ]
+AxisIdentifier = -1
+AxisOrigin = [ 0.0, 0.0 ]
+Caption = 'Revolve1'
+Combination = 3
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#4'
+Profile = 'Sketch#3'
+Target = 'Extrude#2'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.0
+
+[[Steps]]
+Caption = 'Polyline 002'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#5'
+PlaneOrigin = [ 0.0, 0.0, 0.0 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, -1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.025000000000000001 ], [ 0.088000000000000009, 0.025000000000000001 ], [ 0.42699999999999999, 0.61199999999999999 ], [ 0.0, 0.61199999999999999 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 1
+        Identifier = 1
+        Kind = 0
+        Radius = 1.0
+        Start = 0
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 2
+        Identifier = 2
+        Kind = 0
+        Radius = 1.0
+        Start = 1
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 3
+        Identifier = 3
+        Kind = 0
+        Radius = 1.0
+        Start = 2
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 0
+        Identifier = 4
+        Kind = 0
+        Radius = 1.0
+        Start = 3
+
+[[Steps]]
+AxisDirection = [ 0.0, 1.0 ]
+AxisIdentifier = -1
+AxisOrigin = [ 0.0, 0.0 ]
+Caption = 'Revolve2'
+Combination = 2
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#6'
+Profile = 'Sketch#5'
+Target = 'Extrude#2'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.0
+
+[[Steps]]
+Caption = 'Polyline 003'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#7'
+PlaneOrigin = [ 0.0, 0.0, 0.0 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, -1.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.074999999999999997, -0.012 ], [ 0.106, -0.012 ], [ 0.106, 0.028000000000000001 ], [ 0.074999999999999997, 0.028000000000000001 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 1
+        Identifier = 1
+        Kind = 0
+        Radius = 1.0
+        Start = 0
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 2
+        Identifier = 2
+        Kind = 0
+        Radius = 1.0
+        Start = 1
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 3
+        Identifier = 3
+        Kind = 0
+        Radius = 1.0
+        Start = 2
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 0
+        Identifier = 4
+        Kind = 0
+        Radius = 1.0
+        Start = 3
+
+[[Steps]]
+AxisDirection = [ 0.0, 1.0 ]
+AxisIdentifier = -1
+AxisOrigin = [ 0.0, 0.0 ]
+Caption = 'ModifierSpeedring'
+Combination = 4
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#8'
+Profile = 'Sketch#7'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.0
+
+[[Steps]]
+Caption = 'Polygon 002'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#9'
+PlaneOrigin = [ 0.0, -0.58799999999999997, 0.0 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 0.0, -1.0, 0.0 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [
+        [ 0.42195832410901146, 0.041559267499733703 ],
+        [ 0.40574270235045651, 0.12308070315589202 ],
+        [ 0.37393461608370254, 0.19987221641422301 ],
+        [ 0.32775643222580048, 0.26898275248538567 ],
+        [ 0.26898275248538567, 0.32775643222580048 ],
+        [ 0.19987221641422298, 0.37393461608370254 ],
+        [ 0.12308070315589202, 0.40574270235045656 ],
+        [ 0.041559267499733668, 0.42195832410901146 ],
+        [ -0.04155926749973371, 0.42195832410901146 ],
+        [ -0.12308070315589205, 0.40574270235045651 ],
+        [ -0.19987221641422301, 0.37393461608370254 ],
+        [ -0.26898275248538561, 0.32775643222580053 ],
+        [ -0.32775643222580048, 0.26898275248538567 ],
+        [ -0.3739346160837026, 0.1998722164142229 ],
+        [ -0.40574270235045651, 0.12308070315589205 ],
+        [ -0.42195832410901146, 0.041559267499733786 ],
+        [ -0.42195832410901146, -0.041559267499733689 ],
+        [ -0.40574270235045651, -0.12308070315589212 ],
+        [ -0.37393461608370254, -0.19987221641422301 ],
+        [ -0.32775643222580053, -0.26898275248538561 ],
+        [ -0.26898275248538589, -0.32775643222580031 ],
+        [ -0.19987221641422309, -0.37393461608370249 ],
+        [ -0.12308070315589242, -0.40574270235045645 ],
+        [ -0.041559267499734008, -0.42195832410901146 ],
+        [ 0.041559267499733474, -0.42195832410901146 ],
+        [ 0.12308070315589191, -0.40574270235045656 ],
+        [ 0.19987221641422298, -0.37393461608370254 ],
+        [ 0.26898275248538545, -0.32775643222580064 ],
+        [ 0.32775643222580031, -0.26898275248538589 ],
+        [ 0.37393461608370243, -0.19987221641422312 ],
+        [ 0.40574270235045645, -0.12308070315589245 ],
+        [ 0.42195832410901146, -0.041559267499734029 ]
+    ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 1
+        Identifier = 1
+        Kind = 0
+        Radius = 1.0
+        Start = 0
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 2
+        Identifier = 2
+        Kind = 0
+        Radius = 1.0
+        Start = 1
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 3
+        Identifier = 3
+        Kind = 0
+        Radius = 1.0
+        Start = 2
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 4
+        Identifier = 4
+        Kind = 0
+        Radius = 1.0
+        Start = 3
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 5
+        Identifier = 5
+        Kind = 0
+        Radius = 1.0
+        Start = 4
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 6
+        Identifier = 6
+        Kind = 0
+        Radius = 1.0
+        Start = 5
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 7
+        Identifier = 7
+        Kind = 0
+        Radius = 1.0
+        Start = 6
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 8
+        Identifier = 8
+        Kind = 0
+        Radius = 1.0
+        Start = 7
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 9
+        Identifier = 9
+        Kind = 0
+        Radius = 1.0
+        Start = 8
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 10
+        Identifier = 10
+        Kind = 0
+        Radius = 1.0
+        Start = 9
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 11
+        Identifier = 11
+        Kind = 0
+        Radius = 1.0
+        Start = 10
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 12
+        Identifier = 12
+        Kind = 0
+        Radius = 1.0
+        Start = 11
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 13
+        Identifier = 13
+        Kind = 0
+        Radius = 1.0
+        Start = 12
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 14
+        Identifier = 14
+        Kind = 0
+        Radius = 1.0
+        Start = 13
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 15
+        Identifier = 15
+        Kind = 0
+        Radius = 1.0
+        Start = 14
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 16
+        Identifier = 16
+        Kind = 0
+        Radius = 1.0
+        Start = 15
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 17
+        Identifier = 17
+        Kind = 0
+        Radius = 1.0
+        Start = 16
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 18
+        Identifier = 18
+        Kind = 0
+        Radius = 1.0
+        Start = 17
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 19
+        Identifier = 19
+        Kind = 0
+        Radius = 1.0
+        Start = 18
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 20
+        Identifier = 20
+        Kind = 0
+        Radius = 1.0
+        Start = 19
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 21
+        Identifier = 21
+        Kind = 0
+        Radius = 1.0
+        Start = 20
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 22
+        Identifier = 22
+        Kind = 0
+        Radius = 1.0
+        Start = 21
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 23
+        Identifier = 23
+        Kind = 0
+        Radius = 1.0
+        Start = 22
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 24
+        Identifier = 24
+        Kind = 0
+        Radius = 1.0
+        Start = 23
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 25
+        Identifier = 25
+        Kind = 0
+        Radius = 1.0
+        Start = 24
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 26
+        Identifier = 26
+        Kind = 0
+        Radius = 1.0
+        Start = 25
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 27
+        Identifier = 27
+        Kind = 0
+        Radius = 1.0
+        Start = 26
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 28
+        Identifier = 28
+        Kind = 0
+        Radius = 1.0
+        Start = 27
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 29
+        Identifier = 29
+        Kind = 0
+        Radius = 1.0
+        Start = 28
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 30
+        Identifier = 30
+        Kind = 0
+        Radius = 1.0
+        Start = 29
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 31
+        Identifier = 31
+        Kind = 0
+        Radius = 1.0
+        Start = 30
+
+        [[Steps.Sketch.Curves]]
+        Centre = -1
+        Construction = false
+        End = 0
+        Identifier = 32
+        Kind = 0
+        Radius = 1.0
+        Start = 31
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'FrontDiffuser'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#10'
+Profile = 'Sketch#9'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.0030000000000000001
+
+[[Steps]]
+Caption = 'Circle 001'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#11'
+PlaneOrigin = [ 0.0, -0.044999999999999998, 0.086999999999999994 ]
+PlaneXAxis = [ 1.0, 0.0, -0.0 ]
+PlaneYAxis = [ 0.0, 0.5239180798067673, 0.85176865735456009 ]
+PlaneZAxis = [ 0.0, -0.85176865735456009, 0.5239180798067673 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod1'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#12'
+Profile = 'Sketch#11'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 002'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#13'
+PlaneOrigin = [ 0.033293458615762807, -0.044999999999999998, 0.080377519328481944 ]
+PlaneXAxis = [ 0.92387953251128674, 0.0, -0.38268343236508978 ]
+PlaneYAxis = [ 0.32595775337744709, 0.5239180798067673, 0.78693162896449731 ]
+PlaneZAxis = [ 0.20049476905858074, -0.85176865735455998, 0.48403719064608719 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod2'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#14'
+Profile = 'Sketch#13'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 003'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#15'
+PlaneOrigin = [ 0.061518289963229625, -0.044999999999999998, 0.061518289963229632 ]
+PlaneXAxis = [ 0.70710678118654757, 0.0, -0.70710678118654746 ]
+PlaneYAxis = [ 0.60229139361757023, 0.5239180798067673, 0.60229139361757034 ]
+PlaneZAxis = [ 0.3704660270175999, -0.85176865735455998, 0.37046602701759995 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod3'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#16'
+Profile = 'Sketch#15'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 004'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#17'
+PlaneOrigin = [ 0.080377519328481944, -0.044999999999999998, 0.033293458615762814 ]
+PlaneXAxis = [ 0.38268343236508984, 0.0, -0.92387953251128674 ]
+PlaneYAxis = [ 0.78693162896449731, 0.5239180798067673, 0.32595775337744715 ]
+PlaneZAxis = [ 0.48403719064608719, -0.85176865735455998, 0.20049476905858077 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod4'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#18'
+Profile = 'Sketch#17'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 005'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#19'
+PlaneOrigin = [ 0.086999999999999994, -0.044999999999999998, 5.3272135762909862e-18 ]
+PlaneXAxis = [ 6.123233995736766e-17, 0.0, -1.0 ]
+PlaneYAxis = [ 0.85176865735456009, 0.5239180798067673, 5.2155787992165031e-17 ]
+PlaneZAxis = [ 0.5239180798067673, -0.85176865735456009, 3.2080729972539259e-17 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod5'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#20'
+Profile = 'Sketch#19'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 006'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#21'
+PlaneOrigin = [ 0.080377519328481944, -0.044999999999999998, -0.033293458615762807 ]
+PlaneXAxis = [ -0.38268343236508973, 0.0, -0.92387953251128674 ]
+PlaneYAxis = [ 0.78693162896449731, 0.5239180798067673, -0.32595775337744709 ]
+PlaneZAxis = [ 0.48403719064608719, -0.85176865735455998, -0.20049476905858071 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod6'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#22'
+Profile = 'Sketch#21'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 007'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#23'
+PlaneOrigin = [ 0.061518289963229632, -0.044999999999999998, -0.061518289963229625 ]
+PlaneXAxis = [ -0.70710678118654746, 0.0, -0.70710678118654757 ]
+PlaneYAxis = [ 0.60229139361757034, 0.5239180798067673, -0.60229139361757023 ]
+PlaneZAxis = [ 0.37046602701759995, -0.85176865735455998, -0.3704660270175999 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod7'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#24'
+Profile = 'Sketch#23'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 008'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#25'
+PlaneOrigin = [ 0.033293458615762821, -0.044999999999999998, -0.080377519328481944 ]
+PlaneXAxis = [ -0.92387953251128674, 0.0, -0.38268343236508989 ]
+PlaneYAxis = [ 0.3259577533774472, 0.52391807980676741, -0.78693162896449731 ]
+PlaneZAxis = [ 0.20049476905858085, -0.85176865735456009, -0.4840371906460873 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod8'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#26'
+Profile = 'Sketch#25'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 009'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#27'
+PlaneOrigin = [ 1.0654427152581972e-17, -0.044999999999999998, -0.086999999999999994 ]
+PlaneXAxis = [ -1.0, 0.0, -1.2246467991473532e-16 ]
+PlaneYAxis = [ 1.0431157598433006e-16, 0.5239180798067673, -0.85176865735456009 ]
+PlaneZAxis = [ 6.4161459945078517e-17, -0.85176865735456009, -0.5239180798067673 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod9'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#28'
+Profile = 'Sketch#27'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 010'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#29'
+PlaneOrigin = [ -0.0332934586157628, -0.044999999999999998, -0.080377519328481944 ]
+PlaneXAxis = [ -0.92387953251128685, 0.0, 0.38268343236508967 ]
+PlaneYAxis = [ -0.32595775337744703, 0.5239180798067673, -0.78693162896449742 ]
+PlaneZAxis = [ -0.20049476905858063, -0.85176865735455998, -0.48403719064608713 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod10'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#30'
+Profile = 'Sketch#29'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 011'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#31'
+PlaneOrigin = [ -0.061518289963229625, -0.044999999999999998, -0.061518289963229646 ]
+PlaneXAxis = [ -0.70710678118654768, 0.0, 0.70710678118654746 ]
+PlaneYAxis = [ -0.60229139361757011, 0.5239180798067673, -0.60229139361757034 ]
+PlaneZAxis = [ -0.3704660270175999, -0.85176865735455998, -0.37046602701760001 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod11'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#32'
+Profile = 'Sketch#31'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 012'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#33'
+PlaneOrigin = [ -0.080377519328481917, -0.044999999999999998, -0.033293458615762855 ]
+PlaneXAxis = [ -0.38268343236509034, 0.0, 0.92387953251128652 ]
+PlaneYAxis = [ -0.7869316289644972, 0.52391807980676719, -0.32595775337744759 ]
+PlaneZAxis = [ -0.48403719064608697, -0.8517686573545602, -0.20049476905858099 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod12'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#34'
+Profile = 'Sketch#33'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 013'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#35'
+PlaneOrigin = [ -0.086999999999999994, -0.044999999999999998, -1.5981640728872958e-17 ]
+PlaneXAxis = [ -1.8369701987210297e-16, 0.0, 1.0 ]
+PlaneYAxis = [ -0.85176865735456009, 0.5239180798067673, -1.5646736397649509e-16 ]
+PlaneZAxis = [ -0.5239180798067673, -0.85176865735456009, -9.6242189917617764e-17 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod13'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#36'
+Profile = 'Sketch#35'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 014'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#37'
+PlaneOrigin = [ -0.080377519328481931, -0.044999999999999998, 0.033293458615762828 ]
+PlaneXAxis = [ 0.38268343236509011, 0.0, 0.92387953251128685 ]
+PlaneYAxis = [ -0.78693162896449731, 0.5239180798067673, 0.32595775337744737 ]
+PlaneZAxis = [ -0.48403719064608713, -0.85176865735456009, 0.20049476905858085 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod14'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#38'
+Profile = 'Sketch#37'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 015'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#39'
+PlaneOrigin = [ -0.061518289963229646, -0.044999999999999998, 0.061518289963229618 ]
+PlaneXAxis = [ 0.70710678118654735, 0.0, 0.70710678118654768 ]
+PlaneYAxis = [ -0.60229139361757045, 0.5239180798067673, 0.60229139361757011 ]
+PlaneZAxis = [ -0.37046602701760001, -0.85176865735456009, 0.37046602701759984 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod15'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#40'
+Profile = 'Sketch#39'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286
+
+[[Steps]]
+Caption = 'Circle 016'
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#41'
+PlaneOrigin = [ -0.033293458615762862, -0.044999999999999998, 0.080377519328481917 ]
+PlaneXAxis = [ 0.92387953251128652, 0.0, 0.38268343236509039 ]
+PlaneYAxis = [ -0.32595775337744765, 0.5239180798067673, 0.7869316289644972 ]
+PlaneZAxis = [ -0.20049476905858102, -0.85176865735455998, 0.48403719064608697 ]
+
+    [Steps.Elevation]
+    Literal = 0.0
+
+    [Steps.Sketch]
+    Constraints = []
+    Points = [ [ 0.0, 0.0 ] ]
+
+        [[Steps.Sketch.Curves]]
+        Centre = 0
+        Construction = false
+        End = -1
+        Identifier = 1
+        Kind = 1
+        Radius = 0.0025000000000000001
+        Start = -1
+
+[[Steps]]
+AxisIdentifier = -1
+Caption = 'SupportRod16'
+Combination = 4
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#42'
+Profile = 'Sketch#41'
+
+    [Steps.Angle]
+    Literal = 6.2831853071795862
+
+    [Steps.Extent]
+    Literal = 0.62223468241492286

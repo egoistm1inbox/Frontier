@@ -1,0 +1,93 @@
+diff --git a/imgui.h b/imgui.h
+--- a/imgui.h
++++ b/imgui.h
+@@ -978,6 +978,7 @@ namespace ImGui
+     IMGUI_API bool          TabItemButton(const char* label, ImGuiTabItemFlags flags = 0);      // create a Tab behaving like a button. return true when clicked. cannot be selected in the tab bar.
+     IMGUI_API void          DockNodeSetAddButton(ImGuiID node_id, bool enabled);                // [FRONTIER PATCH D] submit the addBtn at this dock strip's end
+     IMGUI_API bool          DockNodeConsumeAddRequest(ImGuiID node_id);                         // [FRONTIER PATCH D] true once per addBtn click; clears the latch
++    IMGUI_API void          DockNodeSetLeadingTabInset(ImGuiID node_id, float inset_px);        // [FRONTIER PATCH I] reserve leading strip width (e.g. clear top-centre notch)
+     IMGUI_API void          SetTabItemClosed(const char* tab_or_docked_window_label);           // notify TabBar or Docking system of a closed tab/window ahead (useful to reduce visual flicker on reorderable tab bars). For tab-bar: call after BeginTabBar() and before Tab submissions. Otherwise call with a window name.
+ 
+     // Docking
+diff --git a/imgui_internal.h b/imgui_internal.h
+--- a/imgui_internal.h
++++ b/imgui_internal.h
+@@ -2111,6 +2111,7 @@ struct IMGUI_API ImGuiDockNode
+     bool                    FrontierAddButton;             // [FRONTIER PATCH D] Submit the sheet's addBtn at the strip's end
+     bool                    FrontierAddPressed;            // [FRONTIER PATCH D] Latched when the addBtn is clicked; the host consumes it
+     ImRect                  FrontierAddRect;               // [FRONTIER PATCH D] The addBtn's last drawn rect, for the host's seam
++    float                   FrontierLeadingInsetPx;          // [FRONTIER PATCH I] Leading tab-strip inset (clears top-centre Frontier notch on split nodes)
+     ImGuiID                 RefViewportId;              // Reference viewport ID from visible window when HostWindow == NULL.
+     ImU8                    AuthorityForPos         :3; // ImGuiDataAuthority
+     ImU8                    AuthorityForSize        :3;
+@@ -3178,6 +3179,7 @@ struct IMGUI_API ImGuiTabBar
+     ImDrawListSplitter  FrontierZSplitter;         // [FRONTIER PATCH B] Two channels so the selected tab draws over its overlapping neighbours
+     bool                FrontierZSplit;            // [FRONTIER PATCH B] Whether the splitter above stands open this frame
+     ImRect              FrontierStripRect;         // [FRONTIER PATCH C] The strip a tab-bar button sizes and centres its disc on
++    float               FrontierLeadingInsetPx;      // [FRONTIER PATCH I] Leading tab-strip inset in display pixels (0.0f = stock)
+     float               ItemSpacingY;
+     ImVec2              FramePadding;           // style.FramePadding locked at the time of BeginTabBar()
+     ImVec2              BackupCursorPos;
+diff --git a/imgui.cpp b/imgui.cpp
+--- a/imgui.cpp
++++ b/imgui.cpp
+@@ -18983,6 +18983,7 @@ ImGuiDockNode::ImGuiDockNode(ImGuiID id)
+     SelectedTabId = 0;
+     WantCloseTabId = 0;
+     FrontierAddButton = FrontierAddPressed = false;   // [FRONTIER PATCH D]
++    FrontierLeadingInsetPx = 0.0f;                    // [FRONTIER PATCH I]
+     RefViewportId = 0;
+     AuthorityForPos = AuthorityForSize = ImGuiDataAuthority_DockNode;
+     AuthorityForViewport = ImGuiDataAuthority_Auto;
+@@ -19983,6 +19984,7 @@ static void ImGui::DockNodeUpdateTabBar(ImGuiDockNode* node, ImGuiWindow* host_w
+     tab_bar_flags |= ImGuiTabBarFlags_SaveSettings | ImGuiTabBarFlags_DockNode;
+     tab_bar_flags |= ImGuiTabBarFlags_FittingPolicyMixed; // Enforce default policy. Since 1.92.2 this is now reasonable. May expose later if needed. (#8800, #3421)
+     tab_bar_flags |= ImGuiTabBarFlags_DrawSelectedOverline;
++    tab_bar->FrontierLeadingInsetPx = ImMax(0.0f, node->FrontierLeadingInsetPx); // [FRONTIER PATCH I]
+     if (!host_window->Collapsed && is_focused)
+         tab_bar_flags |= ImGuiTabBarFlags_IsFocused;
+     tab_bar->ID = node->ID;// GetID("#TabBar");
+@@ -21153,6 +21155,20 @@ void ImGui::DockNodeSetAddButton(ImGuiID node_id, bool enabled)
+         node->FrontierAddButton = enabled;
+ }
+ 
++void ImGui::DockNodeSetLeadingTabInset(ImGuiID node_id, float inset_px)
++{
++    if (ImGuiDockNode* node = DockBuilderGetNode(node_id))
++    {
++        const float Clamped = ImMax(0.0f, inset_px);
++        if (ImFabs(node->FrontierLeadingInsetPx - Clamped) > 0.01f)
++        {
++            node->FrontierLeadingInsetPx = Clamped;
++            if (node->TabBar != NULL)
++                node->TabBar->WantLayout = true;
++        }
++    }
++}
++
+ bool ImGui::DockNodeConsumeAddRequest(ImGuiID node_id)
+ {
+     if (ImGuiDockNode* node = DockBuilderGetNode(node_id))
+diff --git a/imgui_widgets.cpp b/imgui_widgets.cpp
+--- a/imgui_widgets.cpp
++++ b/imgui_widgets.cpp
+@@ -10311,7 +10311,9 @@ static void ImGui::TabBarLayout(ImGuiTabBar* tab_bar)
+         scroll_to_tab_id = tab_bar->SelectedTabId;
+ 
+     // Shrink widths if full tabs don't fit in their allocated space
+-    float section_0_w = sections[0].Width + sections[0].Spacing;
++    // [FRONTIER PATCH I] Leading strip inset reserves space before the first tab (top-centre notch clearance).
++    const float frontier_leading_inset = ImMax(0.0f, tab_bar->FrontierLeadingInsetPx);
++    float section_0_w = sections[0].Width + sections[0].Spacing + frontier_leading_inset;
+     float section_1_w = sections[1].Width + sections[1].Spacing;
+     float section_2_w = sections[2].Width + sections[2].Spacing;
+     bool central_section_is_visible = (section_0_w + section_2_w) < tab_bar->BarRect.GetWidth();
+@@ -10346,7 +10348,7 @@ static void ImGui::TabBarLayout(ImGuiTabBar* tab_bar)
+ 
+     // Layout all active tabs
+     int section_tab_index = 0;
+-    float tab_offset = 0.0f;
++    float tab_offset = frontier_leading_inset; // [FRONTIER PATCH I]
+     tab_bar->WidthAllTabs = 0.0f;
+     for (int section_n = 0; section_n < 3; section_n++)
+     {
