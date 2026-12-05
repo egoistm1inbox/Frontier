@@ -37,7 +37,7 @@ void CurlComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
         (zp.x - zm.x) - (xp.z - xm.z),
         (xp.y - xm.y) - (yp.x - ym.x)) * invTwoH;
 
-    gOutput[cell] = float4(curl, length(curl));
+    gOutput[TexelOfCell(uParams.Volume, cell)] = float4(curl, length(curl));
 }
 
 [shader("compute")]
@@ -66,5 +66,5 @@ void VorticityComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     float3 normal = (magnitude > 1.0e-5) ? (eta / magnitude) : float3(0.0, 0.0, 0.0);
     float3 force = confinement * cellSize * cross(normal, centre.xyz);
 
-    gOutput[cell] = float4(velocity + force * deltaTime, 0.0);
+    gOutput[TexelOfCell(uParams.Volume, cell)] = float4(velocity + force * deltaTime, 0.0);
 }

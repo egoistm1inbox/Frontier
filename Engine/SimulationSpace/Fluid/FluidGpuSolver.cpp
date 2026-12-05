@@ -1286,6 +1286,7 @@ bool FluidVulkanGpuExecutor::Initialize(
     PendingShiftActive_  = false;
     StepAccumulatorSec_  = 0.0f;
     ActiveFluidTimerSec_ = 0.0f;
+    QuietEmptyTimerSec_  = 0.0f;
     WorldTileBank_.ConfigureInfinite(16u, CellSizeMeters_, 64u);
     SimTime_        = 0.0;
     ScratchOccupancy_.reserve(kMaxOccupancyFloat4s);
@@ -1342,11 +1343,28 @@ bool FluidVulkanGpuExecutor::RelocateWorldGrid(
     if (!Initialized_) return false;
 
     const float cell = std::max(1.0e-5f, CellSizeMeters_);
-    const std::array<int32_t, 3> shift {
+    std::array<int32_t, 3> shift {
         static_cast<int32_t>(std::trunc((targetWorldMeters[0] - CentreMeters_[0]) / cell)),
         static_cast<int32_t>(std::trunc((targetWorldMeters[1] - CentreMeters_[1]) / cell)),
         static_cast<int32_t>(std::trunc((targetWorldMeters[2] - CentreMeters_[2]) / cell))
     };
+    const bool toroidal = QueryToroidalWindowActive();
+    if (toroidal)
+    {
+        // 📝 PlumeSpace recentre hysteresis: stay put until the target leaves the central band, then land exactly on it.
+        //    A toroidal recentre only relabels storage and clears the newly exposed band in place (no copy, no allocation).
+        bool outsideBand = false;
+        for (uint32_t Axis = 0u; Axis < 3u; ++Axis)
+        {
+            const float bandMeters = ToroidalRecentreFraction_ * static_cast<float>(GridCells_[Axis]) * cell;
+            outsideBand = outsideBand || std::fabs(targetWorldMeters[Axis] - CentreMeters_[Axis]) > std::max(bandMeters, cell);
+        }
+        if (!outsideBand) return false;
+        for (uint32_t Axis = 0u; Axis < 3u; ++Axis)
+        {
+            shift[Axis] = static_cast<int32_t>(std::lround((targetWorldMeters[Axis] - CentreMeters_[Axis]) / cell));
+        }
+    }
     if (shift[0] == 0 && shift[1] == 0 && shift[2] == 0)
     {
         return false;
@@ -1372,6 +1390,7 @@ bool FluidVulkanGpuExecutor::RelocateWorldGrid(
     }
 
     Telemetry_.RelocationCount += 1ull;
+    if (toroidal) Telemetry_.ToroidalRecentres += 1ull;
 
 #if FRONTIER_FLUID_HAS_VULKAN
     if (GpuLiveReady_ && Interchange_ != nullptr && Interchange_->Ready())
@@ -1437,17 +1456,28 @@ void FluidVulkanGpuExecutor::ExecuteStep(
         }
     }
 
+    const bool toroidal = QueryToroidalWindowActive();
     if (anyEmitting)
     {
         ActiveFluidTimerSec_ = IdleGraceSeconds_;
-        WorldTileBank_.ScheduleTiles(
-            std::span<const SparsePinnedSource>(pinnedSources.data(), pinnedCount),
-            Telemetry_.CompletedTicks,
-            {});
+        QuietEmptyTimerSec_  = 0.0f;
+        // 📝 The toroidal lattice is the residency budget itself; sparse tile bookkeeping only serves classic windows.
+        if (!toroidal)
+        {
+            WorldTileBank_.ScheduleTiles(
+                std::span<const SparsePinnedSource>(pinnedSources.data(), pinnedCount),
+                Telemetry_.CompletedTicks,
+                {});
+        }
     }
     else if (ActiveFluidTimerSec_ > 0.0f)
     {
         ActiveFluidTimerSec_ = std::max(0.0f, ActiveFluidTimerSec_ - deltaTimeSeconds);
+        if (toroidal && IdleEarlyOutEnabled_ && AccumulateQuietOccupiedBounds(deltaTimeSeconds))
+        {
+            ActiveFluidTimerSec_ = 0.0f;
+            Telemetry_.QuietRetirements += 1ull;
+        }
     }
 
     Telemetry_.HasActiveFluid      = (ActiveFluidTimerSec_ > 0.0f) || !IdleEarlyOutEnabled_;
@@ -1496,6 +1526,7 @@ void FluidVulkanGpuExecutor::ExecuteStep(
     {
         // Real Async Vulkan 1.2 3D texture compute path: ZERO StepFluidSimulationCpu call, ZERO mid-frame stall!
         DispatchGpuAsync(settings, sources, forceRecords, colliders, stepDt, SolidBox);
+        if (anyEmitting) EmittingTimeline_ = Telemetry_.LastSubmittedTimeline;
         (void)OccupancyReadbackRing_.PollNonBlocking();
         Telemetry_.Route             = FluidExecutionRoute::VulkanComputeGpu;
         Telemetry_.RealGpuDispatched = true;
@@ -1530,6 +1561,32 @@ void FluidVulkanGpuExecutor::ExecuteStep(
     {
         (void)OccupancyReadbackRing_.PollNonBlocking(Telemetry_.CompletedTicks - 1ull);
     }
+}
+
+bool FluidVulkanGpuExecutor::AccumulateQuietOccupiedBounds(const float deltaTimeSeconds) noexcept
+{
+    // 📝 The occupied light-grid bounds are copied behind the sparse occupancy words on every native solve. Only readbacks
+    //    retired after the last emitting solve count, so a stale pre-emission empty readback can never retire live smoke.
+    const auto latest = OccupancyReadbackRing_.InspectLatestCompleted();
+    if (QuietRetireSeconds_ <= 0.0f || latest.size() < kMaxOccupancyFloat4s) return false;
+    if (OccupancyReadbackRing_.InspectTelemetry().LastCompletedTick <= EmittingTimeline_) return false;
+
+    std::array<int32_t, 8> bounds {};
+    std::memcpy(bounds.data(), &latest[kOccupiedBoundsOffset], sizeof(bounds));
+    uint64_t occupiedCells = 1ull;
+    for (uint32_t Axis = 0u; Axis < 3u; ++Axis)
+    {
+        const int64_t extent = static_cast<int64_t>(bounds[4u + Axis]) - static_cast<int64_t>(bounds[Axis]) + 1;
+        occupiedCells = (extent > 0) ? occupiedCells * static_cast<uint64_t>(extent) : 0ull;
+    }
+    Telemetry_.OccupiedBoundsCells = static_cast<uint32_t>(std::min<uint64_t>(occupiedCells, UINT32_MAX));
+    if (occupiedCells != 0ull)
+    {
+        QuietEmptyTimerSec_ = 0.0f;
+        return false;
+    }
+    QuietEmptyTimerSec_ += deltaTimeSeconds;
+    return QuietEmptyTimerSec_ >= QuietRetireSeconds_;
 }
 
 bool FluidVulkanGpuExecutor::PollAsyncOccupancyReadback() noexcept
@@ -1782,10 +1839,10 @@ bool FluidVulkanGpuExecutor::InitializeGpuResources(const std::filesystem::path&
         64ull * sizeof(ForceFields::ForceModelGpuRecord), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
     BufOccupancy_    = Encoder_.AllocateDeviceLocalBuffer(
         static_cast<uint64_t>(kMaxOccupancyFloat4s) * 16ull,
-        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     BufCoverage_     = Encoder_.AllocateDeviceLocalBuffer(
         32ull,
-        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
     BufCoverageReset_ = Encoder_.AllocateHostWritableBuffer(
         32ull,
         VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
@@ -1935,6 +1992,16 @@ void FluidVulkanGpuExecutor::DispatchGpuAsync(
     FluidVolumeUniformBlock vol {};
     vol.GridBoundary       = { static_cast<int32_t>(GridCells_[0]), static_cast<int32_t>(GridCells_[1]), static_cast<int32_t>(GridCells_[2]), static_cast<int32_t>(settings.Boundary) };
     vol.GridCentreCellSize = { CentreMeters_[0], CentreMeters_[1], CentreMeters_[2], CellSizeMeters_ };
+    const bool toroidal = QueryToroidalWindowActive();
+    if (toroidal)
+    {
+        // 🔴 Storage texel = (logical cell + WorldCellOrigin_) mod GridCells_: WorldCellOrigin_ advances by exactly the
+        //    recentre shift, so every world cell keeps one fixed texel for as long as it stays inside the window.
+        vol.CellOriginSparse = {
+            WorldCellOrigin_[0], WorldCellOrigin_[1], WorldCellOrigin_[2],
+            static_cast<int32_t>(FluidVolumeAddressOrdinal::ToroidalDense)
+        };
+    }
     EncodeFluidColliderUniforms(vol, colliders, SolidBox);
 
     if (!forceRecords.empty() && BufForceRecords_.HostAddress != nullptr)
@@ -2033,14 +2100,27 @@ void FluidVulkanGpuExecutor::DispatchGpuAsync(
             }};
             if (Encoder_.EncodeComputeDispatch(cmd, ProgShift_, sShift, gx, gy, gz)) ++dispatches;
         };
-        dispatchShift(ImgState_[srcIdx],    ImgState_[dstIdx]);
-        dispatchShift(ImgVelocity_[srcIdx], ImgVelocity_[dstIdx]);
-        const uint32_t ShiftedPressureIndex = 1u - LastPressureIdx_;
-        dispatchShift(ImgPressure_[LastPressureIdx_], ImgPressure_[ShiftedPressureIndex]);
-        LastPressureIdx_ = ShiftedPressureIndex;
-        emitBarrier();
-        std::swap(srcIdx, dstIdx);
-        ActivePong_ = srcIdx;
+        if (toroidal)
+        {
+            // In-place exposed-cell clear: resident cells keep their texels, only cells new to the window are zeroed.
+            dispatchShift(ImgState_[srcIdx],              ImgState_[srcIdx]);
+            dispatchShift(ImgVelocity_[srcIdx],           ImgVelocity_[srcIdx]);
+            dispatchShift(ImgPressure_[LastPressureIdx_], ImgPressure_[LastPressureIdx_]);
+            emitBarrier();
+            Telemetry_.ExposedCellClears += 3ull;
+        }
+        else
+        {
+            dispatchShift(ImgState_[srcIdx],    ImgState_[dstIdx]);
+            dispatchShift(ImgVelocity_[srcIdx], ImgVelocity_[dstIdx]);
+            const uint32_t ShiftedPressureIndex = 1u - LastPressureIdx_;
+            dispatchShift(ImgPressure_[LastPressureIdx_], ImgPressure_[ShiftedPressureIndex]);
+            LastPressureIdx_ = ShiftedPressureIndex;
+            emitBarrier();
+            std::swap(srcIdx, dstIdx);
+            ActivePong_ = srcIdx;
+            Telemetry_.CopyShiftDispatches += 3ull;
+        }
     }
     PendingShiftCells_  = { 0, 0, 0 };
     PendingShiftActive_ = false;
@@ -2295,12 +2375,31 @@ void FluidVulkanGpuExecutor::DispatchGpuAsync(
         const uint32_t sgz = (SunGridCells_[2] + 3u) / 4u;
         if (Encoder_.EncodeComputeDispatch(cmd, ProgSunTransmittance_, sunSlots, sgx, sgy, sgz)) ++dispatches;
         emitBarrier();
+
+        // Copy the occupied light-grid bounds behind the occupancy words so the async ring returns both together.
+        VkMemoryBarrier boundsBarrier {};
+        boundsBarrier.sType         = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        boundsBarrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
+        boundsBarrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT;
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                             0u, 1u, &boundsBarrier, 0u, nullptr, 0u, nullptr);
+        const VkBufferCopy boundsCopy { 0ull, static_cast<VkDeviceSize>(kOccupiedBoundsOffset) * 16ull, 32ull };
+        vkCmdCopyBuffer(cmd, BufCoverage_.BufferHandle, BufOccupancy_.BufferHandle, 1u, &boundsCopy);
+        boundsBarrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        boundsBarrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                             0u, 1u, &boundsBarrier, 0u, nullptr, 0u, nullptr);
     }
 
     ActivePong_      = dstIdx;
     LastPressureIdx_ = pSrc;
 
-    const bool encodedOcc = OccupancyReadbackRing_.EncodeAsyncCopy(cmd, BufOccupancy_.BufferHandle, kMaxOccupancyFloat4s);
+    // 📝 Timeline completion is FIFO, so the write slot is still in flight only when every slot is. Never re-target an
+    //    in-flight slot: a solver that outruns the device would otherwise push every readback ticket forward forever.
+    (void)OccupancyReadbackRing_.PollNonBlocking();
+    const bool occupancySlotFree = OccupancyReadbackRing_.InspectTelemetry().PendingCount < 3ull;
+    const bool encodedOcc = occupancySlotFree &&
+        OccupancyReadbackRing_.EncodeAsyncCopy(cmd, BufOccupancy_.BufferHandle, kMaxOccupancyFloat4s);
     const uint64_t submittedSignal = Interchange_->DispatchCommandBufferAsync(cmd);
     Telemetry_.LastSubmittedTimeline = submittedSignal;
     Telemetry_.TotalDispatches      += dispatches;
@@ -2322,6 +2421,8 @@ FluidGpuVolumeFeedHandle FluidVulkanGpuExecutor::InspectVolumeGpuFeed() const no
     feed.SunGridCells          = SunGridCells_;
     feed.CentreMeters          = CentreMeters_;
     feed.WorldCellOrigin       = WorldCellOrigin_;
+    feed.AddressMode           = QueryToroidalWindowActive() ? FluidVolumeAddressOrdinal::ToroidalDense
+                                                             : FluidVolumeAddressOrdinal::ClassicDense;
     feed.CellSizeMeters        = CellSizeMeters_;
     feed.LastSubmittedTimeline = Telemetry_.LastSubmittedTimeline;
     feed.ResidentSparseTiles   = Telemetry_.ResidentSparseTiles;

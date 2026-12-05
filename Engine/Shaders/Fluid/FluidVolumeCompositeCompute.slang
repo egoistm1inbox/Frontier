@@ -1,7 +1,7 @@
 /*============================================================================================================================================
                                                    FLUIDVOLUMECOMPOSITECOMPUTE.SLANG
 ============================================================================================================================================*/
-// Full-resolution linear-HDR bilinear composite of half-res FluidVolumeMarchCompute over WorldDisplayView.
+// Full-resolution linear-HDR depth-aware composite of half-res FluidVolumeMarchCompute over WorldDisplayView.
 // Mirrors VehicleHmiPrototype's exact InvAcesFilm -> linear composite -> AcesFilm pipeline (zero double-tonemap!),
 // plus tarmac volumetric sun cast shadows & warm orange tyre-fire floor bounce from pre-integrated ImgSunLight.
 
@@ -50,6 +50,71 @@ float4 LoadFluidOpaqueWorldPosition(int2 Pixel)
     return gGBufPosMat.Load(int3(Pixel, 0));
 }
 
+/// Camera distance of the opaque surface under a full-res pixel; sky / no-hit pixels report the far clip like the march.
+float OpaqueCameraDistance(int2 Pixel)
+{
+    float4 pm = LoadFluidOpaqueWorldPosition(Pixel);
+    if (asuint(pm.w) != 0u)
+    {
+        float d = length(pm.xyz - uParams.CamOriginFovTan.xyz);
+        if (d > 0.05) return d;
+    }
+    return uParams.CamForwardFar.w;
+}
+
+/// The march clips every half-res ray at the minimum opaque distance of its 2x2 full-res block; reproduce that distance.
+float HalfTexelOpaqueDistance(int2 HalfTexel, uint fullW, uint fullH)
+{
+    float nearest = uParams.CamForwardFar.w;
+    for (uint dy = 0u; dy < 2u; ++dy)
+    {
+        for (uint dx = 0u; dx < 2u; ++dx)
+        {
+            int2 sp = int2(min(uint(HalfTexel.x) * 2u + dx, fullW - 1u), min(uint(HalfTexel.y) * 2u + dy, fullH - 1u));
+            nearest = min(nearest, OpaqueCameraDistance(sp));
+        }
+    }
+    return nearest;
+}
+
+/// Depth-aware upsample: bilinear taps are re-weighted by how closely their clip distance matches this pixel's opaque
+/// distance, so a half-res texel marched past a thin foreground edge cannot bleed smoke onto the nearer surface.
+float4 SampleMarchDepthAware(int2 Pixel, float2 Uv, uint fullW, uint fullH)
+{
+    uint halfW = 1u;
+    uint halfH = 1u;
+    gPlumeMarch.GetDimensions(halfW, halfH);
+    float2 lattice  = Uv * float2(halfW, halfH) - 0.5;
+    int2   baseTap  = int2(floor(lattice));
+    float2 weight   = lattice - float2(baseTap);
+    float  pixelD   = OpaqueCameraDistance(Pixel);
+    float  tolerance = 0.04 * pixelD + 0.05; // [m]
+
+    float4 weighted   = float4(0.0, 0.0, 0.0, 0.0);
+    float  weightSum  = 0.0;
+    float4 closest    = float4(0.0, 0.0, 0.0, 1.0);
+    float  closestGap = 3.0e38;
+    for (int j = 0; j < 2; ++j)
+    {
+        for (int i = 0; i < 2; ++i)
+        {
+            int2   tap      = clamp(baseTap + int2(i, j), int2(0, 0), int2(int(halfW) - 1, int(halfH) - 1));
+            float  bilinear = (i == 0 ? 1.0 - weight.x : weight.x) * (j == 0 ? 1.0 - weight.y : weight.y);
+            float  gap      = abs(HalfTexelOpaqueDistance(tap, fullW, fullH) - pixelD);
+            float4 marched  = gPlumeMarch.Load(int3(tap, 0));
+            float  w        = bilinear * exp(-gap / tolerance);
+            weighted  += marched * w;
+            weightSum += w;
+            if (gap < closestGap)
+            {
+                closestGap = gap;
+                closest    = marched;
+            }
+        }
+    }
+    return (weightSum > 1.0e-4) ? weighted / weightSum : closest;
+}
+
 float3 WorldZUpToFluidYUp(float3 zUp)
 {
     return float3(zUp.x, zUp.z, -zUp.y);
@@ -93,6 +158,12 @@ void CompositeFluidVolumeEntry(uint3 tid : SV_DispatchThreadID)
     float2 uv        = (float2(px) + 0.5) / float2(fullW, fullH);
     float4 worldSrgb = gWorldDisplay.Load(int3(px, 0));
     float4 plume     = gPlumeMarch.SampleLevel(gLinearClamp, uv, 0.0);
+    // 📝 Only pixels whose bilinear footprint touches smoke pay for the depth-aware taps; empty footprints stay bit-exact.
+    bool plumeTouched = plume.a < 0.999 || dot(plume.rgb, plume.rgb) >= 1.0e-8;
+    if (plumeTouched && uParams.DimsFrameGBuf.w != 0u)
+    {
+        plume = SampleMarchDepthAware(px, uv, fullW, fullH);
+    }
 
     float3 inScatter     = max(plume.rgb, float3(0.0, 0.0, 0.0));
     float  transmittance = clamp(plume.a, 0.0, 1.0);

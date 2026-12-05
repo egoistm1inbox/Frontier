@@ -7,9 +7,11 @@
 //    3) Infinite world-space rolling fluid grid + SparseTileBank + 0.00 ms idle early-out + 30 Hz cadence
 //    4) 4-wheel tyre-to-fluid coupling + moving chassis colliders + automatic Dynamic GI fire light registration (0 static rebakes)
 //    5) Volumetric smoke shadow optical depth & fire lighting verification
+//    7) Toroidal tyre smoke lattice: fixed VRAM, in-place exposed-cell recycling, quiet retirement, clean restart
 
 #include "Engine/Codecs/LosslessPngEncoder.h"
 #include "Engine/GeometricRaster/GlobalIllumination/TieredWorldRenderSequence.h"
+#include "Engine/MaterialSpace/CompactMaterialRegister.h"
 #include "Engine/Mathematics/CoordinateSpace.h"
 #include "Engine/SimulationSpace/Deformable/VehicleTireDeformBridge.h"
 #include "Engine/SimulationSpace/Fluid/FluidVolumeRenderer.h"
@@ -18,6 +20,7 @@
 #include "Engine/SimulationSpace/SimulationViewportOverlayPass.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -670,6 +673,256 @@ void VerifyNativeFluidOcclusion(const std::filesystem::path& ShaderDirectory)
     Device.ReleaseImage2D(PositionImage);
     Device.ReleaseImage2D(WorldImage);
 }
+
+/// Unwrapped density lattice of a toroidal solver window: Density[logical] = State.x at texel (logical + origin) mod N.
+struct ToroidalDensityReading
+{
+    std::array<uint32_t, 3> GridCells    { 0u, 0u, 0u };
+    std::array<float, 3>    CentreMeters { 0.0f, 0.0f, 0.0f };
+    float                   CellMeters   = 0.0f;
+    std::vector<float>      Logical      {};
+    std::vector<float>      Storage      {};
+
+    [[nodiscard]] size_t LinearIndex(uint32_t X, uint32_t Y, uint32_t Z) const noexcept
+    {
+        return (static_cast<size_t>(Z) * GridCells[1] + Y) * GridCells[0] + X;
+    }
+    [[nodiscard]] float WorldX(uint32_t X) const noexcept
+    {
+        return CentreMeters[0] + (static_cast<float>(X) + 0.5f - static_cast<float>(GridCells[0]) * 0.5f) * CellMeters;
+    }
+};
+
+bool ReadToroidalDensity(
+    Frontier::GeometricRaster::VulkanInterchange& Device,
+    const Frontier::SimulationSpace::Fluid::FluidVulkanGpuExecutor& Solver,
+    ToroidalDensityReading& Reading)
+{
+    const auto Feed = Solver.InspectVolumeGpuFeed();
+    (void)Device.AwaitTimelineTick(Feed.LastSubmittedTimeline);
+    std::vector<uint16_t> Words;
+    if (!ReadNativeFluidWords(Device, Solver.InspectActiveStateImage(), Words)) return false;
+    Reading.GridCells    = Feed.GridCells;
+    Reading.CentreMeters = Feed.CentreMeters;
+    Reading.CellMeters   = Feed.CellSizeMeters;
+    const size_t CellCount = static_cast<size_t>(Feed.GridCells[0]) * Feed.GridCells[1] * Feed.GridCells[2];
+    Reading.Logical.assign(CellCount, 0.0f);
+    Reading.Storage.assign(CellCount, 0.0f);
+    for (size_t Cell = 0u; Cell < CellCount; ++Cell) Reading.Storage[Cell] = Frontier::MaterialSpace::ConvertHalf16ToFloat32(Words[Cell * 4u]);
+    const auto Wrap = [](int32_t Cell, int32_t Origin, uint32_t Extent)
+    {
+        const int32_t N = static_cast<int32_t>(Extent);
+        return static_cast<uint32_t>((((Cell + Origin) % N) + N) % N);
+    };
+    for (uint32_t Z = 0u; Z < Feed.GridCells[2]; ++Z)
+    {
+        for (uint32_t Y = 0u; Y < Feed.GridCells[1]; ++Y)
+        {
+            for (uint32_t X = 0u; X < Feed.GridCells[0]; ++X)
+            {
+                const uint32_t TexX = Wrap(static_cast<int32_t>(X), Feed.WorldCellOrigin[0], Feed.GridCells[0]);
+                const uint32_t TexY = Wrap(static_cast<int32_t>(Y), Feed.WorldCellOrigin[1], Feed.GridCells[1]);
+                const uint32_t TexZ = Wrap(static_cast<int32_t>(Z), Feed.WorldCellOrigin[2], Feed.GridCells[2]);
+                Reading.Logical[Reading.LinearIndex(X, Y, Z)] = Reading.Storage[Reading.LinearIndex(TexX, TexY, TexZ)];
+            }
+        }
+    }
+    return true;
+}
+
+/// Top-down maximum-density projection (X right, Z down) scaled by `Scale`, for deterministic lattice proofs.
+void WriteDensityProjectionPng(const ToroidalDensityReading& Reading, const std::vector<float>& Field,
+                               const std::filesystem::path& Path, uint32_t Scale, const char* Label)
+{
+    const uint32_t Width  = Reading.GridCells[0] * Scale;
+    const uint32_t Height = Reading.GridCells[2] * Scale;
+    std::vector<uint8_t> Pixels(static_cast<size_t>(Width) * Height * 4u, 255u);
+    for (uint32_t Z = 0u; Z < Reading.GridCells[2]; ++Z)
+    {
+        for (uint32_t X = 0u; X < Reading.GridCells[0]; ++X)
+        {
+            float Peak = 0.0f;
+            for (uint32_t Y = 0u; Y < Reading.GridCells[1]; ++Y) Peak = std::max(Peak, Field[Reading.LinearIndex(X, Y, Z)]);
+            const float Tone = 1.0f - std::exp(-2.5f * std::max(Peak, 0.0f));
+            const auto Shade = static_cast<uint8_t>(std::lround(24.0f + 216.0f * Tone));
+            for (uint32_t Py = 0u; Py < Scale; ++Py)
+            {
+                for (uint32_t Px = 0u; Px < Scale; ++Px)
+                {
+                    const size_t Pixel = ((static_cast<size_t>(Z) * Scale + Py) * Width + X * Scale + Px) * 4u;
+                    const bool Grid = (Px == 0u || Py == 0u);
+                    Pixels[Pixel]      = Grid ? static_cast<uint8_t>(Shade / 2u + 8u) : Shade;
+                    Pixels[Pixel + 1u] = Grid ? static_cast<uint8_t>(Shade / 2u + 8u) : Shade;
+                    Pixels[Pixel + 2u] = Grid ? static_cast<uint8_t>(Shade / 2u + 16u) : static_cast<uint8_t>(std::min(255, Shade + 12));
+                }
+            }
+        }
+    }
+    Check(Frontier::Codecs::WriteLosslessRgba8PngFile(Path, Width, Height, Pixels), Label);
+}
+
+void VerifyToroidalSmokeLattice(const std::filesystem::path& ShaderDirectory)
+{
+    using namespace Frontier::GeometricRaster;
+    using namespace Frontier::SimulationSpace;
+    using namespace Frontier::SimulationSpace::Fluid;
+
+    std::cout << "\n[Test 7] Toroidal Tyre Smoke Lattice: Fixed VRAM, In-Place Recycling, Quiet Retirement\n";
+    VulkanInterchange Device {};
+    std::string Diagnostic;
+    if (!Device.InitializeInterchange(".", &Diagnostic))
+    {
+        Check(false, "Vulkan interchange initialized for the toroidal lattice validation");
+        std::cerr << Diagnostic << "\n";
+        return;
+    }
+
+    constexpr std::array<uint32_t, 3> GridCells { 40u, 16u, 40u };
+    constexpr float CellMeters  = 0.25f;
+    constexpr float CentreY     = 1.875f;
+    constexpr float Dt          = 1.0f / 30.0f;
+    constexpr float SpeedMps    = 12.0f;
+    constexpr float TrailMeters = 2.0f;
+    FluidVulkanGpuExecutor Solver {};
+    Check(Solver.AttachVulkanInterchange(&Device), "Toroidal lattice uses the existing FluidVulkanGpuExecutor");
+    Check(Solver.Initialize(GridCells, CellMeters, { 0.0f, CentreY, 0.0f }, ShaderDirectory), "Toroidal lattice initialized");
+    if (Solver.InspectTelemetry().Route != FluidExecutionRoute::VulkanComputeGpu)
+    {
+        Check(false, "Toroidal lattice validation must run on the native Vulkan route");
+        return;
+    }
+    Solver.EnableToroidalWindow(true, 0.1f);
+    Solver.SetIdleEarlyOutEnabled(true, 12.0f);
+    Solver.SetQuietRetireSeconds(1.0f);
+    Check(Solver.QueryToroidalWindowActive(), "Toroidal addressing active on the native route");
+    const uint64_t InitialBytes = Solver.QueryResidentDeviceBytes();
+    Check(InitialBytes > 0u, "Lattice volumes allocated once at initialisation");
+
+    FluidCpuSimulationState UnusedCpuFallback {};
+    FluidStepSettings Settings {};
+    Settings.Boundary           = FluidBoundaryOrdinal::InfiniteFloor;
+    Settings.PressureIterations = 8u;
+    Settings.Vorticity          = 1.5f;
+    Settings.Dissipation        = 0.985f;
+    std::array<FluidReleaseSourceParameters, 1u> Sources {};
+    Sources[0].PositionMeters = { 0.0f, 0.45f, 0.0f };
+    Sources[0].VelocityMps    = { 0.0f, 1.2f, 0.0f };
+    Sources[0].RadiusMeters   = 0.45f;
+    Sources[0].Density        = 6.0f;
+    Sources[0].Temperature    = 0.6f;
+    Sources[0].Fuel           = 0.0f;
+    Sources[0].Jitter         = 0.0f;
+
+    const auto Advance = [&](uint32_t Steps, bool Emit, float& SourceX)
+    {
+        for (uint32_t Step = 0u; Step < Steps; ++Step)
+        {
+            SourceX += SpeedMps * Dt;
+            Sources[0].PositionMeters[0] = SourceX;
+            (void)Solver.RelocateWorldGrid(UnusedCpuFallback, { SourceX - TrailMeters, CentreY, 0.0f }, Settings.Boundary, {});
+            if (Emit) Solver.ExecuteStep(UnusedCpuFallback, Settings, Sources, {}, {}, Dt);
+            else      Solver.ExecuteStep(UnusedCpuFallback, Settings, {}, {}, {}, Dt);
+        }
+    };
+
+    // ① Long drive: 6 window lengths while emitting continuously.
+    float SourceX = 0.0f;
+    Advance(75u, true, SourceX);
+    const uint64_t MidBytes = Solver.QueryResidentDeviceBytes();
+    Advance(75u, true, SourceX);
+    const auto& DriveTelemetry = Solver.InspectTelemetry();
+    std::cout << "    [Info] drive = " << SourceX << " m, recentres = " << DriveTelemetry.ToroidalRecentres
+              << ", exposed clears = " << DriveTelemetry.ExposedCellClears
+              << ", copy-shift dispatches = " << DriveTelemetry.CopyShiftDispatches
+              << ", device bytes = " << Solver.QueryResidentDeviceBytes() << "\n";
+    Check(MidBytes == InitialBytes && Solver.QueryResidentDeviceBytes() == InitialBytes,
+          "Resident device bytes identical at start, mid-drive and after a 60 m drive (no growth)");
+    Check(DriveTelemetry.ToroidalRecentres >= 20u && DriveTelemetry.ExposedCellClears >= 60u,
+          "Window followed the car through repeated toroidal recentres with in-place exposed-cell clears");
+    Check(DriveTelemetry.CopyShiftDispatches == 0u, "No full-volume copy-shift was dispatched by the toroidal window");
+
+    ToroidalDensityReading Drive {};
+    const bool DriveRead = ReadToroidalDensity(Device, Solver, Drive);
+    Check(DriveRead, "Toroidal state read back and unwrapped through the storage origin");
+    if (DriveRead)
+    {
+        float SourcePeak = 0.0f;
+        float AheadPeak  = 0.0f;
+        float TrailPeak  = 0.0f;
+        for (uint32_t Z = 0u; Z < GridCells[2]; ++Z)
+        {
+            for (uint32_t Y = 0u; Y < GridCells[1]; ++Y)
+            {
+                for (uint32_t X = 0u; X < GridCells[0]; ++X)
+                {
+                    const float Density = Drive.Logical[Drive.LinearIndex(X, Y, Z)];
+                    const float Offset  = Drive.WorldX(X) - SourceX;
+                    if (std::fabs(Offset) < 0.75f)            SourcePeak = std::max(SourcePeak, Density);
+                    if (Offset > 1.5f)                        AheadPeak  = std::max(AheadPeak, Density);
+                    if (Offset < -2.5f && Offset > -6.0f)     TrailPeak  = std::max(TrailPeak, Density);
+                }
+            }
+        }
+        std::cout << "    [Info] source peak = " << SourcePeak << ", ahead peak = " << AheadPeak << ", trail peak = " << TrailPeak << "\n";
+        Check(SourcePeak > 0.3f, "New smoke keeps appearing at the moving source after six window lengths");
+        Check(AheadPeak < 0.02f, "Recycled cells ahead of the car start empty (no stale smoke wrapped around)");
+        Check(TrailPeak > 0.01f, "The trailing window keeps the smoke trail behind the car");
+        const std::filesystem::path OutputDirectory = "Exhibits/Images/VehicleTyreFluid";
+        WriteDensityProjectionPng(Drive, Drive.Logical, OutputDirectory / "ToroidalLatticeLogical.png", 8u,
+                                  "Toroidal lattice logical (unwrapped) density projection PNG written");
+        WriteDensityProjectionPng(Drive, Drive.Storage, OutputDirectory / "ToroidalLatticeStorage.png", 8u,
+                                  "Toroidal lattice storage-order (wrapped) density projection PNG written");
+    }
+
+    // ② Stop emitting but keep driving: the old trail leaves the window, the bounds read back empty, the lattice retires.
+    uint32_t RetireSteps = 0u;
+    while (RetireSteps < 150u && Solver.InspectTelemetry().HasActiveFluid)
+    {
+        Advance(1u, false, SourceX);
+        ++RetireSteps;
+    }
+    const auto& QuietTelemetry = Solver.InspectTelemetry();
+    std::cout << "    [Info] retired after " << RetireSteps << " quiet steps (" << static_cast<float>(RetireSteps) * Dt
+              << " s), quiet retirements = " << QuietTelemetry.QuietRetirements << "\n";
+    Check(!QuietTelemetry.HasActiveFluid && QuietTelemetry.QuietRetirements == 1u,
+          "Finished smoke retires the lattice early through the empty occupied-bounds readback");
+    Check(static_cast<float>(RetireSteps) * Dt < 12.0f, "Quiet retirement happens before the 12 s idle grace ceiling");
+    const uint64_t RetiredDispatches = QuietTelemetry.TotalDispatches;
+    const uint64_t RetiredTicks      = QuietTelemetry.CompletedTicks;
+    Advance(20u, false, SourceX);
+    Check(Solver.InspectTelemetry().TotalDispatches == RetiredDispatches && Solver.InspectTelemetry().CompletedTicks == RetiredTicks,
+          "A retired lattice dispatches nothing (dead smoke is never simulated again)");
+    Check(Solver.QueryResidentDeviceBytes() == InitialBytes, "Retirement keeps the same fixed device allocation for reuse");
+
+    // ③ Restart: a new source wakes the same lattice with a clean restart and smoke appears immediately.
+    Advance(3u, true, SourceX);
+    ToroidalDensityReading Restart {};
+    const bool RestartRead = ReadToroidalDensity(Device, Solver, Restart);
+    Check(RestartRead && Solver.InspectTelemetry().HasActiveFluid, "Recycled lattice wakes for the next smoke source");
+    if (RestartRead)
+    {
+        float NearPeak = 0.0f;
+        float FarPeak  = 0.0f;
+        for (uint32_t Z = 0u; Z < GridCells[2]; ++Z)
+        {
+            for (uint32_t Y = 0u; Y < GridCells[1]; ++Y)
+            {
+                for (uint32_t X = 0u; X < GridCells[0]; ++X)
+                {
+                    const float Density = Restart.Logical[Restart.LinearIndex(X, Y, Z)];
+                    const float Offset  = Restart.WorldX(X) - SourceX;
+                    if (Offset > -2.0f && Offset < 0.75f) NearPeak = std::max(NearPeak, Density);
+                    if (Offset < -3.0f || Offset > 1.5f)  FarPeak  = std::max(FarPeak, Density);
+                }
+            }
+        }
+        std::cout << "    [Info] restart near peak = " << NearPeak << ", far peak = " << FarPeak << "\n";
+        Check(NearPeak > 0.05f, "New smoke appears within three steps of the restart");
+        Check(FarPeak == 0.0f, "The restart carries no stale smoke from the retired trail");
+    }
+    (void)Device.AwaitTimelineTick(Solver.InspectVolumeGpuFeed().LastSubmittedTimeline);
+    Solver.Teardown();
+}
 #endif
 
 } // namespace
@@ -1137,7 +1390,9 @@ int main(int ArgumentCount, char** Arguments)
     if (ArgumentCount > 1 && std::string_view(Arguments[1]) == "--gpu")
     {
 #if FRONTIER_FLUID_HAS_VULKAN && FRONTIER_SIM_OVERLAY_HAS_VULKAN
-        VerifyNativeFluidOcclusion((ArgumentCount > 2) ? std::filesystem::path(Arguments[2]) : std::filesystem::path("CompiledShaders"));
+        const std::filesystem::path ShaderDirectory = (ArgumentCount > 2) ? std::filesystem::path(Arguments[2]) : std::filesystem::path("CompiledShaders");
+        VerifyNativeFluidOcclusion(ShaderDirectory);
+        VerifyToroidalSmokeLattice(ShaderDirectory);
 #else
         Check(false, "--gpu requires a build with Vulkan headers and volk");
 #endif

@@ -45,6 +45,11 @@ struct VehicleTyreFluidConfiguration
     bool                    EnableGiFireLights   = true;            // [-]   - Register burning tyre lights into WorldSceneSpecification
     bool                    EnableIdleEarlyOut   = true;            // [-]   - 0.00 ms GPU & CPU when no tyre is smoking/burning
     bool                    UseMacCormack        = true;            // [-]   - 2nd-order MacCormack advection for sharper curling plumes
+    bool                    EnableToroidalWindow = true;            // [-]   - Fixed-VRAM PlumeSpace lattice: recentres relabel, exposed cells clear in place
+    float                   WindowRecentreFraction = 0.10f;         // [0-1] - Hysteresis band (fraction of the window) before a toroidal recentre
+    float                   WindowTrailSeconds   = 0.50f;           // [s]   - Window centre trails the chassis by speed x this time
+    float                   WindowTrailFraction  = 0.20f;           // [0-1] - Upper bound of the trailing offset as a fraction of the window
+    float                   QuietRetireSec       = 1.0f;            // [s]   - Retire early once no tyre emits and the occupied bounds read back empty
 };
 
 struct VehicleTyreFluidTelemetry
@@ -58,6 +63,11 @@ struct VehicleTyreFluidTelemetry
     uint64_t RelocationCount        = 0ull;  // [cnt] - Whole-cell world-space grid shifts performed
     uint64_t FluidStepCount         = 0ull;  // [cnt] - Completed fluid compute ticks
     uint64_t IdleSkippedTicks       = 0ull;  // [cnt] - Ticks skipped at 0.00 ms via idle early-out / cadence
+    uint64_t ToroidalRecentres      = 0ull;  // [cnt] - Toroidal window recentres (origin relabel, zero volume copies)
+    uint64_t ExposedCellClears      = 0ull;  // [cnt] - In-place exposed-slab clear dispatches after recentres
+    uint64_t QuietRetirements       = 0ull;  // [cnt] - Early retirements from an empty occupied-bounds readback
+    uint32_t OccupiedBoundsCells    = 0u;    // [cnt] - Light cells inside the last read-back occupied bounds
+    uint64_t ResidentDeviceBytes    = 0ull;  // [B]   - Fixed fluid volume allocation (constant after Initialize)
     float    TotalSmokeFlux         = 0.0f;  // [-]   - Sum of active smoke emission across all 4 tyres
     float    PeakFireIntensity01    = 0.0f;  // [0..1]- Highest active tyre fire intensity
     float    PeakTreadTempKelvin    = 293.15f;

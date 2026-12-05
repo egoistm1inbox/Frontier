@@ -361,6 +361,11 @@ struct FluidGpuExecutorTelemetry
     uint64_t            LastSubmittedTimeline   = 0ull;
     uint64_t            AllocatedImageBytes     = 0ull;
     uint32_t            ResidentSparseTiles     = 0u;
+    uint64_t            ExposedCellClears       = 0ull; // [count] Toroidal in-place clears of cells newly entering the window
+    uint64_t            CopyShiftDispatches     = 0ull; // [count] Classic dense copy-shift relocation dispatches
+    uint64_t            ToroidalRecentres       = 0ull; // [count] Hysteresis recentres that only relabel toroidal storage
+    uint64_t            QuietRetirements        = 0ull; // [count] Early retirements after an empty occupied-bounds readback
+    uint32_t            OccupiedBoundsCells     = 0u;   // [count] Latest read-back occupied bounds volume (light-grid cells)
     bool                RealGpuDispatched       = false;
     bool                MacCormackPipelineReady = false;
     bool                ShiftPipelineReady      = false;
@@ -387,6 +392,7 @@ struct FluidGpuVolumeFeedHandle
     std::array<uint32_t, 3> SunGridCells          { 0u, 0u, 0u };
     std::array<float, 3>    CentreMeters          { 0.0f, 0.0f, 0.0f };
     std::array<int32_t, 3>  WorldCellOrigin       { 0, 0, 0 };
+    FluidVolumeAddressOrdinal AddressMode         = FluidVolumeAddressOrdinal::ClassicDense;
     float                   CellSizeMeters        = 0.22f;
     uint64_t                LastSubmittedTimeline = 0ull;
     uint64_t                VelocityViewHandle    = 0ull; // VkImageView cast to uint64_t (0 when headless)
@@ -407,7 +413,8 @@ class FluidVulkanGpuExecutor
 {
 public:
     static constexpr uint32_t kTripleBufferSlots    = 3u;
-    static constexpr uint32_t kMaxOccupancyFloat4s  = 3u * 256u;
+    static constexpr uint32_t kOccupiedBoundsOffset = 3u * 256u; // [idx] float4 index of the copied occupied light-grid bounds
+    static constexpr uint32_t kMaxOccupancyFloat4s  = kOccupiedBoundsOffset + 2u;
 
     FluidVulkanGpuExecutor() = default;
     ~FluidVulkanGpuExecutor();
@@ -471,6 +478,25 @@ public:
     }
     [[nodiscard]] bool QueryHasActiveFluid() const noexcept { return ActiveFluidTimerSec_ > 0.0f; }
 
+    /// Switches the dense window to the VehicleHmiPrototype PlumeSpace toroidal lattice: storage texel = (cell + origin) mod N,
+    /// recentres relabel storage and clear only newly exposed cells in place, the extinction floor retires faint cells, and a
+    /// recentre happens only after the target leaves `recentreFraction` of the window (hysteresis). VRAM never changes.
+    void EnableToroidalWindow(bool enabled, float recentreFraction = 0.1f) noexcept
+    {
+        ToroidalWindowEnabled_    = enabled;
+        ToroidalRecentreFraction_ = std::clamp(recentreFraction, 0.0f, 0.4f);
+    }
+    [[nodiscard]] bool QueryToroidalWindowEnabled() const noexcept { return ToroidalWindowEnabled_; }
+    /// Toroidal addressing runs only on the native Vulkan route; the headless CPU mirror keeps classic copy-shift windows.
+    [[nodiscard]] bool QueryToroidalWindowActive() const noexcept { return ToroidalWindowEnabled_ && GpuLiveReady_; }
+
+    /// Retires the lattice early (non-resident, zero dispatches) once no source emits and the occupied-bounds readback stays
+    /// empty for `quietSeconds`; the idle grace timer remains the upper bound.
+    void SetQuietRetireSeconds(float quietSeconds) noexcept { QuietRetireSeconds_ = std::max(0.0f, quietSeconds); }
+
+    /// Bytes of device memory owned by the solver volumes; allocated once in Initialize and constant afterwards.
+    [[nodiscard]] uint64_t QueryResidentDeviceBytes() const noexcept { return Telemetry_.AllocatedImageBytes; }
+
     /// Decouples fluid compute cadence from render FPS (e.g. 30 Hz fluid solve while game renders at 120+ FPS).
     /// Pass 0.0f to step on every ExecuteStep call.
     void SetFixedStepRateHz(float hz) noexcept
@@ -508,6 +534,9 @@ public:
     [[nodiscard]] const SparseTileBank& InspectWorldTileBank() const noexcept { return WorldTileBank_; }
 
 private:
+    /// Reads the copied occupied light-grid bounds; returns true once they stayed empty for QuietRetireSeconds_.
+    [[nodiscard]] bool AccumulateQuietOccupiedBounds(float deltaTimeSeconds) noexcept;
+
     std::array<uint32_t, 3> GridCells_       { 16u, 16u, 16u };
     std::array<uint32_t, 3> SunGridCells_    { 8u, 8u, 8u };
     float                   CellSizeMeters_  = 0.22f;
@@ -530,6 +559,11 @@ private:
     bool                    IdleEarlyOutEnabled_ = false;
     float                   IdleGraceSeconds_    = 14.0f;
     float                   ActiveFluidTimerSec_ = 0.0f;
+    bool                    ToroidalWindowEnabled_    = false;
+    float                   ToroidalRecentreFraction_ = 0.1f;
+    float                   QuietRetireSeconds_       = 1.0f;
+    float                   QuietEmptyTimerSec_       = 0.0f;
+    uint64_t                EmittingTimeline_         = 0ull;
     FluidGpuExecutorTelemetry Telemetry_     {};
     AsyncGpuReadbackRing<std::array<float, 4>, kTripleBufferSlots> OccupancyReadbackRing_ {};
     std::vector<std::array<float, 4>> ScratchOccupancy_ {};

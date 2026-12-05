@@ -73,7 +73,7 @@ void DivergenceComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     float presence = smoothstep(fireThreshold * 0.7, fireThreshold * 1.15, state.y);
     float lightSrc = min(8.0, presence * (0.2 + 4.0 * flame * flame));
 
-    gOutput[cell] = float4(divergence, lightSrc, 0.0, 0.0);
+    gOutput[TexelOfCell(vol, cell)] = float4(divergence, lightSrc, 0.0, 0.0);
 }
 
 float SamplePressureNeighbour(FluidVolumeUniformBlock vol, int3 neighbour, float centre)
@@ -130,7 +130,7 @@ void PressureComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     float h2     = vol.GridCentreCellSize.w * vol.GridCentreCellSize.w;
     float retain = uPressure.PressureControl.x;
 
-    gOutput[cell] = float4(
+    gOutput[TexelOfCell(vol, cell)] = float4(
         (sum * retain - source.x * h2) / 6.0,
         (light + source.y * 0.55) / 6.28,
         0.0,

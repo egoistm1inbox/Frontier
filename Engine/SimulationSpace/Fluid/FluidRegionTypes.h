@@ -58,6 +58,14 @@ enum class FluidBoundaryOrdinal : uint32_t
     InfiniteFloor = 3u, // Sparse Infinite mode: open everywhere except y < 0 world floor
 };
 
+/// Storage addressing of a dense/sparse volume, encoded in FluidVolumeUniformBlock::CellOriginSparse[3].
+enum class FluidVolumeAddressOrdinal : int32_t
+{
+    ClassicDense  = 0, // Storage texel == logical cell; relocation copy-shifts every field
+    SparseTile    = 1, // 64x16x64 sparse tile lookup into 2D tile sheets
+    ToroidalDense = 2  // Storage texel == (logical cell + origin) mod GridBoundary; relocation relabels in place
+};
+
 enum class FluidAdvectionOrdinal : uint32_t
 {
     SemiLagrangian = 0u, // First-order RK2 backtrace

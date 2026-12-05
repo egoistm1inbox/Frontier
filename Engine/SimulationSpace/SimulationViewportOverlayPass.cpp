@@ -1395,7 +1395,9 @@ bool SimulationViewportOverlayPass::ExecuteFluidComputeDepthOccludedComposite(
         0
     };
     u.Volume.GridCentreCellSize = { fv.CentreMeters[0], fv.CentreMeters[1], fv.CentreMeters[2], fv.CellSizeMeters };
-    u.Volume.CellOriginSparse   = { fv.WorldCellOrigin[0], fv.WorldCellOrigin[1], fv.WorldCellOrigin[2], 0 };
+    // Toroidal solver windows publish their storage origin so the march addresses the same world-anchored texels.
+    u.Volume.CellOriginSparse   = { fv.WorldCellOrigin[0], fv.WorldCellOrigin[1], fv.WorldCellOrigin[2],
+                                    static_cast<int32_t>(fv.AddressMode) };
 
     u.CamOriginFovTan = { basis.CameraOrigin.X, basis.CameraOrigin.Y, basis.CameraOrigin.Z, tanHalfFov };
     u.CamRightAspect  = { basis.RightAxis.X,    basis.RightAxis.Y,    basis.RightAxis.Z,    aspect };
@@ -1658,6 +1660,15 @@ bool SimulationViewportOverlayPass::CompositeOntoGpuViewport(
             request.RenderFeed.FluidVolume.CentreMeters[2],
             request.RenderFeed.FluidVolume.CellSizeMeters
         };
+        if (request.RenderFeed.FluidVolume.AddressMode == Fluid::FluidVolumeAddressOrdinal::ToroidalDense)
+        {
+            fu.Volume.CellOriginSparse = {
+                request.RenderFeed.FluidVolume.WorldCellOrigin[0],
+                request.RenderFeed.FluidVolume.WorldCellOrigin[1],
+                request.RenderFeed.FluidVolume.WorldCellOrigin[2],
+                static_cast<int32_t>(Fluid::FluidVolumeAddressOrdinal::ToroidalDense)
+            };
+        }
         fu.InverseViewProjection   = invViewProj;
         fu.CameraPositionFireLight = {
             request.Camera.EyeMeters[0],

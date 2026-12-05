@@ -35,7 +35,7 @@ void ComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     if (!CellInsideDense(uParams.Volume, cell)) return;
     if (SolidAtCell(uParams.Volume, cell))
     {
-        gOutput[cell] = float4(0.0, 0.0, 0.0, 0.0);
+        gOutput[TexelOfCell(uParams.Volume, cell)] = float4(0.0, 0.0, 0.0, 0.0);
         return;
     }
 
@@ -50,5 +50,5 @@ void ComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     float3 midVelocity = SampleVolumeDense(gVelocity, gLinearClamp, uParams.Volume, midpoint).xyz;
     float3 origin      = centre - direction * dt * midVelocity / cellSize;
 
-    gOutput[cell] = SampleVolumeDense(gSource, gLinearClamp, uParams.Volume, origin) * dissipation;
+    gOutput[TexelOfCell(uParams.Volume, cell)] = SampleVolumeDense(gSource, gLinearClamp, uParams.Volume, origin) * dissipation;
 }

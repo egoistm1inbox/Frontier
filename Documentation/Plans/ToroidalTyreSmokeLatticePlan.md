@@ -77,6 +77,18 @@ The test runs the solver natively on SwiftShader with a 40×16×40 window at 0.2
 
 ---
 
+## 📈 3a. Progress (2026-12-05)
+
+| Milestone | Status | Evidence |
+| :--- | :--- | :--- |
+| M1 Toroidal addressing | ✅ Done | `TexelOfCell` in all 8 kernels; 49 recentres over 60 m, 0 copy-shift dispatches |
+| M2 Recycling + quiet retire | ✅ Done | Retired after 1.73 s quiet (< 12 s ceiling); 0 dispatches while retired; clean restart |
+| M3 Trailing window | ✅ Done | Window trails by `min(speed·0.5 s, 0.2·window)`; trail peak 1.12 behind the car |
+| M4 Depth-aware upsample | 🟡 Shader done | Composite re-weights bilinear taps by 2×2 min-depth match; the `!drawDeform && !drawParticles` gate is still open |
+| M5 Test 7 + PNG proofs | ✅ Done | `VehicleTyreSmokeValidation --gpu`: 146/146; `ToroidalLatticeLogical.png`, `ToroidalLatticeStorage.png` |
+
+📝 Readback fix: the occupancy ring no longer re-targets an in-flight slot. Before, a solver running ahead of the device kept pushing every readback ticket forward, so no readback ever completed.
+
 ## 🚫 4. Out of Scope
 
 - Sparse atlas mode (`CellOriginSparse.w == 1`) stays as it is; this plan does not activate it.

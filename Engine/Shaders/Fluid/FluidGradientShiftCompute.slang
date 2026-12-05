@@ -44,7 +44,7 @@ void GradientComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     if (!CellInsideDense(vol, cell)) return;
     if (SolidAtCell(vol, cell))
     {
-        gOutput[cell] = float4(0.0, 0.0, 0.0, 0.0);
+        gOutput[TexelOfCell(vol, cell)] = float4(0.0, 0.0, 0.0, 0.0);
         return;
     }
 
@@ -64,7 +64,7 @@ void GradientComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     if (!CellInsideDense(vol, cell - int3(0, 0, 1)) && !OpenFace(vol, cell - int3(0, 0, 1))) velocity.z = max(velocity.z, 0.0);
     if (!CellInsideDense(vol, cell + int3(0, 0, 1)) && !OpenFace(vol, cell + int3(0, 0, 1))) velocity.z = min(velocity.z, 0.0);
 
-    gOutput[cell] = float4(velocity, 0.0);
+    gOutput[TexelOfCell(vol, cell)] = float4(velocity, 0.0);
 }
 
 [shader("compute")]
@@ -76,7 +76,14 @@ void ShiftComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     if (!CellInsideDense(vol, cell)) return;
 
     int3 source = cell + uParams.ShiftDelta.xyz;
-    gOutput[cell] = CellInsideDense(vol, source)
+    // 📝 Toroidal windows relabel storage instead of copying: the destination aliases the source image, cells that were
+    //    already resident keep their texel untouched, and only cells newly exposed by the recentre are cleared in place.
+    if (vol.CellOriginSparse.w == kToroidalDenseWindow)
+    {
+        if (!CellInsideDense(vol, source)) gOutput[TexelOfCell(vol, cell)] = float4(0.0, 0.0, 0.0, 0.0);
+        return;
+    }
+    gOutput[TexelOfCell(vol, cell)] = CellInsideDense(vol, source)
         ? FetchCellDense(gPressureOrSource, vol, source)
         : float4(0.0, 0.0, 0.0, 0.0);
 }

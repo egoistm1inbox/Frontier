@@ -12,6 +12,10 @@ public struct FluidThermodynamicsUniformBlock
     public float4                  ThermoControl; // (deltaTime, cooling, combustion, ambientTemperature)
 };
 
+static const float kSmokeExtinctionDensity           = 1.0e-3; // [-] smoke density below which a toroidal cell is retired
+static const float kSmokeExtinctionFuel              = 1.0e-3; // [-] unburnt fuel below which a toroidal cell is retired
+static const float kSmokeExtinctionExcessTemperature = 2.0e-3; // [-] excess temperature below which a toroidal cell is retired
+
 [[vk::binding(0, 0)]] ConstantBuffer<FluidThermodynamicsUniformBlock> uParams;
 [[vk::binding(1, 0)]] Texture3D<float4>                               gState;
 [[vk::binding(2, 0)]] [format("rgba16f")] RWTexture3D<float4>                             gOutputState;
@@ -45,7 +49,7 @@ void ComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     if (!CellInsideDense(uParams.Volume, cell)) return;
     if (SolidAtCell(uParams.Volume, cell))
     {
-        gOutputState[cell] = float4(0.0, 0.0, 0.0, 0.0);
+        gOutputState[TexelOfCell(uParams.Volume, cell)] = float4(0.0, 0.0, 0.0, 0.0);
         return;
     }
 
@@ -76,5 +80,14 @@ void ComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     excess = max(0.0, excess - deltaTime * cooling * (0.35 * excess + 0.02 * excess * excess * excess));
     temperature = ambientTemp + excess;
 
-    gOutputState[cell] = float4(max(density, 0.0), temperature, max(fuel, 0.0), reaction);
+    // 📝 Toroidal tyre-smoke lattice extinction floor: residual half-float smoke below visibility is written as exact
+    //    ambient so the occupied bounds collapse, the quiet timeout can retire the lattice, and recycled cells start empty.
+    if (uParams.Volume.CellOriginSparse.w == kToroidalDenseWindow &&
+        density < kSmokeExtinctionDensity && fuel < kSmokeExtinctionFuel && excess < kSmokeExtinctionExcessTemperature)
+    {
+        gOutputState[TexelOfCell(uParams.Volume, cell)] = float4(0.0, ambientTemp, 0.0, 0.0);
+        return;
+    }
+
+    gOutputState[TexelOfCell(uParams.Volume, cell)] = float4(max(density, 0.0), temperature, max(fuel, 0.0), reaction);
 }

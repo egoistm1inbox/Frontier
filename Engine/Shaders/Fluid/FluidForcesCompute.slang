@@ -40,7 +40,7 @@ void ComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     float3 world = WorldFromCell(uParams.Volume, float3(cell) + 0.5);
     if (SolidAtWorld(uParams.Volume, world))
     {
-        gOutput[cell] = float4(0.0, 0.0, 0.0, 0.0);
+        gOutput[TexelOfCell(uParams.Volume, cell)] = float4(0.0, 0.0, 0.0, 0.0);
         return;
     }
 
@@ -63,5 +63,5 @@ void ComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
             gForceRecords, forceCount, world, velocity, simTime, forceResponse);
     }
 
-    gOutput[cell] = float4(velocity + acceleration * dt, 0.0);
+    gOutput[TexelOfCell(uParams.Volume, cell)] = float4(velocity + acceleration * dt, 0.0);
 }

@@ -14,13 +14,16 @@ public static const int3 kLookupSize        = int3(64, 16, 64);
 public static const int3 kSparseOutsideCell = int3(-1000000, -1000000, -1000000);
 public static const int  kMaxFluidColliders = 4;
 public static const int  FluidBoxColliderEncoding = -1;
+public static const int  kClassicDenseWindow      = 0; // CellOriginSparse.w: texel == logical cell
+public static const int  kSparseTileWindow        = 1; // CellOriginSparse.w: 64x16x64 sparse tile lookup
+public static const int  kToroidalDenseWindow     = 2; // CellOriginSparse.w: texel == (logical cell + origin) mod GridBoundary
 
 /// Matches C++ FluidVolumeUniformBlock byte-for-byte (160 bytes, 16-byte aligned).
 public struct FluidVolumeUniformBlock
 {
     public int4   GridBoundary;       // xyz = grid extent in cells, w = boundaryMode (0=ClosedBox, 1=OpenTop, 2=OpenAll, 3=InfiniteFloor)
     public float4 GridCentreCellSize; // xyz = world centre (m), w = cellSize (m)
-    public int4   CellOriginSparse;   // xyz = world cell index of (0,0,0), w = isSparse (0/1)
+    public int4   CellOriginSparse;   // xyz = world cell index of (0,0,0) (sparse) or toroidal storage origin, w = window mode (0 classic, 1 sparse, 2 toroidal)
     public int4   AtlasTilesTexSize;  // xy = slice tile counts, zw = atlas texture dimensions
     public int4   SparseLayout;       // x = tileCells (T), y = slotsX, z = sliceCols, w = sliceRows
     public int4   LookupOriginCount;  // xyz = tile coord of lookup (0,0,0), w = sphere count (0..4) or oriented box (-1)
@@ -38,7 +41,7 @@ public float3 GridHalf(FluidVolumeUniformBlock vol)
 
 public float3 WorldFromCell(FluidVolumeUniformBlock vol, float3 cellCentre)
 {
-    if (vol.CellOriginSparse.w != 0)
+    if (vol.CellOriginSparse.w == kSparseTileWindow)
     {
         return (cellCentre + float3(vol.CellOriginSparse.xyz)) * vol.GridCentreCellSize.w;
     }
@@ -47,7 +50,7 @@ public float3 WorldFromCell(FluidVolumeUniformBlock vol, float3 cellCentre)
 
 public float3 CellFromWorld(FluidVolumeUniformBlock vol, float3 world)
 {
-    if (vol.CellOriginSparse.w != 0)
+    if (vol.CellOriginSparse.w == kSparseTileWindow)
     {
         return world / vol.GridCentreCellSize.w - float3(vol.CellOriginSparse.xyz);
     }
@@ -63,18 +66,52 @@ public bool CellInsideDense(FluidVolumeUniformBlock vol, int3 cell)
     return all(cell >= int3(0, 0, 0)) && all(cell < vol.GridBoundary.xyz);
 }
 
+/// Storage texel of a logical dense cell. Classic windows store logical cells directly; toroidal windows store world-anchored
+/// cells at (logical + origin) mod GridBoundary so a recentre only relabels storage (VehicleHmiPrototype PlumeSpace lattice).
+public int3 TexelOfCell(FluidVolumeUniformBlock vol, int3 cell)
+{
+    if (vol.CellOriginSparse.w != kToroidalDenseWindow) return cell;
+    int3 extent  = max(vol.GridBoundary.xyz, int3(1, 1, 1));
+    int3 wrapped = (cell + vol.CellOriginSparse.xyz) % extent;
+    return wrapped + extent * int3(wrapped < int3(0, 0, 0));
+}
+
 public float4 FetchCellDense(Texture3D<float4> field, FluidVolumeUniformBlock vol, int3 cell)
 {
     int3 clamped = clamp(cell, int3(0, 0, 0), vol.GridBoundary.xyz - int3(1, 1, 1));
-    return field.Load(int4(clamped, 0));
+    return field.Load(int4(TexelOfCell(vol, clamped), 0));
 }
 
 /// Hardware trilinear sample on native VK_IMAGE_TYPE_3D RGBA16F volume; coordinate in cell units (cell i centre at i + 0.5).
+/// Toroidal windows keep one hardware sample away from the storage seam and fall back to 8 wrapped loads across it.
 public float4 SampleVolumeDense(Texture3D<float4> field, SamplerState linearClamp, FluidVolumeUniformBlock vol, float3 coordinate)
 {
-    float3 uvw = clamp(coordinate, float3(0.5, 0.5, 0.5), float3(vol.GridBoundary.xyz) - float3(0.5, 0.5, 0.5))
-               / max(float3(vol.GridBoundary.xyz), float3(1.0, 1.0, 1.0));
-    return field.SampleLevel(linearClamp, uvw, 0.0);
+    float3 extentF = max(float3(vol.GridBoundary.xyz), float3(1.0, 1.0, 1.0));
+    float3 logical = clamp(coordinate, float3(0.5, 0.5, 0.5), float3(vol.GridBoundary.xyz) - float3(0.5, 0.5, 0.5));
+    if (vol.CellOriginSparse.w != kToroidalDenseWindow)
+    {
+        return field.SampleLevel(linearClamp, logical / extentF, 0.0);
+    }
+
+    float3 lattice  = logical - 0.5;
+    int3   baseCell = int3(floor(lattice));
+    float3 weight   = lattice - float3(baseCell);
+    int3   baseTex  = TexelOfCell(vol, baseCell);
+    if (all(baseTex < vol.GridBoundary.xyz - int3(1, 1, 1)))
+    {
+        return field.SampleLevel(linearClamp, (float3(baseTex) + weight + 0.5) / extentF, 0.0);
+    }
+
+    int3   lastCell = vol.GridBoundary.xyz - int3(1, 1, 1);
+    float4 x00 = lerp(field.Load(int4(TexelOfCell(vol, min(baseCell + int3(0, 0, 0), lastCell)), 0)),
+                      field.Load(int4(TexelOfCell(vol, min(baseCell + int3(1, 0, 0), lastCell)), 0)), weight.x);
+    float4 x10 = lerp(field.Load(int4(TexelOfCell(vol, min(baseCell + int3(0, 1, 0), lastCell)), 0)),
+                      field.Load(int4(TexelOfCell(vol, min(baseCell + int3(1, 1, 0), lastCell)), 0)), weight.x);
+    float4 x01 = lerp(field.Load(int4(TexelOfCell(vol, min(baseCell + int3(0, 0, 1), lastCell)), 0)),
+                      field.Load(int4(TexelOfCell(vol, min(baseCell + int3(1, 0, 1), lastCell)), 0)), weight.x);
+    float4 x11 = lerp(field.Load(int4(TexelOfCell(vol, min(baseCell + int3(0, 1, 1), lastCell)), 0)),
+                      field.Load(int4(TexelOfCell(vol, min(baseCell + int3(1, 1, 1), lastCell)), 0)), weight.x);
+    return lerp(lerp(x00, x10, weight.y), lerp(x01, x11, weight.y), weight.z);
 }
 
 //------------------------------------------------------------------------------------------------------------------------
@@ -213,7 +250,8 @@ public bool SolidAtCell(FluidVolumeUniformBlock vol, int3 cell)
 public bool OpenFace(FluidVolumeUniformBlock vol, int3 neighbour)
 {
     int mode = vol.GridBoundary.w;
-    if (mode == 3) return (neighbour.y + vol.CellOriginSparse.y) >= 0;
+    // 📝 Toroidal windows store a storage origin (not a world cell origin) in CellOriginSparse.xyz: the floor is the window bottom.
+    if (mode == 3) return (neighbour.y + (vol.CellOriginSparse.w == kToroidalDenseWindow ? 0 : vol.CellOriginSparse.y)) >= 0;
     if (mode == 2) return true;
     if (mode == 1 && neighbour.y >= vol.GridBoundary.y) return true;
     return false;

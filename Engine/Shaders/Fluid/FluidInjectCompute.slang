@@ -102,7 +102,7 @@ void ComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     if (!CellInsideDense(uParams.Volume, cell)) return;
     if (SolidAtCell(uParams.Volume, cell))
     {
-        gOutput[cell] = float4(0.0, 0.0, 0.0, 0.0);
+        gOutput[TexelOfCell(uParams.Volume, cell)] = float4(0.0, 0.0, 0.0, 0.0);
         return;
     }
 
@@ -136,5 +136,5 @@ void ComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
         }
     }
 
-    gOutput[cell] = value;
+    gOutput[TexelOfCell(uParams.Volume, cell)] = value;
 }

@@ -37,7 +37,7 @@ void ComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     if (!CellInsideDense(uParams.Volume, cell)) return;
     if (SolidAtCell(uParams.Volume, cell))
     {
-        gOutput[cell] = float4(0.0, 0.0, 0.0, 0.0);
+        gOutput[TexelOfCell(uParams.Volume, cell)] = float4(0.0, 0.0, 0.0, 0.0);
         return;
     }
 
@@ -77,5 +77,5 @@ void ComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     bool overshoot = any(corrected < lo) || any(corrected > hi);
     float courant  = length(velocity) * dt / cellSize;
     float4 result  = overshoot ? forward : lerp(forward, corrected, 1.0 - smoothstep(1.0, 2.0, courant));
-    gOutput[cell]  = clamp(result, lo, hi);
+    gOutput[TexelOfCell(uParams.Volume, cell)]  = clamp(result, lo, hi);
 }

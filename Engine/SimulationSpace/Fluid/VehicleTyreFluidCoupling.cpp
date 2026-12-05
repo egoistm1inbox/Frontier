@@ -73,6 +73,8 @@ bool VehicleTyreFluidCoupling::Initialize(
     Executor_.SetUseMacCormackAdvection(Config_.UseMacCormack);
     Executor_.SetIdleEarlyOutEnabled(Config_.EnableIdleEarlyOut, Config_.IdleSleepGraceSec);
     Executor_.SetFixedStepRateHz(Config_.FixedFluidStepHz);
+    Executor_.EnableToroidalWindow(Config_.EnableToroidalWindow, Config_.WindowRecentreFraction);
+    Executor_.SetQuietRetireSeconds(Config_.QuietRetireSec);
 
     // Initialize headless CPU fallback state lazily only if not GPU-backed (keeps GPU-backed memory footprint tiny)
     if (!Executor_.InspectTelemetry().RealGpuDispatched &&
@@ -172,11 +174,20 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
     }
 
     // 2. Relocate the infinite rolling world-space volume by exact whole-cell integer shifts (keeps smoke anchored in world!)
+    //    The toroidal window trails the car: its centre sits behind the chassis along the horizontal velocity so most of the
+    //    fixed lattice holds the smoke trail; a parked burnout keeps the car centred.
     const float halfHeightY = static_cast<float>(Config_.GridCells[1]) * Config_.CellSizeMeters * 0.5f;
+    const float speedXY     = std::hypot(chassisLinearVelZUp.X, chassisLinearVelZUp.Y);
+    const float windowXM    = static_cast<float>(Config_.GridCells[0]) * Config_.CellSizeMeters;
+    const float windowZM    = static_cast<float>(Config_.GridCells[2]) * Config_.CellSizeMeters;
+    const float trailM      = std::min(speedXY * Config_.WindowTrailSeconds,
+                                       Config_.WindowTrailFraction * std::min(windowXM, windowZM));
+    const float trailX      = (speedXY > 1.0e-3f) ? -chassisLinearVelZUp.X / speedXY * trailM : 0.0f;
+    const float trailY      = (speedXY > 1.0e-3f) ? -chassisLinearVelZUp.Y / speedXY * trailM : 0.0f;
     const std::array<float, 3> targetCentreYUp {
-        chassisPosZUp.X,
+        chassisPosZUp.X + trailX,
         chassisPosZUp.Z + halfHeightY - Config_.CellSizeMeters * 0.5f,
-        -chassisPosZUp.Y
+        -(chassisPosZUp.Y + trailY)
     };
     const FluidColliderBox* ChassisBox = InspectChassisBox();
     (void)Executor_.RelocateWorldGrid(HeadlessState_, targetCentreYUp, StepSettings_.Boundary, {}, ChassisBox);
@@ -465,6 +476,11 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
     Telemetry_.RelocationCount        = execTel.RelocationCount;
     Telemetry_.FluidStepCount         = execTel.CompletedTicks;
     Telemetry_.IdleSkippedTicks       = execTel.IdleSkippedTicks;
+    Telemetry_.ToroidalRecentres      = execTel.ToroidalRecentres;
+    Telemetry_.ExposedCellClears      = execTel.ExposedCellClears;
+    Telemetry_.QuietRetirements       = execTel.QuietRetirements;
+    Telemetry_.OccupiedBoundsCells    = execTel.OccupiedBoundsCells;
+    Telemetry_.ResidentDeviceBytes    = Executor_.QueryResidentDeviceBytes();
     Telemetry_.TotalSmokeFlux         = totalSmokeFlux;
     Telemetry_.PeakFireIntensity01    = peakFireIntensity01;
     Telemetry_.PeakTreadTempKelvin    = peakTreadTempK;
