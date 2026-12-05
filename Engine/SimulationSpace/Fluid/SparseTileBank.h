@@ -73,9 +73,13 @@ void EncodeFluidColliderUniforms(
     std::span<const FluidColliderSphere> Spheres,
     const FluidColliderBox*              SolidBox = nullptr) noexcept;
 
+/// Horizontal exit band and transparent strip; bounded to retain a three-metre source neighbourhood on the tyre grid.
+[[nodiscard]] std::array<float, 2> CalculateFluidWindowExitFade(
+    const std::array<uint32_t, 3>& GridCells, float CellSizeMeters, float TravelSpeedMps, float SolvePeriodSeconds) noexcept;
+
 /// Smooth optical guard band shared with FluidVolumeAccess.slang; ground contact is not faded.
 [[nodiscard]] float EvaluateFluidWindowOpacityCpu(
-    const FluidVolumeUniformBlock& Volume, const std::array<float, 3>& World, float BandMeters = 0.85f) noexcept;
+    const FluidVolumeUniformBlock& Volume, const std::array<float, 3>& World, float BandMeters = 0.85f, float GuardMeters = 0.0f) noexcept;
 
 /// Matches ColliderChunk::SolidAtWorld (FluidShaders.js L499-L506).
 [[nodiscard]] bool IsSolidAtFluidWorld(

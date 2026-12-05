@@ -1087,6 +1087,96 @@ void VerifyNativeFluidOcclusion(
     Check(Solver.InspectTelemetry().CompletedTicks == BeforeBudgetTicks + 2u,
           "The next native presentation ordinal permits one new solve");
     (void)Device.AwaitTimelineTick(Solver.InspectVolumeGpuFeed().LastSubmittedTimeline);
+    // A fixed world-space puff is left behind by an actively stepping rolling window.
+    // Both images use the SAME native state; only the optical edge envelope differs.
+    FluidVulkanGpuExecutor ExitSolver {};
+    Check(ExitSolver.AttachVulkanInterchange(&Device) &&
+          ExitSolver.Initialize({ 96u, 16u, 96u }, 1.0f / 6.0f, { 0.0f, 1.25f, 0.0f }, ShaderDirectory),
+          "Native outgoing-grid smoke test retains the production sixteen-metre horizontal extent");
+    ExitSolver.SetFixedStepRateHz(30.0f);
+    ExitSolver.SetWindowTravelSpeedMps(12.0f);
+    FluidStepSettings ExitSettings {};
+    ExitSettings.Boundary = FluidBoundaryOrdinal::InfiniteFloor;
+    ExitSettings.PressureIterations = 4u;
+    ExitSettings.Buoyancy = ExitSettings.Gravity = ExitSettings.Vorticity = 0.0f;
+    ExitSettings.Dissipation = 0.985f;
+    FluidReleaseSourceParameters ExitSource {};
+    ExitSource.PositionMeters = { -3.0f, 0.45f, 0.0f };
+    ExitSource.RadiusMeters = 0.60f;
+    ExitSource.Density = 10.0f;
+    ExitSource.Temperature = ExitSource.Fuel = ExitSource.Jitter = 0.0f;
+    ExitSource.VelocityMps = {};
+    FluidCpuSimulationState NoExitFallback {};
+    for (uint32_t Tick = 0u; Tick < 10u; ++Tick)
+        ExitSolver.ExecuteStep(NoExitFallback, ExitSettings, std::span(&ExitSource, 1u), {}, {}, 1.0f / 30.0f);
+    auto ExitBackground = WorldPixels;
+    for (size_t Pixel = 0u; Pixel < ExitBackground.size(); Pixel += 4u)
+    {
+        ExitBackground[Pixel] = 30u;
+        ExitBackground[Pixel + 1u] = 35u;
+        ExitBackground[Pixel + 2u] = 43u;
+    }
+    Check(UploadPixels(WorldImage, std::as_bytes(std::span(ExitBackground)), VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_GENERAL),
+          "Outgoing-grid native test uploads a uniform reference background");
+    auto ExitRequest = Request;
+    ExitRequest.WorldGBufPosMatView = VK_NULL_HANDLE;
+    ExitRequest.WorldGBufPositionBuffer = VK_NULL_HANDLE;
+    ExitRequest.WorldGBufNormalBuffer = VK_NULL_HANDLE;
+    ExitRequest.PerspectiveCamera.CameraOrigin = { -3.0f, -6.0f, 1.8f };
+    ExitRequest.PerspectiveCamera.TargetPoint = { -3.0f, 0.0f, 0.45f };
+    std::array<double, 2> PreviousSignal {}, MaximumSignal {}, MaximumSignalDrop {}, LastSignal {}, LastVisibleSignal {};
+    bool ExitImages = true;
+    bool ExitStillSimulates = true;
+    std::filesystem::create_directories("Build/WindowExitSequence");
+    const auto ExitStartTicks = ExitSolver.InspectTelemetry().CompletedTicks;
+    for (uint32_t Tick = 0u; Tick <= 24u; ++Tick)
+    {
+        if (Tick > 0u)
+        {
+            (void)ExitSolver.RelocateWorldGrid(NoExitFallback, { static_cast<float>(Tick) * 0.40f, 1.25f, 0.0f }, ExitSettings.Boundary, {});
+            ExitSolver.ExecuteStep(NoExitFallback, ExitSettings, {}, {}, {}, 1.0f / 30.0f);
+        }
+        ExitRequest.RenderFeed.FluidVolume = ExitSolver.InspectVolumeGpuFeed();
+        ExitRequest.RenderFeed.SimulationSeconds = (10u + Tick) / 30.0;
+        ExitStillSimulates = ExitStillSimulates && ExitRequest.RenderFeed.FluidVolume.HasActiveFluid &&
+            ExitRequest.RenderFeed.FluidVolume.ResidualOpacity01 == 1.0f;
+        const auto CurrentFeed = ExitRequest.RenderFeed.FluidVolume;
+        for (uint32_t Mode = 0u; Mode < 2u; ++Mode)
+        {
+            ExitRequest.RenderFeed.FluidVolume.WindowFadeBandMeters = Mode == 0u ? 0.85f : CurrentFeed.WindowFadeBandMeters;
+            ExitRequest.RenderFeed.FluidVolume.WindowFadeGuardMeters = Mode == 0u ? 0.0f : CurrentFeed.WindowFadeGuardMeters;
+            std::vector<uint8_t> ExitPixels;
+            const bool ExitRead = Optics.CompositeOntoGpuViewport(ExitRequest, Result) &&
+                Optics.ReadbackLastCompositeRgba8(ExitPixels, ReadWidth, ReadHeight);
+            double Signal = 0.0;
+            for (size_t Byte = 0u; Byte < ExitPixels.size(); ++Byte)
+                if (Byte % 4u != 3u) Signal += std::abs(static_cast<int>(ExitPixels[Byte]) - static_cast<int>(ExitBackground[Byte]));
+            MaximumSignal[Mode] = std::max(MaximumSignal[Mode], Signal);
+            if (Tick > 0u) MaximumSignalDrop[Mode] = std::max(MaximumSignalDrop[Mode], PreviousSignal[Mode] - Signal);
+            PreviousSignal[Mode] = LastSignal[Mode] = Signal;
+            if (Signal > 0.0) LastVisibleSignal[Mode] = Signal;
+            ExitImages = ExitRead && Frontier::Codecs::WriteLosslessRgba8PngFile(
+                std::filesystem::path("Build/WindowExitSequence") / ("Mode" + std::to_string(Mode) + "-" + std::to_string(Tick) + ".png"),
+                Width, Height, ExitPixels) && ExitImages;
+            std::cout << "  [Window exit] tick=" << Tick << " mode=" << Mode << " signal=" << Signal << "\n";
+        }
+    }
+    const double NarrowDrop = MaximumSignalDrop[0] / std::max(MaximumSignal[0], 1.0);
+    const double SmoothDrop = MaximumSignalDrop[1] / std::max(MaximumSignal[1], 1.0);
+    std::cout << "  [Window exit] maximumNormalizedDrop narrow=" << NarrowDrop << " speedFade=" << SmoothDrop << "\n";
+    Check(ExitImages && MaximumSignal[0] > 1000.0 && MaximumSignal[1] > 1000.0,
+          "Both outgoing-grid controls render the same actual GPU smoke before it reaches the edge");
+    Check(SmoothDrop < NarrowDrop * 0.85,
+          "Speed-aware edge envelope reduces the worst native per-solve pixel-signal drop by at least fifteen percent");
+    std::cout << "  [Window exit] lastVisibleSignal narrow=" << LastVisibleSignal[0] / std::max(MaximumSignal[0], 1.0)
+              << " speedFade=" << LastVisibleSignal[1] / std::max(MaximumSignal[1], 1.0) << "\n";
+    Check(LastVisibleSignal[1] / std::max(MaximumSignal[1], 1.0) < 0.01,
+          "The final visible edge image is below one percent of initial signal before disappearing");
+    Check(LastSignal[1] == 0.0 && ExitStillSimulates && ExitSolver.InspectTelemetry().CompletedTicks == ExitStartTicks + 24u,
+          "Outgoing smoke fades completely while the solver stays active, with no idle-timer fade");
+    Check(NoExitFallback.State.Cells.empty(), "Outgoing-window evidence never substitutes CPU smoke");
+    ExitSolver.Teardown();
+
     Optics.TeardownOverlay();
     Solver.Teardown();
     Device.ReleaseImage2D(PositionImage);
@@ -1248,6 +1338,42 @@ void VerifySmokeTransportCpu()
     Check(Continuous && EvaluateReleaseSourceMaskCpu(Mask, 0, { 0.0f, 0.4f, 0.0f }) == 0.0f,
           "Swept release has no longitudinal holes and remains tyre-sized across the travel direction");
 
+    constexpr float CellSize = 1.0f / 6.0f;
+    const std::array<uint32_t, 3> ProductionGrid { 96u, 32u, 96u };
+    const auto ExitFade = CalculateFluidWindowExitFade(ProductionGrid, CellSize, 12.0f, 1.0f / 30.0f);
+    Check(ExitFade[0] > 3.5f && ExitFade[1] > 0.55f && ExitFade[0] + ExitFade[1] <= 5.0f,
+          "Road-speed edge fade spans several frames and retains a three-metre tyre neighbourhood");
+    SparseTileBank ExitCoordinates {};
+    ExitCoordinates.ConfigureFixed(ProductionGrid, CellSize, { 0.0f, 2.5f, 0.0f });
+    const auto ExitVolume = ExitCoordinates.BuildVolumeUniforms(FluidBoundaryOrdinal::InfiniteFloor, {});
+    bool DiscardInvisible = true;
+    for (const float Speed : { 3.0f, 12.0f, 25.0f, 40.0f })
+    {
+        const auto Fade = CalculateFluidWindowExitFade(ProductionGrid, CellSize, Speed, 1.0f / 30.0f);
+        const float RemovedReach = Speed / 30.0f + CellSize * 0.5f;
+        for (const auto Point : { std::array<float, 3>{ -8.0f + RemovedReach, 0.3f, 0.0f },
+                                 std::array<float, 3>{ 8.0f - RemovedReach, 0.3f, 0.0f },
+                                 std::array<float, 3>{ 0.0f, 0.3f, -8.0f + RemovedReach },
+                                 std::array<float, 3>{ 0.0f, 0.3f, 8.0f - RemovedReach } })
+            DiscardInvisible = DiscardInvisible && EvaluateFluidWindowOpacityCpu(ExitVolume, Point, Fade[0], Fade[1]) == 0.0f;
+    }
+    Check(DiscardInvisible, "Cells lost by one rolling-window shift are already fully transparent on every horizontal face");
+    float PreviousExitOpacity = 1.0f;
+    float MaximumExitDrop = 0.0f;
+    bool ExitMonotonic = true;
+    for (uint32_t Sample = 0u; Sample < 70u; ++Sample)
+    {
+        const float Distance = 6.0f - static_cast<float>(Sample) * 0.10f;
+        const float Opacity = EvaluateFluidWindowOpacityCpu(ExitVolume, { -8.0f + Distance, 0.3f, 0.0f }, ExitFade[0], ExitFade[1]);
+        MaximumExitDrop = std::max(MaximumExitDrop, PreviousExitOpacity - Opacity);
+        ExitMonotonic = ExitMonotonic && Opacity <= PreviousExitOpacity;
+        PreviousExitOpacity = Opacity;
+    }
+    Check(ExitMonotonic && MaximumExitDrop < 0.07f && PreviousExitOpacity == 0.0f,
+          "Twelve-metre-per-second edge travel fades monotonically without a one-cell opacity cliff");
+    Check(EvaluateFluidWindowOpacityCpu(ExitVolume, { -2.75f, 0.01f, 0.0f }, ExitFade[0], ExitFade[1]) == 1.0f,
+          "Speed-aware edge fading leaves ground contact and the complete near-car source region intact");
+
     FluidVulkanGpuExecutor Tail {};
     FluidCpuSimulationState TailState {};
     Check(Tail.Initialize({ 8u, 8u, 8u }, 0.25f, { 0.0f, 1.0f, 0.0f }), "Tail fade executor initialized");
@@ -1261,6 +1387,12 @@ void VerifySmokeTransportCpu()
     Sweep.Density = 1.0f;
     Sweep.Fuel = 0.0f;
     Tail.ExecuteStep(TailState, TailSettings, std::span(&Sweep, 1u), {}, {}, 1.0f / 30.0f);
+    Tail.SetWindowTravelSpeedMps(12.0f);
+    const auto MovingExitFeed = Tail.InspectVolumeGpuFeed();
+    Tail.SetWindowTravelSpeedMps(0.0f);
+    Check(Tail.InspectVolumeGpuFeed().WindowFadeGuardMeters == MovingExitFeed.WindowFadeGuardMeters &&
+          MovingExitFeed.WindowFadeGuardMeters > 0.0f,
+          "Braking retains the current tail's exit envelope instead of brightening its already faded cells");
     const auto Before = Tail.InspectTelemetry().CompletedTicks;
     Tail.ExecuteStep(TailState, TailSettings, {}, {}, {}, 1.0f / 120.0f);
     Check(Tail.InspectTelemetry().CompletedTicks == Before && Tail.InspectVolumeGpuFeed().RenderTransportSec > 0.0f &&

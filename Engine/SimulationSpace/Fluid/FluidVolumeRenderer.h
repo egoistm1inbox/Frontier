@@ -50,6 +50,8 @@ struct FluidVolumeRenderSettings
     float                Exposure       = 1.05f;
     int32_t              Steps          = 72;
     int32_t              ShadowSteps    = 8;
+    float                WindowFadeBandMeters = 0.85f;
+    float                WindowFadeGuardMeters = 0.0f;
 };
 
 struct FluidRenderCamera
@@ -62,7 +64,7 @@ struct FluidRenderCamera
     uint32_t              ViewportHeight        = 360u;
 };
 
-/// Matches FluidVolumeRaymarchUniformBlock in FluidVolumeRaymarch.slang byte-for-byte (400 bytes).
+/// Matches FluidVolumeRaymarchUniformBlock in FluidVolumeRaymarch.slang byte-for-byte (416 bytes).
 struct alignas(16) FluidVolumeRaymarchUniformBlock
 {
     FluidVolumeUniformBlock Volume                  {}; // 160 B
@@ -78,8 +80,9 @@ struct alignas(16) FluidVolumeRaymarchUniformBlock
     std::array<float, 4>    FireCoreSoftness        {}; // xyz = fireCore, w = fireSoftness
     std::array<float, 4>    FireOpacitySteps        {}; // x = fireOpacity, y = steps, z = shadowSteps, w = showVolume
     std::array<int32_t, 4>  FlagsSelection          {}; // x = transparent, y = voxelPreview, z = tickCounter, w = selectedSphere
+    std::array<float, 4> WindowExitFade { 0.85f, 0.0f, 0.0f, 0.0f }; // [m] - Horizontal band / discard strip
 };
-static_assert(sizeof(FluidVolumeRaymarchUniformBlock) == 400u, "FluidVolumeRaymarchUniformBlock must be 400 bytes");
+static_assert(sizeof(FluidVolumeRaymarchUniformBlock) == 416u, "FluidVolumeRaymarchUniformBlock must be 416 bytes");
 
 //------------------------------------------------------------------------------------------------------------------------
 //                                        UNIFORM BUILDER & CPU REFERENCE RAYMARCHER

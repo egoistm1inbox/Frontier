@@ -569,6 +569,8 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
 
     // 5. Step FluidVulkanGpuExecutor (0.00 ms early-out when idle; 30 Hz decoupled compute when active)
     const auto sourceSpan = std::span<const FluidReleaseSourceParameters>(ActiveSources_.data(), ActiveSourceCount_);
+    Executor_.SetWindowTravelSpeedMps(std::sqrt(
+        chassisLinearVelZUp.X * chassisLinearVelZUp.X + chassisLinearVelZUp.Y * chassisLinearVelZUp.Y));
     Executor_.ExecuteStep(HeadlessState_, StepSettings_, sourceSpan, InspectMotionForces(), {}, dt, ChassisBox);
 
     // 6. Automatically register / update / remove burning-tyre dynamic GI point lights in WorldSceneSpecification

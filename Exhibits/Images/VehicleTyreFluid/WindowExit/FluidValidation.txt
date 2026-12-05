@@ -1,0 +1,10 @@
+=== Frontier Stage D FluidSolverValidation (Slice S18) ===
+[INFO] Loaded 54 .FluidGrid presets
+[INFO] Presets evaluated & stepped cleanly: 54/54 (Infinite presets: 2)
+[INFO] preset-infinite-plume sparse active tiles: 4 -> 10
+[INFO] preset-infinite-drift sparse active tiles: 4 -> 10
+[INFO] Projection interior max|div|: 0.897711 -> 0.00844375
+[INFO] 8,192 Tracers moved=8192 | 8,192 Debris alive: Rubble=2730 Ember=2731 Paper=2730
+[INFO] CheckpointRing: count=3 capacity=64 bytesEach=962560 bytesUsed=2887680
+[INFO] Flipbook PNG (128x64, 32900 bytes): cornerAlpha=0 peakAlpha=255
+=== Result: 33/33 checks PASSED (0 failed) ===

@@ -183,6 +183,7 @@ FluidVolumeRaymarchUniformBlock BuildFluidVolumeRaymarchUniforms(
 {
     FluidVolumeRaymarchUniformBlock u {};
     u.Volume                = volume;
+    u.WindowExitFade = { settings.WindowFadeBandMeters, settings.WindowFadeGuardMeters, 0.0f, 0.0f };
     u.InverseViewProjection = camera.InverseViewProjection;
 
     const float halfY = static_cast<float>(volume.GridBoundary[1]) * volume.GridCentreCellSize[3] * 0.5f;
@@ -278,7 +279,7 @@ float EvaluateSunOpticalDepthCpu(
             worldPos[2] + lightDir[2] * (t + 0.5f * stepLen)
         };
         const auto cell = FluidCellFromWorld(u.Volume, p);
-        optical += state.SampleTrilinear(cell[0], cell[1], cell[2])[0] * stepLen * EvaluateFluidWindowOpacityCpu(u.Volume, p);
+        optical += state.SampleTrilinear(cell[0], cell[1], cell[2])[0] * stepLen * EvaluateFluidWindowOpacityCpu(u.Volume, p, u.WindowExitFade[0], u.WindowExitFade[1]);
         t += stepLen;
         stepLen *= kGrowth;
     }
@@ -441,6 +442,8 @@ std::array<float, 4> RenderFluidVolumePixelCpu(
             const float stepLen = (exitDist - entry) / static_cast<float>(steps);
             const float jitter  = StableJitterCpu(pixelX, pixelY);
             float transmittance = 1.0f;
+            float WindowOpacitySum = 0.0f;
+            float WindowOpacityWeight = 0.0f;
             std::array<float, 3> accumulated { 0.0f, 0.0f, 0.0f };
 
             const float cosTheta = Frontier::Mathematics::EvaluateDot3(direction, lightDir);
@@ -475,12 +478,18 @@ std::array<float, 4> RenderFluidVolumePixelCpu(
                         static_cast<int32_t>(std::floor(coord[2])))
                     : state.SampleTrilinear(coord[0], coord[1], coord[2]);
 
-                const float WindowOpacity = EvaluateFluidWindowOpacityCpu(u.Volume, p);
+                const float WindowOpacity = EvaluateFluidWindowOpacityCpu(u.Volume, p, u.WindowExitFade[0], u.WindowExitFade[1]);
                 const float density = st[0] * densityScale * WindowOpacity;
                 const float temperature = st[1];
                 const float fire = EvaluateFirePresenceCpu(u, temperature) *
                     Frontier::Mathematics::EvaluateSmoothStep(0.01f, 0.20f, st[3]) * WindowOpacity;
                 if (density < 0.002f && fire < 0.002f) continue;
+                if (u.WindowExitFade[1] > 0.0f)
+                {
+                    const float Weight = (density + fire) * stepLen;
+                    WindowOpacitySum += Weight * WindowOpacity;
+                    WindowOpacityWeight += Weight;
+                }
 
                 const auto rad = EvaluateFireRadianceCpu(u, temperature);
                 const std::array<float, 3> emission {
@@ -519,6 +528,12 @@ std::array<float, 4> RenderFluidVolumePixelCpu(
                     accumulated[c] += transmittance * src * scale;
                 }
                 transmittance *= stepTrans;
+            }
+            if (u.WindowExitFade[1] > 0.0f)
+            {
+                const float ExitOpacity = std::clamp(WindowOpacitySum / std::max(WindowOpacityWeight, 1.0e-6f), 0.0f, 1.0f);
+                for (float& Radiance : accumulated) Radiance *= ExitOpacity;
+                transmittance = 1.0f + (transmittance - 1.0f) * ExitOpacity;
             }
             for (size_t c = 0u; c < 3u; ++c)
             {

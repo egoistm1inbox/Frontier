@@ -24,7 +24,7 @@ public struct FluidVolumeCompositeUniformBlock
     public float4                  FireParams;             // x = fireIntensity, y = fireThreshold, z = fireSoftness, w = fireLightStrength
     public float4                  DetailGroundTime;       // x = detailStrength, y = detailFreq, z = groundHeightYUp, w = simTimeSec
     public float4                  ExposureOpacity;        // x = exposure, y = fireOpacity, z = multiScatterGain, w = unused
-    public float4                  TransportOpacity;       // x = residual opacity, y = render transport seconds, z = edge fade metres, w = unused
+    public float4                  TransportOpacity;       // x = residual opacity, y = render transport seconds, z = horizontal fade metres, w = transparent discard metres
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<FluidVolumeCompositeUniformBlock> uParams;
@@ -118,7 +118,7 @@ void CompositeFluidVolumeEntry(uint3 tid : SV_DispatchThreadID)
             {
                 float3 uvw   = (sampleY - volMin) / max(volMax - volMin, float3(1.0e-4, 1.0e-4, 1.0e-4));
                 float4 light = gSunLight.SampleLevel(gLinearClamp, uvw, 0.0);
-                float effectOpacity = uParams.TransportOpacity.x * FluidWindowOpacity(uParams.Volume, sampleY, uParams.TransportOpacity.z);
+                float effectOpacity = uParams.TransportOpacity.x * FluidWindowOpacity(uParams.Volume, sampleY, uParams.TransportOpacity.z, uParams.TransportOpacity.w);
                 float  sunT  = lerp(1.0, clamp(light.r, 0.0, 1.0), effectOpacity);
                 // Soften shadow strength slightly above ground so car roof doesn't over-darken while tarmac gets crisp smoke shadow
                 float  nearGround = 1.0 - smoothstep(0.12, 1.60, worldY.y - uParams.DetailGroundTime.z);

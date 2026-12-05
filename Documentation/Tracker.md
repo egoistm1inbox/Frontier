@@ -149,3 +149,10 @@ Added opt-in six-second/two-camera native PNG capture to the tyre-smoke validati
 GIF encoding, plus inline PNG/GIF rendering and correct repository-relative image paths in Markdown Studio.
 The preview distinguishes the isolated coupling test from gameplay and does not reuse older car GIFs.
 See [animated preview](Plans/TyreSmokeGifPreview.md); final browser/capture checks are recorded there.
+
+**2026-12-05 active grid-edge correction:** Spatial fade now scales with retained active-tail travel speed and
+has a fully transparent discard strip before rolling-window removal. Native same-state control reaches 0.231%
+of its initial image signal before disappearance (10.44% with the narrow band); worst one-solve drop reduced
+35.3%. **207 smoke / 33 shared-fluid checks pass**, `AutoSpace` builds; grid, solve cadence and lifetime unchanged.
+Isolated native proof is not gameplay acceptance or a hardware timing measurement.
+[Comparison animations, tests and budget limits](Plans/TyreSmokeGridExitReport.md).

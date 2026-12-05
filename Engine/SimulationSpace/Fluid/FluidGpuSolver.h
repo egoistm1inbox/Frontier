@@ -389,6 +389,8 @@ struct FluidGpuVolumeFeedHandle
     std::array<int32_t, 3>  WorldCellOrigin       { 0, 0, 0 };
     float                   CellSizeMeters        = 0.22f;
     float                   ResidualOpacity01     = 1.0f; // Smooth fade before idle early-out
+    float                   WindowFadeBandMeters  = 0.85f; // [m] - Horizontal optical exit band
+    float                   WindowFadeGuardMeters = 0.0f;  // [m] - Transparent cells awaiting discard
     float                   RenderTransportSec    = 0.0f; // Bounded residual between fixed solves
     uint64_t                LastSubmittedTimeline = 0ull;
     uint64_t                VelocityViewHandle    = 0ull; // VkImageView cast to uint64_t (0 when headless)
@@ -496,6 +498,13 @@ public:
         SunAbsorption_      = std::clamp(absorption, 0.05f, 16.0f);
     }
 
+    /// Optical-only rolling-window fade; does not schedule any additional simulation work.
+    void SetWindowTravelSpeedMps(float Speed) noexcept
+    {
+        // Do not brighten already faded distant smoke again when the driver brakes.
+        WindowTravelSpeedMps_ = std::max(std::max(0.0f, Speed), Telemetry_.HasActiveFluid ? WindowTravelSpeedMps_ : 0.0f);
+    }
+
     /// Relocates the rolling world-space volume by exact whole-cell integer increments toward `targetWorldMeters`.
     /// Smoke & velocity vortices stay 100% locked at their true world-space coordinates across turns and kilometers!
     [[nodiscard]] bool RelocateWorldGrid(
@@ -529,6 +538,7 @@ private:
     double                  SimTime_         = 0.0;
     float                   FixedStepRateHz_ = 0.0f;
     float                   StepAccumulatorSec_ = 0.0f;
+    float                   WindowTravelSpeedMps_ = 0.0f;
     bool                    IdleEarlyOutEnabled_ = false;
     float                   IdleGraceSeconds_    = 14.0f;
     float                   ActiveFluidTimerSec_ = 0.0f;

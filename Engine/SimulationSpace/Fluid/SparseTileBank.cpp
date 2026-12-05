@@ -119,8 +119,23 @@ void EncodeFluidColliderUniforms(
     }
 }
 
+std::array<float, 2> CalculateFluidWindowExitFade(
+    const std::array<uint32_t, 3>& GridCells, const float CellSizeMeters,
+    const float TravelSpeedMps, const float SolvePeriodSeconds) noexcept
+{
+    const float HalfWidth = static_cast<float>(std::min(GridCells[0], GridCells[2])) * CellSizeMeters * 0.5f;
+    const float Allowance = std::max(HalfWidth * 0.20f, HalfWidth - 3.0f);
+    const float Speed = std::max(TravelSpeedMps, 0.0f);
+    if (Speed < 0.01f) return { std::min(0.85f, Allowance), 0.0f };
+    // Old gas must already be invisible when a whole solve's trailing cells are discarded.
+    const float Guard = std::min(Speed * std::max(SolvePeriodSeconds, 0.0f) + CellSizeMeters, Allowance * 0.5f);
+    const float Band = std::min(std::max(0.85f, Speed * 0.30f), std::max(0.01f, Allowance - Guard));
+    return { Band, Guard };
+}
+
 float EvaluateFluidWindowOpacityCpu(
-    const FluidVolumeUniformBlock& Volume, const std::array<float, 3>& World, const float BandMeters) noexcept
+    const FluidVolumeUniformBlock& Volume, const std::array<float, 3>& World,
+    const float BandMeters, const float GuardMeters) noexcept
 {
     std::array<float, 3> Half {}, Offset {};
     for (uint32_t Axis = 0u; Axis < 3u; ++Axis)
@@ -128,10 +143,13 @@ float EvaluateFluidWindowOpacityCpu(
         Half[Axis] = static_cast<float>(Volume.GridBoundary[Axis]) * Volume.GridCentreCellSize[3] * 0.5f;
         Offset[Axis] = World[Axis] - Volume.GridCentreCellSize[Axis];
     }
-    float Distance = std::min({ Half[0] - std::fabs(Offset[0]), Half[2] - std::fabs(Offset[2]), Half[1] - Offset[1] });
-    if (Volume.GridCentreCellSize[1] - Half[1] > 0.0f) Distance = std::min(Distance, Half[1] + Offset[1]);
-    const float T = std::clamp(Distance / std::max(BandMeters, 0.01f), 0.0f, 1.0f);
-    return T * T * (3.0f - 2.0f * T);
+    const float SideDistance = std::min(Half[0] - std::fabs(Offset[0]), Half[2] - std::fabs(Offset[2]));
+    float VerticalDistance = Half[1] - Offset[1];
+    if (Volume.GridCentreCellSize[1] - Half[1] > 0.0f) VerticalDistance = std::min(VerticalDistance, Half[1] + Offset[1]);
+    const float Side = std::clamp((SideDistance - std::max(GuardMeters, 0.0f)) / std::max(BandMeters, 0.01f), 0.0f, 1.0f);
+    const float Vertical = std::clamp(VerticalDistance / std::max(std::min(BandMeters, 0.85f), 0.01f), 0.0f, 1.0f);
+    const float SideOpacity = Side * Side * (3.0f - 2.0f * Side);
+    return SideOpacity * SideOpacity * Vertical * Vertical * (3.0f - 2.0f * Vertical);
 }
 
 bool IsSolidAtFluidWorld(

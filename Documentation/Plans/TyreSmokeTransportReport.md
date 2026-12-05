@@ -1,5 +1,10 @@
 # Tyre smoke: momentum transport, loft and smooth disappearance
 
+**Latest grid-edge correction:** [Active trailing-grid fade report and native before/after animations](TyreSmokeGridExitReport.md).
+The former 0.85 m band was still too abrupt in the supplied driving screenshots. The newer speed-sized horizontal
+fade and transparent discard strip run while the solver is active; **207 smoke checks / 33 shared-fluid checks pass**.
+This supersedes the edge-band description below, not the transport/lift changes or unresolved gameplay acceptance.
+
 **2026-12-05 · Source correction pushed as `5d44d40`; 195 combined CPU/native Vulkan checks and 24 codec checks pass. Visual acceptance remains open.**
 
 The seven supplied screenshots reject the previous appearance. Those images show narrow, uniform trails;
@@ -17,7 +22,7 @@ and expands, but this is **not yet proof of the requested gameplay appearance or
 | Disconnected tyre stamps at road speed | Non-burning contact/arch releases sweep one solve's travel as a capsule; half-segment capped at 0.75 m; radius/mass normalization retained | CPU continuity test plus native production-source execution; no teleport-pose streak construction |
 | Smoke settles into a thin ribbon | Less density-weighted downward acceleration, more thermal lift and initial tyre lift, longer momentum retention, stronger local rotation/curl | Native released-plume height/size readings below; still a modest plume, not accepted gameplay footage |
 | Thirty-hertz stepping looks choppy at higher render rates | March backtracks through the current velocity for the remaining fraction of a solve, bounded to two cells | Native pixels change without another fluid solve; no display-FPS or temporal-stability claim |
-| Last cells cut off at the finite window | 0.85 m optical edge band on sides/top; lower-face band only when the bottom is above ground | CPU taper check; native optical checks; ground contact is not erased |
+| Last cells cut off at the finite window | Speed-sized horizontal fade plus transparent discard strip; short top taper; bottom excluded at ground | [Active exit comparison](TyreSmokeGridExitReport.md); no grid/lifetime expansion |
 | Whole residual volume disappears at idle timeout | Smooth residual opacity during the last 1.5 s of the four-second grace period; smoke, shadow and fire bounce fade together | Monotonic fade test; zero-opacity native output is bit-exact with the world image |
 | Capsules silently reload as spheres | Fluid source codec and preset parser recognize the new shape; codec now preserves orientation/half-segment | 24 codec checks pass, including capsule and flame-pair round trips |
 

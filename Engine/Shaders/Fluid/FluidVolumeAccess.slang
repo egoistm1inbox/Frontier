@@ -36,17 +36,19 @@ public float3 GridHalf(FluidVolumeUniformBlock vol)
     return float3(vol.GridBoundary.xyz) * vol.GridCentreCellSize.w * 0.5;
 }
 
-// Optical guard band: the last occupied cell reaches zero opacity before it leaves the moving window.
-// The physical ground face is excluded so contact smoke is not erased near asphalt.
-public float FluidWindowOpacity(FluidVolumeUniformBlock vol, float3 world, float bandMeters)
+// Fade horizontally over a speed-sized interval, then leave a fully transparent discard strip.
+// The top keeps its short band, and the physical ground remains opaque to contact smoke.
+public float FluidWindowOpacity(FluidVolumeUniformBlock Volume, float3 World, float BandMeters, float GuardMeters = 0.0)
 {
-    float3 halfExtent = GridHalf(vol);
-    float3 offset = world - vol.GridCentreCellSize.xyz;
-    float sideDistance = min(halfExtent.x - abs(offset.x), halfExtent.z - abs(offset.z));
-    float distance = min(sideDistance, halfExtent.y - offset.y);
-    if (vol.GridCentreCellSize.y - halfExtent.y > 0.0)
-        distance = min(distance, halfExtent.y + offset.y);
-    return smoothstep(0.0, max(bandMeters, 0.01), distance);
+    float3 HalfExtent = GridHalf(Volume);
+    float3 Offset = World - Volume.GridCentreCellSize.xyz;
+    float SideDistance = min(HalfExtent.x - abs(Offset.x), HalfExtent.z - abs(Offset.z));
+    float VerticalDistance = HalfExtent.y - Offset.y;
+    if (Volume.GridCentreCellSize.y - HalfExtent.y > 0.0)
+        VerticalDistance = min(VerticalDistance, HalfExtent.y + Offset.y);
+    float Side = smoothstep(0.0, max(BandMeters, 0.01), SideDistance - max(GuardMeters, 0.0));
+    float Vertical = smoothstep(0.0, max(min(BandMeters, 0.85), 0.01), VerticalDistance);
+    return Side * Side * Vertical;
 }
 
 public float3 WorldFromCell(FluidVolumeUniformBlock vol, float3 cellCentre)

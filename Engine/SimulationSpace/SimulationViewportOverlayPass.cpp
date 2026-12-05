@@ -129,7 +129,7 @@ bool InvertMat4(const Mat4RowMajor& inM, Mat4RowMajor& outInv) noexcept
     outFocalPixels = 0.5f * viewportHeightPx * fy;
 }
 
-// Matches FluidVolumeRaymarch.slang byte-for-byte (400 bytes).
+// Matches FluidVolumeRaymarch.slang byte-for-byte (416 bytes).
 struct alignas(16) FluidVolumeRaymarchUniformPod
 {
     Fluid::FluidVolumeUniformBlock Volume;                  // 160 B
@@ -145,8 +145,9 @@ struct alignas(16) FluidVolumeRaymarchUniformPod
     std::array<float, 4>           FireCoreSoftness;        // xyz = core RGB, w = fireSoftness
     std::array<float, 4>           FireOpacitySteps;        // x = fireOpacity, y = steps, z = shadowSteps, w = showVolume
     std::array<int32_t, 4>         FlagsSelection;          // x = transparent, y = voxelPreview, z = tick, w = selectedCollider
+    std::array<float, 4>           WindowExitFade;          // [m] - Horizontal band / transparent discard strip
 };
-static_assert(sizeof(FluidVolumeRaymarchUniformPod) == 400u, "FluidVolumeRaymarchUniformPod must be 400 bytes.");
+static_assert(sizeof(FluidVolumeRaymarchUniformPod) == 416u, "FluidVolumeRaymarchUniformPod must be 416 bytes.");
 
 // Matches ParticleSpriteRasterization.slang byte-for-byte (512 bytes).
 struct alignas(16) ParticleSpriteUniformPod
@@ -1431,7 +1432,7 @@ bool SimulationViewportOverlayPass::ExecuteFluidComputeDepthOccludedComposite(
     u.ExposureOpacity    = { std::max(0.25f, request.Exposure), 0.75f, std::clamp(request.FluidMultiScatterGain, 0.2f, 2.0f), 0.0f };
 
     u.TransportOpacity = { std::clamp(fv.ResidualOpacity01, 0.0f, 1.0f),
-        fv.VelocityViewHandle != 0ull ? std::max(0.0f, fv.RenderTransportSec) : 0.0f, 0.85f, 0.0f };
+        fv.VelocityViewHandle != 0ull ? std::max(0.0f, fv.RenderTransportSec) : 0.0f, fv.WindowFadeBandMeters, fv.WindowFadeGuardMeters };
 
     if (FluidMarchUbo_[slot].HostAddress != nullptr)
     {
@@ -1697,6 +1698,8 @@ bool SimulationViewportOverlayPass::CompositeOntoGpuViewport(
             std::clamp(request.FluidShadowSteps, 2.0f, 16.0f),
             1.0f
         };
+        fu.WindowExitFade = { request.RenderFeed.FluidVolume.WindowFadeBandMeters,
+            request.RenderFeed.FluidVolume.WindowFadeGuardMeters, 0.0f, 0.0f };
         fu.FlagsSelection          = { hasWorldSource ? 1 : 0, 0, static_cast<int32_t>(request.RenderFeed.CoordinatorTickIndex), -1 };
 
         if (FluidUbo_[slot].HostAddress != nullptr) std::memcpy(FluidUbo_[slot].HostAddress, &fu, sizeof(fu));

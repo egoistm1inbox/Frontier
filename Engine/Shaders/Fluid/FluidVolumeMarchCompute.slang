@@ -29,7 +29,7 @@ public struct FluidVolumeMarchUniformBlock
     public float4                  FireParams;             // x = fireIntensity, y = fireThreshold, z = fireSoftness, w = fireLightStrength
     public float4                  DetailGroundTime;       // x = detailStrength, y = detailFreq, z = groundHeightYUp, w = simTimeSec
     public float4                  ExposureOpacity;        // x = exposure, y = fireOpacity, z = multiScatterGain, w = unused
-    public float4                  TransportOpacity;       // x = residual opacity, y = render transport seconds, z = edge fade metres, w = unused
+    public float4                  TransportOpacity;       // x = residual opacity, y = render transport seconds, z = horizontal fade metres, w = transparent discard metres
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<FluidVolumeMarchUniformBlock> uParams;
@@ -243,6 +243,8 @@ void MarchFluidVolumeEntry(uint3 tid : SV_DispatchThreadID)
 
     float3 accumulated   = float3(0.0, 0.0, 0.0);
     float  transmittance = 1.0;
+    float WindowOpacitySum = 0.0;
+    float WindowOpacityWeight = 0.0;
 
     for (uint i = 0u; i < 128u; ++i)
     {
@@ -260,11 +262,18 @@ void MarchFluidVolumeEntry(uint3 tid : SV_DispatchThreadID)
             coord -= displacement / uParams.Volume.GridCentreCellSize.w;
         }
         float4 state = SampleVolumeDense(gState, gLinearClamp, uParams.Volume, coord);
-        float opacity = uParams.TransportOpacity.x * FluidWindowOpacity(uParams.Volume, p, uParams.TransportOpacity.z);
+        float WindowOpacity = FluidWindowOpacity(uParams.Volume, p, uParams.TransportOpacity.z, uParams.TransportOpacity.w);
+        float opacity = uParams.TransportOpacity.x * WindowOpacity;
         float  rawDensity = max(state.x, 0.0) * densityScale * opacity;
         float  temp       = state.y;
         float  fire       = smoothstep(fireThresh * 0.70, fireThresh * 1.15, temp) * smoothstep(0.01, 0.20, state.w) * opacity;
         if (rawDensity < 0.002 && fire < 0.002) continue;
+        if (uParams.TransportOpacity.w > 0.0)
+        {
+            float Weight = (rawDensity + fire) * stepLen;
+            WindowOpacitySum += Weight * WindowOpacity;
+            WindowOpacityWeight += Weight;
+        }
 
         // 32^3 periodic Value+Worley sub-cell edge erosion (VehicleHmiPrototype billowy wisps!)
         float density = rawDensity;
@@ -323,5 +332,13 @@ void MarchFluidVolumeEntry(uint3 tid : SV_DispatchThreadID)
         transmittance *= stepT;
     }
 
+    // Density taper alone can leave optically thick smoke white until its last cell.
+    // Apply the same exit envelope to premultiplied radiance and opacity as well.
+    if (uParams.TransportOpacity.w > 0.0)
+    {
+        float ExitOpacity = saturate(WindowOpacitySum / max(WindowOpacityWeight, 1.0e-6));
+        accumulated *= ExitOpacity;
+        transmittance = lerp(1.0, transmittance, ExitOpacity);
+    }
     gMarchOut[int2(tid.xy)] = float4(accumulated, clamp(transmittance, 0.0, 1.0));
 }

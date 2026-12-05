@@ -1309,6 +1309,7 @@ bool FluidVulkanGpuExecutor::Initialize(
     PendingShiftCells_   = { 0, 0, 0 };
     PendingShiftActive_  = false;
     StepAccumulatorSec_  = 0.0f;
+    WindowTravelSpeedMps_ = 0.0f;
     ActiveFluidTimerSec_ = 0.0f;
     WorldTileBank_.ConfigureInfinite(16u, CellSizeMeters_, 64u);
     SimTime_        = 0.0;
@@ -1346,6 +1347,7 @@ void FluidVulkanGpuExecutor::Teardown() noexcept
     PendingShiftCells_   = { 0, 0, 0 };
     PendingShiftActive_  = false;
     StepAccumulatorSec_  = 0.0f;
+    WindowTravelSpeedMps_ = 0.0f;
     ActiveFluidTimerSec_ = 0.0f;
     ResidentClearPending_ = false;
     PresentationOrdinal_ = 0u;
@@ -2356,6 +2358,10 @@ FluidGpuVolumeFeedHandle FluidVulkanGpuExecutor::InspectVolumeGpuFeed() const no
     feed.CentreMeters          = CentreMeters_;
     feed.WorldCellOrigin       = WorldCellOrigin_;
     feed.CellSizeMeters        = CellSizeMeters_;
+    const auto ExitFade = CalculateFluidWindowExitFade(GridCells_, CellSizeMeters_, WindowTravelSpeedMps_,
+        FixedStepRateHz_ > 1.0f ? 1.0f / FixedStepRateHz_ : 1.0f / 15.0f);
+    feed.WindowFadeBandMeters = ExitFade[0];
+    feed.WindowFadeGuardMeters = ExitFade[1];
     const float FadeWindow = std::min(1.5f, IdleGraceSeconds_ * 0.5f);
     feed.ResidualOpacity01 = IdleEarlyOutEnabled_
         ? Frontier::Mathematics::EvaluateSmoothStep(0.0f, FadeWindow, ActiveFluidTimerSec_) : 1.0f;

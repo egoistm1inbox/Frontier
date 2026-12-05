@@ -11,7 +11,7 @@ import FluidVolumeAccess;
 //                                                    UNIFORM BLOCK & BINDINGS
 //------------------------------------------------------------------------------------------------------------------------
 
-/// Matches C++ FluidVolumeRaymarchUniformBlock byte-for-byte (400 bytes, 16-byte aligned).
+/// Matches C++ FluidVolumeRaymarchUniformBlock byte-for-byte (416 bytes, 16-byte aligned).
 public struct FluidVolumeRaymarchUniformBlock
 {
     public FluidVolumeUniformBlock Volume;                  // 160 B
@@ -27,6 +27,7 @@ public struct FluidVolumeRaymarchUniformBlock
     public float4                  FireCoreSoftness;        // xyz = core RGB, w = fireSoftness
     public float4                  FireOpacitySteps;        // x = fireOpacity, y = steps, z = shadowSteps, w = showVolume
     public int4                    FlagsSelection;          // x = transparent, y = voxelPreview, z = tickCounter, w = selectedCollider
+    public float4                  WindowExitFade;          // x = horizontal band metres, y = transparent discard metres
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<FluidVolumeRaymarchUniformBlock> uParams;
@@ -150,7 +151,7 @@ float SunOpticalDepth(float3 world, float3 boxMin, float3 boxMax)
     {
         if (i >= shadowSteps) break;
         float3 p = world + lightDir * (t + 0.5 * stepLen);
-        optical += SampleVolumeDense(gState, gLinearClamp, uParams.Volume, CellFromWorld(uParams.Volume, p)).x * stepLen * FluidWindowOpacity(uParams.Volume, p, 0.85);
+        optical += SampleVolumeDense(gState, gLinearClamp, uParams.Volume, CellFromWorld(uParams.Volume, p)).x * stepLen * FluidWindowOpacity(uParams.Volume, p, uParams.WindowExitFade.x, uParams.WindowExitFade.y);
         t += stepLen;
         stepLen *= kGrowth;
     }
@@ -300,6 +301,8 @@ float4 FragmentEntry(FullscreenVertexOutput input) : SV_Target0
             float stepLen = (exitDist - entry) / float(steps);
             float jitter = StableJitter(input.Position.xy, uParams.FlagsSelection.z);
             float transmittance = 1.0;
+            float WindowOpacitySum = 0.0;
+            float WindowOpacityWeight = 0.0;
             float3 accumulated = float3(0.0, 0.0, 0.0);
 
             float cosTheta = dot(direction, lightDir);
@@ -324,10 +327,17 @@ float4 FragmentEntry(FullscreenVertexOutput input) : SV_Target0
                     ? FetchCellDense(gState, uParams.Volume, int3(floor(coordinate)))
                     : SampleVolumeDense(gState, gLinearClamp, uParams.Volume, coordinate);
 
-                float density = state.x * densityScale * FluidWindowOpacity(uParams.Volume, p, 0.85);
+                float WindowOpacity = FluidWindowOpacity(uParams.Volume, p, uParams.WindowExitFade.x, uParams.WindowExitFade.y);
+                float density = state.x * densityScale * WindowOpacity;
                 float temperature = state.y;
-                float fire = FirePresence(temperature) * smoothstep(0.01, 0.20, state.w) * FluidWindowOpacity(uParams.Volume, p, 0.85);
+                float fire = FirePresence(temperature) * smoothstep(0.01, 0.20, state.w) * WindowOpacity;
                 if (density < 0.002 && fire < 0.002) continue;
+                if (uParams.WindowExitFade.y > 0.0)
+                {
+                    float Weight = (density + fire) * stepLen;
+                    WindowOpacitySum += Weight * WindowOpacity;
+                    WindowOpacityWeight += Weight;
+                }
 
                 float3 emission = FireRadiance(temperature) * fireIntensity * fire;
                 float sigmaSmoke = density * absorption;
@@ -356,6 +366,12 @@ float4 FragmentEntry(FullscreenVertexOutput input) : SV_Target0
                 float3 contrib = (sigma > 1.0e-4) ? (source * (1.0 - stepTrans) / sigma) : (source * stepLen);
                 accumulated += transmittance * contrib;
                 transmittance *= stepTrans;
+            }
+            if (uParams.WindowExitFade.y > 0.0)
+            {
+                float ExitOpacity = saturate(WindowOpacitySum / max(WindowOpacityWeight, 1.0e-6));
+                accumulated *= ExitOpacity;
+                transmittance = lerp(1.0, transmittance, ExitOpacity);
             }
             colour = colour * transmittance + accumulated + groundFireBounce * transmittance;
             coverage = 1.0 - transmittance * (1.0 - groundShadowAlpha);

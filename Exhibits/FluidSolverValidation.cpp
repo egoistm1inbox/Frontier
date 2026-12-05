@@ -448,9 +448,16 @@ int main()
     // 6. GPU UBO Layout ABI checks
     // --------------------------------------------------------------------------------------------------------------------
     {
-        static_assert(sizeof(FL::FluidVolumeRaymarchUniformBlock) == 400u, "FluidVolumeRaymarchUniformBlock is 400 bytes");
+        static_assert(sizeof(FL::FluidVolumeRaymarchUniformBlock) == 416u, "FluidVolumeRaymarchUniformBlock is 416 bytes");
         static_assert(sizeof(FL::SimulationPostOverlayUniformBlock) == 1088u, "SimulationPostOverlayUniformBlock is 1088 bytes");
-        Check(sizeof(FL::FluidVolumeRaymarchUniformBlock) == 400u, "FluidVolumeRaymarchUniformBlock == 400 B");
+        Check(sizeof(FL::FluidVolumeRaymarchUniformBlock) == 416u, "FluidVolumeRaymarchUniformBlock == 416 B");
+        static_assert(offsetof(FL::FluidVolumeRaymarchUniformBlock, WindowExitFade) == 400u);
+        FL::FluidVolumeRenderSettings ExitSettings {};
+        ExitSettings.WindowFadeBandMeters = 3.6f;
+        ExitSettings.WindowFadeGuardMeters = 0.57f;
+        const auto ExitUniform = FL::BuildFluidVolumeRaymarchUniforms({}, ExitSettings, {}, false);
+        Check(ExitUniform.WindowExitFade[0] == 3.6f && ExitUniform.WindowExitFade[1] == 0.57f,
+              "Fallback raymarch uniforms preserve speed-sized edge band and discard strip");
         Check(sizeof(FL::SimulationPostOverlayUniformBlock) == 1088u, "SimulationPostOverlayUniformBlock == 1088 B");
     }
 

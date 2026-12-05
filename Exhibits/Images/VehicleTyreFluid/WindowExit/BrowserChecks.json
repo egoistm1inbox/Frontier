@@ -1,0 +1,24 @@
+{
+  "Passed": true,
+  "ImageCount": 2,
+  "LoadedImages": [
+    {
+      "src": "/Exhibits/Images/VehicleTyreFluid/WindowExit/NativeNarrowBand.gif",
+      "width": 321,
+      "height": 181,
+      "complete": true
+    },
+    {
+      "src": "/Exhibits/Images/VehicleTyreFluid/WindowExit/NativeSmoothExit.gif",
+      "width": 321,
+      "height": 181,
+      "complete": true
+    }
+  ],
+  "AnimationChecksums": [
+    "0844e10bb3d2e91ff675dd182d9144b45d400d0175b2f1c987feb6f9a6b8c169",
+    "4a586cac8326822b5570a95e4bfd74976ca278a31613d12d381efbca5ff23517"
+  ],
+  "PageErrors": [],
+  "PathTraversalBlocked": true
+}
