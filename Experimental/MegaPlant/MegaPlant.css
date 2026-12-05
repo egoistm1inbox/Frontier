@@ -204,3 +204,9 @@ body.CleanView .TopBar,body.CleanView main>*:not(#EquipmentLabels),body.CleanVie
 .InspectorCaption{position:sticky;top:0;z-index:2;background:#161e1a}
 .FacilitySpecs{left:auto;right:32px;top:108px;bottom:auto;padding:10px 13px;gap:20px;background:#101913c9;border:1px solid #b2c3a222;border-radius:3px;backdrop-filter:blur(12px)}
 @media(max-width:600px){.Inspector{max-height:calc(100dvh - 270px)}}
+
+/* Close inspection of separate SolidArc documents. */
+.CadFocusOptions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 0; }
+.CadFocusOptions > span { grid-column: 1 / -1; color: #aebdb8; font-size: 10px; letter-spacing: .09em; }
+.CadFocusOptions > button { padding: 7px 8px; border: 1px solid #52625c; background: #202d2a; color: #e2e8e2; text-align: left; font-size: 11px; cursor: pointer; }
+.CadFocusOptions > button:hover, .CadFocusOptions > button:focus-visible { border-color: #ec985d; outline-offset: 2px; }

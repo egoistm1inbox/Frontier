@@ -11,6 +11,7 @@ import {
     ConstructMachining, ConstructSecondaryProps, ConstructMaintenance
 } from './PlantGeometry.js';
 import { ConstructIllumination, ConstructAtmosphere, ConstructPlantOptics } from './PlantOptics.js';
+import { ConstructProductionEquipment } from './ProductionEquipmentView.js';
 
 const Query = Selector => document.querySelector(Selector);
 const QueryAll = Selector => [...document.querySelectorAll(Selector)];
@@ -105,7 +106,7 @@ function ConfigureEquipmentList()
         SelectEquipment(Button.dataset.equipment, true);
         ToggleEquipmentDirectory(false);
     }));
-    const LabelTokens = ['LFT-01', 'LFT-02', 'LFT-03', 'CRN-01', 'PRS-01', 'CNC-01', 'PMP-01'];
+    const LabelTokens = ['LFT-01', 'LFT-02', 'LFT-03', 'CRN-01', 'PRS-01', 'CNC-01', 'PMP-01', 'CAD-01'];
     for (const Token of LabelTokens)
     {
         const Machine = Equipment.find(Entry => Entry.Token === Token);
@@ -137,16 +138,22 @@ function SelectEquipment(Token, Focus = false)
         <label class="ControlRange"><span>Trolley traverse <output id="TraverseReading">${Machine.Traverse.toFixed(1)} m</output></span><input id="CraneTraverse" aria-label="Crane trolley traverse" type="range" min="-42" max="42" step="0.5" value="${Machine.Traverse}"></label>
         <label class="ControlRange"><span>Hoist drop <output id="HoistReading">${Machine.Hoist.toFixed(1)} m</output></span><input id="CraneHoist" aria-label="Crane hoist drop" type="range" min="3" max="24" step="0.1" value="${Machine.Hoist}"></label>` : '';
     Query('#InspectorContent').innerHTML = `
-        <div class="EquipmentEyebrow">${Machine.Token} <span>/</span> ${Machine.Operation === 'robot' ? 'SERIES H' : Machine.Operation === 'crane' ? '100 T CLASS' : 'AUTOMATED'}</div>
+        <div class="EquipmentEyebrow">${Machine.Token} <span>/</span> ${Machine.Operation === 'robot' ? 'SERIES H' : Machine.Operation === 'crane' ? '100 T CLASS' : Machine.Operation === 'cadstudio' ? 'SOLIDARC CAD' : 'AUTOMATED'}</div>
         <div class="EquipmentName"><h2>${Machine.Title}</h2><span class="EquipmentStatus" id="MachineStatus">${Machine.Enabled ? 'ONLINE' : 'STANDBY'}</span></div>
         <p class="EquipmentDescription">${Machine.Description}</p>
         <div class="SpecificationGrid">${Machine.Specs.map(Spec => `<div><label>${Spec[0]}</label><strong>${Spec[1]} <small>${Spec[2]}</small></strong></div>`).join('')}</div>
         ${CraneControls}
+        ${Machine.FocusOptions ? `<div class="CadFocusOptions"><span>INSPECT A CAD PROP</span>${Machine.FocusOptions.map((Option, Index) => `<button type="button" data-cad-focus="${Index}">${Option.Title} ↗</button>`).join('')}</div>` : ''}
         <button id="MachineOperate" class="PrimaryButton"><span id="MachineOperateText">${OperationText(Machine)}</span><span class="Icon" data-icon="play"></span></button>
         <button id="FocusMachine" class="SecondaryControl">Focus this equipment<span class="Icon" data-icon="locate"></span></button>`;
     ApplyIcons(Query('#InspectorContent'));
     Query('#MachineOperate').addEventListener('click', () => OperateMachine(Machine));
     Query('#FocusMachine').addEventListener('click', () => FocusEquipment(Machine));
+    QueryAll('[data-cad-focus]').forEach(Button => Button.addEventListener('click', () =>
+    {
+        const Option = Machine.FocusOptions[Number(Button.dataset.cadFocus)];
+        if (Option) TravelTo(Option.Eye, Option.Target);
+    }));
     if (Machine.Operation === 'crane')
     {
         for (const [Suffix, Property, Readout] of [['Travel', 'Travel', 'TravelReading'], ['Traverse', 'Traverse', 'TraverseReading'], ['Hoist', 'Hoist', 'HoistReading']])
@@ -169,6 +176,7 @@ function OperationText(Machine)
 {
     if (Machine.Operation === 'robot') return Machine.Calibration > 0 ? 'Calibration in progress…' : 'Run joint calibration';
     if (Machine.Operation === 'crane') return Machine.TransferClock > 0 ? 'Lift sequence running…' : 'Run lift sequence';
+    if (Machine.Operation === 'cadstudio') return Machine.Enabled ? 'Switch studio lights off' : 'Switch studio lights on';
     return Machine.Enabled ? 'Suspend operation' : 'Start operation';
 }
 
@@ -193,6 +201,11 @@ function OperateMachine(Machine)
     else
     {
         Machine.Enabled = !Machine.Enabled;
+        if (Machine.Operation === 'cadstudio')
+        {
+            Machine.Lamps.forEach(Light => { Light.visible = Machine.Enabled; });
+            RenderRequested = true;
+        }
         Announce(`${Machine.Token} — ${Machine.Enabled ? 'operation resumed' : 'operation suspended'}.`);
     }
     Query('#MachineOperateText').textContent = OperationText(Machine);
@@ -712,7 +725,7 @@ async function Initialize()
     Controls.target.set(...Levels[ActiveLevel].Target);
     Controls.enableDamping = true;
     Controls.dampingFactor = 0.075;
-    Controls.minDistance = 4;
+    Controls.minDistance = 0.6; // Allow close inspection of human-scale CAD equipment.
     Controls.maxDistance = 145;
     Controls.minPolarAngle = 0.08;
     Controls.maxPolarAngle = Math.PI * 0.74;
@@ -744,6 +757,7 @@ async function Initialize()
     Equipment.push(ConstructMachining(Scene, Materials));
     await Loading(73, 'Fitting pipework, cable runs and industrial props…');
     Props = ConstructSecondaryProps(Scene, Materials);
+    Equipment.push(ConstructProductionEquipment(Scene));
     ConstructMaintenance(Scene, Materials);
     Lighting = ConstructIllumination(Scene, Renderer);
     Dust = ConstructAtmosphere(Scene);

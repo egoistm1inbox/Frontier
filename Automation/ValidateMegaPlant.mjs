@@ -25,7 +25,7 @@ if (!existsSync(join(LibraryRoot, 'lib/libnspr4.so')))
     execFileSync('tar', ['-xf', TarPath, '-C', LibraryRoot]);
 }
 
-const ScreenshotRoot = join(RepositoryRoot, 'Exhibits/Images/MegaPlant');
+const ScreenshotRoot = resolve(RepositoryRoot, process.env.FRONTIER_MEGA_PLANT_OUTPUT || 'Exhibits/Images/MegaPlant');
 mkdirSync(ScreenshotRoot, { recursive: true });
 const Completed = [];
 const Faults = [];
@@ -139,8 +139,34 @@ try
     await Open(Page);
     let Reading = await Page.evaluate(() => Ferro.Inspect());
     Verified('Standalone file initializes offline with ordinary browser origin security', Reading.Ready);
-    Verified('Sixteen independent inspectable equipment entries', Reading.EquipmentCount === 16);
-    Verified('Equipment identifiers are unique', await Page.evaluate(() => new Set(Ferro.Equipment.map(Entry => Entry.Token)).size === 16));
+    Verified('Seventeen independent inspectable equipment entries', Reading.EquipmentCount === 17);
+    Verified('Equipment identifiers are unique', await Page.evaluate(() => new Set(Ferro.Equipment.map(Entry => Entry.Token)).size === 17));
+    Verified('CAD equipment is visible in the production hall', await Page.evaluate(() => {
+        const Kit = Ferro.Equipment.find(Entry => Entry.Token === 'CAD-01');
+        let Triangles = 0;
+        Kit.Root.traverse(Child => { if (Child.isMesh) Triangles += Child.geometry.attributes.position.count / 3; });
+        return Kit.Root.visible && Kit.Root.children.filter(Child => Child.type === 'Group').length === 12 && Triangles > 15000;
+    }));
+    await Page.evaluate(() => Ferro.SelectEquipment('CAD-01', true));
+    await Settle();
+    Verified('CAD equipment can be selected and focused', await Page.evaluate(() => Ferro.Inspect().Selected === 'CAD-01'));
+    for (let Index = 0; Index < 5; ++Index)
+    {
+        await Page.locator(`[data-cad-focus="${Index}"]`).click();
+        await Settle();
+        Verified(`CAD prop view ${Index + 1} reaches its intended camera position`, await Page.evaluate(OptionIndex => {
+            const Kit = Ferro.Equipment.find(Entry => Entry.Token === 'CAD-01');
+            const Eye = Kit.FocusOptions[OptionIndex].Eye;
+            return Ferro.Camera.position.distanceTo({ x: Eye[0], y: Eye[1], z: Eye[2] }) < 0.05;
+        }, Index));
+        if (Index === 0) await Capture('StudioEquipment');
+    }
+    await Page.locator('#MachineOperate').click();
+    Verified('Studio light controls switch off the actual lights', await Page.evaluate(() => Ferro.Equipment.find(Entry => Entry.Token === 'CAD-01').Lamps.every(Light => !Light.visible)));
+    await Page.locator('#MachineOperate').click();
+    Verified('Studio light controls switch the actual lights back on', await Page.evaluate(() => Ferro.Equipment.find(Entry => Entry.Token === 'CAD-01').Lamps.every(Light => Light.visible)));
+    await Page.evaluate(() => { Ferro.ConfigurePause(true); Ferro.ConfigureLevel(0, true); });
+    await Settle();
     Verified('The 3D renderer submits actual facility triangles', Reading.Triangles > 100000);
     Verified('WebGL 2 and four-sample rendering are available', await Page.evaluate(() => Ferro.Renderer.getContext() instanceof WebGL2RenderingContext && Ferro.Renderer.capabilities.maxSamples >= 4));
     Verified('All embedded fonts load without external resources', await Page.evaluate(() => document.fonts.check('600 16px Chakra') && document.fonts.check('400 16px DMSans')));
@@ -156,7 +182,7 @@ try
         await Capture(Names[Index]);
     }
     await Page.locator('#EquipmentToggle').click();
-    Verified('Directory exposes all equipment controls', await Page.locator('.EquipmentEntry').count() === 16);
+    Verified('Directory exposes all equipment controls', await Page.locator('.EquipmentEntry').count() === 17);
     await Capture('EquipmentDirectory', Page, false);
     await Page.locator('[data-equipment="PRS-01"]').click();
     Verified('Directory selection opens equipment inspection', await Page.evaluate(() => Ferro.Inspect().Selected === 'PRS-01') && !(await Page.locator('#EquipmentDrawer').isVisible()));
@@ -373,7 +399,7 @@ try
         Result: 'Passed', Checks: Completed.length, Cases: Completed,
         Browser: await Browser.version(), Rendering: 'Chromium WebGL 2 / SwiftShader; not a physical-GPU benchmark',
         ConsoleWarnings: [...ConsoleWarnings], Faults, NetworkRequests,
-        Screenshots: ['Production', 'Fabrication', 'Engineering', 'Gantry', 'RobotCalibration', 'NightShift', 'MobileProduction'],
+        Screenshots: ['StudioEquipment', 'Production', 'Fabrication', 'Engineering', 'Gantry', 'RobotCalibration', 'NightShift', 'MobileProduction'],
         Scope: 'Kinematic visual environment; nominal equipment specifications; no structural, collision or industrial safety certification.'
     };
     writeFileSync(join(BrowserRoot, 'Verification.json'), JSON.stringify(Verification, null, 2) + '\n');

@@ -76,14 +76,18 @@ def ConstructPage():
         "PlantGeometry": (PlantRoot / "PlantGeometry.js").read_text(encoding="utf-8"),
         "PlantOptics": (PlantRoot / "PlantOptics.js").read_text(encoding="utf-8"),
         "PlantNavigation": (PlantRoot / "MegaPlant.js").read_text(encoding="utf-8"),
+        "ProductionEquipmentData": (PlantRoot / "ProductionEquipmentData.js").read_text(encoding="utf-8"),
+        "ProductionEquipmentView": (PlantRoot / "ProductionEquipmentView.js").read_text(encoding="utf-8"),
     }
     Modules["PlantOrbitControls"] = Modules["PlantOrbitControls"].replace('"./three.esm.min.js"', '"PlantThree"')
-    for Token in ["PlantGeometry", "PlantOptics", "PlantNavigation"]:
+    for Token in ["PlantGeometry", "PlantOptics", "PlantNavigation", "ProductionEquipmentView"]:
         Source = Modules[Token]
         Source = Source.replace("'../ParticleEditor/Vendor/three.esm.min.js'", "'PlantThree'")
         Source = Source.replace("'../ParticleEditor/Vendor/orbit-controls.esm.min.js'", "'PlantOrbitControls'")
         Source = Source.replace("'./PlantGeometry.js'", "'PlantGeometry'")
         Source = Source.replace("'./PlantOptics.js'", "'PlantOptics'")
+        Source = Source.replace("'./ProductionEquipmentView.js'", "'ProductionEquipmentView'")
+        Source = Source.replace("'./ProductionEquipmentData.js'", "'ProductionEquipmentData'")
         Modules[Token] = Source
     Imports = json.dumps({"imports": {Token: EncodeModule(Source) for Token, Source in Modules.items()}}, separators=(",", ":"))
     Licenses = ThreeLicense + "\n\n" + (RepositoryRoot / "Workbench/Fonts/DMSans-OFL.txt").read_text(encoding="utf-8")
