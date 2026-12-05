@@ -142,3 +142,10 @@ expands 43.6% in RMS radius during two seconds after source readings are removed
 An intermediate eight-presentation car capture succeeded with a signal tracer, but was pillar-obscured and
 predates final tuning; final studio capture fails with **SIGILL / exit 132**. Sustained final-build visual proof,
 capture stability and physical-GPU profiling remain open: [report](Plans/TyreSmokeTransportReport.md).
+
+### Native smoke GIF browser preview — 2026-12-05
+
+Added opt-in six-second/two-camera native PNG capture to the tyre-smoke validation executable and reproducible
+GIF encoding, plus inline PNG/GIF rendering and correct repository-relative image paths in Markdown Studio.
+The preview distinguishes the isolated coupling test from gameplay and does not reuse older car GIFs.
+See [animated preview](Plans/TyreSmokeGifPreview.md); final browser/capture checks are recorded there.

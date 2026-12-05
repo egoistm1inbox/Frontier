@@ -7,6 +7,8 @@ passing earlier tests did not establish convincing rolling smoke. This correctio
 transport and presentation discontinuities without another grid increase. The isolated native plume now rises
 and expands, but this is **not yet proof of the requested gameplay appearance or smooth real-time motion**.
 
+[Open the animated GIF preview with inline images](TyreSmokeGifPreview.md).
+
 ## Corrections
 
 | Observed problem | Mechanism corrected | Evidence / limit |
@@ -61,9 +63,11 @@ These are isolated plume measurements, not a baseline-versus-final gameplay qual
 and velocity change are not, by themselves, proof of the desired visible turbulent rolling motion.
 
 Native PNGs over the diagnostic background, with no CPU-painted smoke:
-[1 s](../../Exhibits/Images/VehicleTyreFluid/Transport/NativeReleased-30.png) ·
-[2 s](../../Exhibits/Images/VehicleTyreFluid/Transport/NativeReleased-60.png) ·
-[3 s](../../Exhibits/Images/VehicleTyreFluid/Transport/NativeReleased-90.png).
+![Native release at one second](../../Exhibits/Images/VehicleTyreFluid/Transport/NativeReleased-30.png)
+
+![Native release at two seconds](../../Exhibits/Images/VehicleTyreFluid/Transport/NativeReleased-60.png)
+
+![Native release at three seconds](../../Exhibits/Images/VehicleTyreFluid/Transport/NativeReleased-90.png)
 They show a small fading plume, not a large cinematic smoke cloud.
 
 ## Verification and capture limits

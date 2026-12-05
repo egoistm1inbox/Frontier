@@ -1477,6 +1477,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .tok-c { color: var(--syn-code); }
   .tok-b { color: var(--syn-bold); font-weight: 600; }
   .tok-l { color: var(--syn-link); }
+  .evidence-image { display: block; max-width: 100%; height: auto; margin: 16px 0; border: 1px solid #344052; border-radius: 6px; }
 </style>
 </head>
 <body>
@@ -2062,6 +2063,21 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     return docByPath.has(candidate) ? candidate : null;
   }
 
+  function resolveEvidenceImage(currentDocPath, href) {
+    if (/^(?:[a-z]+:|\/\/|#)/i.test(href)) return null;
+    const Parts = href.startsWith('/') ? [] : currentDocPath.split('/').slice(0, -1);
+    for (const Part of href.split('/')) {
+      if (!Part || Part === '.') continue;
+      if (Part === '..') Parts.pop();
+      else Parts.push(Part);
+    }
+    const Path = Parts.join('/');
+    if (!/^Exhibits\/Images\/.+\.(png|gif|jpe?g|webp)$/i.test(Path)) return null;
+    return window.location.protocol === 'file:'
+      ? new URL('../../' + Path, window.location.href).href
+      : '/' + Path;
+  }
+
   function formatInline(raw, currentDocPath) {
     const tokens = [];
     let s = escapeHtml(raw);
@@ -2070,12 +2086,20 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       return '\x00TOK' + idx + '\x00';
     });
 
+    s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, Alt, Href) => {
+      const ImageUrl = resolveEvidenceImage(currentDocPath, Href);
+      if (!ImageUrl) return Alt;
+      const Index = tokens.push('<a href="' + ImageUrl + '" target="_blank" rel="noopener">' +
+        '<img class="evidence-image" src="' + ImageUrl + '" alt="' + Alt + '" loading="lazy"></a>') - 1;
+      return '\x00TOK' + Index + '\x00';
+    });
+
     s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
       const resolved = resolveRelativePath(currentDocPath, href);
       if (resolved) {
         return '<a href="#" data-doclink="' + escapeHtml(resolved) + '">' + label + '</a>';
       }
-      return '<a href="' + href + '" target="_blank" rel="noopener">' + label + '</a>';
+      return '<a href="' + (resolveEvidenceImage(currentDocPath, href) || href) + '" target="_blank" rel="noopener">' + label + '</a>';
     });
 
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');

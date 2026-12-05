@@ -484,7 +484,8 @@ bool ReadNativeFluidWords(
     return Completed;
 }
 
-void VerifyNativeFluidOcclusion(const std::filesystem::path& ShaderDirectory)
+void VerifyNativeFluidOcclusion(
+    const std::filesystem::path& ShaderDirectory, const std::filesystem::path& CaptureDirectory = {})
 {
     using namespace Frontier::GeometricRaster;
     using namespace Frontier::SimulationSpace;
@@ -725,7 +726,7 @@ void VerifyNativeFluidOcclusion(const std::filesystem::path& ShaderDirectory)
             0u, 0u, nullptr, 0u, nullptr, 1u, &Transfer);
         VkBufferImageCopy Copy {};
         Copy.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0u, 0u, 1u };
-        Copy.imageExtent = { Width, Height, 1u };
+        Copy.imageExtent = { Image.WidthPx, Image.HeightPx, 1u };
         vkCmdCopyBufferToImage(Commands, Staging.BufferHandle, Image.ImageHandle, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1u, &Copy);
         Transfer.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
         Transfer.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
@@ -853,13 +854,58 @@ void VerifyNativeFluidOcclusion(const std::filesystem::path& ShaderDirectory)
     PlumeRequest.PerspectiveCamera.TargetPoint = { 0.0f, 0.0f, 1.0f };
     bool PlumeReadbacks = true;
     bool PlumePictures = true;
-    for (uint32_t Tick = 1u; Tick <= 90u; ++Tick)
+    const bool CaptureSequence = !CaptureDirectory.empty();
+    bool SequencePictures = true;
+    DeviceImageResource CaptureWorldImage {};
+    const uint32_t PlumeTicks = CaptureSequence ? 180u : 90u;
+    if (CaptureSequence)
+    {
+        std::filesystem::create_directories(CaptureDirectory);
+        CaptureWorldImage = Device.AllocateImage2D(642u, 362u, VK_FORMAT_R8G8B8A8_UNORM,
+            VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, VK_IMAGE_ASPECT_COLOR_BIT);
+        std::vector<uint8_t> Background(642u * 362u * 4u, 255u);
+        for (size_t Pixel = 0u; Pixel < Background.size(); Pixel += 4u)
+        {
+            Background[Pixel] = 30u;
+            Background[Pixel + 1u] = 35u;
+            Background[Pixel + 2u] = 43u;
+        }
+        SequencePictures = CaptureWorldImage.ImageHandle != VK_NULL_HANDLE &&
+            UploadPixels(CaptureWorldImage, std::as_bytes(std::span(Background)),
+                VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL);
+        Check(SequencePictures, "The native capture background matches the full capture dimensions");
+    }
+    for (uint32_t Tick = 1u; Tick <= PlumeTicks; ++Tick)
     {
         if (Tick > 30u) PlumeCorners = {};
         ReleasedPlume.StepFromVehicleCorners({}, { 0.0f, 0.0f, 0.0f, 1.0f },
             Tick <= 30u ? Frontier::Mathematics::Axis3D{ 10.0f, 3.0f, 0.0f } : Frontier::Mathematics::Axis3D{},
             PlumeCorners, 1.0f / 30.0f);
-        if (Tick % 30u != 0u) continue;
+        if (CaptureSequence && Tick % 2u == 0u)
+        {
+            auto CaptureRequest = PlumeRequest;
+            CaptureRequest.WorldSourceView = CaptureWorldImage.ViewHandle;
+            CaptureRequest.TargetWidthPx = 642u;
+            CaptureRequest.TargetHeightPx = 362u;
+            CaptureRequest.PerspectiveCamera.ViewportWidthPx = 642u;
+            CaptureRequest.PerspectiveCamera.ViewportHeightPx = 362u;
+            CaptureRequest.RenderFeed.FluidVolume = ReleasedPlume.InspectVolumeGpuFeed();
+            CaptureRequest.RenderFeed.SimulationSeconds = Tick / 30.0;
+            for (uint32_t View = 0u; View < 2u; ++View)
+            {
+                CaptureRequest.PerspectiveCamera.CameraOrigin = View == 0u
+                    ? Frontier::Mathematics::Axis3D{ 0.0f, -2.6f, 1.2f }
+                    : Frontier::Mathematics::Axis3D{ -4.2f, 0.4f, 1.4f };
+                CaptureRequest.PerspectiveCamera.TargetPoint = { -0.9f, 0.85f, 0.55f };
+                std::vector<uint8_t> CapturedPixels;
+                const bool Captured = Optics.CompositeOntoGpuViewport(CaptureRequest, Result) &&
+                    Optics.ReadbackLastCompositeRgba8(CapturedPixels, ReadWidth, ReadHeight);
+                const auto Filename = "View" + std::to_string(View) + "-" + std::to_string(Tick) + ".png";
+                SequencePictures = Captured && Frontier::Codecs::WriteLosslessRgba8PngFile(
+                    CaptureDirectory / Filename, ReadWidth, ReadHeight, CapturedPixels) && SequencePictures;
+            }
+        }
+        if (Tick % 30u != 0u || Tick > 90u) continue;
         const uint32_t Reading = Tick / 30u - 1u;
         const auto PlumeFeed = ReleasedPlume.InspectVolumeGpuFeed();
         (void)Device.AwaitTimelineTick(PlumeFeed.LastSubmittedTimeline);
@@ -907,6 +953,13 @@ void VerifyNativeFluidOcclusion(const std::filesystem::path& ShaderDirectory)
           "Released production smoke expands its measured three-dimensional RMS radius after source-off");
     Check(PlumePictures && ReleasedPlume.InspectHeadlessState().State.Cells.empty(),
           "Three native plume PNGs use GPU simulation and rendering without CPU-painted smoke");
+    if (CaptureSequence)
+    {
+        Check(SequencePictures, "Native smoke sequence writes two camera views at fifteen samples per simulated second");
+        if (CaptureWorldImage.ImageHandle != VK_NULL_HANDLE) Device.ReleaseImage2D(CaptureWorldImage);
+        std::cout << "  [Native sequence] samplesPerView=" << PlumeTicks / 2u
+                  << " durationSeconds=" << PlumeTicks / 30.0 << " output=" << CaptureDirectory.string() << "\n";
+    }
     ReleasedPlume.Teardown();
 
     auto PositionBuffer = Device.AllocateBuffer(Positions.size() * sizeof(Positions[0]), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
@@ -1728,7 +1781,9 @@ int main(int ArgumentCount, char** Arguments)
     if (ArgumentCount > 1 && std::string_view(Arguments[1]) == "--gpu")
     {
 #if FRONTIER_FLUID_HAS_VULKAN && FRONTIER_SIM_OVERLAY_HAS_VULKAN
-        VerifyNativeFluidOcclusion((ArgumentCount > 2) ? std::filesystem::path(Arguments[2]) : std::filesystem::path("CompiledShaders"));
+        VerifyNativeFluidOcclusion(
+            (ArgumentCount > 2) ? std::filesystem::path(Arguments[2]) : std::filesystem::path("CompiledShaders"),
+            (ArgumentCount > 3) ? std::filesystem::path(Arguments[3]) : std::filesystem::path{});
 #else
         Check(false, "--gpu requires a build with Vulkan headers and volk");
 #endif

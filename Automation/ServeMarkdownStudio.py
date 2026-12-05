@@ -71,6 +71,13 @@ class MarkdownStudioHandler(BaseHTTPRequestHandler):
         route = parsed.path
 
         if route in ("/", "/index.html", "/MarkdownStudioViewer.html"):
+            default_document = getattr(self.server, "default_document", "")
+            if default_document and not parsed.query:
+                self.send_response(HTTPStatus.FOUND)
+                self.send_header("Location", "/?doc=" + urllib.parse.quote(default_document, safe="/"))
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             html_bytes = builder.render_viewer_html().encode("utf-8")
             self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html_bytes)
             return
@@ -160,8 +167,10 @@ class MarkdownStudioHandler(BaseHTTPRequestHandler):
             except ValueError:
                 self._send_json(HTTPStatus.FORBIDDEN, {"error": "Invalid image path"})
                 return
-            if image_file.is_file() and image_file.suffix.lower() == ".png":
-                self._send_bytes(HTTPStatus.OK, "image/png", image_file.read_bytes())
+            image_types = { ".png": "image/png", ".gif": "image/gif", ".jpg": "image/jpeg",
+                            ".jpeg": "image/jpeg", ".webp": "image/webp" }
+            if image_file.is_file() and image_file.suffix.lower() in image_types:
+                self._send_bytes(HTTPStatus.OK, image_types[image_file.suffix.lower()], image_file.read_bytes())
                 return
             self._send_json(HTTPStatus.NOT_FOUND, {"error": "Evidence image not found"})
             return
@@ -272,9 +281,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Serve Frontier Markdown Studio")
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--document", default="", help="Markdown document to open on the initial visit")
     args = parser.parse_args()
 
     server = ThreadingHTTPServer((args.host, args.port), MarkdownStudioHandler)
+    server.default_document = args.document
     print(f"[MarkdownStudio] Serving live .md browser on http://{args.host}:{args.port}", flush=True)
     server.serve_forever()
 

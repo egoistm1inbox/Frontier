@@ -1,0 +1,42 @@
+{
+  "Passed": true,
+  "ImageCount": 5,
+  "LoadedImages": [
+    {
+      "src": "/Exhibits/Images/VehicleTyreFluid/Transport/NativeSmokeQuarter.gif",
+      "width": 642,
+      "height": 362,
+      "complete": true
+    },
+    {
+      "src": "/Exhibits/Images/VehicleTyreFluid/Transport/NativeSmokeSide.gif",
+      "width": 642,
+      "height": 362,
+      "complete": true
+    },
+    {
+      "src": "/Exhibits/Images/VehicleTyreFluid/Transport/PreviewQuarter-30.png",
+      "width": 642,
+      "height": 362,
+      "complete": true
+    },
+    {
+      "src": "/Exhibits/Images/VehicleTyreFluid/Transport/PreviewQuarter-60.png",
+      "width": 642,
+      "height": 362,
+      "complete": true
+    },
+    {
+      "src": "/Exhibits/Images/VehicleTyreFluid/Transport/PreviewQuarter-90.png",
+      "width": 642,
+      "height": 362,
+      "complete": true
+    }
+  ],
+  "AnimationChecksums": [
+    "473e6f70f47df24f08ac58dd5165557cf9cdcaa154b7843486b8fbc419794c39",
+    "22c255faddb883a786ddff9a9d95c200a4826cafd6d62df8628fe8d3c6f5d16c"
+  ],
+  "PageErrors": [],
+  "PathTraversalBlocked": true
+}
