@@ -15,6 +15,7 @@
 
 #include "Engine/Workspaces/ParametricSketcher/Document/SketcherDrawingSheet.h"
 #include "Engine/Workspaces/ParametricSketcher/Document/SketcherImagePlaneToml.h"
+#include "Engine/Workspaces/ParametricSketcher/Document/SketcherMatcap.h"
 
 #include <toml++/toml.hpp>
 
@@ -644,6 +645,78 @@ constexpr int64_t FormatVersion = 1;                                            
     return {};
 }
 
+// 📝 [Component]: Generator, Revision and one [[Component.Controls]] row per control in Inspector order. Colour rows carry
+//    Tint = [r, g, b] (sRGB 0–1), Finish and Material; the others carry Amount / Low / High. Absent when Generator is empty.
+[[nodiscard]] toml::table EncodeComponentSchema(const SketcherComponentSchema& Schema)
+{
+    toml::array Controls;
+    for (const SketcherComponentControl& Control : Schema.Controls)
+    {
+        toml::table Row{ { "Name", Control.Name }, { "Caption", Control.Caption }, { "Category", std::string(SketcherControlCategoryName(Control.Category)) } };
+        if (!Control.Group.empty())       Row.insert("Group", Control.Group);
+        if (!Control.Description.empty()) Row.insert("Description", Control.Description);
+        if (!Control.Gate.empty())        Row.insert("Gate", Control.Gate);
+        if (Control.Category == SketcherControlCategory::Colour)
+        {
+            Row.insert("Tint", toml::array{ Control.Tint.Red, Control.Tint.Green, Control.Tint.Blue });
+            Row.insert("Finish", std::string(SketcherTintFinishName(Control.Finish)));
+            Row.insert("Material", Control.Material);
+        }
+        else
+        {
+            Row.insert("Amount", Control.Amount);
+            Row.insert("Low", Control.Low);
+            Row.insert("High", Control.High);
+        }
+        Controls.push_back(std::move(Row));
+    }
+    return toml::table{ { "Generator", Schema.Generator }, { "Revision", static_cast<int64_t>(Schema.Revision) }, { "Controls", std::move(Controls) } };
+}
+
+[[nodiscard]] std::string DecodeComponentSchema(const toml::table* Root, SketcherComponentSchema& Schema)
+{
+    Schema = {};
+    if (!Root) return {};
+    const toml::node_view<const toml::node> View{ Root };
+    Schema.Generator = View["Generator"].value_or(std::string{});
+    Schema.Revision  = static_cast<uint32_t>(std::max<int64_t>(1, View["Revision"].value_or(int64_t{ 1 })));
+    if (const toml::array* Controls = View["Controls"].as_array())
+    {
+        for (const toml::node& Entry : *Controls)
+        {
+            const toml::node_view<const toml::node> Row{ Entry };
+            SketcherComponentControl Control;
+            Control.Name        = Row["Name"].value_or(std::string{});
+            Control.Caption     = Row["Caption"].value_or(Control.Name);
+            Control.Group       = Row["Group"].value_or(std::string{});
+            Control.Description = Row["Description"].value_or(std::string{});
+            Control.Gate        = Row["Gate"].value_or(std::string{});
+            if (Control.Name.empty()) return "a component control has no name";
+            const std::string Category = Row["Category"].value_or(std::string{ "Length" });
+            if (!InterpretSketcherControlCategory(Category, Control.Category)) return "component control " + Control.Name + " has an unknown category " + Category;
+            if (Control.Category == SketcherControlCategory::Colour)
+            {
+                if (const toml::array* Tint = Row["Tint"].as_array(); Tint && Tint->size() == 3)
+                {
+                    Control.Tint = { std::clamp((*Tint)[0].value_or(0.5), 0.0, 1.0), std::clamp((*Tint)[1].value_or(0.5), 0.0, 1.0),
+                                     std::clamp((*Tint)[2].value_or(0.5), 0.0, 1.0) };
+                }
+                const std::string Finish = Row["Finish"].value_or(std::string{ "Paint" });
+                if (!InterpretSketcherTintFinish(Finish, Control.Finish)) return "component colour " + Control.Name + " has an unknown finish " + Finish;
+                Control.Material = Row["Material"].value_or(Control.Name);
+            }
+            else
+            {
+                Control.Amount = Row["Amount"].value_or(0.0);
+                Control.Low    = Row["Low"].value_or(0.0);
+                Control.High   = Row["High"].value_or(1.0);
+            }
+            Schema.Controls.push_back(std::move(Control));
+        }
+    }
+    return {};
+}
+
 } // namespace
 
 //------------------------------------------------------------------------------------------------------------------------
@@ -798,6 +871,7 @@ std::string EncodeSketcherDocument(const SketcherDocument& Document)
     }
     if (!DefaultAppearanceCondition(Document.Appearance)) Root.insert("Appearance", EncodeAppearance(Document.Appearance));
     if (!DefaultSketcherDrawingSheetCondition(Document.DrawingSheet)) Root.insert("DrawingSheet", EncodeDrawingSheet(Document.DrawingSheet));
+    if (!Document.Component.Generator.empty()) Root.insert("Component", EncodeComponentSchema(Document.Component));
     std::ostringstream Stream;
     Stream << "# Sketcher document — feature tree of GeometryProcessing (regenerated on load)\n";
     Stream << Root << "\n";
@@ -832,6 +906,7 @@ SketcherDocumentFile DecodeSketcherDocument(const std::string& Text)
     if (std::string Refusal = DecodeSketcherImagePlanes(Root["ImagePlanes"].as_array(), 1.0, File.ImagePlanes); !Refusal.empty()) { File.Refusal = Refusal; return File; }
     if (std::string Refusal = DecodeAppearance(Root["Appearance"].as_table(), File.Appearance); !Refusal.empty()) { File.Refusal = Refusal; return File; }
     if (std::string Refusal = DecodeDrawingSheet(Root["DrawingSheet"].as_table(), File.DrawingSheet); !Refusal.empty()) { File.Refusal = Refusal; return File; }
+    if (std::string Refusal = DecodeComponentSchema(Root["Component"].as_table(), File.Component); !Refusal.empty()) { File.Refusal = Refusal; return File; }
     if (const toml::array* Parameters = Root["Parameters"].as_array())
     {
         for (const toml::node& Entry : *Parameters)
@@ -1220,7 +1295,11 @@ SketcherDocumentFile LoadSketcherDocumentFile(const std::string& Path)
     Text << Stream.rdbuf();
     SketcherDocumentFile File = DecodeSketcherDocument(Text.str());
     for (SketcherImagePlane& Plane : File.ImagePlanes) Plane.Path = ResolveSketcherImagePath(Plane.Path, Path);
-    for (SketcherCustomMatcap& Custom : File.Appearance.CustomMatcaps) Custom.Path = ResolveSketcherImagePath(Custom.Path, Path);
+    for (SketcherCustomMatcap& Custom : File.Appearance.CustomMatcaps)
+    {
+        // 💡 Colour-channel matcaps (tint:rrggbb:Finish) are synthesised, not files: they never resolve against the folder.
+        if (!Custom.Path.starts_with(SketcherTintMatcapPrefix)) Custom.Path = ResolveSketcherImagePath(Custom.Path, Path);
+    }
     return File;
 }
 

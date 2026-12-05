@@ -9,6 +9,7 @@
 //                                                    INCLUDES
 //------------------------------------------------------------------------------------------------------------------------
 
+#include "Engine/Workspaces/ParametricSketcher/Document/SketcherComponentSchema.h"
 #include "Engine/Workspaces/ParametricSketcher/Document/SketcherImagePlane.h"
 
 #include <cstdint>
@@ -30,6 +31,7 @@ inline constexpr const char* SketcherStudioMatcap = "Studio";
 constexpr uint32_t SketcherMatcapExtent     = 256;                                           // [px] - Square layer side
 constexpr uint32_t SketcherMatcapLayerShift = 8;                                             // [-]  - State-word bit offset
 constexpr uint32_t SketcherMatcapLayerLimit = 255;                                           // [-]  - Largest layer index
+constexpr const char* SketcherTintMatcapPrefix = "tint:";                                   // [-]  - Custom matcap path scheme of colour channels
 
 //------------------------------------------------------------------------------------------------------------------------
 //                                                    TYPES
@@ -90,6 +92,13 @@ struct SketcherMatcapLibrary
 //    reflection (F₀ 0.04) to a diffuse base; brushed metal averages the reflection along screen x (anisotropic). Pixels
 //    outside the disc repeat the rim colour so linear filtering at the silhouette stays clean. Unknown name → refusal.
 [[nodiscard]] SketcherPicture ComposeSketcherMatcap(const std::string& Name, uint32_t Extent = SketcherMatcapExtent);
+
+// 📝 Colour channels of modular components: a custom matcap whose Path is "tint:rrggbb:Finish" (sRGB hex, finish name) is
+//    composed analytically by the recipe shader above instead of decoded from a picture file, so no picture travels with
+//    the .solidarc and a colour edit only changes the path (and with it the library key and the GPU layer upload).
+[[nodiscard]] std::string     SketcherTintMatcapPath(const SketcherControlTint& Tint, SketcherTintFinish Finish);
+[[nodiscard]] bool            InterpretSketcherTintMatcapPath(const std::string& Path, SketcherControlTint& OutTint, SketcherTintFinish& OutFinish);
+[[nodiscard]] SketcherPicture ComposeSketcherTintMatcap(const std::string& Path, uint32_t Extent = SketcherMatcapExtent);
 
 // The analytic Studio shading of SketcherSurface.slang (layer 0) as a matcap picture: the Inspector thumbnail, and the
 // gate that the shader formula and its mirror agree.

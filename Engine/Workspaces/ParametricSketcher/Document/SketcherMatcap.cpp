@@ -11,7 +11,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 
@@ -337,6 +339,47 @@ constexpr double DielectricLightGain = 60.0;                                    
     return nullptr;
 }
 
+// 📝 Pixel loop shared by the built-in recipes and the tinted component channels (see ComposeSketcherMatcap).
+[[nodiscard]] SketcherPicture ComposeRecipePicture(const Recipe& Look, uint32_t Extent, const std::string& Path)
+{
+    SketcherPicture Picture;
+    Picture.Path = Path;
+    if (Extent < 8 || Extent > 2048)
+    {
+        Picture.Refusal = "matcap extent must lie in 8 … 2048 px";
+        return Picture;
+    }
+    Picture.Width  = Extent;
+    Picture.Height = Extent;
+    Picture.Pixels.resize(size_t(Extent) * Extent * 4);
+    const std::vector<double> Streaks = StreakRows(Extent);
+    for (uint32_t Row = 0; Row < Extent; ++Row)
+    {
+        for (uint32_t Column = 0; Column < Extent; ++Column)
+        {
+            double X = 2.0 * (double(Column) + 0.5) / double(Extent) - 1.0;
+            double Y = 1.0 - 2.0 * (double(Row) + 0.5) / double(Extent);
+            // Outside the disc: the rim colour (normal pulled back just inside the silhouette).
+            const double Radius = std::hypot(X, Y);
+            constexpr double Rim = 0.999;
+            if (Radius > Rim)
+            {
+                X *= Rim / Radius;
+                Y *= Rim / Radius;
+            }
+            const Direction Normal = { X, Y, std::sqrt(std::max(0.0, 1.0 - X * X - Y * Y)) };
+            const Colour    Value  = Tone(Shade(Look, Normal, Streaks[Row]));
+            uint8_t* Pixel = &Picture.Pixels[(size_t(Row) * Extent + Column) * 4];
+            Pixel[0] = Quantise(Value.Red);
+            Pixel[1] = Quantise(Value.Green);
+            Pixel[2] = Quantise(Value.Blue);
+            Pixel[3] = 255;
+        }
+    }
+    return Picture;
+}
+
+
 [[nodiscard]] std::filesystem::path FindBakedMatcapAtlas()
 {
     constexpr const char* Relative = "EngineContent/MatCaps/MatCapStudioAtlas.rgba";
@@ -422,47 +465,67 @@ const std::vector<SketcherMatcapDescription>& SketcherBuiltInMatcaps()
 
 SketcherPicture ComposeSketcherMatcap(const std::string& Name, uint32_t Extent)
 {
-    SketcherPicture Picture;
-    Picture.Path = "builtin:" + Name;
     const Recipe* Look = FindRecipe(Name);
     if (!Look)
     {
+        SketcherPicture Picture;
+        Picture.Path    = "builtin:" + Name;
         Picture.Refusal = "no built-in matcap named " + Name;
         return Picture;
     }
-    if (Extent < 8 || Extent > 2048)
+    return ComposeRecipePicture(*Look, Extent, "builtin:" + Name);
+}
+
+std::string SketcherTintMatcapPath(const SketcherControlTint& Tint, SketcherTintFinish Finish)
+{
+    const auto Byte = [](double Channel) { return int(std::lround(std::clamp(Channel, 0.0, 1.0) * 255.0)); };
+    char Text[48];
+    std::snprintf(Text, sizeof(Text), "%s%02x%02x%02x:%s", SketcherTintMatcapPrefix, Byte(Tint.Red), Byte(Tint.Green), Byte(Tint.Blue),
+                  std::string(SketcherTintFinishName(Finish)).c_str());
+    return Text;
+}
+
+bool InterpretSketcherTintMatcapPath(const std::string& Path, SketcherControlTint& OutTint, SketcherTintFinish& OutFinish)
+{
+    const std::string_view Prefix = SketcherTintMatcapPrefix;
+    if (Path.size() < Prefix.size() + 8 || Path.compare(0, Prefix.size(), Prefix) != 0 || Path[Prefix.size() + 6] != ':') return false;
+    unsigned int Channels[3] = {};
+    for (int Channel = 0; Channel < 3; ++Channel)
     {
-        Picture.Refusal = "matcap extent must lie in 8 … 2048 px";
+        const std::string Hex = Path.substr(Prefix.size() + size_t(Channel) * 2, 2);
+        if (!std::isxdigit(static_cast<unsigned char>(Hex[0])) || !std::isxdigit(static_cast<unsigned char>(Hex[1]))) return false;
+        Channels[Channel] = static_cast<unsigned int>(std::stoul(Hex, nullptr, 16));
+    }
+    if (!InterpretSketcherTintFinish(std::string_view(Path).substr(Prefix.size() + 7), OutFinish)) return false;
+    OutTint = { Channels[0] / 255.0, Channels[1] / 255.0, Channels[2] / 255.0 };
+    return true;
+}
+
+SketcherPicture ComposeSketcherTintMatcap(const std::string& Path, uint32_t Extent)
+{
+    SketcherControlTint Tint;
+    SketcherTintFinish  Surface = SketcherTintFinish::Paint;
+    if (!InterpretSketcherTintMatcapPath(Path, Tint, Surface))
+    {
+        SketcherPicture Picture;
+        Picture.Path    = Path;
+        Picture.Refusal = "not a tint matcap path (tint:rrggbb:Finish): " + Path;
         return Picture;
     }
-    Picture.Width  = Extent;
-    Picture.Height = Extent;
-    Picture.Pixels.resize(size_t(Extent) * Extent * 4);
-    const std::vector<double> Streaks = StreakRows(Extent);
-    for (uint32_t Row = 0; Row < Extent; ++Row)
+    // 💡 Roughness per finish matches the closest analytic recipe (Gunmetal, BrushedSteel, SatinPlastic, BluePaint).
+    Recipe Look;
+    Look.Name     = "Tint";
+    Look.Caption  = "Tint";
+    Look.Category = "Component";
+    Look.Tint     = { Tint.Red, Tint.Green, Tint.Blue };
+    switch (Surface)
     {
-        for (uint32_t Column = 0; Column < Extent; ++Column)
-        {
-            double X = 2.0 * (double(Column) + 0.5) / double(Extent) - 1.0;
-            double Y = 1.0 - 2.0 * (double(Row) + 0.5) / double(Extent);
-            // Outside the disc: the rim colour (normal pulled back just inside the silhouette).
-            const double Radius = std::hypot(X, Y);
-            constexpr double Rim = 0.999;
-            if (Radius > Rim)
-            {
-                X *= Rim / Radius;
-                Y *= Rim / Radius;
-            }
-            const Direction Normal = { X, Y, std::sqrt(std::max(0.0, 1.0 - X * X - Y * Y)) };
-            const Colour    Value  = Tone(Shade(*Look, Normal, Streaks[Row]));
-            uint8_t* Pixel = &Picture.Pixels[(size_t(Row) * Extent + Column) * 4];
-            Pixel[0] = Quantise(Value.Red);
-            Pixel[1] = Quantise(Value.Green);
-            Pixel[2] = Quantise(Value.Blue);
-            Pixel[3] = 255;
-        }
+        case SketcherTintFinish::Metal:   Look.Surface = Finish::Metal;   Look.Roughness = 0.22; break;
+        case SketcherTintFinish::Brushed: Look.Surface = Finish::Brushed; Look.Roughness = 0.10; break;
+        case SketcherTintFinish::Plastic: Look.Surface = Finish::Plastic; Look.Roughness = 0.42; Look.Specular = 0.9; break;
+        case SketcherTintFinish::Paint:   Look.Surface = Finish::Paint;   Look.Roughness = 0.35; break;
     }
-    return Picture;
+    return ComposeRecipePicture(Look, Extent, Path);
 }
 
 SketcherPicture ComposeSketcherStudioMatcap(uint32_t Extent)
@@ -597,7 +660,9 @@ SketcherMatcapLibrary AssembleSketcherMatcaps(const SketcherAppearance& Appearan
     for (const SketcherCustomMatcap& Custom : Appearance.CustomMatcaps)
     {
         if (Library.Names.size() > SketcherMatcapLayerLimit) break;
-        SketcherPicture Fitted = FitSketcherMatcapPicture(DecodeSketcherPicture(Custom.Path));
+        // 📝 Component colour channels (tint:rrggbb:Finish) are composed analytically; every other path is a picture file.
+        SketcherPicture Fitted = Custom.Path.starts_with(SketcherTintMatcapPrefix) ? ComposeSketcherTintMatcap(Custom.Path)
+                                                                                   : FitSketcherMatcapPicture(DecodeSketcherPicture(Custom.Path));
         Library.Names.push_back(Custom.Name);
         Library.Captions.push_back(Custom.Name);
         Library.Refusals.push_back(Fitted.Refusal);

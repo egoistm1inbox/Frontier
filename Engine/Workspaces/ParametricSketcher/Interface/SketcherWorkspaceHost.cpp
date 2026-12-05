@@ -263,6 +263,7 @@ bool SketcherWorkspaceHost::OpenDocumentPath(const std::string& DocumentPath, st
         State.Document.Appearance        = File.Appearance;
         State.Document.DrawingSheet      = File.DrawingSheet;
         State.Document.Dimensions        = File.Dimensions;
+        State.Document.Component         = File.Component;
         (void)Sketcher::ReplaceSketcherTree(State.Document, File.Tree, File.Captions, {});
         State.DocumentPath = DocumentPath;
         State.FocusedReference = State.Document.ReferenceSurfaces.empty() ? std::string{} : State.Document.ReferenceSurfaces.front().Name;

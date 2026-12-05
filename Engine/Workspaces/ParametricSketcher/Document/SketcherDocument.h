@@ -9,6 +9,7 @@
 //                                                    INCLUDES
 //------------------------------------------------------------------------------------------------------------------------
 
+#include "Engine/Workspaces/ParametricSketcher/Document/SketcherComponentSchema.h"
 #include "Engine/Workspaces/ParametricSketcher/Document/SketcherImagePlane.h"
 #include "Engine/Workspaces/ParametricSketcher/Document/SketcherMatcap.h"
 #include "Engine/Workspaces/ParametricSketcher/Document/SketcherReferenceSurface.h"
@@ -338,6 +339,7 @@ struct SketcherHistoryEntry
     std::shared_ptr<const GeometrySpace::Parametric::ReplayCheckpoint>  SummaryCheckpoint = {};               // [-] - Checkpoint the summary below was measured on
     SketcherBodySummary                                Summary = {};                         // [-] - Body figures then (reused when every step restores)
     std::vector<SketcherDimension>                     Dimensions = {};                      // [-] - Dimension lines before the command
+    SketcherComponentSchema                            Component  = {};                      // [-] - Modular component controls before the command
 };
 
 // 📝 Section plane choice (Section card, Alt+S). World planes pass through Offset on their axis; the Face plane is the
@@ -408,6 +410,7 @@ struct SketcherDocument
     SketcherAppearance                         Appearance        = {};                       // [-] - Body / face matcaps (saved, undoable)
     SketcherDrawingSheetSettings               DrawingSheet = {};                            // [-] - Alt+D sheet settings (saved, not in the history)
     std::vector<SketcherDimension>             Dimensions   = {};                            // [-] - Persistent 3D CAD dimension annotations (saved, undoable)
+    SketcherComponentSchema                    Component    = {};                            // [-] - Modular component controls ([Component], saved, undoable)
     GeometrySpace::Parametric::RegenerationCache                Replay       = {};                            // [-] - Step checkpoints of the last replay (incremental regeneration)
     std::shared_ptr<const GeometrySpace::Parametric::ReplayCheckpoint> SummaryCheckpoint = {};                // [-] - Final checkpoint Summary was measured on (figures reused when a
                                                                                              //       regeneration restores every step from it: undo / redo / clone)
@@ -928,6 +931,10 @@ void SelectSketcherCurve(SketcherDocument& Document, const std::string& Label, b
 [[nodiscard]] SketcherCommandOutcome RemoveSketcherMatcap(SketcherDocument& Document);
 // A user picture under a new name (not Studio, a built-in or an existing custom name); refused when it does not decode.
 [[nodiscard]] SketcherCommandOutcome AddSketcherMatcapPicture(SketcherDocument& Document, const std::string& Name, const std::string& Path);
+// 📝 Colour channel of a modular component: rewrites the channel's tint:rrggbb:Finish custom matcap (added when missing) and
+//    the control's Tint / Finish in one appearance-only undo entry — the bodies keep their matcap names, nothing regenerates.
+[[nodiscard]] SketcherCommandOutcome AssignSketcherComponentTint(SketcherDocument& Document, const std::string& Control, const SketcherControlTint& Tint,
+                                                                 SketcherTintFinish Finish);
 bool UndoSketcherCommand(SketcherDocument& Document);
 bool RedoSketcherCommand(SketcherDocument& Document);
 

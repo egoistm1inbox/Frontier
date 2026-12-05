@@ -485,7 +485,7 @@ std::string AuthorTile(SketcherDocument& Document, const SketcherConstructReques
 [[nodiscard]] SketcherHistoryEntry Snapshot(const SketcherDocument& Document, const std::string& Label)
 {
     return { Document.Tree, Document.Captions, Label, Document.Appearance, false, std::make_shared<const RegenerationCache>(Document.Replay),
-             Document.SummaryCheckpoint, Document.Summary, Document.Dimensions };
+             Document.SummaryCheckpoint, Document.Summary, Document.Dimensions, Document.Component };
 }
 
 // 📝 Only the newest entries of each stack keep their checkpoints (memory bound); older ones replay when reached.
@@ -504,6 +504,7 @@ void Restore(SketcherDocument& Document, SketcherHistoryEntry Entry)
 {
     Document.Appearance = std::move(Entry.Appearance);
     Document.Dimensions = std::move(Entry.Dimensions);
+    Document.Component  = std::move(Entry.Component);
     if (Entry.AppearanceCondition) return;
     Document.Tree     = std::move(Entry.Tree);
     Document.Captions = std::move(Entry.Captions);
@@ -774,6 +775,7 @@ SketcherCommandOutcome AdoptSketcherPreview(SketcherDocument& Document, Sketcher
     Document.Selection         = std::move(Preview.Selection);
     Document.Revision          = Preview.Revision;
     Document.Appearance        = std::move(Preview.Appearance);
+    Document.Component         = std::move(Preview.Component);
     if (!Preview.Dimensions.empty()) Document.Dimensions = std::move(Preview.Dimensions);
     RefreshSketcherDimensions(Document);
     Document.Replay            = std::move(Preview.Replay);
@@ -799,6 +801,7 @@ SketcherDocument CloneSketcherDocument(const SketcherDocument& Source)
     Copy.Appearance = Source.Appearance;
     Copy.DrawingSheet = Source.DrawingSheet;
     Copy.Dimensions = Source.Dimensions;
+    Copy.Component  = Source.Component;
     Copy.Replay     = Source.Replay;
     Copy.Summary    = Source.Summary;
     Copy.SummaryCheckpoint = Source.SummaryCheckpoint;
@@ -3536,6 +3539,35 @@ SketcherCommandOutcome AddSketcherMatcapPicture(SketcherDocument& Document, cons
         const SketcherPicture Picture = DecodeSketcherPicture(Path);
         if (!Picture.Refusal.empty()) return Picture.Refusal;
         Appearance.CustomMatcaps.push_back({ Name, Path });
+        return {};
+    });
+}
+
+SketcherCommandOutcome AssignSketcherComponentTint(SketcherDocument& Document, const std::string& Control, const SketcherControlTint& Tint,
+                                                   SketcherTintFinish Finish)
+{
+    return RunAppearanceCommand(Document, "Colour " + Control, [&]() -> std::string
+    {
+        SketcherComponentControl* Channel = FindSketcherComponentControl(Document.Component, Control);
+        if (!Channel) return "the component has no control named " + Control;
+        if (Channel->Category != SketcherControlCategory::Colour) return Control + " is not a colour channel";
+        if (Channel->Material.empty()) return Control + " names no material channel";
+        const SketcherControlTint Clamped = { std::clamp(Tint.Red, 0.0, 1.0), std::clamp(Tint.Green, 0.0, 1.0), std::clamp(Tint.Blue, 0.0, 1.0) };
+        const std::string         Path    = SketcherTintMatcapPath(Clamped, Finish);
+        std::vector<SketcherCustomMatcap>& Customs = Document.Appearance.CustomMatcaps;
+        const auto Found = std::find_if(Customs.begin(), Customs.end(), [&](const SketcherCustomMatcap& Custom) { return Custom.Name == Channel->Material; });
+        if (Found != Customs.end() && Found->Path == Path) return Control + " already shows that colour";
+        if (Found == Customs.end())
+        {
+            if (Customs.size() + SketcherBuiltInMatcaps().size() >= SketcherMatcapLayerLimit) return "the matcap library is full";
+            Customs.push_back({ Channel->Material, Path });
+        }
+        else
+        {
+            Found->Path = Path;
+        }
+        Channel->Tint   = Clamped;
+        Channel->Finish = Finish;
         return {};
     });
 }
