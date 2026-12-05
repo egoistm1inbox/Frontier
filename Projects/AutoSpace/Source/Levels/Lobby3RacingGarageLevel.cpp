@@ -76,7 +76,7 @@ void BuildLobby3RacingGarageLevel(IStudioLobbySceneBuilderContext& Ctx, const Lo
     const InstanceToken LiftTok = Ctx.AppendSurfaceEntity(
         "l3-car-lift", "Hydraulic 4-Post Car Lift",
         "Procedural studio.car_lift · 4-post lift supporting elevated track coupe at Z = 2.12m",
-        BuildCarLiftSurface({ 2.12f, 3.85f }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }),
+        ConstructSolidArcPropSurface("Props/CarLift.solidarc", Palette, { 1.0f, 0.0f, 0.0f, 0.0f }, [&] { return BuildCarLiftSurface({ 2.12f, 3.85f }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }); }),
         ConvertHtmlPositionToWorldZUp(-5.55f, 0.0f, -1.55f), Palette.Resolve(StudioMaterialCode::SafetyYellow), ArchFolder, true,
         ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, 90.0f, 0.0f, 0.0f }));
 
@@ -98,30 +98,30 @@ void BuildLobby3RacingGarageLevel(IStudioLobbySceneBuilderContext& Ctx, const Lo
     if (Policy.EnableCrewProps)
     {
         (void)Ctx.AppendSurfaceEntity("l3-tool-chest", "Double-Bank Cherry-Red Tool Chest", "10-drawer rolling tool chest + impact gun",
-            BuildGaragePropsSurface({ "tool-chest" }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }),
+            ConstructSolidArcPropSurface("Props/GarageToolChest.solidarc", Palette, { 1.0f, 0.0f, 0.0f, 0.0f }, [&] { return BuildGaragePropsSurface({ "tool-chest" }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }); }),
             ConvertHtmlPositionToWorldZUp(7.10f, 0.0f, -2.40f), Palette.Resolve(StudioMaterialCode::CherryRedTool), PropsFolder, true,
             ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, -85.0f, 0.0f, 0.0f }));
         (void)Ctx.AppendSurfaceEntity("l3-tool-cart", "Rolling Cherry-Red Tool Cart", "Service trolley with toolboxes & slicks",
-            BuildGaragePropsSurface({ "tool-cart" }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }),
+            ConstructSolidArcPropSurface("Props/GarageToolCart.solidarc", Palette, { 1.0f, 0.0f, 0.0f, 0.0f }, [&] { return BuildGaragePropsSurface({ "tool-cart" }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }); }),
             ConvertHtmlPositionToWorldZUp(5.35f, 0.0f, 2.20f), Palette.Resolve(StudioMaterialCode::CherryRedTool), PropsFolder, true,
             ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, -32.0f, 0.0f, 0.0f }));
         (void)Ctx.AppendSurfaceEntity("l3-workbench", "Mechanic's Workbench & Pegboard", "Butcher-block bench, vise, wrenches & drums",
-            BuildGaragePropsSurface({ "workbench" }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }),
+            ConstructSolidArcPropSurface("Props/GarageWorkbench.solidarc", Palette, { 1.0f, 0.0f, 0.0f, 0.0f }, [&] { return BuildGaragePropsSurface({ "workbench" }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }); }),
             ConvertHtmlPositionToWorldZUp(9.75f, 0.0f, -0.35f), Palette.Resolve(StudioMaterialCode::TimberBench), PropsFolder, true,
             ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, -90.0f, 0.0f, 0.0f }));
         (void)Ctx.AppendSurfaceEntity("l3-air-compressor", "Air Compressor & Welding Cart", "80-gallon vertical compressor & gas bottles",
-            BuildGaragePropsSurface({ "air-compressor" }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }),
+            ConstructSolidArcPropSurface("Props/GarageAirCompressor.solidarc", Palette, { 1.0f, 0.0f, 0.0f, 0.0f }, [&] { return BuildGaragePropsSurface({ "air-compressor" }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }); }),
             ConvertHtmlPositionToWorldZUp(-9.65f, 0.0f, 3.85f), Palette.Resolve(StudioMaterialCode::CherryRedTool), PropsFolder, true,
             ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, 90.0f, 0.0f, 0.0f }));
         (void)Ctx.AppendSurfaceEntity("l3-tire-rack", "Racing Slick Tire Rack & Jack", "2-tier slick rack, trolley jack & stands",
-            BuildGaragePropsSurface({ "tire-rack" }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }),
+            ConstructSolidArcPropSurface("Props/GarageTyreRack.solidarc", Palette, { 1.0f, 0.0f, 0.0f, 0.0f }, [&] { return BuildGaragePropsSurface({ "tire-rack" }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }); }),
             ConvertHtmlPositionToWorldZUp(4.05f, 0.0f, -4.55f), Palette.Resolve(StudioMaterialCode::SafetyYellow), PropsFolder, true);
         (void)Ctx.AppendSurfaceEntity("l3-diag-cabinet", "Diagnostic Telemetry Cabinet", "Rolling pit telemetry chest",
-            BuildGaragePropsSurface({ "diag-cabinet" }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }),
+            ConstructSolidArcPropSurface("Props/GarageDiagnosticCabinet.solidarc", Palette, { 1.0f, 0.0f, 0.0f, 0.0f }, [&] { return BuildGaragePropsSurface({ "diag-cabinet" }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }); }),
             ConvertHtmlPositionToWorldZUp(-1.55f, 0.0f, -4.65f), Palette.Resolve(StudioMaterialCode::CherryRedTool), PropsFolder, true,
             ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, 18.0f, 0.0f, 0.0f }));
         (void)Ctx.AppendSurfaceEntity("l3-garage-cables", "Floor Air Hoses & Cable Ramp", "Pneumatic hoses & yellow cable ramp",
-            BuildGarageCablesSurface({ 11.5f }, Palette), ConvertHtmlPositionToWorldZUp(0.0f, 0.0f, 0.0f),
+            ConstructSolidArcPropSurface("Props/GarageCables.solidarc", Palette, {}, [&] { return BuildGarageCablesSurface({ 11.5f }, Palette); }), ConvertHtmlPositionToWorldZUp(0.0f, 0.0f, 0.0f),
             Palette.Resolve(StudioMaterialCode::RubberMat), PropsFolder, false);
     }
 

@@ -15,6 +15,8 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace Frontier::Workspaces::Sketcher
 {
@@ -36,12 +38,25 @@ struct SolidArcComponentDescriptor
     double           OrbitPitchRadians  = 0.48;                                              // [rad] - Hero elevation
 };
 
+// 📝 One saved container: a generator with control overrides on top of its defaults. Every generator has a default
+//    preset at its descriptor ContainerPath; extra presets cover level placements that need another configuration
+//    (the Lobby 1 / 2 grip cases are the Workstation with the desk switched off).
+struct SolidArcComponentPreset
+{
+    std::string_view                               Generator     = {};                       // [-] - Registry key
+    std::string_view                               ContainerPath = {};                       // [-] - Under Content/SolidArc/
+    std::vector<std::pair<std::string_view, double>> Overrides   = {};                       // [-] - Control name → amount
+};
+
 //------------------------------------------------------------------------------------------------------------------------
 //                                                    PUBLIC FUNCTIONS
 //------------------------------------------------------------------------------------------------------------------------
 
 [[nodiscard]] std::span<const SolidArcComponentDescriptor> QuerySolidArcComponentDescriptors() noexcept;
 [[nodiscard]] const SolidArcComponentDescriptor*           FindSolidArcComponentDescriptor(std::string_view Generator) noexcept;
+
+[[nodiscard]] const std::vector<SolidArcComponentPreset>& QuerySolidArcComponentPresets();
+[[nodiscard]] SketcherComponentSchema                     ConstructSolidArcPresetSchema(const SolidArcComponentPreset& Preset);
 
 // The generator's controls at their defaults (empty schema for an unknown generator).
 [[nodiscard]] SketcherComponentSchema ConstructSolidArcComponentSchema(std::string_view Generator);

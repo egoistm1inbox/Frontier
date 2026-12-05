@@ -417,12 +417,30 @@ void EvaluateDynamicEmissiveOrbState(
     Frontier::Mathematics::LinearRGB& OutLinearRgb,
     float&                          OutLuminanceNits) noexcept;
 
-// Decodes an authored SolidArc B-rep container from Content/SolidArc/ProductionEquipment/ into a multi-material StudioBuiltMesh
+// Decodes an authored SolidArc B-rep container (bare name → Content/SolidArc/ProductionEquipment/, relative path → Content/SolidArc/)
+// into a multi-material StudioBuiltMesh
 [[nodiscard]] StudioBuiltMesh ConstructSolidArcEquipmentSurface(
     std::string_view               ContainerFilename,
     const StudioMaterialPalette&   Palette,
     float                          HeadPitchDegrees = 0.0f,
     float                          PitchPivotZ      = 0.0f,
     const StudioMeshBakeTransform& Transform        = {});
+
+// 📝 Props authored as SolidArc modular components (Content/SolidArc/Props/*.solidarc, see SolidArcModularComponents):
+//    the container when it decodes, else the procedural Fallback() so a missing file never empties a level.
+template <typename FallbackRoutine>
+[[nodiscard]] StudioBuiltMesh ConstructSolidArcPropSurface(
+    std::string_view               ContainerPath,
+    const StudioMaterialPalette&   Palette,
+    const StudioMeshBakeTransform& Transform,
+    FallbackRoutine&&              Fallback)
+{
+    StudioBuiltMesh Built = ConstructSolidArcEquipmentSurface(ContainerPath, Palette, 0.0f, 0.0f, Transform);
+    if (!Built.Network.Faces.empty())
+    {
+        return Built;
+    }
+    return Fallback();
+}
 
 } // namespace AutoSpace

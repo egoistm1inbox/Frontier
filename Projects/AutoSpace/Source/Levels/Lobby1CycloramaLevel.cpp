@@ -355,14 +355,14 @@ void BuildLobby1CycloramaLevel(IStudioLobbySceneBuilderContext& Ctx, const Lobby
         (void)Ctx.AppendSurfaceEntity(
             "prop-workstation", "Tether Workstation & Desk",
             "Procedural studio.workstation · hairpin desk, laptop & flight cases",
-            BuildWorkstationSurface({ 1.48f, 0.72f, 0.78f, true, true, true }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }),
+            ConstructSolidArcPropSurface("Props/Workstation.solidarc", Palette, { 1.0f, 0.0f, 0.0f, 0.0f }, [&] { return BuildWorkstationSurface({ 1.48f, 0.72f, 0.78f, true, true, true }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }); }),
             ConvertHtmlPositionToWorldZUp(5.9f, 0.0f, 6.45f), Palette.Resolve(StudioMaterialCode::DarkMetal), PropsFolder, true,
             ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, -28.0f, 0.0f, 0.0f }));
 
         (void)Ctx.AppendSurfaceEntity(
             "prop-grip-cases", "Grip Cases & Floor Mats",
             "Procedural studio.workstation · stage-left Pelican cases & cables",
-            BuildWorkstationSurface({ 1.0f, 0.55f, 0.65f, false, true, true }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }),
+            ConstructSolidArcPropSurface("Props/WorkstationGripCases.solidarc", Palette, { 1.0f, 0.0f, 0.0f, 0.0f }, [&] { return BuildWorkstationSurface({ 1.0f, 0.55f, 0.65f, false, true, true }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }); }),
             ConvertHtmlPositionToWorldZUp(-6.4f, 0.0f, 6.25f), Palette.Resolve(StudioMaterialCode::PelicanCase), PropsFolder, true,
             ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, 24.0f, 0.0f, 0.0f }));
     }

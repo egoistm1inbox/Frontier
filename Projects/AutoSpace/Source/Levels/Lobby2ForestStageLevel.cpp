@@ -97,7 +97,7 @@ void BuildLobby2ForestStageLevel(IStudioLobbySceneBuilderContext& Ctx, const Lob
         (void)Ctx.AppendSurfaceEntity(
             "l2-studio-fan", "Studio Wind Fan (Blower)",
             "Procedural studio.studio_fan · wheeled wind blower aimed across stage",
-            BuildStudioFanSurface({ 1.28f, 0.52f, -4.0f }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }),
+            ConstructSolidArcPropSurface("Props/StudioFan.solidarc", Palette, { 1.0f, 0.0f, 0.0f, 0.0f }, [&] { return BuildStudioFanSurface({ 1.28f, 0.52f, -4.0f }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }); }),
             ConvertHtmlPositionToWorldZUp(FanHtml.X, FanHtml.Y, FanHtml.Z),
             Palette.Resolve(StudioMaterialCode::FanHousing), AtmosFolder, true,
             ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, AimFan.YawDeg, 0.0f, 0.0f }));
@@ -172,12 +172,12 @@ void BuildLobby2ForestStageLevel(IStudioLobbySceneBuilderContext& Ctx, const Lob
         const InstanceToken PropsFolder = Ctx.CreateFolderEntry("Studio Props & Crew", "Tether desk & grip cases outside soundstage", {});
         (void)Ctx.AppendSurfaceEntity(
             "prop-workstation", "Tether Workstation & Desk", "Hairpin desk & calibration laptop",
-            BuildWorkstationSurface({ 1.48f, 0.72f, 0.78f, true, true, true }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }),
+            ConstructSolidArcPropSurface("Props/Workstation.solidarc", Palette, { 1.0f, 0.0f, 0.0f, 0.0f }, [&] { return BuildWorkstationSurface({ 1.48f, 0.72f, 0.78f, true, true, true }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }); }),
             ConvertHtmlPositionToWorldZUp(6.4f, 0.0f, 6.85f), Palette.Resolve(StudioMaterialCode::DarkMetal), PropsFolder, true,
             ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, -28.0f, 0.0f, 0.0f }));
         (void)Ctx.AppendSurfaceEntity(
             "prop-grip-cases", "Grip Cases & Cables", "Pelican flight cases & coiled power cable",
-            BuildWorkstationSurface({ 1.0f, 0.55f, 0.65f, false, true, true }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }),
+            ConstructSolidArcPropSurface("Props/WorkstationGripCases.solidarc", Palette, { 1.0f, 0.0f, 0.0f, 0.0f }, [&] { return BuildWorkstationSurface({ 1.0f, 0.55f, 0.65f, false, true, true }, Palette, { 1.0f, 0.0f, 0.0f, 0.0f }); }),
             ConvertHtmlPositionToWorldZUp(-6.8f, 0.0f, 6.55f), Palette.Resolve(StudioMaterialCode::PelicanCase), PropsFolder, true,
             ConvertHtmlBakeRotationToWorldEulerDegrees({ 1.0f, 22.0f, 0.0f, 0.0f }));
     }

@@ -3325,17 +3325,48 @@ struct CachedSolidArcEquipmentEntry
     {
         return StudioMaterialCode::CockpitCarbonTrim;
     }
+    // 📝 SolidArc modular component colour channels are named after the StudioMaterialCode they stand for.
+    struct ChannelCode
+    {
+        std::string_view   Channel;
+        StudioMaterialCode Code;
+    };
+    static constexpr ChannelCode ChannelCodes[] = {
+        { "DarkMetal", StudioMaterialCode::DarkMetal },
+        { "ChromeMetal", StudioMaterialCode::ChromeMetal },
+        { "RubberMat", StudioMaterialCode::RubberMat },
+        { "PelicanCase", StudioMaterialCode::PelicanCase },
+        { "FanHousing", StudioMaterialCode::FanHousing },
+        { "FanBlade", StudioMaterialCode::FanBlade },
+        { "CherryRedTool", StudioMaterialCode::CherryRedTool },
+        { "SafetyYellow", StudioMaterialCode::SafetyYellow },
+        { "TimberBench", StudioMaterialCode::TimberBench },
+        { "TetherScreen", StudioMaterialCode::TetherScreen },
+        { "EmissiveDiffuser", StudioMaterialCode::EmissiveDiffuser },
+        { "VehicleTireRubber", StudioMaterialCode::VehicleTireRubber },
+        { "VehicleRimAlloy", StudioMaterialCode::VehicleRimAlloy },
+        { "UmbrellaSilver", StudioMaterialCode::UmbrellaSilver },
+        { "StadiumSkyBlue", StudioMaterialCode::StadiumSkyBlue },
+    };
+    for (const ChannelCode& Entry : ChannelCodes)
+    {
+        if (Entry.Channel == MatcapName) return Entry.Code;
+    }
     return StudioMaterialCode::DarkMetal;
 }
 
+// 📝 A bare filename lives in Content/SolidArc/ProductionEquipment/; a relative path ("Props/CarLift.solidarc",
+//    "Components/Stair.solidarc") is taken under Content/SolidArc/.
 [[nodiscard]] std::filesystem::path LocateSolidArcEquipmentPath(std::string_view ContainerFilename)
 {
+    const std::filesystem::path Relative = (ContainerFilename.find('/') != std::string_view::npos)
+                                               ? std::filesystem::path(std::string(ContainerFilename))
+                                               : std::filesystem::path("ProductionEquipment") / std::string(ContainerFilename);
     std::error_code Ec {};
 #ifdef AUTOSPACE_PROJECT_ROOT_DIR
     {
         const std::filesystem::path Candidate =
-            std::filesystem::path(AUTOSPACE_PROJECT_ROOT_DIR).parent_path().parent_path() /
-            "Content" / "SolidArc" / "ProductionEquipment" / std::string(ContainerFilename);
+            std::filesystem::path(AUTOSPACE_PROJECT_ROOT_DIR).parent_path().parent_path() / "Content" / "SolidArc" / Relative;
         if (std::filesystem::exists(Candidate, Ec))
         {
             return Candidate;
@@ -3345,8 +3376,7 @@ struct CachedSolidArcEquipmentEntry
     std::filesystem::path Cursor = std::filesystem::current_path(Ec);
     for (int Depth = 0; Depth < 8; ++Depth)
     {
-        const std::filesystem::path Candidate =
-            Cursor / "Content" / "SolidArc" / "ProductionEquipment" / std::string(ContainerFilename);
+        const std::filesystem::path Candidate = Cursor / "Content" / "SolidArc" / Relative;
         if (std::filesystem::exists(Candidate, Ec))
         {
             return Candidate;
@@ -3357,7 +3387,7 @@ struct CachedSolidArcEquipmentEntry
         }
         Cursor = Cursor.parent_path();
     }
-    return std::filesystem::path("Content") / "SolidArc" / "ProductionEquipment" / std::string(ContainerFilename);
+    return std::filesystem::path("Content") / "SolidArc" / Relative;
 }
 
 [[nodiscard]] const CachedSolidArcEquipmentEntry& RetrieveCachedSolidArcEquipment(std::string_view ContainerFilename)
