@@ -20,3 +20,26 @@ True combustion soot is distinct from ordinary drift smoke. No promise of neglig
 
 Source changes and final validation results will be appended after the build completes. Previous native
 first-activation crashes on SwiftShader are still an open verification item, not assumed fixed by source inspection.
+
+
+## Resolution choice
+
+Stars rate expected detail; cell counts are not measured total frame time.
+
+| Choice | Gas cells | Relative cells | Detail | Decision |
+| :--- | :--- | :--- | :--- | :--- |
+| Previous | 80×24×80 at 20 cm | 1× | ⭐ | Baseline |
+| Moderate | **96×32×96 at 16.67 cm** | **1.92×** | ⭐⭐ | **Selected for this request** |
+| Earlier quality proposal | 128×48×128 at 12.5 cm | 5.12× | ⭐⭐⭐ | Deferred to avoid a large unmeasured cost increase |
+
+Horizontal world coverage remains 16 m; height grows from 4.8 m to 5.33 m. The window is near ground level
+while grounded, then moves up with the car while preserving below-chassis space when flying/rotating.
+Gas remains at 30 Hz with 12 pressure sweeps. Half-screen march and existing 128-sample cap remain;
+no full-screen optical pass, expensive reconstruction or global increase in pressure iterations was added.
+
+## Early checks
+
+- Standalone production combustion helper compiled as C++20 and passed delayed-ignition, stop/extinguish and fuel-depletion assertions.
+- All changed C++ translation units passed syntax checks using the actual generated compile commands.
+- Seven affected Slang entry points compiled, plus direct advection compilation (which exercises modified open-volume sampling).
+- Full executable build and CPU/native runtime suites remain pending. No new car screenshot, physical-GPU timing or final visual acceptance claimed yet.

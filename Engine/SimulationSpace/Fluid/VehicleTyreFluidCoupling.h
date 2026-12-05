@@ -31,7 +31,7 @@ namespace Frontier::SimulationSpace::Fluid
 struct VehicleTyreFluidConfiguration
 {
     std::array<uint32_t, 3> GridCells            { 96u, 32u, 96u }; // Fixed allocation; 16 m x 5.33 m x 16 m rolling extent
-    float                   CellSizeMeters       = 1.0f / 6.0f;           // [m]   - Crisp tyre-width voxel pitch
+    float                   CellSizeMeters       = 1.0f / 6.0f;           // [m]   - Moderate tyre-smoke voxel pitch
     float                   FixedFluidStepHz     = 30.0f;           // [Hz]  - Decoupled compute cadence for 60-120+ FPS
     uint32_t                PressureIterations   = 12u;             // [cnt] - Warm-started Jacobi iterations
     float                   IdleSleepGraceSec    = 4.0f;           // [s]   - Short residual tail before idle sleep
@@ -173,7 +173,7 @@ private:
     uint32_t                                          ActiveSourceCount_  = 0u;
     uint32_t                                          ActiveColliderCount_ = 0u;
     std::array<bool, 4u>                              PrevBlowoutActive_  { false, false, false, false };
-    bool DriftActive_ = false;
+    bool                                             DriftActive_       = false;
     std::array<float, 4u>                             BlowoutBurstTimer_  { 0.0f, 0.0f, 0.0f, 0.0f };
     std::array<bool, 4u>                              WheelSmokeEngaged_  { false, false, false, false };
     std::array<float, 4u>                             WheelSmokeRate_     { 0.0f, 0.0f, 0.0f, 0.0f };

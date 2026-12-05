@@ -970,12 +970,17 @@ void VerifyFlightAndCombustionCpu()
     Corners[2].WheelHubLocalMeters = { -1.3f, 0.8f, 0.0f };
     bool FlightBoundsValid = true;
     bool FlightDensityValid = true;
+    bool FlightLightsValid = true;
+    Frontier::GeometricRaster::WorldSceneSpecification FlightLighting {};
     for (uint32_t Pose = 0u; Pose < 5u; ++Pose)
     {
         const float Angle = static_cast<float>(Pose) * 1.57079633f;
         const RigidOrientationQuaternion Pitch { 0.0f, std::sin(Angle * 0.5f), 0.0f, std::cos(Angle * 0.5f) };
         const float Altitude = 30.0f + static_cast<float>(Pose) * 25.0f;
-        Smoke.StepFromVehicleCorners({ 0.0f, 0.0f, Altitude }, Pitch, {}, Corners, 1.0f / 60.0f);
+        Smoke.StepFromVehicleCorners({ 0.0f, 0.0f, Altitude }, Pitch, {}, Corners, 1.0f / 60.0f, &FlightLighting);
+        FlightLightsValid = FlightLightsValid && FlightLighting.PointLights.size() == 1u &&
+            FlightLighting.PointLights[0].PositionWorld.Z > Altitude - 2.0f &&
+            FlightLighting.PointLights[0].PositionWorld.Z < Altitude + 3.0f;
         const auto Feed = Smoke.InspectVolumeGpuFeed();
         const float Bottom = Feed.CentreMeters[1] - Feed.GridCells[1] * Feed.CellSizeMeters * 0.5f;
         const float Top = Feed.CentreMeters[1] + Feed.GridCells[1] * Feed.CellSizeMeters * 0.5f;
@@ -991,6 +996,7 @@ void VerifyFlightAndCombustionCpu()
     }
     Check(FlightBoundsValid, "Burning wheel seats stay inside the translating volume through a full pitch flip at 30 to 130 metres altitude");
     Check(FlightDensityValid, "Flipped airborne fire actually injects density at every tested altitude");
+    Check(FlightLightsValid, "Airborne fire lighting follows rotated wheel hubs instead of stale ground contacts");
 
     FluidCpuSimulationState Volume {};
     Volume.InitializeFixed({ 8u, 8u, 8u }, 0.25f, { 0.0f, 10.0f, 0.0f });

@@ -122,3 +122,11 @@ User reports oversized, overbright, persistent tyre fire and a roof-height cap.
 edge-clamped sampling, temperature-only flame mask, flash-driven physical ignition and weak extinction.
 Current gas resolution: 80×24×80 at 20 cm; optics half viewport size. Proposed quality grid requires profiling.
 New ordinary smoke must require drifting, not stationary/straight wheelspin. No engine/shader changes this turn.
+
+
+### Flight-safe tyre smoke implementation — 2026-12-05
+
+User approved the corrective plan and requires no fixed height obstruction during ramp jumps or airborne flips.
+Implemented vertically translating open dense volume, strict drift gating, finite-fuel delayed combustion/extinction,
+airborne wheel-following lights and lower flame radiance. Chosen moderate grid: 96×32×96 at 16.67 cm, 1.92× cells.
+Runtime validation in progress: [TyreFlightSmokeImplementationReport.md](Plans/TyreFlightSmokeImplementationReport.md).

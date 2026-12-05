@@ -1816,11 +1816,14 @@ int main(int ArgumentCount, char** ArgumentVector)
                 float VehicleYawDegrees = 0.0f;
                 Session.InspectLobbyLifecycle().QueryHeroVehicleWorldPose(VehiclePosition, VehicleYawDegrees);
                 std::cout << "[AutoSpace Capture] Cycle=" << PresentedCycles
-                          << " X=" << VehiclePosition.X << " Y=" << VehiclePosition.Y
+                          << " X=" << VehiclePosition.X << " Y=" << VehiclePosition.Y << " Z=" << VehiclePosition.Z
                           << " YawDegrees=" << VehicleYawDegrees
                           << " SpeedKph=" << (Vehicle.Valid() ? Vehicle->SpeedKph : 0.0f)
                           << " RearFlashK=" << (Vehicle.Valid() ? Vehicle->Corners[2u].FlashTempKelvin : 0.0f)
                           << " RearTreadK=" << (Vehicle.Valid() ? Vehicle->Corners[2u].TreadTempKelvin : 0.0f)
+                          << " RearFire01=" << (Vehicle.Valid() ? Vehicle->Corners[2u].TireFireIntensity01 : 0.0f)
+                          << " RearFuelRate=" << (Vehicle.Valid() ? Vehicle->Corners[2u].FireFuelRate : 0.0f)
+                          << " Drift=" << Smoke.DriftActive
                           << " SmokeFlux=" << Smoke.TotalSmokeFlux
                           << " RearSlipMps=" << (Vehicle.Valid() ? Vehicle->Corners[2u].SlipSpeedMps : 0.0f)
                           << " SmokeWheels=" << Smoke.ActiveSmokeWheels

@@ -265,6 +265,12 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
         FireExposureSec_[i] = SustainedFire ? FireExposureSec_[i] + dt : 0.0f;
         const bool VisibleFire = SustainedFire && FireExposureSec_[i] >= std::max(0.0f, Config_.FireConfirmationSec);
         VisibleCorners[i] = w;
+        if (!w.InContact)
+        {
+            // Airborne wheels have no current contact point; lights must follow their rotated hubs too.
+            VisibleCorners[i].ContactPointWorldM = chassisPosZUp +
+                PhysicsSpace::RigidBodyDynamics::RotateByQuaternion(chassisOrientZUp, w.WheelHubLocalMeters);
+        }
         if (!VisibleFire)
         {
             VisibleCorners[i].TireFireIntensity01 = 0.0f;
