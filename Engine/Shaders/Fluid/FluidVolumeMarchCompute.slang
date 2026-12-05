@@ -252,7 +252,7 @@ void MarchFluidVolumeEntry(uint3 tid : SV_DispatchThreadID)
         float4 state = SampleVolumeDense(gState, gLinearClamp, uParams.Volume, coord);
         float  rawDensity = max(state.x, 0.0) * densityScale;
         float  temp       = state.y;
-        float  fire       = smoothstep(fireThresh * 0.70, fireThresh * 1.15, temp);
+        float  fire       = smoothstep(fireThresh * 0.70, fireThresh * 1.15, temp) * smoothstep(0.01, 0.20, state.w);
         if (rawDensity < 0.002 && fire < 0.002) continue;
 
         // 32^3 periodic Value+Worley sub-cell edge erosion (VehicleHmiPrototype billowy wisps!)

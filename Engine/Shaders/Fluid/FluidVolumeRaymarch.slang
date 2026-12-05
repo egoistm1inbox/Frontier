@@ -326,7 +326,7 @@ float4 FragmentEntry(FullscreenVertexOutput input) : SV_Target0
 
                 float density = state.x * densityScale;
                 float temperature = state.y;
-                float fire = FirePresence(temperature);
+                float fire = FirePresence(temperature) * smoothstep(0.01, 0.20, state.w);
                 if (density < 0.002 && fire < 0.002) continue;
 
                 float3 emission = FireRadiance(temperature) * fireIntensity * fire;

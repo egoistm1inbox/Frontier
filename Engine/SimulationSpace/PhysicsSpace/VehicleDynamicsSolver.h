@@ -14,6 +14,7 @@
 #include "Engine/SimulationSpace/PhysicsSpace/PhysicsExtension.h"
 #include "Engine/World/PortalSystem.h"
 #include "Engine/SimulationSpace/PhysicsSpace/VehicleSpecifications.h"
+#include "Engine/SimulationSpace/PhysicsSpace/TyreCombustion.h"
 #include "Engine/Threading/Sync/ThreadBoundaryExchange.h"
 
 #include <array>
@@ -340,7 +341,7 @@ private:
         float                  SlipSpeedMps        = 0.0f;
         float                  SmokeEmissionRate   = 0.0f;
         float                  FireFuelRate        = 0.0f;
-        float                  TireFireIntensity01 = 0.0f;
+        TyreCombustionState    Combustion         {};
         bool                   BlowoutActive       = false;
         float                  TreadDepthMm        = 5.5f;
         bool                   InContact           = false;

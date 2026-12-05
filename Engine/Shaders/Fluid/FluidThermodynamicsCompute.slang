@@ -18,7 +18,7 @@ public struct FluidThermodynamicsUniformBlock
 
 float EvaluateOutflowSponge(FluidVolumeUniformBlock vol, int3 cell)
 {
-    if (vol.GridBoundary.w == 3)
+    if (vol.GridBoundary.w == 3 && vol.CellOriginSparse.w != 0)
     {
         return 1.0;
     }

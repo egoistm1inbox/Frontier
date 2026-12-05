@@ -2904,8 +2904,12 @@ void VehiclePhysicsRig::SolveTireTraction(
             W.ContactPatchAreaM2  = 0.0f;
             W.ContactPatchKPa     = 0.0f;
             W.FlashTempK          = std::max(StandardAmbientKelvin, W.FlashTempK - (W.FlashTempK - StandardAmbientKelvin) * std::min(1.0f, DeltaSeconds * 1.4f));
-            W.SmokeEmissionRate   = std::max(W.TireFireIntensity01 * 0.85f, W.SmokeEmissionRate * std::max(0.0f, 1.0f - DeltaSeconds * 6.0f));
-            W.FireFuelRate        = W.TireFireIntensity01 * 0.90f;
+            W.TreadTempK = std::max(StandardAmbientKelvin,
+                W.TreadTempK - (W.TreadTempK - StandardAmbientKelvin) * std::min(1.0f, DeltaSeconds * 0.12f));
+            AdvanceTyreCombustion(W.Combustion, W.TreadTempK, TireSpec.IgnitionTempK, 0.0f,
+                W.TreadDepthMm / std::max(TireSpec.InitialTreadDepthMm, 0.1f), DeltaSeconds);
+            W.SmokeEmissionRate   = std::max(W.Combustion.Intensity01 * 0.85f, W.SmokeEmissionRate * std::max(0.0f, 1.0f - DeltaSeconds * 6.0f));
+            W.FireFuelRate        = W.Combustion.Intensity01 * std::min(1.0f, W.Combustion.FuelRemaining01 * 4.0f);
             W.FrictionRegime      = FrictionRegimeCategory::Kinetic;
             continue;
         }
@@ -3176,7 +3180,7 @@ void VehiclePhysicsRig::SolveTireTraction(
         const float UnderInflateMult  = std::clamp(TireSpec.OptimalInflationPsi / std::max(W.InflationPressurePsi, 12.0f), 0.75f, 2.2f);
         const float HysteresisPowW    = 0.0085f * W.VerticalLoadN * std::fabs(VxBase) * UnderInflateMult;
         // Self-sustaining burning rubber radiates heat back into the tread & flash skin
-        const float FireSelfHeatW     = W.TireFireIntensity01 * 5200.0f;
+        const float FireSelfHeatW     = W.Combustion.Intensity01 * 1000.0f;
 
         const float AirFlowMult       = 1.0f + 0.085f * GroundSpeedMps + 0.03f * std::fabs(W.AngularVelocityRadS * R);
         const float ExposedAreaM2     = std::max(W.ContactPatchAreaM2 * 3.8f, TireSpec.WidthMeters * 0.24f);
@@ -3226,37 +3230,23 @@ void VehiclePhysicsRig::SolveTireTraction(
         const float LoadNorm      = std::clamp(W.VerticalLoadN / 3800.0f, 0.0f, 1.85f);
         const float PressDrive    = std::clamp(W.ContactPatchKPa / 230.0f, 0.45f, 1.65f);
         const float SlipSmokeFlux = PyroRamp * SlipGate * LoadNorm * PressDrive;
-        const float FireSmokeFlux = W.TireFireIntensity01 * 0.95f;
+        const float FireSmokeFlux = W.Combustion.Intensity01 * 0.95f;
         const float TargetSmoke   = std::clamp(SlipSmokeFlux + FireSmokeFlux, 0.0f, 2.0f);
         W.SmokeEmissionRate      += (TargetSmoke - W.SmokeEmissionRate) * std::min(1.0f, DeltaSeconds * 9.0f);
 
-        // Self-sustaining rubber auto-ignition & burnout fire
-        const float PeakRubberTempK = std::max(W.FlashTempK, W.TreadTempK);
-        if (PeakRubberTempK >= TireSpec.IgnitionTempK && (W.SlipSpeedMps > 1.5f || W.TireFireIntensity01 > 0.05f))
-        {
-            const float IgniteRate = 0.42f + 0.008f * (PeakRubberTempK - TireSpec.IgnitionTempK);
-            W.TireFireIntensity01  = std::min(1.0f, W.TireFireIntensity01 + IgniteRate * DeltaSeconds);
-        }
-        else if (W.TireFireIntensity01 > 0.0f)
-        {
-            // High-speed airflow can slowly knock back a small ember; intense tyre fires stay self-sustaining until rubber depletes
-            const float DecayRate = (W.TireFireIntensity01 < 0.25f)
-                ? (0.14f + 0.010f * GroundSpeedMps)
-                : (0.025f + 0.002f * GroundSpeedMps);
-            W.TireFireIntensity01 = std::max(0.0f, W.TireFireIntensity01 - DecayRate * DeltaSeconds);
-        }
-        W.FireFuelRate = (W.TireFireIntensity01 > 0.01f)
-            ? std::clamp(W.TireFireIntensity01 * (0.95f + 0.35f * SlipGate) * (0.45f + 0.55f * PressDrive), 0.0f, 2.0f)
-            : 0.0f;
+        // Bulk heat must be sustained under external sliding work; flash temperature cannot seed fire.
+        AdvanceTyreCombustion(W.Combustion, W.TreadTempK, TireSpec.IgnitionTempK, SlipPowW,
+            W.TreadDepthMm / std::max(TireSpec.InitialTreadDepthMm, 0.1f), DeltaSeconds);
+        W.FireFuelRate = W.Combustion.Intensity01 * std::min(1.0f, W.Combustion.FuelRemaining01 * 4.0f);
 
         // Accelerated wear + structural carcass blowout on extreme fire / cord depletion
         const float SlipEnergyMJ = SlipPowW * DeltaSeconds * 1.0e-6f;
         const float ThermalWear  = (W.TreadTempK > TireSpec.OverheatTempK)
-            ? (2.5f + 2.0f * W.TireFireIntensity01)
+            ? (2.5f + 2.0f * W.Combustion.Intensity01)
             : 1.0f;
         W.TreadDepthMm = std::max(
             0.0f,
-            W.TreadDepthMm - SlipEnergyMJ * TireSpec.WearRateMmPerMJ * ThermalWear - W.TireFireIntensity01 * 0.045f * DeltaSeconds);
+            W.TreadDepthMm - SlipEnergyMJ * TireSpec.WearRateMmPerMJ * ThermalWear - W.Combustion.Intensity01 * 0.045f * DeltaSeconds);
         if (!W.BlowoutActive && W.VerticalLoadN > 800.0f
             && (W.TreadDepthMm <= 0.12f || W.CarcassTempK >= TireSpec.BlowoutTempK))
         {
@@ -3471,7 +3461,7 @@ void VehiclePhysicsRig::PublishReading(
                 R.SlipSpeedMps              = W.SlipSpeedMps;
                 R.SmokeEmissionRate         = W.SmokeEmissionRate;
                 R.FireFuelRate              = W.FireFuelRate;
-                R.TireFireIntensity01       = W.TireFireIntensity01;
+                R.TireFireIntensity01       = W.Combustion.Intensity01;
                 R.BlowoutActive             = W.BlowoutActive;
                 R.TreadDepthMm              = W.TreadDepthMm;
                 R.FrictionRegime            = W.FrictionRegime;

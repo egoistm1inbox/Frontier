@@ -100,11 +100,12 @@ void VerifySmokeMotionCpu()
     }
     const RigidOrientationQuaternion Rotation { 0.0f, 0.0f, 0.0f, 1.0f };
     Frontier::GeometricRaster::WorldSceneSpecification Lighting {};
+    Axis3D SmokeVelocity {};
     const auto Advance = [&](const uint32_t Ticks, const Axis3D Velocity = Axis3D{})
     {
         for (uint32_t Tick = 0u; Tick < Ticks; ++Tick)
         {
-            Smoke.StepFromVehicleCorners({}, Rotation, Velocity, Corners, 1.0f / 60.0f, &Lighting);
+            Smoke.StepFromVehicleCorners({}, Rotation, SmokeVelocity + Velocity, Corners, 1.0f / 60.0f, &Lighting);
         }
     };
     Advance(120u);
@@ -130,6 +131,7 @@ void VerifySmokeMotionCpu()
           "Ordinary cold rolling does not release smoke even at road speed");
     auto& Rear = Corners[2];
     Rear.ContactPointWorldM = { -1.3f, 0.8f, 0.0f };
+    SmokeVelocity = { 10.0f, 3.0f, 0.0f };
     Rear.FlashTempKelvin = 480.0f;
     Rear.SlipSpeedMps = 8.0f;
     Rear.SmokeEmissionRate = 0.8f;
@@ -182,6 +184,7 @@ void VerifySmokeMotionCpu()
     Advance(1u);
     Check(Smoke.InspectMotionForces().empty(), "Motion-off comparison removes all new force descriptors");
     Smoke.ConfigureSmokeMotionEnabled(true);
+    SmokeVelocity = {};
     Rear.SmokeEmissionRate = 0.0f;
     Rear.SlipSpeedMps = 0.0f;
     Rear.LongitudinalForceN = 0.0f;
@@ -502,7 +505,7 @@ void VerifyNativeFluidOcclusion(const std::filesystem::path& ShaderDirectory)
     MotionCorners[2].FlashTempKelvin = 480.0f;
     MotionCorners[2].SmokeEmissionRate = 0.8f;
     MotionCorners[2].SlipSpeedMps = 8.0f;
-    MotionDescriptorProducer.StepFromVehicleCorners({}, { 0.0f, 0.0f, 0.0f, 1.0f }, {}, MotionCorners, 1.0f / 30.0f);
+    MotionDescriptorProducer.StepFromVehicleCorners({}, { 0.0f, 0.0f, 0.0f, 1.0f }, { 10.0f, 3.0f, 0.0f }, MotionCorners, 1.0f / 30.0f);
     const auto MotionDescriptors = MotionDescriptorProducer.InspectMotionForces();
     Check(MotionDescriptors.size() == 6u, "Native verification uses the six production smoke-motion descriptors");
     std::array<std::vector<uint16_t>, 2u> NativeMotionVelocity {};
@@ -535,6 +538,40 @@ void VerifyNativeFluidOcclusion(const std::filesystem::path& ShaderDirectory)
     }
     Check(!NativeMotionVelocity[0].empty() && NativeMotionVelocity[0] != NativeMotionVelocity[1],
           "Production force descriptors change actual GPU velocity after retired descriptor slots are reused");
+
+    VehicleTyreFluidCoupling Airborne {};
+    VehicleTyreFluidConfiguration FlightConfiguration {};
+    FlightConfiguration.GridCells = { 32u, 36u, 32u };
+    FlightConfiguration.FixedFluidStepHz = 0.0f;
+    FlightConfiguration.PressureIterations = 4u;
+    FlightConfiguration.FireConfirmationSec = 0.0f;
+    Check(Airborne.AttachVulkanInterchange(&Device) && Airborne.Initialize(FlightConfiguration, {}, ShaderDirectory),
+          "Native flight coupling initialized on the production Vulkan executor");
+    std::array<PhysicsSpace::WheelCornerReading, 4u> FlightCorners {};
+    FlightCorners[2].WheelHubLocalMeters = { -1.3f, 0.8f, 0.0f };
+    FlightCorners[2].TreadTempKelvin = 650.0f;
+    FlightCorners[2].TireFireIntensity01 = 0.8f;
+    FlightCorners[2].FireFuelRate = 0.5f;
+    bool NativeFlightValid = true;
+    for (uint32_t Pose = 0u; Pose < 5u; ++Pose)
+    {
+        const float Angle = static_cast<float>(Pose) * 1.57079633f;
+        const float Altitude = 30.0f + static_cast<float>(Pose) * 25.0f;
+        Airborne.StepFromVehicleCorners({ 0.0f, 0.0f, Altitude },
+            { 0.0f, std::sin(Angle * 0.5f), 0.0f, std::cos(Angle * 0.5f) }, {}, FlightCorners, 1.0f / 30.0f);
+        const auto AirFeed = Airborne.InspectVolumeGpuFeed();
+        (void)Device.AwaitTimelineTick(AirFeed.LastSubmittedTimeline);
+        std::vector<uint16_t> Words;
+        const bool Read = ReadNativeFluidWords(Device, Airborne.InspectExecutor().InspectActiveStateImage(), Words);
+        bool DensityPresent = false;
+        for (size_t Word = 0u; Word < Words.size(); Word += 4u)
+            DensityPresent = DensityPresent || ((Words[Word] & 0x7fffu) != 0u);
+        NativeFlightValid = NativeFlightValid && Read && DensityPresent && AirFeed.GpuResident &&
+            AirFeed.CentreMeters[1] > Altitude - 0.5f && AirFeed.CentreMeters[1] < Altitude + 0.5f;
+    }
+    Check(NativeFlightValid, "Actual GPU scalar readbacks contain airborne fire through a full flip from 30 to 130 metres altitude");
+    Check(Airborne.InspectHeadlessState().State.Cells.empty(), "Native flight proof never substitutes a CPU volume");
+    Airborne.Teardown();
 
     FluidVulkanGpuExecutor Solver {};
     Check(Solver.AttachVulkanInterchange(&Device), "Native verification uses the existing Frontier solver");
@@ -873,6 +910,106 @@ void VerifyNativeFluidOcclusion(const std::filesystem::path& ShaderDirectory)
 
 } // namespace
 
+void VerifyFlightAndCombustionCpu()
+{
+    using namespace Frontier::SimulationSpace::PhysicsSpace;
+    using namespace Frontier::SimulationSpace::Fluid;
+    using Frontier::Mathematics::Axis3D;
+    std::cout << "\n[Test 6] Drift-only Release, Vertical Flight, Finite Combustion, Open Outflow\n";
+    TyreCombustionState Fire {};
+    for (uint32_t I = 0u; I < 1200u; ++I)
+        AdvanceTyreCombustion(Fire, 328.15f, 613.15f, 50000.0f, 1.0f, 1.0f / 120.0f);
+    Check(Fire.Intensity01 == 0.0f, "External sliding power without bulk heat cannot ignite a flash fire");
+    for (uint32_t I = 0u; I < 600u; ++I)
+        AdvanceTyreCombustion(Fire, 650.0f, 613.15f, 50000.0f, 1.0f, 1.0f / 120.0f);
+    Check(Fire.Intensity01 == 0.0f, "Five seconds of overheated bulk rubber is insufficient to ignite");
+    for (uint32_t I = 0u; I < 1200u; ++I)
+        AdvanceTyreCombustion(Fire, 650.0f, 613.15f, 50000.0f, 1.0f, 1.0f / 120.0f);
+    Check(Fire.Intensity01 > 0.5f && Fire.FuelRemaining01 < 1.0f, "Sustained severe bulk heating ignites and consumes finite rubber fuel");
+    for (uint32_t I = 0u; I < 480u; ++I)
+        AdvanceTyreCombustion(Fire, 650.0f, 613.15f, 0.0f, 1.0f, 1.0f / 120.0f);
+    Check(Fire.Intensity01 == 0.0f, "Removing sliding heat extinguishes even a hot tyre within four seconds, including in air");
+    for (uint32_t I = 0u; I < 7200u; ++I)
+        AdvanceTyreCombustion(Fire, 650.0f, 613.15f, 50000.0f, 1.0f, 1.0f / 120.0f);
+    Check(Fire.Intensity01 == 0.0f && Fire.FuelRemaining01 <= 0.01f,
+          "Prolonged heating cannot sustain or reignite depleted rubber fuel");
+
+    VehicleTyreFluidConfiguration Configuration {};
+    Configuration.GridCells = { 32u, 36u, 32u };
+    Configuration.FixedFluidStepHz = 0.0f;
+    Configuration.PressureIterations = 4u;
+    Configuration.FireConfirmationSec = 0.0f; // Supplies already-established fire for flight geometry checks only.
+    VehicleTyreFluidCoupling Smoke {};
+    Check(Smoke.Initialize(Configuration), "Flight regression initialized");
+    std::array<WheelCornerReading, 4u> Corners {};
+    Corners[2].InContact = true;
+    Corners[2].VerticalLoadNewtons = 3800.0f;
+    Corners[2].FlashTempKelvin = 510.0f;
+    Corners[2].TreadTempKelvin = 450.0f;
+    Corners[2].SlipSpeedMps = 10.0f;
+    Corners[2].LongitudinalForceN = 4000.0f;
+    Corners[2].SmokeEmissionRate = 0.8f;
+    const RigidOrientationQuaternion Identity { 0.0f, 0.0f, 0.0f, 1.0f };
+    for (uint32_t Tick = 0u; Tick < 10u; ++Tick)
+        Smoke.StepFromVehicleCorners({}, Identity, {}, Corners, 1.0f / 60.0f);
+    Check(Smoke.InspectLastSources().empty(), "Hot stationary wheelspin cannot produce ordinary drift smoke");
+    for (uint32_t Tick = 0u; Tick < 10u; ++Tick)
+        Smoke.StepFromVehicleCorners({}, Identity, { 15.0f, 0.0f, 0.0f }, Corners, 1.0f / 60.0f);
+    Check(Smoke.InspectLastSources().empty(), "Hot straight-line wheelspin cannot produce ordinary drift smoke");
+    for (uint32_t Tick = 0u; Tick < 10u; ++Tick)
+        Smoke.StepFromVehicleCorners({}, Identity, { 10.0f, 3.0f, 0.0f }, Corners, 1.0f / 60.0f);
+    Check(Smoke.InspectTelemetry().DriftActive && !Smoke.InspectLastSources().empty(), "Hot loaded lateral drift releases tyre smoke");
+    Corners[2].InContact = false;
+    for (uint32_t Tick = 0u; Tick < 45u; ++Tick)
+        Smoke.StepFromVehicleCorners({ 0.0f, 0.0f, 30.0f }, Identity, { 10.0f, 3.0f, 4.0f }, Corners, 1.0f / 60.0f);
+    Check(!Smoke.InspectTelemetry().DriftActive && Smoke.InspectLastSources().empty(), "Leaving a ramp stops contact smoke even while sideslipping in air");
+
+    Corners[2].TreadTempKelvin = 650.0f;
+    Corners[2].TireFireIntensity01 = 0.8f;
+    Corners[2].FireFuelRate = 0.5f;
+    Corners[2].WheelHubLocalMeters = { -1.3f, 0.8f, 0.0f };
+    bool FlightBoundsValid = true;
+    bool FlightDensityValid = true;
+    for (uint32_t Pose = 0u; Pose < 5u; ++Pose)
+    {
+        const float Angle = static_cast<float>(Pose) * 1.57079633f;
+        const RigidOrientationQuaternion Pitch { 0.0f, std::sin(Angle * 0.5f), 0.0f, std::cos(Angle * 0.5f) };
+        const float Altitude = 30.0f + static_cast<float>(Pose) * 25.0f;
+        Smoke.StepFromVehicleCorners({ 0.0f, 0.0f, Altitude }, Pitch, {}, Corners, 1.0f / 60.0f);
+        const auto Feed = Smoke.InspectVolumeGpuFeed();
+        const float Bottom = Feed.CentreMeters[1] - Feed.GridCells[1] * Feed.CellSizeMeters * 0.5f;
+        const float Top = Feed.CentreMeters[1] + Feed.GridCells[1] * Feed.CellSizeMeters * 0.5f;
+        FlightBoundsValid = FlightBoundsValid && Feed.CentreMeters[1] > Altitude - 0.5f &&
+            Feed.CentreMeters[1] < Altitude + 0.5f && Smoke.InspectLastSources().size() > 0u;
+        for (const auto& Source : Smoke.InspectLastSources())
+        {
+            FlightBoundsValid = FlightBoundsValid && Source.PositionMeters[1] - std::fabs(Source.Orientation[1]) > Bottom &&
+                Source.PositionMeters[1] + std::fabs(Source.Orientation[1]) < Top;
+        }
+        const auto& Cells = Smoke.InspectHeadlessState().State.Cells;
+        FlightDensityValid = FlightDensityValid && std::any_of(Cells.begin(), Cells.end(), [](const auto& Cell) { return Cell[0] > 0.0f; });
+    }
+    Check(FlightBoundsValid, "Burning wheel seats stay inside the translating volume through a full pitch flip at 30 to 130 metres altitude");
+    Check(FlightDensityValid, "Flipped airborne fire actually injects density at every tested altitude");
+
+    FluidCpuSimulationState Volume {};
+    Volume.InitializeFixed({ 8u, 8u, 8u }, 0.25f, { 0.0f, 10.0f, 0.0f });
+    for (auto& Cell : Volume.State.Cells) Cell = { 1.0f, 2.0f, 0.0f, 0.0f };
+    FluidThermodynamicsUniformBlock Thermo {};
+    Thermo.Volume = Volume.TileBank.BuildVolumeUniforms(FluidBoundaryOrdinal::InfiniteFloor, {});
+    Thermo.ThermoControl = { 1.0f / 30.0f, 0.0f, 0.0f, 0.0f };
+    FluidVolumeGridCpu Cooled {};
+    RunFluidThermodynamicsCpu(Thermo, Volume.State, Cooled);
+    Check(Cooled.FetchClamped(4, 7, 4)[0] < Cooled.FetchClamped(4, 4, 4)[0], "Dense InfiniteFloor now damps its open top instead of retaining a roof-height sheet");
+    for (auto& Cell : Volume.Velocity.Cells) Cell = { 0.0f, -4.0f, 0.0f, 0.0f };
+    FluidAdvectUniformBlock Advect {};
+    Advect.Volume = Thermo.Volume;
+    Advect.AdvectParams = { 0.05f, 1.0f, 1.0f, 0.0f };
+    FluidVolumeGridCpu Transported {};
+    RunFluidAdvectCpu(Advect, Volume.Velocity, Volume.State, Transported);
+    Check(Transported.FetchClamped(4, 7, 4)[0] == 0.0f, "Open-boundary backtraces sample ambient rather than duplicating top-edge gas");
+}
+
 int main(int ArgumentCount, char** Arguments)
 {
     using namespace Frontier::SimulationSpace;
@@ -1163,8 +1300,8 @@ int main(int ArgumentCount, char** Arguments)
     std::cout << "\n[Test 5] Unified Fluid Source Projection Regressions\n";
     {
         const VehicleTyreFluidConfiguration Defaults {};
-        Check(Defaults.GridCells == std::array<uint32_t, 3>{ 80u, 24u, 80u } && Defaults.PressureIterations == 12u,
-              "AutoSpace uses the budgeted 80x24x80 grid and 12 pressure sweeps");
+        Check(Defaults.GridCells == std::array<uint32_t, 3>{ 96u, 32u, 96u } && Defaults.PressureIterations == 12u,
+              "AutoSpace uses the budgeted 96x32x96 grid and 12 pressure sweeps");
         Check(Defaults.FixedFluidStepHz == 30.0f && Defaults.IdleSleepGraceSec == 4.0f && Defaults.UseMacCormack,
               "30 Hz MacCormack solver uses a four second residual tail");
         Check(sizeof(FluidInjectUniformBlock) == 560u && sizeof(FluidSunTransmittanceUniformBlock) == 208u,
@@ -1189,7 +1326,7 @@ int main(int ArgumentCount, char** Arguments)
         }
         const auto ColdCorners = Corners;
         const RigidOrientationQuaternion Rotation { 0.0f, 0.0f, 0.0f, 1.0f };
-        const auto Advance = [&](uint32_t Ticks, const Axis3D& Velocity = Axis3D{})
+        const auto Advance = [&](uint32_t Ticks, const Axis3D& Velocity = Axis3D{ 10.0f, 3.0f, 0.0f })
         {
             for (uint32_t Tick = 0u; Tick < Ticks; ++Tick)
             {
@@ -1318,7 +1455,7 @@ int main(int ArgumentCount, char** Arguments)
         Corners[2].SlipSpeedMps = 8.0f;
         Corners[2].VerticalLoadNewtons = 3800.0f;
         Corners[2].FlashTempKelvin = 480.0f;
-        Projection.StepFromVehicleCorners({}, Rotation, {}, Corners, 1.0f / 15.0f);
+        Projection.StepFromVehicleCorners({}, Rotation, { 10.0f, 3.0f, 0.0f }, Corners, 1.0f / 15.0f);
         Check(Projection.InspectTelemetry().FluidStepCount == 1u, "A long game tick executes at most one fluid step");
         const auto Feed = Projection.InspectVolumeGpuFeed();
         Check(Feed.SunGridCells == std::array<uint32_t, 3>{ 6u, 4u, 6u }, "The native solver publishes half-resolution sunlight dimensions");
@@ -1341,7 +1478,7 @@ int main(int ArgumentCount, char** Arguments)
         for (uint32_t Substep = 0u; Substep < 4u; ++Substep)
         {
             Projection.ConfigurePresentationOrdinal(17u);
-            Projection.StepFromVehicleCorners({}, Rotation, {}, Corners, 1.0f / 15.0f);
+            Projection.StepFromVehicleCorners({}, Rotation, { 10.0f, 3.0f, 0.0f }, Corners, 1.0f / 15.0f);
         }
         Check(Projection.InspectTelemetry().FluidStepCount == BeforeBudgetTicks + 1u,
               "Fixed callbacks sharing a presentation ordinal cannot multiply solver work");
@@ -1353,6 +1490,7 @@ int main(int ArgumentCount, char** Arguments)
 
     VerifyChassisObstructionCpu();
     VerifySmokeMotionCpu();
+    VerifyFlightAndCombustionCpu();
 
     if (ArgumentCount > 1 && std::string_view(Arguments[1]) == "--gpu")
     {

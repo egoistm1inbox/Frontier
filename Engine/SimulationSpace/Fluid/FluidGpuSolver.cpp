@@ -202,6 +202,21 @@ float EvaluateReleaseSourceMaskCpu(
     return Frontier::Mathematics::ClampScalar(mask, 0.0f, 1.0f);
 }
 
+namespace
+{
+[[nodiscard]] std::array<float, 4> SampleFluidTransportCpu(
+    const FluidVolumeGridCpu& Grid, const FluidVolumeUniformBlock& Volume,
+    const float X, const float Y, const float Z) noexcept
+{
+    const bool Outside = X < 0.0f || Y < 0.0f || Z < 0.0f ||
+        X >= static_cast<float>(Grid.Width) || Y >= static_cast<float>(Grid.Height) || Z >= static_cast<float>(Grid.Depth);
+    const bool Open = Volume.GridBoundary[3] == 2 ||
+        (Volume.GridBoundary[3] == 1 && Y >= static_cast<float>(Grid.Height)) ||
+        (Volume.GridBoundary[3] == 3 && Y + static_cast<float>(Volume.CellOriginSparse[1]) >= 0.0f);
+    return Outside && Open ? std::array<float, 4>{} : Grid.SampleTrilinear(X, Y, Z);
+}
+}
+
 void RunFluidAdvectCpu(
     const FluidAdvectUniformBlock& uniforms,
     const FluidVolumeGridCpu& velocity,
@@ -235,11 +250,11 @@ void RunFluidAdvectCpu(
                 const float mx = cx - direction * 0.5f * dt * vel[0] * invH;
                 const float my = cy - direction * 0.5f * dt * vel[1] * invH;
                 const float mz = cz - direction * 0.5f * dt * vel[2] * invH;
-                const auto midVel = velocity.SampleTrilinear(mx, my, mz);
+                const auto midVel = SampleFluidTransportCpu(velocity, uniforms.Volume, mx, my, mz);
                 const float ox = cx - direction * dt * midVel[0] * invH;
                 const float oy = cy - direction * dt * midVel[1] * invH;
                 const float oz = cz - direction * dt * midVel[2] * invH;
-                const auto sampled = source.SampleTrilinear(ox, oy, oz);
+                const auto sampled = SampleFluidTransportCpu(source, uniforms.Volume, ox, oy, oz);
                 output.Cells[output.LinearIndex(static_cast<int32_t>(x), static_cast<int32_t>(y), static_cast<int32_t>(z))] = {
                     sampled[0] * dissipation,
                     sampled[1] * dissipation,
@@ -288,7 +303,7 @@ void RunFluidMacCormackCpu(
                 const float cz = static_cast<float>(z) + 0.5f;
 
                 const auto vel = velocity.FetchClamped(ix, iy, iz);
-                const auto midVel = velocity.SampleTrilinear(
+                const auto midVel = SampleFluidTransportCpu(velocity, uniforms.Volume,
                     cx - 0.5f * dt * vel[0] * invH,
                     cy - 0.5f * dt * vel[1] * invH,
                     cz - 0.5f * dt * vel[2] * invH);
@@ -529,7 +544,7 @@ namespace
     const int32_t cy,
     const int32_t cz) noexcept
 {
-    if (vol.GridBoundary[3] == 3)
+    if (vol.GridBoundary[3] == 3 && vol.CellOriginSparse[3] != 0)
     {
         return 1.0f;
     }
@@ -797,7 +812,8 @@ void RunFluidDivergenceCpu(
                 divergence -= expansion * 0.08f * st[3];
 
                 const float flame    = Frontier::Mathematics::ClampScalar((st[1] - fireThreshold) / fireSoftness, 0.0f, 1.0f);
-                const float presence = Frontier::Mathematics::EvaluateSmoothStep(fireThreshold * 0.7f, fireThreshold * 1.15f, st[1]);
+                const float presence = Frontier::Mathematics::EvaluateSmoothStep(fireThreshold * 0.7f, fireThreshold * 1.15f, st[1]) *
+                    Frontier::Mathematics::EvaluateSmoothStep(0.01f, 0.20f, st[3]);
                 const float lightSrc = std::min(8.0f, presence * (0.2f + 4.0f * flame * flame));
 
                 outputDivergence.Cells[outputDivergence.LinearIndex(ix, iy, iz)] = { divergence, lightSrc, 0.0f, 0.0f };

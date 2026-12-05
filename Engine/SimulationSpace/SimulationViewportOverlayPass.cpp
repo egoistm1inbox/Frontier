@@ -1419,7 +1419,7 @@ bool SimulationViewportOverlayPass::ExecuteFluidComputeDepthOccludedComposite(
     u.SunColorAnisotropy = { request.SunColor[0], request.SunColor[1], request.SunColor[2], 0.56f };
     u.AlbedoDensityScale = { 0.88f, 0.90f, 0.93f, 1.15f };
     u.AmbientAbsorption  = { request.AmbientSkyColor[0], request.AmbientSkyColor[1], request.AmbientSkyColor[2], 1.35f };
-    u.FireParams         = { 4.2f, 1.15f, 2.65f, request.FireLightStrength };
+    u.FireParams         = { 0.65f, 1.15f, 2.65f, request.FireLightStrength };
     u.DetailGroundTime   = {
         std::clamp(request.FluidDetailStrength, 0.0f, 1.0f),
         std::clamp(request.FluidDetailFrequency, 0.05f, 4.0f),

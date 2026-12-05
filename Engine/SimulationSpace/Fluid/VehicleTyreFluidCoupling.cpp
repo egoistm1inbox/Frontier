@@ -38,12 +38,12 @@ void VehicleTyreFluidCoupling::ConfigureTyreFluidStepSettings() noexcept
     StepSettings_.Boundary             = FluidBoundaryOrdinal::InfiniteFloor;
     StepSettings_.Dissipation          = 0.965f; // Lingering rubber smoke trail in world space
     StepSettings_.VelocityDissipation  = 0.94f;
-    StepSettings_.Buoyancy             = 1.25f;  // Hot tyre smoke & flames rise cleanly off the tarmac
+    StepSettings_.Buoyancy             = 0.85f;  // Hot tyre smoke & flames rise cleanly off the tarmac
     StepSettings_.Gravity              = 0.14f;  // Cool dense tyre smoke hugs asphalt before lifting
     StepSettings_.AmbientTemperature   = 0.0f;
     StepSettings_.Cooling              = 0.58f;  // Natural flame-to-soot thermal cooling
     StepSettings_.Combustion           = 1.65f;  // Volatile rubber fuel ignites into hot buoyant flames
-    StepSettings_.Expansion            = 0.85f;  // Thermal expansion pressure impulse in burning rubber
+    StepSettings_.Expansion            = 0.30f;  // Thermal expansion pressure impulse in burning rubber
     StepSettings_.FireThreshold        = 1.15f;
     StepSettings_.FireSoftness         = 2.65f;
     StepSettings_.Vorticity            = Config_.VorticityConfinement;
@@ -63,7 +63,7 @@ bool VehicleTyreFluidCoupling::Initialize(
     const float halfHeightY = static_cast<float>(Config_.GridCells[1]) * Config_.CellSizeMeters * 0.5f;
     const std::array<float, 3> initialCentreYUp {
         initialVehiclePosZUp[0],
-        initialVehiclePosZUp[2] + halfHeightY - Config_.CellSizeMeters * 0.5f,
+        std::max(halfHeightY - Config_.CellSizeMeters * 0.5f, initialVehiclePosZUp[2] + 0.25f),
         -initialVehiclePosZUp[1]
     };
 
@@ -83,6 +83,7 @@ bool VehicleTyreFluidCoupling::Initialize(
     }
 
     FireExposureSec_   = {};
+    DriftActive_       = false;
     PrevBlowoutActive_  = { false, false, false, false };
     BlowoutBurstTimer_  = { 0.0f, 0.0f, 0.0f, 0.0f };
     WheelSmokeEngaged_  = { false, false, false, false };
@@ -185,7 +186,7 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
     const float halfHeightY = static_cast<float>(Config_.GridCells[1]) * Config_.CellSizeMeters * 0.5f;
     const std::array<float, 3> targetCentreYUp {
         chassisPosZUp.X,
-        chassisPosZUp.Z + halfHeightY - Config_.CellSizeMeters * 0.5f,
+        std::max(halfHeightY - Config_.CellSizeMeters * 0.5f, chassisPosZUp.Z + 0.25f),
         -chassisPosZUp.Y
     };
     const FluidColliderBox* ChassisBox = InspectChassisBox();
@@ -205,6 +206,18 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
     static constexpr float kMinSlipMps    = 0.65f;
     static constexpr float kOnsetRiseSec  = 0.25f;
     static constexpr float kOnsetFallSec  = 0.08f;
+
+    // Planar chassis sideslip, not steering or wheelspin alone, enables ordinary tyre smoke.
+    const float PlanarSpeed = std::hypot(chassisLinearVelZUp.X, chassisLinearVelZUp.Y);
+    const float ForwardSpeed = chassisLinearVelZUp.X * fwdWorldZUp.X + chassisLinearVelZUp.Y * fwdWorldZUp.Y;
+    const float LateralSpeed = chassisLinearVelZUp.X * leftWorldZUp.X + chassisLinearVelZUp.Y * leftWorldZUp.Y;
+    const float Sideslip = std::atan2(std::fabs(LateralSpeed), std::max(std::fabs(ForwardSpeed), 0.01f));
+    const bool LoadedSlide = std::any_of(corners.begin(), corners.end(), [](const auto& Corner)
+    {
+        return Corner.InContact && Corner.VerticalLoadNewtons > 50.0f && Corner.SlipSpeedMps >= 0.65f;
+    });
+    DriftActive_ = LoadedSlide && PlanarSpeed >= (DriftActive_ ? 3.0f : 4.2f) &&
+        std::fabs(LateralSpeed) >= (DriftActive_ ? 0.8f : 1.5f) && Sideslip >= (DriftActive_ ? 0.0873f : 0.1396f);
 
     ActiveSourceCount_               = 0u;
     std::array<PhysicsSpace::WheelCornerReading, 4u> VisibleCorners {};
@@ -259,7 +272,7 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
         }
         // Physical fire can linger after a short flash while bulk rubber is not burning. Its smoke reading
         // must not bypass visible-fire confirmation after stopping. Keep genuine stationary wheelspin valid.
-        const bool SlidingContact = w.InContact && w.VerticalLoadNewtons > 50.0f && w.SlipSpeedMps >= kMinSlipMps;
+        const bool SlidingContact = DriftActive_ && w.InContact && w.VerticalLoadNewtons > 50.0f && w.SlipSpeedMps >= kMinSlipMps;
         const float rawSmokeRate = (SlidingContact || VisibleFire)
             ? std::clamp(w.SmokeEmissionRate, 0.0f, 0.85f) * RubberHeat : 0.0f;
         const bool powerEligible = RubberHeat > 0.0f && SlidingContact &&
@@ -281,7 +294,7 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
 
         // Filter the rate itself: an onset multiplier would otherwise cut smoke instantly below 200 W,
         // bypassing the release threshold plus the 80 ms falling ramp.
-        const float smokeFlux = WheelSmokeRate_[i] + ((BlowoutBurstTimer_[i] > 0.0f) ? 1.45f : 0.0f);
+        const float smokeFlux = WheelSmokeRate_[i] + ((DriftActive_ && BlowoutBurstTimer_[i] > 0.0f) ? 0.50f : 0.0f);
         const float fireLevel      = std::clamp(VisibleCorners[i].TireFireIntensity01, 0.0f, 1.0f);
         peakFireIntensity01 = std::max(peakFireIntensity01, fireLevel);
         const float fuelFlux       = std::max(0.0f, VisibleCorners[i].FireFuelRate);
@@ -341,12 +354,12 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
         // Thermal buoyancy + ignition temperature rate (FluidInjectCompute integrates state += dt * mask * rate)
         const float tempExcessNorm = std::clamp((std::max(w.FlashTempKelvin, w.TreadTempKelvin) - 390.0f) / 260.0f, 0.0f, 1.0f);
         const float fluidTemp      = isBurning
-            ? (6.5f + fireLevel * Config_.FireTempGain)
+            ? (1.2f + fireLevel * Config_.FireTempGain)
             : (0.40f + tempExcessNorm * 0.30f); // Warm smoke stays below ignition and visible incandescence
         const float fluidFuel      = isBurning
-            ? std::clamp(fuelFlux * Config_.FireFuelGain + fireLevel * 6.5f, 1.0f, 18.0f)
+            ? std::clamp(fuelFlux * Config_.FireFuelGain, 0.0f, 2.5f)
             : 0.0f;
-        const float totalDensity   = std::clamp(smokeFlux * Config_.SmokeGain + fireLevel * 3.5f, 0.0f, 18.0f);
+        const float totalDensity   = std::clamp(smokeFlux * Config_.SmokeGain + fireLevel * 0.8f, 0.0f, 18.0f);
         const float archShare      = (Config_.WheelArchPlumeShare > 0.01f && isSmoking)
             ? std::clamp(Config_.WheelArchPlumeShare, 0.0f, 0.45f)
             : 0.0f;
@@ -381,7 +394,7 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
             src.VelocityMps    = WorldZUpToFluidYUp({
                 chassisLinearVelZUp.X * 0.28f + outwardZUp.X * 0.24f,
                 chassisLinearVelZUp.Y * 0.28f + outwardZUp.Y * 0.24f,
-                2.60f
+                0.70f
             });
         }
 
@@ -546,6 +559,7 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
     Telemetry_.ActiveMotionForces     = MotionForceCount_;
     Telemetry_.ActiveSmokeWheels      = activeSmokeWheels;
     Telemetry_.ActiveFireWheels       = activeFireWheels;
+    Telemetry_.DriftActive            = DriftActive_;
     Telemetry_.RegisteredGiFireLights = giLightCount;
     Telemetry_.ActiveSourceCount      = ActiveSourceCount_;
     Telemetry_.ActiveColliderCount    = ActiveColliderCount_;
@@ -608,13 +622,13 @@ uint32_t VehicleTyreFluidCoupling::SynchronizeGiFireLights(
             w.ContactPointWorldM.Y,
             w.ContactPointWorldM.Z + 0.34f + firePower * 0.22f
         };
-        fireLight.RangeMeters     = 5.5f + firePower * 12.5f; // Up to 18 m dynamic illumination over tarmac, fenders & surroundings
+        fireLight.RangeMeters     = 1.0f + firePower * 2.5f; // Local tyre fire illumination, at most 3.5 m
         fireLight.Color           = {
             1.00f,
             0.36f + firePower * 0.22f,
             0.07f + firePower * 0.09f
         };
-        fireLight.Intensity       = (6.0f + firePower * 54.0f) * flicker;
+        fireLight.Intensity       = (firePower * 5.0f) * flicker;
         fireLight.RadiusMeters    = 0.28f + firePower * 0.18f; // Soft GGX area-sphere reflection on wet tarmac & car paint
         fireLight.Mobility        = GeometricRaster::LightMobility::Dynamic;
         fireLight.LightRigGroupId = kTyreFireLightRigGroupId;

@@ -77,6 +77,7 @@ void ResolveSunTransmittanceEntry(uint3 tid : SV_DispatchThreadID, uint lane : S
         float4 centerState = SampleVolumeDense(gState, gLinearClamp, uParams.Volume, cellPos);
         float  localPeak   = centerState.x * densityScale;
         float  localTemp   = centerState.y;
+        float  localReaction = centerState.w;
         float  fireGlow    = max(SampleVolumeDense(gPressure, gLinearClamp, uParams.Volume, cellPos).y, 0.0);
 
         const float3 offsets[6] = {
@@ -89,8 +90,9 @@ void ResolveSunTransmittanceEntry(uint3 tid : SV_DispatchThreadID, uint lane : S
             float4 s = SampleVolumeDense(gState, gLinearClamp, uParams.Volume, cellPos + offsets[k]);
             localPeak = max(localPeak, s.x * densityScale);
             localTemp = max(localTemp, s.y);
+            localReaction = max(localReaction, s.w);
         }
-        float localFire = smoothstep(fireThreshold * 0.65, fireThreshold * 1.15, localTemp);
+        float localFire = smoothstep(fireThreshold * 0.65, fireThreshold * 1.15, localTemp) * smoothstep(0.01, 0.20, localReaction);
         float localActivity = max(localPeak, localFire);
         // Smooth local fire glow radiance field from both diffused pressure.y and hot combustion core
         fireGlow = max(fireGlow, localFire * 1.15);

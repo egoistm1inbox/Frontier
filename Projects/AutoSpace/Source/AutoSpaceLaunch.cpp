@@ -1740,7 +1740,7 @@ int main(int ArgumentCount, char** ArgumentVector)
                     OverlayReq.SunColor           = { Scene.Sun.SolarIrradiance.R / SunPeak, Scene.Sun.SolarIrradiance.G / SunPeak, Scene.Sun.SolarIrradiance.B / SunPeak };
                     OverlayReq.SunIntensity       = std::clamp(SunPeak, 0.5f, 5.0f);
                     OverlayReq.AmbientSkyColor    = { Scene.SkyRadiance.R, Scene.SkyRadiance.G, Scene.SkyRadiance.B };
-                    OverlayReq.FireLightStrength  = 2.40f;
+                    OverlayReq.FireLightStrength  = 0.60f;
                     OverlayReq.FluidRaymarchSteps = 72.0f;
                     OverlayReq.FluidDetailStrength  = 0.58f;
                     OverlayReq.FluidDetailFrequency = 0.42f;

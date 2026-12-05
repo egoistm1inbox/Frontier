@@ -30,14 +30,14 @@ namespace Frontier::SimulationSpace::Fluid
 
 struct VehicleTyreFluidConfiguration
 {
-    std::array<uint32_t, 3> GridCells            { 80u, 24u, 80u }; // Fixed allocation; 16 m x 4.8 m x 16 m rolling extent
-    float                   CellSizeMeters       = 0.20f;           // [m]   - Crisp tyre-width voxel pitch
+    std::array<uint32_t, 3> GridCells            { 96u, 32u, 96u }; // Fixed allocation; 16 m x 5.33 m x 16 m rolling extent
+    float                   CellSizeMeters       = 1.0f / 6.0f;           // [m]   - Crisp tyre-width voxel pitch
     float                   FixedFluidStepHz     = 30.0f;           // [Hz]  - Decoupled compute cadence for 60-120+ FPS
     uint32_t                PressureIterations   = 12u;             // [cnt] - Warm-started Jacobi iterations
     float                   IdleSleepGraceSec    = 4.0f;           // [s]   - Short residual tail before idle sleep
     float                   SmokeGain            = 4.50f;          // [1/s] - Pyrolysis SmokeEmissionRate -> fluid density injection rate
-    float                   FireFuelGain         = 11.00f;          // [1/s] - FireFuelRate -> combustible fuel injection rate
-    float                   FireTempGain         = 18.00f;          // [1/s] - Flame temperature injection rate
+    float                   FireFuelGain         = 2.00f;          // [1/s] - FireFuelRate -> combustible fuel injection rate
+    float                   FireTempGain         = 3.00f;          // [1/s] - Flame temperature injection rate
     float                   WakeSlipstreamGain   = 0.35f;           // [-]   - Chassis rear slipstream wake strength
     float                   VorticityConfinement = 1.10f;           // [-]   - Crisp rolling drift curl vortices
     float                   WheelArchPlumeShare  = 0.15f;           // [-]   - VehicleHmiPrototype secondary rising wheel-arch plume ratio
@@ -68,6 +68,7 @@ struct VehicleTyreFluidTelemetry
     float    TotalSmokeFlux         = 0.0f;  // [-]   - Sum of active smoke emission across all 4 tyres
     float    PeakFireIntensity01    = 0.0f;  // [0..1]- Highest active tyre fire intensity
     float    PeakTreadTempKelvin    = 293.15f;
+    bool     DriftActive             = false; // [-] - Loaded lateral sliding at road speed
     bool     FluidActive            = false; // [-]   - True when volumetric smoke/fire should be rendered
     bool     GpuResident            = false; // [-]   - True when backed by live Vulkan 1.2 compute
     std::array<float, 3> GridCentreYUp { 0.0f, 2.5f, 0.0f };
@@ -172,6 +173,7 @@ private:
     uint32_t                                          ActiveSourceCount_  = 0u;
     uint32_t                                          ActiveColliderCount_ = 0u;
     std::array<bool, 4u>                              PrevBlowoutActive_  { false, false, false, false };
+    bool DriftActive_ = false;
     std::array<float, 4u>                             BlowoutBurstTimer_  { 0.0f, 0.0f, 0.0f, 0.0f };
     std::array<bool, 4u>                              WheelSmokeEngaged_  { false, false, false, false };
     std::array<float, 4u>                             WheelSmokeRate_     { 0.0f, 0.0f, 0.0f, 0.0f };

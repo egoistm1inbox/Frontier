@@ -72,6 +72,10 @@ public float4 FetchCellDense(Texture3D<float4> field, FluidVolumeUniformBlock vo
 /// Hardware trilinear sample on native VK_IMAGE_TYPE_3D RGBA16F volume; coordinate in cell units (cell i centre at i + 0.5).
 public float4 SampleVolumeDense(Texture3D<float4> field, SamplerState linearClamp, FluidVolumeUniformBlock vol, float3 coordinate)
 {
+    bool Outside = any(coordinate < float3(0.0, 0.0, 0.0)) || any(coordinate >= float3(vol.GridBoundary.xyz));
+    bool Open = vol.GridBoundary.w == 2 || (vol.GridBoundary.w == 1 && coordinate.y >= float(vol.GridBoundary.y)) ||
+        (vol.GridBoundary.w == 3 && coordinate.y + float(vol.CellOriginSparse.y) >= 0.0);
+    if (Outside && Open) return float4(0.0, 0.0, 0.0, 0.0);
     float3 uvw = clamp(coordinate, float3(0.5, 0.5, 0.5), float3(vol.GridBoundary.xyz) - float3(0.5, 0.5, 0.5))
                / max(float3(vol.GridBoundary.xyz), float3(1.0, 1.0, 1.0));
     return field.SampleLevel(linearClamp, uvw, 0.0);

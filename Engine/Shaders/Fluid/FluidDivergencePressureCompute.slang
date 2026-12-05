@@ -70,7 +70,7 @@ void DivergenceComputeEntry(uint3 dispatchThreadId : SV_DispatchThreadID)
     divergence -= expansion * 0.08 * state.w;
 
     float flame    = saturate((state.y - fireThreshold) / max(fireSoftness, 0.05));
-    float presence = smoothstep(fireThreshold * 0.7, fireThreshold * 1.15, state.y);
+    float presence = smoothstep(fireThreshold * 0.7, fireThreshold * 1.15, state.y) * smoothstep(0.01, 0.20, state.w);
     float lightSrc = min(8.0, presence * (0.2 + 4.0 * flame * flame));
 
     gOutput[cell] = float4(divergence, lightSrc, 0.0, 0.0);

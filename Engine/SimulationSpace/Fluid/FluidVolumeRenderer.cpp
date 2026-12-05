@@ -477,7 +477,8 @@ std::array<float, 4> RenderFluidVolumePixelCpu(
 
                 const float density = st[0] * densityScale;
                 const float temperature = st[1];
-                const float fire = EvaluateFirePresenceCpu(u, temperature);
+                const float fire = EvaluateFirePresenceCpu(u, temperature) *
+                    Frontier::Mathematics::EvaluateSmoothStep(0.01f, 0.20f, st[3]);
                 if (density < 0.002f && fire < 0.002f) continue;
 
                 const auto rad = EvaluateFireRadianceCpu(u, temperature);
