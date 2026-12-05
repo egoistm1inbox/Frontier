@@ -1,0 +1,78 @@
+{
+  "SourceCommit": "5d44d40830f2987fd463a8d4c84e8c22facd9a69",
+  "Device": "SwiftShader software Vulkan; no hardware performance result",
+  "ProductionGrid": [
+    96,
+    32,
+    96
+  ],
+  "MeasuredFixtureGrid": [
+    48,
+    32,
+    48
+  ],
+  "CellSizeMeters": 0.16666666666666666,
+  "Fixture": "Fixed chassis pose and prescribed single-wheel drift readings, one second source-on then two seconds source-off; not Jolt driving footage",
+  "CombinedChecks": 195,
+  "Failures": 0,
+  "CodecChecks": 24,
+  "StudioCapture": {
+    "Width": 512,
+    "Height": 288,
+    "RequestedPresentedCycles": 12,
+    "ExitCode": 132,
+    "Signal": "SIGILL",
+    "TracerPreloaded": false,
+    "PngProduced": false
+  },
+  "IntermediateTrainingCapture": {
+    "Width": 512,
+    "Height": 288,
+    "PresentedCycles": 8,
+    "ExitCode": 0,
+    "TracerPreloaded": true,
+    "CurrentTuning": false,
+    "Note": "Before final dissipation/buoyancy tuning; pillars obstruct smoke. Not current visual acceptance or proof that earlier crashes are fixed."
+  },
+  "NativePlumeReadings": [
+    {
+      "Seconds": 1,
+      "DensitySum": 22.7298,
+      "CentroidHeightMeters": 0.256316,
+      "RmsRadiusMeters": 0.381914
+    },
+    {
+      "Seconds": 2,
+      "DensitySum": 15.4546,
+      "CentroidHeightMeters": 0.435826,
+      "RmsRadiusMeters": 0.474899
+    },
+    {
+      "Seconds": 3,
+      "DensitySum": 9.83362,
+      "CentroidHeightMeters": 0.510097,
+      "RmsRadiusMeters": 0.54856
+    }
+  ],
+  "Sha256": {
+    "Exhibits/Images/VehicleTyreFluid/Transport/NativeReleased-30.png": "87821d6b84d74f942ce943a7c1828079f14eceff02c6895ec7ac61db1eec9318",
+    "Exhibits/Images/VehicleTyreFluid/Transport/Validation.txt": "de7ba70c1a9c8311f9912882043a7928e2796b1d30100de2bdf1a670895b4c41",
+    "Exhibits/Images/VehicleTyreFluid/Transport/NativeReleased-60.png": "daaaf60fb3590f9dd42c7427563a2478d208a5d17446a4f3b0ed0c941ad82681",
+    "Exhibits/Images/VehicleTyreFluid/Transport/NativeReleased-90.png": "fb0fcb80c265fb0690693c95b4293cd3500cf1bba1127e011135356abc8bec2f",
+    "Exhibits/Images/VehicleTyreFluid/Transport/CodecValidation.txt": "4a10d9371c0bfd5d6b5eeb922c527df4e43bc18592e60c94a92e86fd9ae09b10",
+    "Exhibits/Images/VehicleTyreFluid/Transport/InitialLiftMeasurement.txt": "51a1f6ab9ee2e37cbf89ca3c6fe4b1040e37d4654263178cfddf3449757b5f55",
+    "Exhibits/Images/VehicleTyreFluid/Transport/FailedStudioCapture.txt": "9d6c4189d4c981014f44def4d197c2ce9fa329beddf80808ebae8dd0494da213",
+    "Exhibits/Images/VehicleTyreFluid/Transport/IntermediateTrainingCapture.txt": "264480ce986999aa9891d1c30973d69d0c4608433679cc459bf749b24bca673c",
+    "Exhibits/Images/VehicleTyreFluid/Transport/IntermediateTraining.png": "c67c7ffef46c00a2176a1ac172e041138d296b8a456e110a64570227024617ba",
+    "Exhibits/Images/VehicleTyreFluid/Transport/NativeFluidDepthOcclusion.png": "9c1fcd0221ea43f8b830bdcf1a1d2acadc6e535e43eceb00b81e16be9841c79b",
+    "Exhibits/Images/VehicleTyreFluid/Transport/NativeFluidUnoccluded.png": "550a7910eb201a7e809bc160f5a8e34d5e2c04111fb0d235dd590f8dde113382",
+    "Build/VehicleTyreSmokeValidation": "4aab07749d38e36c987352abf522e15e404681b843e18be2b90bd9f6f6308183",
+    "Build/Projects/AutoSpace/AutoSpace": "383d6bd4e6d2613461050d58bfcaab77d7958f97dde98ea0283bb5dc5c39433b",
+    "Build/CompiledShaders/FluidVolumeMarchCompute.comp.spv": "3468cd94a546eb9df6d60cd815abaf402de9ff01c74dc83ece478a0118029847",
+    "Build/CompiledShaders/FluidVolumeCompositeCompute.comp.spv": "f10f60853d5191b7964e1652dcd7838f0109ababe73abea5136f623c53c8a9d8",
+    "Build/CompiledShaders/FluidInjectCompute.comp.spv": "3b762e2f930dbf36e481ae89c2b254cbb74ed24920683f2f7c322b74b11fb16e",
+    "Engine/SimulationSpace/Fluid/VehicleTyreFluidCoupling.cpp": "e7364a2b3e9298d9f1f82d8128a1804646bbff2dbe556e3ecec09b689731dc26",
+    "Engine/SimulationSpace/Fluid/FluidGpuSolver.cpp": "e38eef0dcd61cb88ba48f0bc12bd21481a803c9983a2739a10d460002bcd2afa",
+    "Engine/Shaders/Fluid/FluidVolumeMarchCompute.slang": "2e15e86e26e9f05621f746e2abfe0b8193b4788201a26c45c209ef20ff392e72"
+  }
+}

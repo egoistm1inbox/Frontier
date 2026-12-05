@@ -22,6 +22,13 @@ Results and remaining limits are recorded below. Previous native
 first-activation crashes on SwiftShader are still an open verification item, not assumed fixed by source inspection.
 
 
+## Latest visual rejection
+
+The later seven screenshots reject the ribbon-like appearance despite the regression results below.
+Follow-up momentum transport / loft / disappearance corrections and new measured evidence are recorded in
+[TyreSmokeTransportReport.md](TyreSmokeTransportReport.md). The 131 / 177 results in this document are historical,
+not acceptance of that later visual complaint. Sustained final-build gameplay evidence remains open.
+
 ## Resolution choice
 
 Stars rate expected detail; cell counts are not measured total frame time.

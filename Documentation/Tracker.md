@@ -132,3 +132,13 @@ airborne wheel-following lights and lower flame radiance. Chosen moderate grid: 
 131 CPU / 177 combined Vulkan checks passed, including GPU scalar readbacks for pitch flips at 30–130 m.
 Fresh idle and single-frame moving car captures completed; 512×288 moving capture still failed with exit 139.
 Physical-GPU performance and sustained visual acceptance remain open: [report](Plans/TyreFlightSmokeImplementationReport.md).
+
+### Tyre smoke transport / disappearance correction — 2026-12-05
+
+Missing Vulkan velocity self-advection corrected; swept tyre sources, stronger loft/retention/local rotation,
+between-solve transport and edge/residual opacity implemented without another grid increase. Source `5d44d40`.
+**195 combined CPU/native Vulkan checks and 24 codec checks pass.** Isolated native release rises 25.4 cm and
+expands 43.6% in RMS radius during two seconds after source readings are removed. This is not gameplay acceptance.
+An intermediate eight-presentation car capture succeeded with a signal tracer, but was pillar-obscured and
+predates final tuning; final studio capture fails with **SIGILL / exit 132**. Sustained final-build visual proof,
+capture stability and physical-GPU profiling remain open: [report](Plans/TyreSmokeTransportReport.md).
