@@ -1200,6 +1200,15 @@ int main(int ArgumentCount, char** Arguments)
                 &worldScene);
         }
 
+        // Reduced heat is an injection rate, not an instant flame-temperature assignment. Give this
+        // already-burning fixture time to establish combustion rather than demanding a flash after 0.2 s.
+        const RigidOrientationQuaternion LastBurnRotation { 0.0f, 0.0f, std::sin(11.0f * 0.07f), std::cos(11.0f * 0.07f) };
+        for (uint32_t Tick = 0u; Tick < 90u; ++Tick)
+        {
+            coupling.StepFromVehicleCorners({ startX + 3.3f, 2.42f, 0.45f }, LastBurnRotation,
+                {}, burnCorners, 1.0f / 60.0f, &worldScene);
+        }
+
         const auto telBurn = coupling.InspectTelemetry();
         Check(telBurn.FluidActive, "FluidActive transitions true during burnout/fire");
         Check(telBurn.ActiveSmokeWheels == 2u, "Both smoking rear tyres coupled (ActiveSmokeWheels == 2)");
@@ -1238,7 +1247,7 @@ int main(int ArgumentCount, char** Arguments)
             const auto& L0 = worldScene.PointLights[0];
             Check(L0.Mobility == LightMobility::Dynamic, "Fire point light mobility is LightMobility::Dynamic");
             Check(L0.LightRigGroupId == VehicleTyreFluidCoupling::kTyreFireLightRigGroupId, "Fire light tagged with 'TFIR' rig group");
-            Check(L0.Intensity > 20.0f && L0.RangeMeters > 10.0f, "Fire light has realistic blazing intensity & range");
+            Check(L0.Intensity > 0.0f && L0.Intensity <= 5.0f && L0.RangeMeters <= 3.5f, "Tyre fire light is nonzero but bounded in intensity and local range");
             Check(L0.Color.R > L0.Color.G && L0.Color.G > L0.Color.B, "Fire light has warm blackbody flame chromaticity");
         }
 

@@ -1,14 +1,14 @@
 # Tyre smoke / fire: flight-safe corrective implementation
 
-**2026-12-05 · Implementation in progress — validation pending.**
+**2026-12-05 · Implemented; CPU/native Vulkan regressions passed; car-image review pending.**
 
 | User requirement | Implemented approach | Verification status |
 | :--- | :--- | :--- |
-| No fixed world-Z ceiling on ramps or flips | Rolling volume now centres near the chassis in flight, with space below it for rotated wheel seats; world-level floor retained near ground | CPU and native Vulkan 30–130 m full-pitch-flip regressions authored; not run yet |
-| No roof-height fire sheet | Dense rolling `InfiniteFloor` now uses open-edge damping; open-boundary transport samples ambient outside instead of cloning edge gas | CPU outflow regression authored; no new native car capture yet |
-| Drift-only ordinary smoke | Planar sideslip + lateral speed + loaded slipping contact; straight/stationary wheelspin excluded; released trail can dissipate | Regression authored |
-| Slower ignition / finite extinction | Shared physical tyre combustion state: ten seconds of loaded bulk heat before ignition, finite non-replenishing fuel, heat-loss decay including airborne wheels | Isolated C++ helper assertions passed; full engine tests pending |
-| Less flame / brightness | Reduced fuel, heat, lift, expansion, local light range/intensity and volume emission; flame/light require reaction, not hot fuel-free gas alone | Edited CPU/Slang paths; optical checks pending |
+| No fixed world-Z ceiling on ramps or flips | Rolling volume now centres near the chassis in flight, with space below it for rotated wheel seats; world-level floor retained near ground | CPU and native Vulkan 30–130 m full-pitch-flip regressions passed |
+| No roof-height fire sheet | Dense rolling `InfiniteFloor` now uses open-edge damping; open-boundary transport samples ambient outside instead of cloning edge gas | CPU open-top damping / ambient backtrace regressions passed; native car capture pending |
+| Drift-only ordinary smoke | Planar sideslip + lateral speed + loaded slipping contact; straight/stationary wheelspin excluded; released trail can dissipate | CPU stationary/straight-wheelspin, lateral drift and airborne-contact-loss tests passed |
+| Slower ignition / finite extinction | Shared physical tyre combustion state: ten seconds of loaded bulk heat before ignition, finite non-replenishing fuel, heat-loss decay including airborne wheels | Production helper and full validation suite passed |
+| Less flame / brightness | Reduced fuel, heat, lift, expansion, local light range/intensity and volume emission; flame/light require reaction, not hot fuel-free gas alone | CPU/Slang compilation and native optical/depth checks passed |
 | Modestly finer without a huge grid | **96×32×96**, **16.67 cm**, **16×5.33×16 m**, 30 Hz; half-screen optics retained | **1.92× gas cells**, not 5.12×/10.67× high-quality proposal; timing/VRAM not measured |
 
 The moving window is finite, not an infinitely allocated sky. Its top and bottom translate with the vehicle;
@@ -43,3 +43,23 @@ no full-screen optical pass, expensive reconstruction or global increase in pres
 - All changed C++ translation units passed syntax checks using the actual generated compile commands.
 - Seven affected Slang entry points compiled, plus direct advection compilation (which exercises modified open-volume sampling).
 - Full executable build and CPU/native runtime suites remain pending. No new car screenshot, physical-GPU timing or final visual acceptance claimed yet.
+
+
+## Runtime validation
+
+- **131 CPU checks passed, 0 failed.**
+- **177 combined CPU/native Vulkan checks passed, 0 failed**, using SwiftShader and actual image readbacks.
+- Native airborne tests exercise the production coupling/executor at **30, 55, 80, 105 and 130 m altitude**,
+  changing pitch through 0°, 90°, 180°, 270° and 360°. Density was read back from the real GPU image at every pose;
+  no CPU substitute volume was allocated. CPU checks also verify source seats and light positions follow the car.
+- These are **pose-driven coupling tests**, not a recorded Jolt-driven ramp jump. They verify there is no fixed
+  absolute-Z ceiling in this fluid/source path; full vehicle gameplay flight footage is not claimed.
+- The earlier flame fixture demanded a flame after just 0.2 s of reduced heat injection. It now settles for 1.5 s
+  after its moving segment. Original density, combustion-temperature, radiance and shadow assertions remain.
+  The old “intensity >20 / range >10 m” assertion was replaced by a **positive, bounded ≤5 / ≤3.5 m** local-light check,
+  because reducing excessive fire lighting is an explicit requirement.
+- Native tests still report SwiftShader unsupported-capability warnings; no hidden fallback was accepted.
+
+[Full combined validation output](../../Exhibits/Images/VehicleTyreFluid/FlightSmoke/Validation.txt).
+The refreshed `NativeFluidDepthOcclusion.png` / `NativeFluidUnoccluded.png` images are isolated native optics
+diagnostics, not car gameplay evidence; `ChassisObstruction.png` remains an explicitly CPU-rendered collider diagnostic.
