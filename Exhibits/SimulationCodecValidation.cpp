@@ -154,6 +154,22 @@ void ValidateFluidGridVolumetricCodec(const EffectLayerSpecificationSet& specs, 
         && fgDecoded.WarmStart.VelocityRgba == doc.WarmStart.VelocityRgba,
         "T2e: .FluidGrid preserves exact Tier-2 warm-start RGBA16F state");
 
+    for (const auto Shape : { Frontier::SimulationSpace::Fluid::ReleaseSourceShapeOrdinal::SweptSphere,
+                              Frontier::SimulationSpace::Fluid::ReleaseSourceShapeOrdinal::SpherePair })
+    {
+        FluidGridDocumentModel Shaped = doc;
+        FluidPresetSourceEntry Source {};
+        Source.Source.Shape = Shape;
+        Source.Source.Orientation = { 0.42f, 0.08f, -0.11f };
+        Shaped.Sources = { Source };
+        FluidGridDocumentModel Restored {};
+        std::vector<std::byte> Encoded;
+        CheckCondition(FluidGridCodec::EncodeToBytes(specs, Shaped, Encoded, &err) &&
+            FluidGridCodec::DecodeFromBytes(specs, Encoded, Restored, &err) && Restored.Sources.size() == 1u &&
+            Restored.Sources[0].Source.Shape == Shape && Restored.Sources[0].Source.Orientation == Source.Source.Orientation,
+            "T2h: Capsule/flame-pair source shape and half-segment survive serialization");
+    }
+
     // .VolumetricSpace suffix round-trip
     doc.ContainerSuffix = ".VolumetricSpace";
     std::vector<std::byte> vs1, vs2;

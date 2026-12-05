@@ -65,6 +65,8 @@ namespace FL = Frontier::SimulationSpace::Fluid;
         case FL::ReleaseSourceShapeOrdinal::Sphere: return "Sphere";
         case FL::ReleaseSourceShapeOrdinal::Disc:   return "Disc";
         case FL::ReleaseSourceShapeOrdinal::Box:    return "Box";
+        case FL::ReleaseSourceShapeOrdinal::SpherePair: return "SpherePair";
+        case FL::ReleaseSourceShapeOrdinal::SweptSphere: return "SweptSphere";
     }
     return "Sphere";
 }
@@ -73,6 +75,8 @@ namespace FL = Frontier::SimulationSpace::Fluid;
 {
     if (s == "Disc") return FL::ReleaseSourceShapeOrdinal::Disc;
     if (s == "Box")  return FL::ReleaseSourceShapeOrdinal::Box;
+    if (s == "SpherePair") return FL::ReleaseSourceShapeOrdinal::SpherePair;
+    if (s == "SweptSphere") return FL::ReleaseSourceShapeOrdinal::SweptSphere;
     return FL::ReleaseSourceShapeOrdinal::Sphere;
 }
 
@@ -365,6 +369,8 @@ bool FluidGridCodec::EncodeToBytes(
         toml += "Radius = " + FormatCanonicalFloat(s.Source.RadiusMeters) + "\n";
         toml += "Velocity = [ " + FormatCanonicalFloat(s.Source.VelocityMps[0]) + ", "
               + FormatCanonicalFloat(s.Source.VelocityMps[1]) + ", " + FormatCanonicalFloat(s.Source.VelocityMps[2]) + " ]\n";
+        toml += "Orientation = [ " + FormatCanonicalFloat(s.Source.Orientation[0]) + ", "
+              + FormatCanonicalFloat(s.Source.Orientation[1]) + ", " + FormatCanonicalFloat(s.Source.Orientation[2]) + " ]\n";
         toml += "Density = " + FormatCanonicalFloat(s.Source.Density) + "\n";
         toml += "Temperature = " + FormatCanonicalFloat(s.Source.Temperature) + "\n";
         toml += "Fuel = " + FormatCanonicalFloat(s.Source.Fuel) + "\n";
@@ -453,6 +459,7 @@ bool FluidGridCodec::DecodeFromBytes(
             s.Source.PositionMeters = ReadArrayFloat3(*tbl, "Position", s.Source.PositionMeters);
             if (const auto* ra = tbl->Find("Radius"))       s.Source.RadiusMeters = static_cast<float>(ra->AsDouble(0.25));
             s.Source.VelocityMps    = ReadArrayFloat3(*tbl, "Velocity", s.Source.VelocityMps);
+            s.Source.Orientation    = ReadArrayFloat3(*tbl, "Orientation", s.Source.Orientation);
             if (const auto* de = tbl->Find("Density"))      s.Source.Density = static_cast<float>(de->AsDouble(1.0));
             if (const auto* te = tbl->Find("Temperature"))  s.Source.Temperature = static_cast<float>(te->AsDouble(1.0));
             if (const auto* fu = tbl->Find("Fuel"))         s.Source.Fuel = static_cast<float>(fu->AsDouble(0.0));

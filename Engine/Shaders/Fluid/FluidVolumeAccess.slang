@@ -36,6 +36,19 @@ public float3 GridHalf(FluidVolumeUniformBlock vol)
     return float3(vol.GridBoundary.xyz) * vol.GridCentreCellSize.w * 0.5;
 }
 
+// Optical guard band: the last occupied cell reaches zero opacity before it leaves the moving window.
+// The physical ground face is excluded so contact smoke is not erased near asphalt.
+public float FluidWindowOpacity(FluidVolumeUniformBlock vol, float3 world, float bandMeters)
+{
+    float3 halfExtent = GridHalf(vol);
+    float3 offset = world - vol.GridCentreCellSize.xyz;
+    float sideDistance = min(halfExtent.x - abs(offset.x), halfExtent.z - abs(offset.z));
+    float distance = min(sideDistance, halfExtent.y - offset.y);
+    if (vol.GridCentreCellSize.y - halfExtent.y > 0.0)
+        distance = min(distance, halfExtent.y + offset.y);
+    return smoothstep(0.0, max(bandMeters, 0.01), distance);
+}
+
 public float3 WorldFromCell(FluidVolumeUniformBlock vol, float3 cellCentre)
 {
     if (vol.CellOriginSparse.w != 0)

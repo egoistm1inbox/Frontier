@@ -215,7 +215,7 @@ struct alignas(16) DeformableBoundVertexGpuPod
 };
 static_assert(sizeof(DeformableBoundVertexGpuPod) == 96u, "DeformableBoundVertexGpuPod must be 96 bytes.");
 
-// Matches FluidVolumeMarchCompute.slang & FluidVolumeCompositeCompute.slang (368 bytes).
+// Matches FluidVolumeMarchCompute.slang & FluidVolumeCompositeCompute.slang (384 bytes).
 struct alignas(16) FluidVolumeMarchUniformPod
 {
     Fluid::FluidVolumeUniformBlock Volume;             // 160 B
@@ -232,8 +232,9 @@ struct alignas(16) FluidVolumeMarchUniformPod
     std::array<float, 4>           FireParams;         //  16 B
     std::array<float, 4>           DetailGroundTime;   //  16 B
     std::array<float, 4>           ExposureOpacity;    //  16 B
+    std::array<float, 4>           TransportOpacity;   //  16 B
 };
-static_assert(sizeof(FluidVolumeMarchUniformPod) == 368u, "FluidVolumeMarchUniformPod must be 368 bytes.");
+static_assert(sizeof(FluidVolumeMarchUniformPod) == 384u, "FluidVolumeMarchUniformPod must be 384 bytes.");
 
 #if FRONTIER_SIM_OVERLAY_HAS_VULKAN
 // Periodic 32^3 RGBA8 Value + Worley sub-cell erosion noise (VehicleHmiPrototype detail noise)
@@ -572,7 +573,8 @@ bool SimulationViewportOverlayPass::BuildFluidComputePipelines(
         { 7u, VK_DESCRIPTOR_TYPE_SAMPLER,        1u, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
         { 8u, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,  1u, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
         { 9u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1u, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
-        { 10u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1u, VK_SHADER_STAGE_COMPUTE_BIT, nullptr }
+        { 10u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1u, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
+        { 11u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1u, VK_SHADER_STAGE_COMPUTE_BIT, nullptr }
     };
     const std::vector<VkDescriptorSetLayoutBinding> compBindings {
         { 0u, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1u, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
@@ -1068,8 +1070,8 @@ bool SimulationViewportOverlayPass::InitializeOverlay(
 
     const std::array<VkDescriptorPoolSize, 6> poolSizes {{
         { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,         kCommandRingSlots * 12u },
-        { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,         kCommandRingSlots * 16u },
-        { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,          kCommandRingSlots * 16u },
+        { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,         kCommandRingSlots * 17u },
+        { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,          kCommandRingSlots * 17u },
         { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,          kCommandRingSlots * 6u  },
         { VK_DESCRIPTOR_TYPE_SAMPLER,                kCommandRingSlots * 10u },
         { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, kCommandRingSlots * 4u  }
@@ -1428,6 +1430,9 @@ bool SimulationViewportOverlayPass::ExecuteFluidComputeDepthOccludedComposite(
     };
     u.ExposureOpacity    = { std::max(0.25f, request.Exposure), 0.75f, std::clamp(request.FluidMultiScatterGain, 0.2f, 2.0f), 0.0f };
 
+    u.TransportOpacity = { std::clamp(fv.ResidualOpacity01, 0.0f, 1.0f),
+        fv.VelocityViewHandle != 0ull ? std::max(0.0f, fv.RenderTransportSec) : 0.0f, 0.85f, 0.0f };
+
     if (FluidMarchUbo_[slot].HostAddress != nullptr)
     {
         std::memcpy(FluidMarchUbo_[slot].HostAddress, &u, sizeof(u));
@@ -1449,7 +1454,9 @@ bool SimulationViewportOverlayPass::ExecuteFluidComputeDepthOccludedComposite(
         VkDescriptorImageInfo  iRep  { DetailRepeatSampler_, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED };
         VkDescriptorImageInfo  iOut  { VK_NULL_HANDLE, ImgFluidMarchHalf_[slot].ViewHandle, VK_IMAGE_LAYOUT_GENERAL };
 
-        std::array<VkWriteDescriptorSet, 11> ws {};
+        VkDescriptorImageInfo VelocityImage { VK_NULL_HANDLE,
+            fv.VelocityViewHandle != 0ull ? reinterpret_cast<VkImageView>(fv.VelocityViewHandle) : stateView, VK_IMAGE_LAYOUT_GENERAL };
+        std::array<VkWriteDescriptorSet, 12> ws {};
         ws[0] = { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, FluidMarchSets_[slot], 0u, 0u, 1u, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, nullptr, &bUbo, nullptr };
         ws[1] = { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, FluidMarchSets_[slot], 1u, 0u, 1u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  &iSt,  nullptr, nullptr };
         ws[2] = { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, FluidMarchSets_[slot], 2u, 0u, 1u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  &iSun, nullptr, nullptr };
@@ -1461,6 +1468,8 @@ bool SimulationViewportOverlayPass::ExecuteFluidComputeDepthOccludedComposite(
         ws[8] = { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, FluidMarchSets_[slot], 8u, 0u, 1u, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,  &iOut, nullptr, nullptr };
         ws[9] = { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, FluidMarchSets_[slot], 9u, 0u, 1u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &PositionBuffer, nullptr };
         ws[10] = { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, FluidMarchSets_[slot], 10u, 0u, 1u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, nullptr, &NormalBuffer, nullptr };
+        ws[11] = { VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, nullptr, FluidMarchSets_[slot], 11u, 0u, 1u,
+            VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, &VelocityImage, nullptr, nullptr };
         vkUpdateDescriptorSets(dev, static_cast<uint32_t>(ws.size()), ws.data(), 0u, nullptr);
     }
 
@@ -1677,13 +1686,13 @@ bool SimulationViewportOverlayPass::CompositeOntoGpuViewport(
             std::max(0.0f, request.SunIntensity)
         };
         fu.LightColourAnisotropy   = { request.SunColor[0], request.SunColor[1], request.SunColor[2], 0.56f };
-        fu.AlbedoDensityScale      = { 0.80f, 0.82f, 0.85f, 2.35f };
+        fu.AlbedoDensityScale      = { 0.80f, 0.82f, 0.85f, 2.35f * request.RenderFeed.FluidVolume.ResidualOpacity01 };
         fu.AmbientColourAbsorption = { request.AmbientSkyColor[0], request.AmbientSkyColor[1], request.AmbientSkyColor[2], 1.35f };
-        fu.FireEmberIntensity      = { 0.96f, 0.24f, 0.03f, 2.85f };
+        fu.FireEmberIntensity      = { 0.96f, 0.24f, 0.03f, 2.85f * request.RenderFeed.FluidVolume.ResidualOpacity01 };
         fu.FireFlameThreshold      = { 1.00f, 0.58f, 0.12f, 0.85f };
         fu.FireCoreSoftness        = { 1.00f, 0.95f, 0.78f, 0.55f };
         fu.FireOpacitySteps        = {
-            1.45f,
+            1.45f * std::clamp(request.RenderFeed.FluidVolume.ResidualOpacity01, 0.0f, 1.0f),
             std::clamp(request.FluidRaymarchSteps, 16.0f, 128.0f),
             std::clamp(request.FluidShadowSteps, 2.0f, 16.0f),
             1.0f

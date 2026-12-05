@@ -278,7 +278,7 @@ float EvaluateSunOpticalDepthCpu(
             worldPos[2] + lightDir[2] * (t + 0.5f * stepLen)
         };
         const auto cell = FluidCellFromWorld(u.Volume, p);
-        optical += state.SampleTrilinear(cell[0], cell[1], cell[2])[0] * stepLen;
+        optical += state.SampleTrilinear(cell[0], cell[1], cell[2])[0] * stepLen * EvaluateFluidWindowOpacityCpu(u.Volume, p);
         t += stepLen;
         stepLen *= kGrowth;
     }
@@ -475,10 +475,11 @@ std::array<float, 4> RenderFluidVolumePixelCpu(
                         static_cast<int32_t>(std::floor(coord[2])))
                     : state.SampleTrilinear(coord[0], coord[1], coord[2]);
 
-                const float density = st[0] * densityScale;
+                const float WindowOpacity = EvaluateFluidWindowOpacityCpu(u.Volume, p);
+                const float density = st[0] * densityScale * WindowOpacity;
                 const float temperature = st[1];
                 const float fire = EvaluateFirePresenceCpu(u, temperature) *
-                    Frontier::Mathematics::EvaluateSmoothStep(0.01f, 0.20f, st[3]);
+                    Frontier::Mathematics::EvaluateSmoothStep(0.01f, 0.20f, st[3]) * WindowOpacity;
                 if (density < 0.002f && fire < 0.002f) continue;
 
                 const auto rad = EvaluateFireRadianceCpu(u, temperature);

@@ -422,6 +422,15 @@ void VerifyChassisObstructionCpu()
 }
 
 #if FRONTIER_FLUID_HAS_VULKAN && FRONTIER_SIM_OVERLAY_HAS_VULKAN
+[[nodiscard]] float DecodeNativeHalf(const uint16_t Word) noexcept
+{
+    const uint32_t Exponent = (Word >> 10u) & 31u;
+    const uint32_t Mantissa = Word & 1023u;
+    const float Magnitude = Exponent == 0u ? std::ldexp(static_cast<float>(Mantissa), -24)
+        : std::ldexp(static_cast<float>(Mantissa + 1024u), static_cast<int>(Exponent) - 25);
+    return (Word & 0x8000u) != 0u ? -Magnitude : Magnitude;
+}
+
 bool ReadNativeFluidWords(
     Frontier::GeometricRaster::VulkanInterchange& Device,
     const Frontier::GeometricRaster::DeviceImageResource& Image,
@@ -491,6 +500,39 @@ void VerifyNativeFluidOcclusion(const std::filesystem::path& ShaderDirectory)
         std::cerr << Diagnostic << "\n";
         return;
     }
+
+    // A uniform source makes the exact centre velocity predictable: (dt*10) * dissipation.
+    // The former Vulkan route skipped this self-advection/damping entirely.
+    FluidVulkanGpuExecutor VelocityTransport {};
+    Check(VelocityTransport.AttachVulkanInterchange(&Device) &&
+          VelocityTransport.Initialize({ 12u, 12u, 12u }, 0.25f, { 0.0f, 2.0f, 0.0f }, ShaderDirectory),
+          "Native velocity-transport regression initialized");
+    FluidStepSettings VelocitySettings {};
+    VelocitySettings.Boundary = FluidBoundaryOrdinal::OpenAll;
+    VelocitySettings.Advection = FluidAdvectionOrdinal::MacCormack;
+    VelocitySettings.VelocityDissipation = 0.5f;
+    VelocitySettings.Buoyancy = VelocitySettings.Gravity = VelocitySettings.Expansion = VelocitySettings.Vorticity = 0.0f;
+    VelocitySettings.PressureIterations = 4u;
+    FluidReleaseSourceParameters UniformSource {};
+    UniformSource.PositionMeters = { 0.0f, 2.0f, 0.0f };
+    UniformSource.RadiusMeters = 10.0f;
+    UniformSource.VelocityMps = { 1.0f, 0.0f, 0.0f };
+    UniformSource.Density = UniformSource.Temperature = UniformSource.Fuel = UniformSource.Jitter = 0.0f;
+    FluidCpuSimulationState NoVelocityFallback {};
+    VelocityTransport.ExecuteStep(NoVelocityFallback, VelocitySettings, std::span(&UniformSource, 1u), {}, {}, 1.0f / 30.0f);
+    (void)Device.AwaitTimelineTick(VelocityTransport.InspectVolumeGpuFeed().LastSubmittedTimeline);
+    std::vector<uint16_t> TransportVelocityWords;
+    const bool TransportVelocityRead = ReadNativeFluidWords(Device, VelocityTransport.InspectActiveVelocityImage(), TransportVelocityWords);
+    const size_t CentreWord = ((6u * 12u + 6u) * 12u + 6u) * 4u;
+    float CentreVelocity = 0.0f;
+    if (TransportVelocityRead && CentreWord < TransportVelocityWords.size())
+    {
+        CentreVelocity = DecodeNativeHalf(TransportVelocityWords[CentreWord]);
+    }
+    Check(TransportVelocityRead && std::fabs(CentreVelocity - 1.0f / 6.0f) < 0.005f,
+          "Native velocity is self-advected and damped before scalar transport, not left as stationary stamped momentum");
+    Check(NoVelocityFallback.State.Cells.empty(), "Velocity transport proof uses GPU readback, not CPU simulation");
+    VelocityTransport.Teardown();
 
     // Exercise the same descriptors sent by AutoSpace through native Vulkan, not only the CPU sampler.
     VehicleTyreFluidCoupling MotionDescriptorProducer {};
@@ -776,6 +818,97 @@ void VerifyNativeFluidOcclusion(const std::filesystem::path& ShaderDirectory)
               "Depth-occluded native fluid diagnostic PNG written");
     }
 
+    Request.RenderFeed.FluidVolume.ResidualOpacity01 = 0.0f;
+    std::vector<uint8_t> FullyFaded;
+    const bool FadeRead = Optics.CompositeOntoGpuViewport(Request, Result) &&
+        Optics.ReadbackLastCompositeRgba8(FullyFaded, ReadWidth, ReadHeight);
+    Check(FadeRead && FullyFaded == WorldPixels,
+          "Zero residual opacity removes native smoke, shadow and fire bounce bit-exactly before sleep");
+    Request.RenderFeed.FluidVolume.ResidualOpacity01 = 1.0f;
+    Request.RenderFeed.FluidVolume.RenderTransportSec = 1.0f / 60.0f;
+    std::vector<uint8_t> TransportedPixels;
+    const bool RenderTransportRead = Optics.CompositeOntoGpuViewport(Request, Result) &&
+        Optics.ReadbackLastCompositeRgba8(TransportedPixels, ReadWidth, ReadHeight);
+    Check(RenderTransportRead && TransportedPixels != OccludedPixels,
+          "Sub-solve velocity transport changes native rendered pixels without another fluid solve");
+    Request.RenderFeed.FluidVolume.RenderTransportSec = 0.0f;
+
+    // Deterministic isolated production-coupling fixture; fixed chassis pose, prescribed sliding wheel.
+    // This measures released gas, not a Jolt driving sequence or hardware frame-rate benchmark.
+    VehicleTyreFluidCoupling ReleasedPlume {};
+    VehicleTyreFluidConfiguration PlumeConfiguration {};
+    PlumeConfiguration.GridCells = { 48u, 32u, 48u };
+    Check(ReleasedPlume.AttachVulkanInterchange(&Device) && ReleasedPlume.Initialize(PlumeConfiguration, {}, ShaderDirectory),
+          "Native released-plume fixture uses production coupling at unchanged voxel pitch on a smaller window");
+    std::array<PhysicsSpace::WheelCornerReading, 4u> PlumeCorners {};
+    PlumeCorners[2] = MotionCorners[2];
+    PlumeCorners[2].WheelHubLocalMeters = { -1.3f, 0.85f, 0.30f };
+    PlumeCorners[2].ContactPointWorldM = { -1.3f, 0.85f, 0.0f };
+    PlumeCorners[2].LongitudinalForceN = 4000.0f;
+    PlumeCorners[2].SlipSpeedMps = 12.0f;
+    std::array<double, 3u> CentroidHeight {}, Spread {}, ScalarMass {};
+    auto PlumeRequest = Request;
+    PlumeRequest.WorldGBufPosMatView = VK_NULL_HANDLE;
+    PlumeRequest.PerspectiveCamera.CameraOrigin = { 3.0f, -9.0f, 4.0f };
+    PlumeRequest.PerspectiveCamera.TargetPoint = { 0.0f, 0.0f, 1.0f };
+    bool PlumeReadbacks = true;
+    bool PlumePictures = true;
+    for (uint32_t Tick = 1u; Tick <= 90u; ++Tick)
+    {
+        if (Tick > 30u) PlumeCorners = {};
+        ReleasedPlume.StepFromVehicleCorners({}, { 0.0f, 0.0f, 0.0f, 1.0f },
+            Tick <= 30u ? Frontier::Mathematics::Axis3D{ 10.0f, 3.0f, 0.0f } : Frontier::Mathematics::Axis3D{},
+            PlumeCorners, 1.0f / 30.0f);
+        if (Tick % 30u != 0u) continue;
+        const uint32_t Reading = Tick / 30u - 1u;
+        const auto PlumeFeed = ReleasedPlume.InspectVolumeGpuFeed();
+        (void)Device.AwaitTimelineTick(PlumeFeed.LastSubmittedTimeline);
+        std::vector<uint16_t> PlumeWords;
+        PlumeReadbacks = ReadNativeFluidWords(Device, ReleasedPlume.InspectExecutor().InspectActiveStateImage(), PlumeWords) && PlumeReadbacks;
+        std::array<double, 3u> FirstMoment {}, SecondMoment {};
+        for (uint32_t Z = 0u; Z < PlumeFeed.GridCells[2]; ++Z)
+        for (uint32_t Y = 0u; Y < PlumeFeed.GridCells[1]; ++Y)
+        for (uint32_t X = 0u; X < PlumeFeed.GridCells[0]; ++X)
+        {
+            const size_t Word = ((static_cast<size_t>(Z) * PlumeFeed.GridCells[1] + Y) * PlumeFeed.GridCells[0] + X) * 4u;
+            if (Word >= PlumeWords.size()) continue;
+            const double Density = DecodeNativeHalf(PlumeWords[Word]);
+            ScalarMass[Reading] += Density;
+            const std::array<uint32_t, 3u> Cell { X, Y, Z };
+            for (uint32_t Axis = 0u; Axis < 3u; ++Axis)
+            {
+                const double Coordinate = PlumeFeed.CentreMeters[Axis] +
+                    (static_cast<double>(Cell[Axis]) + 0.5 - PlumeFeed.GridCells[Axis] * 0.5) * PlumeFeed.CellSizeMeters;
+                FirstMoment[Axis] += Density * Coordinate;
+                SecondMoment[Axis] += Density * Coordinate * Coordinate;
+            }
+        }
+        const double Mass = std::max(ScalarMass[Reading], 1.0e-10);
+        CentroidHeight[Reading] = FirstMoment[1] / Mass;
+        double Variance = 0.0;
+        for (uint32_t Axis = 0u; Axis < 3u; ++Axis)
+            Variance += std::max(0.0, SecondMoment[Axis] / Mass - std::pow(FirstMoment[Axis] / Mass, 2.0));
+        Spread[Reading] = std::sqrt(Variance);
+        PlumeRequest.RenderFeed.FluidVolume = PlumeFeed;
+        PlumeRequest.RenderFeed.SimulationSeconds = Tick / 30.0;
+        std::vector<uint8_t> PlumePixels;
+        const bool ReadPicture = Optics.CompositeOntoGpuViewport(PlumeRequest, Result) &&
+            Optics.ReadbackLastCompositeRgba8(PlumePixels, ReadWidth, ReadHeight);
+        PlumePictures = ReadPicture && Frontier::Codecs::WriteLosslessRgba8PngFile(
+            OutputDirectory / "Transport" / ("NativeReleased-" + std::to_string(Tick) + ".png"), Width, Height, PlumePixels) && PlumePictures;
+        std::cout << "  [Native plume] seconds=" << Tick / 30.0 << " densitySum=" << ScalarMass[Reading]
+                  << " centroidHeightM=" << CentroidHeight[Reading] << " rmsRadiusM=" << Spread[Reading] << "\n";
+    }
+    Check(PlumeReadbacks && ScalarMass[0] > 1.0 && ScalarMass[2] > ScalarMass[0] * 0.25,
+          "Released smoke retains over a quarter of its native scalar mass two seconds after source-off");
+    Check(CentroidHeight[2] > CentroidHeight[0] + 0.25,
+          "Released production smoke gains at least twenty-five centimetres of density-weighted height after source-off");
+    Check(Spread[2] > Spread[0] + 0.10,
+          "Released production smoke expands its measured three-dimensional RMS radius after source-off");
+    Check(PlumePictures && ReleasedPlume.InspectHeadlessState().State.Cells.empty(),
+          "Three native plume PNGs use GPU simulation and rendering without CPU-painted smoke");
+    ReleasedPlume.Teardown();
+
     auto PositionBuffer = Device.AllocateBuffer(Positions.size() * sizeof(Positions[0]), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
         VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
     auto NormalBuffer = Device.AllocateBuffer(Positions.size() * sizeof(Positions[0]), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
@@ -1014,6 +1147,90 @@ void VerifyFlightAndCombustionCpu()
     FluidVolumeGridCpu Transported {};
     RunFluidAdvectCpu(Advect, Volume.Velocity, Volume.State, Transported);
     Check(Transported.FetchClamped(4, 7, 4)[0] == 0.0f, "Open-boundary backtraces sample ambient rather than duplicating top-edge gas");
+}
+
+void VerifySmokeTransportCpu()
+{
+    using namespace Frontier::SimulationSpace::Fluid;
+    using Frontier::Mathematics::Axis3D;
+    std::cout << "\n[Test 7] Smoke Lift, Temporal Fade, Moving Source Continuity\n";
+    VehicleTyreFluidCoupling Producer {};
+    VehicleTyreFluidConfiguration Configuration {};
+    Configuration.GridCells = { 16u, 12u, 16u };
+    Configuration.FixedFluidStepHz = 30.0f;
+    Configuration.PressureIterations = 4u;
+    Check(Producer.Initialize(Configuration), "Measured smoke transport producer initialized");
+    std::array<Frontier::SimulationSpace::PhysicsSpace::WheelCornerReading, 4u> Corners {};
+    auto& Rear = Corners[2];
+    Rear.InContact = true;
+    Rear.VerticalLoadNewtons = 3800.0f;
+    Rear.SlipSpeedMps = 12.0f;
+    Rear.LongitudinalForceN = 4000.0f;
+    Rear.SmokeEmissionRate = 0.8f;
+    Rear.FlashTempKelvin = 510.0f;
+    Rear.TreadTempKelvin = 450.0f;
+    Producer.StepFromVehicleCorners({}, { 0.0f, 0.0f, 0.0f, 1.0f }, { 15.0f, 4.0f, 0.0f }, Corners, 1.0f / 60.0f);
+    const auto& Settings = Producer.InspectFluidStepSettings();
+    bool RisingSources = !Producer.InspectLastSources().empty();
+    bool SweptSources = true;
+    for (const auto& Source : Producer.InspectLastSources())
+    {
+        // Injection caps density at 1.5 * the requested density. Test the actual worst-case core ratio.
+        RisingSources = RisingSources && Settings.Buoyancy * Source.Temperature > Settings.Gravity * Source.Density * 1.5f;
+        SweptSources = SweptSources && Source.Shape == ReleaseSourceShapeOrdinal::SweptSphere;
+    }
+    Check(RisingSources, "Every production non-burning source has positive thermal lift even at its density cap");
+    Check(SweptSources, "Moving tyre and arch sources sweep the contact travel instead of stamping separate spheres");
+    FluidReleaseSourceParameters Sweep {};
+    Sweep.Shape = ReleaseSourceShapeOrdinal::SweptSphere;
+    Sweep.RadiusMeters = 0.30f;
+    Sweep.Orientation = { 0.50f, 0.0f, 0.0f };
+    Sweep.Jitter = 0.0f;
+    FluidVolumeUniformBlock MaskVolume {};
+    MaskVolume.GridCentreCellSize[3] = 1.0f / 6.0f;
+    const auto Mask = BuildFluidInjectUniforms(MaskVolume, 1u, std::span(&Sweep, 1u), 1.0f / 30.0f, 0.0f);
+    bool Continuous = true;
+    for (uint32_t I = 0u; I <= 20u; ++I)
+        Continuous = Continuous && EvaluateReleaseSourceMaskCpu(Mask, 0, { -0.5f + 0.05f * static_cast<float>(I), 0.0f, 0.0f }) > 0.0f;
+    Check(Continuous && EvaluateReleaseSourceMaskCpu(Mask, 0, { 0.0f, 0.4f, 0.0f }) == 0.0f,
+          "Swept release has no longitudinal holes and remains tyre-sized across the travel direction");
+
+    FluidVulkanGpuExecutor Tail {};
+    FluidCpuSimulationState TailState {};
+    Check(Tail.Initialize({ 8u, 8u, 8u }, 0.25f, { 0.0f, 1.0f, 0.0f }), "Tail fade executor initialized");
+    TailState.InitializeFixed({ 8u, 8u, 8u }, 0.25f, { 0.0f, 1.0f, 0.0f });
+    Tail.SetIdleEarlyOutEnabled(true, 0.6f);
+    Tail.SetFixedStepRateHz(30.0f);
+    FluidStepSettings TailSettings {};
+    TailSettings.PressureIterations = 2u;
+    Sweep.Shape = ReleaseSourceShapeOrdinal::Sphere;
+    Sweep.PositionMeters = { 0.0f, 0.8f, 0.0f };
+    Sweep.Density = 1.0f;
+    Sweep.Fuel = 0.0f;
+    Tail.ExecuteStep(TailState, TailSettings, std::span(&Sweep, 1u), {}, {}, 1.0f / 30.0f);
+    const auto Before = Tail.InspectTelemetry().CompletedTicks;
+    Tail.ExecuteStep(TailState, TailSettings, {}, {}, {}, 1.0f / 120.0f);
+    Check(Tail.InspectTelemetry().CompletedTicks == Before && Tail.InspectVolumeGpuFeed().RenderTransportSec > 0.0f &&
+          Tail.InspectVolumeGpuFeed().RenderTransportSec < 1.0f / 30.0f,
+          "Between-solve render transport advances without adding simulation dispatches");
+    float Previous = Tail.InspectVolumeGpuFeed().ResidualOpacity01;
+    float LargestDrop = 0.0f;
+    bool Monotonic = true;
+    for (uint32_t Tick = 0u; Tick < 80u; ++Tick)
+    {
+        Tail.ExecuteStep(TailState, TailSettings, {}, {}, {}, 1.0f / 120.0f);
+        const float Opacity = Tail.InspectVolumeGpuFeed().ResidualOpacity01;
+        LargestDrop = std::max(LargestDrop, Previous - Opacity);
+        Monotonic = Monotonic && Opacity <= Previous;
+        Previous = Opacity;
+    }
+    Check(Monotonic && LargestDrop < 0.05f && Previous == 0.0f && !Tail.InspectTelemetry().HasActiveFluid,
+          "Residual opacity falls smoothly to zero before solver sleep, with no final-volume cutoff");
+    const auto Volume = TailState.TileBank.BuildVolumeUniforms(FluidBoundaryOrdinal::InfiniteFloor, {});
+    Check(EvaluateFluidWindowOpacityCpu(Volume, { 1.0f, 0.5f, 0.0f }) == 0.0f &&
+          EvaluateFluidWindowOpacityCpu(Volume, { 0.95f, 0.5f, 0.0f }) < 0.02f &&
+          EvaluateFluidWindowOpacityCpu(Volume, { 0.0f, 0.01f, 0.0f }) == 1.0f,
+          "The last side cell becomes optically transparent while the ground contact remains visible");
 }
 
 int main(int ArgumentCount, char** Arguments)
@@ -1506,6 +1723,7 @@ int main(int ArgumentCount, char** Arguments)
     VerifyChassisObstructionCpu();
     VerifySmokeMotionCpu();
     VerifyFlightAndCombustionCpu();
+    VerifySmokeTransportCpu();
 
     if (ArgumentCount > 1 && std::string_view(Arguments[1]) == "--gpu")
     {

@@ -35,7 +35,7 @@ struct VehicleTyreFluidConfiguration
     float                   FixedFluidStepHz     = 30.0f;           // [Hz]  - Decoupled compute cadence for 60-120+ FPS
     uint32_t                PressureIterations   = 12u;             // [cnt] - Warm-started Jacobi iterations
     float                   IdleSleepGraceSec    = 4.0f;           // [s]   - Short residual tail before idle sleep
-    float                   SmokeGain            = 4.50f;          // [1/s] - Pyrolysis SmokeEmissionRate -> fluid density injection rate
+    float                   SmokeGain            = 3.25f;          // [1/s] - Pyrolysis SmokeEmissionRate -> fluid density injection rate
     float                   FireFuelGain         = 2.00f;          // [1/s] - FireFuelRate -> combustible fuel injection rate
     float                   FireTempGain         = 3.00f;          // [1/s] - Flame temperature injection rate
     float                   WakeSlipstreamGain   = 0.35f;           // [-]   - Chassis rear slipstream wake strength
@@ -47,9 +47,9 @@ struct VehicleTyreFluidConfiguration
     float                   FireConfirmationSec = 2.0f;             // [s] - Sustained bulk-rubber heat before visible flames
     bool                    EnableSmokeMotion   = true;             // [-]     - Local wake plus world-coordinate air motion
     std::array<float, 3>     AmbientWindMps      { 0.0f, 0.0f, 0.0f }; // [m/s] - Solver Y-up coordinates
-    float                   AirRelaxationHz     = 0.90f;            // [1/s]   - Relaxation toward ambient wind
-    float                   TurbulenceGain      = 0.08f;            // [m/s^2] - Coarse curl acceleration scale
-    float                   WakeRotationGain    = 0.75f;            // [m/s^2] - Opposite rear circulation strength
+    float                   AirRelaxationHz     = 0.25f;            // [1/s]   - Relaxation toward ambient wind
+    float                   TurbulenceGain      = 0.90f;            // [m/s^2] - Coarse curl acceleration scale
+    float                   WakeRotationGain    = 2.00f;            // [m/s^2] - Opposite rear circulation strength
     bool                    UseMacCormack        = true;            // [-]   - 2nd-order MacCormack advection for sharper curling plumes
 };
 

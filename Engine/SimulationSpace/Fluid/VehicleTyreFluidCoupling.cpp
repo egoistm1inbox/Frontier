@@ -36,10 +36,10 @@ void VehicleTyreFluidCoupling::ConfigureTyreFluidStepSettings() noexcept
 {
     StepSettings_ = {};
     StepSettings_.Boundary             = FluidBoundaryOrdinal::InfiniteFloor;
-    StepSettings_.Dissipation          = 0.965f; // Lingering rubber smoke trail in world space
-    StepSettings_.VelocityDissipation  = 0.94f;
-    StepSettings_.Buoyancy             = 0.85f;  // Hot tyre smoke & flames rise cleanly off the tarmac
-    StepSettings_.Gravity              = 0.14f;  // Cool dense tyre smoke hugs asphalt before lifting
+    StepSettings_.Dissipation          = 0.985f; // Lingering rubber smoke trail in world space
+    StepSettings_.VelocityDissipation  = 0.985f;
+    StepSettings_.Buoyancy             = 3.20f;  // Hot tyre smoke & flames rise cleanly off the tarmac
+    StepSettings_.Gravity              = 0.018f;  // Optical density is not liquid mass; do not overpower thermal lift
     StepSettings_.AmbientTemperature   = 0.0f;
     StepSettings_.Cooling              = 0.58f;  // Natural flame-to-soot thermal cooling
     StepSettings_.Combustion           = 1.65f;  // Volatile rubber fuel ignites into hot buoyant flames
@@ -47,7 +47,7 @@ void VehicleTyreFluidCoupling::ConfigureTyreFluidStepSettings() noexcept
     StepSettings_.FireThreshold        = 1.15f;
     StepSettings_.FireSoftness         = 2.65f;
     StepSettings_.Vorticity            = Config_.VorticityConfinement;
-    StepSettings_.ForceResponse        = 1.0f;
+    StepSettings_.ForceResponse        = 2.0f;
     StepSettings_.PressureIterations   = std::clamp(Config_.PressureIterations, 4u, 24u);
 }
 
@@ -339,7 +339,7 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
             chassisLinearVelZUp.Y * wheelHeadingZUp.Y + chassisLinearVelZUp.Z * wheelHeadingZUp.Z;
         const float treadFlingMps = std::clamp((surfaceSpeed - CarriedSpeed) * 0.12f, -2.0f, 2.0f);
         const Mathematics::Axis3D slipVelZUp = w.GroundSlipVelocityWorldMps;
-        const float wheelLiftMps = std::clamp(w.SlipSpeedMps * 0.025f, 0.12f, 0.70f) + fireLevel * 1.40f;
+        const float wheelLiftMps = std::clamp(w.SlipSpeedMps * 0.045f, 0.40f, 1.10f) + fireLevel * 1.40f;
 
         Mathematics::Axis3D ejectVelZUp {
             chassisLinearVelZUp.X * 0.28f - wheelHeadingZUp.X * treadFlingMps - slipVelZUp.X * 0.08f + outwardZUp.X * (0.18f + smokeFlux * 0.12f),
@@ -361,7 +361,7 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
         const float tempExcessNorm = std::clamp((std::max(w.FlashTempKelvin, w.TreadTempKelvin) - 390.0f) / 260.0f, 0.0f, 1.0f);
         const float fluidTemp      = isBurning
             ? (1.2f + fireLevel * Config_.FireTempGain)
-            : (0.40f + tempExcessNorm * 0.30f); // Warm smoke stays below ignition and visible incandescence
+            : (0.60f + tempExcessNorm * 0.12f); // Warm smoke stays below ignition and visible incandescence
         const float fluidFuel      = isBurning
             ? std::clamp(fuelFlux * Config_.FireFuelGain, 0.0f, 2.5f)
             : 0.0f;
@@ -415,7 +415,7 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
             arch.VelZUp    = {
                 chassisLinearVelZUp.X * 0.35f + outwardZUp.X * (0.25f + smokeFlux * 0.15f),
                 chassisLinearVelZUp.Y * 0.35f + outwardZUp.Y * (0.25f + smokeFlux * 0.15f),
-                0.55f + smokeFlux * 0.35f + fireLevel * 1.40f
+                0.70f + smokeFlux * 0.35f + fireLevel * 1.40f
             };
             arch.Density   = totalDensity * archShare;
             arch.Temp      = isBurning ? (fluidTemp * 0.55f) : (fluidTemp * 0.85f);
@@ -455,6 +455,24 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
             s.Fuel           = 0.0f;
             s.Jitter         = 0.42f;
             s.EnvelopeWeight = 1.0f;
+        }
+    }
+
+    // Integrate the contact's finite travel over one solve instead of stamping disconnected spheres.
+    // Velocity, not pose differences, bounds the sweep so teleports cannot paint a line across the world.
+    const float ReleasePeriod = Config_.FixedFluidStepHz > 1.0f ? 1.0f / Config_.FixedFluidStepHz : dt;
+    auto HalfSweep = chassisLinearVelZUp * (ReleasePeriod * 0.5f);
+    const float SweepReach = std::sqrt(HalfSweep.X * HalfSweep.X + HalfSweep.Y * HalfSweep.Y + HalfSweep.Z * HalfSweep.Z);
+    if (SweepReach > 0.75f) HalfSweep = HalfSweep * (0.75f / SweepReach);
+    for (uint32_t Index = 0u; Index < ActiveSourceCount_; ++Index)
+    {
+        auto& Source = ActiveSources_[Index];
+        if (Source.Shape == ReleaseSourceShapeOrdinal::Sphere && Source.Fuel == 0.0f && SweepReach > 0.01f)
+        {
+            const auto FluidSweep = WorldZUpToFluidYUp(HalfSweep);
+            Source.Shape = ReleaseSourceShapeOrdinal::SweptSphere;
+            Source.Orientation = FluidSweep;
+            for (uint32_t Axis = 0u; Axis < 3u; ++Axis) Source.PositionMeters[Axis] -= FluidSweep[Axis];
         }
     }
 

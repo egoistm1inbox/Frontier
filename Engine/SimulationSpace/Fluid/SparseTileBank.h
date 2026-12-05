@@ -73,6 +73,10 @@ void EncodeFluidColliderUniforms(
     std::span<const FluidColliderSphere> Spheres,
     const FluidColliderBox*              SolidBox = nullptr) noexcept;
 
+/// Smooth optical guard band shared with FluidVolumeAccess.slang; ground contact is not faded.
+[[nodiscard]] float EvaluateFluidWindowOpacityCpu(
+    const FluidVolumeUniformBlock& Volume, const std::array<float, 3>& World, float BandMeters = 0.85f) noexcept;
+
 /// Matches ColliderChunk::SolidAtWorld (FluidShaders.js L499-L506).
 [[nodiscard]] bool IsSolidAtFluidWorld(
     const FluidVolumeUniformBlock& uniforms,

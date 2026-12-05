@@ -12,7 +12,7 @@
 
 import FluidVolumeAccess;
 
-/// Matches C++ FluidVolumeMarchUniformBlock byte-for-byte (368 bytes, 16-byte aligned).
+/// Matches C++ FluidVolumeMarchUniformBlock byte-for-byte (384 bytes, 16-byte aligned).
 public struct FluidVolumeMarchUniformBlock
 {
     public FluidVolumeUniformBlock Volume;                 // 160 B (Fluid Y-Up grid)
@@ -29,6 +29,7 @@ public struct FluidVolumeMarchUniformBlock
     public float4                  FireParams;             // x = fireIntensity, y = fireThreshold, z = fireSoftness, w = fireLightStrength
     public float4                  DetailGroundTime;       // x = detailStrength, y = detailFreq, z = groundHeightYUp, w = simTimeSec
     public float4                  ExposureOpacity;        // x = exposure, y = fireOpacity, z = multiScatterGain, w = unused
+    public float4                  TransportOpacity;       // x = residual opacity, y = render transport seconds, z = edge fade metres, w = unused
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<FluidVolumeMarchUniformBlock> uParams;
@@ -45,6 +46,7 @@ static const float kInvPi = 0.31830988618;
 
 [[vk::binding(9, 0)]] StructuredBuffer<float4> WorldPositions;
 [[vk::binding(10, 0)]] StructuredBuffer<float4> WorldNormals;
+[[vk::binding(11, 0)]] Texture3D<float4> gVelocity;
 
 float4 LoadFluidOpaqueWorldPosition(int2 Pixel)
 {
@@ -249,10 +251,19 @@ void MarchFluidVolumeEntry(uint3 tid : SV_DispatchThreadID)
         float3 p = originY + dirY * t;
 
         float3 coord = CellFromWorld(uParams.Volume, p);
+        // Bounded forward transport of the resident solve between 30 Hz updates; no extra fluid solve.
+        if (uParams.TransportOpacity.y > 0.0)
+        {
+            float3 displacement = SampleVolumeDense(gVelocity, gLinearClamp, uParams.Volume, coord).xyz * uParams.TransportOpacity.y;
+            float reach = length(displacement);
+            displacement *= min(1.0, uParams.Volume.GridCentreCellSize.w * 2.0 / max(reach, 1.0e-5));
+            coord -= displacement / uParams.Volume.GridCentreCellSize.w;
+        }
         float4 state = SampleVolumeDense(gState, gLinearClamp, uParams.Volume, coord);
-        float  rawDensity = max(state.x, 0.0) * densityScale;
+        float opacity = uParams.TransportOpacity.x * FluidWindowOpacity(uParams.Volume, p, uParams.TransportOpacity.z);
+        float  rawDensity = max(state.x, 0.0) * densityScale * opacity;
         float  temp       = state.y;
-        float  fire       = smoothstep(fireThresh * 0.70, fireThresh * 1.15, temp) * smoothstep(0.01, 0.20, state.w);
+        float  fire       = smoothstep(fireThresh * 0.70, fireThresh * 1.15, temp) * smoothstep(0.01, 0.20, state.w) * opacity;
         if (rawDensity < 0.002 && fire < 0.002) continue;
 
         // 32^3 periodic Value+Worley sub-cell edge erosion (VehicleHmiPrototype billowy wisps!)

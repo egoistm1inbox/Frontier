@@ -77,6 +77,7 @@ enum class ReleaseSourceShapeOrdinal : uint32_t
     Sphere     = 0u,
     Disc       = 1u,
     Box        = 2u,
+    SweptSphere = 4u, // Capsule along Orientation half-segment; moving contact release between fixed solves
     SpherePair = 3u, // Two weighted flame seats; Orientation holds the midpoint-to-first-seat offset in metres
 };
 

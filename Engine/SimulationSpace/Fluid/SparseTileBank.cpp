@@ -119,6 +119,21 @@ void EncodeFluidColliderUniforms(
     }
 }
 
+float EvaluateFluidWindowOpacityCpu(
+    const FluidVolumeUniformBlock& Volume, const std::array<float, 3>& World, const float BandMeters) noexcept
+{
+    std::array<float, 3> Half {}, Offset {};
+    for (uint32_t Axis = 0u; Axis < 3u; ++Axis)
+    {
+        Half[Axis] = static_cast<float>(Volume.GridBoundary[Axis]) * Volume.GridCentreCellSize[3] * 0.5f;
+        Offset[Axis] = World[Axis] - Volume.GridCentreCellSize[Axis];
+    }
+    float Distance = std::min({ Half[0] - std::fabs(Offset[0]), Half[2] - std::fabs(Offset[2]), Half[1] - Offset[1] });
+    if (Volume.GridCentreCellSize[1] - Half[1] > 0.0f) Distance = std::min(Distance, Half[1] + Offset[1]);
+    const float T = std::clamp(Distance / std::max(BandMeters, 0.01f), 0.0f, 1.0f);
+    return T * T * (3.0f - 2.0f * T);
+}
+
 bool IsSolidAtFluidWorld(
     const FluidVolumeUniformBlock& uniforms,
     const std::array<float, 3>& worldPos) noexcept

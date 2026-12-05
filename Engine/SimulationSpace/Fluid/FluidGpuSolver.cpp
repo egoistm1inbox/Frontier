@@ -160,6 +160,14 @@ float EvaluateReleaseSourceMaskCpu(
         mask = (1.0f - Frontier::Mathematics::EvaluateSmoothStep(radius - edge, radius, radial))
              * (1.0f - Frontier::Mathematics::EvaluateSmoothStep(edge * 0.6f, edge * 1.4f, along));
     }
+    else if (shape == static_cast<int32_t>(ReleaseSourceShapeOrdinal::SweptSphere))
+    {
+        const float Reach = std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        const float H = std::clamp((rx * d[0] + ry * d[1] + rz * d[2]) / std::max(Reach * Reach, 1.0e-8f), -1.0f, 1.0f);
+        const float X = rx - d[0] * H, Y = ry - d[1] * H, Z = rz - d[2] * H;
+        mask = (1.0f - Frontier::Mathematics::EvaluateSmoothStep(radius - edge, radius, std::sqrt(X * X + Y * Y + Z * Z))) *
+            radius / (radius + Reach * 1.5f);
+    }
     else if (shape == static_cast<int32_t>(ReleaseSourceShapeOrdinal::SpherePair))
     {
         const float FirstDistance = std::sqrt(
@@ -1445,7 +1453,7 @@ void FluidVulkanGpuExecutor::ExecuteStep(
             anyEmitting = true;
             if (pinnedCount < pinnedSources.size())
             {
-                const float PairReach = (s.Shape == ReleaseSourceShapeOrdinal::SpherePair)
+                const float PairReach = (s.Shape == ReleaseSourceShapeOrdinal::SpherePair || s.Shape == ReleaseSourceShapeOrdinal::SweptSphere)
                     ? std::sqrt(s.Orientation[0] * s.Orientation[0] + s.Orientation[1] * s.Orientation[1] + s.Orientation[2] * s.Orientation[2])
                     : 0.0f;
                 pinnedSources[pinnedCount++] = { s.PositionMeters, std::max(0.25f, s.RadiusMeters + PairReach) };
@@ -1829,6 +1837,8 @@ bool FluidVulkanGpuExecutor::InitializeGpuResources(const std::filesystem::path&
         BufInjectVelUbo_[s]  = Encoder_.AllocateHostWritableBuffer(sizeof(FluidInjectUniformBlock), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
         BufAdvectUbo_[s]     = Encoder_.AllocateHostWritableBuffer(sizeof(FluidAdvectUniformBlock), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
         BufAdvectBwdUbo_[s]  = Encoder_.AllocateHostWritableBuffer(sizeof(FluidAdvectUniformBlock), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+        BufVelocityAdvectUbo_[s] = Encoder_.AllocateHostWritableBuffer(sizeof(FluidAdvectUniformBlock), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+        BufVelocityMacUbo_[s] = Encoder_.AllocateHostWritableBuffer(sizeof(FluidMacCormackUniformBlock), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
         BufMacCormackUbo_[s] = Encoder_.AllocateHostWritableBuffer(sizeof(FluidMacCormackUniformBlock), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
         BufThermoUbo_[s]     = Encoder_.AllocateHostWritableBuffer(sizeof(FluidThermodynamicsUniformBlock), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
         BufForcesUbo_[s]     = Encoder_.AllocateHostWritableBuffer(sizeof(FluidForcesUniformBlock), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
@@ -1904,6 +1914,7 @@ void FluidVulkanGpuExecutor::ReleaseGpuResources() noexcept
         {
             relBuf(BufInjectUbo_[s]); relBuf(BufInjectVelUbo_[s]);
             relBuf(BufAdvectUbo_[s]); relBuf(BufAdvectBwdUbo_[s]); relBuf(BufMacCormackUbo_[s]);
+            relBuf(BufVelocityAdvectUbo_[s]); relBuf(BufVelocityMacUbo_[s]);
             relBuf(BufThermoUbo_[s]); relBuf(BufForcesUbo_[s]); relBuf(BufVortUbo_[s]);
             relBuf(BufDivUbo_[s]);    relBuf(BufPressUbo_[s]);  relBuf(BufGradUbo_[s]);
             relBuf(BufSunUbo_[s]);
@@ -1984,6 +1995,15 @@ void FluidVulkanGpuExecutor::DispatchGpuAsync(
     macU.Volume           = vol;
     macU.MacCormackParams = { deltaTimeSeconds, settings.Dissipation, 0.0f, 0.0f };
     if (BufMacCormackUbo_[slot].HostAddress) std::memcpy(BufMacCormackUbo_[slot].HostAddress, &macU, sizeof(macU));
+
+    FluidAdvectUniformBlock VelocityAdvect = advU;
+    VelocityAdvect.AdvectParams[1] = settings.VelocityDissipation;
+    FluidMacCormackUniformBlock VelocityMac = macU;
+    VelocityMac.MacCormackParams[1] = settings.VelocityDissipation;
+    if (BufVelocityAdvectUbo_[slot].HostAddress)
+        std::memcpy(BufVelocityAdvectUbo_[slot].HostAddress, &VelocityAdvect, sizeof(VelocityAdvect));
+    if (BufVelocityMacUbo_[slot].HostAddress)
+        std::memcpy(BufVelocityMacUbo_[slot].HostAddress, &VelocityMac, sizeof(VelocityMac));
 
     FluidThermodynamicsUniformBlock thermoU {};
     thermoU.Volume        = vol;
@@ -2082,54 +2102,48 @@ void FluidVulkanGpuExecutor::DispatchGpuAsync(
         if (Encoder_.EncodeComputeDispatch(cmd, ProgInject_, sVel, gx, gy, gz)) ++dispatches;
         emitBarrier();
     }
-    // 2. Advect State[dstIdx] -> State[srcIdx] using Velocity[dstIdx]
-    if (UseMacCormack_ && ProgMacCormack_ != UINT32_MAX)
+    // 2. Self-advect velocity BEFORE transporting scalars, matching StepFluidSimulationCpu.
+    // ImgCurl_ is free until the later curl pass; reuse it rather than allocating another 3D volume.
+    const auto AdvectField = [&](VkImageView Velocity, VkImageView Source, VkImageView Destination,
+                                 VkBuffer ForwardUbo, VkBuffer CorrectionUbo)
     {
-        // Selle et al. (2008) 3-pass MacCormack advection: forward (+dt) -> ScratchA, backward (-dt) -> ScratchB, correct -> State[srcIdx]
-        const std::array<ComputeSlotDescriptor, 5> sFwd {{
-            { 0u, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, BufAdvectUbo_[slot].BufferHandle, sizeof(advU) },
-            { 1u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgVelocity_[dstIdx].ViewHandle, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
-            { 2u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgState_[dstIdx].ViewHandle,    VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
-            { 3u, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgScratchA_.ViewHandle,         VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
-            { 4u, VK_DESCRIPTOR_TYPE_SAMPLER,        VK_NULL_HANDLE, 0ull, 0ull, VK_NULL_HANDLE,                  LinearSampler_, VK_IMAGE_LAYOUT_GENERAL }
+        const bool Correct = UseMacCormack_ && ProgMacCormack_ != UINT32_MAX;
+        const auto ForwardDestination = Correct ? ImgScratchA_.ViewHandle : Destination;
+        const std::array<ComputeSlotDescriptor, 5> Forward {{
+            { 0u, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, ForwardUbo, sizeof(advU) },
+            { 1u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_NULL_HANDLE, 0ull, 0ull, Velocity, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
+            { 2u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_NULL_HANDLE, 0ull, 0ull, Source, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
+            { 3u, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, VK_NULL_HANDLE, 0ull, 0ull, ForwardDestination, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
+            { 4u, VK_DESCRIPTOR_TYPE_SAMPLER, VK_NULL_HANDLE, 0ull, 0ull, VK_NULL_HANDLE, LinearSampler_, VK_IMAGE_LAYOUT_GENERAL }
         }};
-        if (Encoder_.EncodeComputeDispatch(cmd, ProgAdvect_, sFwd, gx, gy, gz)) ++dispatches;
+        if (Encoder_.EncodeComputeDispatch(cmd, ProgAdvect_, Forward, gx, gy, gz)) ++dispatches;
         emitBarrier();
-
-        const std::array<ComputeSlotDescriptor, 5> sBwd {{
+        if (!Correct) return;
+        const std::array<ComputeSlotDescriptor, 5> Backward {{
             { 0u, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, BufAdvectBwdUbo_[slot].BufferHandle, sizeof(advBwdU) },
-            { 1u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgVelocity_[dstIdx].ViewHandle, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
-            { 2u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgScratchA_.ViewHandle,         VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
-            { 3u, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgScratchB_.ViewHandle,         VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
-            { 4u, VK_DESCRIPTOR_TYPE_SAMPLER,        VK_NULL_HANDLE, 0ull, 0ull, VK_NULL_HANDLE,                  LinearSampler_, VK_IMAGE_LAYOUT_GENERAL }
+            { 1u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_NULL_HANDLE, 0ull, 0ull, Velocity, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
+            { 2u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_NULL_HANDLE, 0ull, 0ull, ImgScratchA_.ViewHandle, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
+            { 3u, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, VK_NULL_HANDLE, 0ull, 0ull, ImgScratchB_.ViewHandle, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
+            { 4u, VK_DESCRIPTOR_TYPE_SAMPLER, VK_NULL_HANDLE, 0ull, 0ull, VK_NULL_HANDLE, LinearSampler_, VK_IMAGE_LAYOUT_GENERAL }
         }};
-        if (Encoder_.EncodeComputeDispatch(cmd, ProgAdvect_, sBwd, gx, gy, gz)) ++dispatches;
+        if (Encoder_.EncodeComputeDispatch(cmd, ProgAdvect_, Backward, gx, gy, gz)) ++dispatches;
         emitBarrier();
-
-        const std::array<ComputeSlotDescriptor, 7> sCor {{
-            { 0u, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, BufMacCormackUbo_[slot].BufferHandle, sizeof(macU) },
-            { 1u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgVelocity_[dstIdx].ViewHandle, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
-            { 2u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgState_[dstIdx].ViewHandle,    VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
-            { 3u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgScratchA_.ViewHandle,         VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
-            { 4u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgScratchB_.ViewHandle,         VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
-            { 5u, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgState_[srcIdx].ViewHandle,    VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
-            { 6u, VK_DESCRIPTOR_TYPE_SAMPLER,        VK_NULL_HANDLE, 0ull, 0ull, VK_NULL_HANDLE,                  LinearSampler_, VK_IMAGE_LAYOUT_GENERAL }
+        const std::array<ComputeSlotDescriptor, 7> Correction {{
+            { 0u, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, CorrectionUbo, sizeof(macU) },
+            { 1u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_NULL_HANDLE, 0ull, 0ull, Velocity, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
+            { 2u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_NULL_HANDLE, 0ull, 0ull, Source, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
+            { 3u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_NULL_HANDLE, 0ull, 0ull, ImgScratchA_.ViewHandle, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
+            { 4u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_NULL_HANDLE, 0ull, 0ull, ImgScratchB_.ViewHandle, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
+            { 5u, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, VK_NULL_HANDLE, 0ull, 0ull, Destination, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
+            { 6u, VK_DESCRIPTOR_TYPE_SAMPLER, VK_NULL_HANDLE, 0ull, 0ull, VK_NULL_HANDLE, LinearSampler_, VK_IMAGE_LAYOUT_GENERAL }
         }};
-        if (Encoder_.EncodeComputeDispatch(cmd, ProgMacCormack_, sCor, gx, gy, gz)) ++dispatches;
+        if (Encoder_.EncodeComputeDispatch(cmd, ProgMacCormack_, Correction, gx, gy, gz)) ++dispatches;
         emitBarrier();
-    }
-    else
-    {
-        const std::array<ComputeSlotDescriptor, 5> s {{
-            { 0u, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, BufAdvectUbo_[slot].BufferHandle, sizeof(advU) },
-            { 1u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgVelocity_[dstIdx].ViewHandle, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
-            { 2u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgState_[dstIdx].ViewHandle,    VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
-            { 3u, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgState_[srcIdx].ViewHandle,    VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
-            { 4u, VK_DESCRIPTOR_TYPE_SAMPLER,        VK_NULL_HANDLE, 0ull, 0ull, VK_NULL_HANDLE,                  LinearSampler_, VK_IMAGE_LAYOUT_GENERAL }
-        }};
-        if (Encoder_.EncodeComputeDispatch(cmd, ProgAdvect_, s, gx, gy, gz)) ++dispatches;
-        emitBarrier();
-    }
+    };
+    AdvectField(ImgVelocity_[dstIdx].ViewHandle, ImgVelocity_[dstIdx].ViewHandle, ImgCurl_.ViewHandle,
+        BufVelocityAdvectUbo_[slot].BufferHandle, BufVelocityMacUbo_[slot].BufferHandle);
+    AdvectField(ImgCurl_.ViewHandle, ImgState_[dstIdx].ViewHandle, ImgState_[srcIdx].ViewHandle,
+        BufAdvectUbo_[slot].BufferHandle, BufMacCormackUbo_[slot].BufferHandle);
     // 3. Thermodynamics: State[srcIdx] -> State[dstIdx] (final state lands in State[dstIdx])
     {
         const std::array<ComputeSlotDescriptor, 3> s {{
@@ -2144,7 +2158,7 @@ void FluidVulkanGpuExecutor::DispatchGpuAsync(
     {
         const std::array<ComputeSlotDescriptor, 5> s {{
             { 0u, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, BufForcesUbo_[slot].BufferHandle, sizeof(forcesU) },
-            { 1u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgVelocity_[dstIdx].ViewHandle, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
+            { 1u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgCurl_.ViewHandle, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
             { 2u, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgState_[dstIdx].ViewHandle,    VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL },
             { 3u, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, BufForceRecords_[slot].BufferHandle,    VK_WHOLE_SIZE },
             { 4u, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,  VK_NULL_HANDLE, 0ull, 0ull, ImgVelocity_[srcIdx].ViewHandle, VK_NULL_HANDLE, VK_IMAGE_LAYOUT_GENERAL }
@@ -2342,6 +2356,11 @@ FluidGpuVolumeFeedHandle FluidVulkanGpuExecutor::InspectVolumeGpuFeed() const no
     feed.CentreMeters          = CentreMeters_;
     feed.WorldCellOrigin       = WorldCellOrigin_;
     feed.CellSizeMeters        = CellSizeMeters_;
+    const float FadeWindow = std::min(1.5f, IdleGraceSeconds_ * 0.5f);
+    feed.ResidualOpacity01 = IdleEarlyOutEnabled_
+        ? Frontier::Mathematics::EvaluateSmoothStep(0.0f, FadeWindow, ActiveFluidTimerSec_) : 1.0f;
+    feed.RenderTransportSec = FixedStepRateHz_ > 1.0f
+        ? std::clamp(StepAccumulatorSec_, 0.0f, 1.0f / FixedStepRateHz_) : 0.0f;
     feed.LastSubmittedTimeline = Telemetry_.LastSubmittedTimeline;
     feed.ResidentSparseTiles   = Telemetry_.ResidentSparseTiles;
     feed.GpuResident           = GpuLiveReady_ && Telemetry_.RealGpuDispatched;

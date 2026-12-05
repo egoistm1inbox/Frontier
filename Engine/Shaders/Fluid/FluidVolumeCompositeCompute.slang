@@ -7,7 +7,7 @@
 
 import FluidVolumeAccess;
 
-/// Shared with FluidVolumeMarchUniformBlock (368 bytes, 16-byte aligned).
+/// Shared with FluidVolumeMarchUniformBlock (384 bytes, 16-byte aligned).
 public struct FluidVolumeCompositeUniformBlock
 {
     public FluidVolumeUniformBlock Volume;                 // 160 B (Fluid Y-Up grid)
@@ -24,6 +24,7 @@ public struct FluidVolumeCompositeUniformBlock
     public float4                  FireParams;             // x = fireIntensity, y = fireThreshold, z = fireSoftness, w = fireLightStrength
     public float4                  DetailGroundTime;       // x = detailStrength, y = detailFreq, z = groundHeightYUp, w = simTimeSec
     public float4                  ExposureOpacity;        // x = exposure, y = fireOpacity, z = multiScatterGain, w = unused
+    public float4                  TransportOpacity;       // x = residual opacity, y = render transport seconds, z = edge fade metres, w = unused
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<FluidVolumeCompositeUniformBlock> uParams;
@@ -117,12 +118,13 @@ void CompositeFluidVolumeEntry(uint3 tid : SV_DispatchThreadID)
             {
                 float3 uvw   = (sampleY - volMin) / max(volMax - volMin, float3(1.0e-4, 1.0e-4, 1.0e-4));
                 float4 light = gSunLight.SampleLevel(gLinearClamp, uvw, 0.0);
-                float  sunT  = clamp(light.r, 0.0, 1.0);
+                float effectOpacity = uParams.TransportOpacity.x * FluidWindowOpacity(uParams.Volume, sampleY, uParams.TransportOpacity.z);
+                float  sunT  = lerp(1.0, clamp(light.r, 0.0, 1.0), effectOpacity);
                 // Soften shadow strength slightly above ground so car roof doesn't over-darken while tarmac gets crisp smoke shadow
                 float  nearGround = 1.0 - smoothstep(0.12, 1.60, worldY.y - uParams.DetailGroundTime.z);
                 groundShade = lerp(1.0, lerp(0.54, 1.0, sunT), 0.35 + 0.65 * nearGround);
 
-                float fireGlow = max(light.b, 0.0);
+                float fireGlow = max(light.b, 0.0) * effectOpacity;
                 if (fireGlow > 0.005)
                 {
                     floorBounce = float3(1.0, 0.40, 0.08) * fireGlow * uParams.FireParams.w * max(uParams.FireParams.x, 0.5) * 0.14;

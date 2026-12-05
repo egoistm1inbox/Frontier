@@ -47,7 +47,7 @@ struct FluidReleaseSourceParameters
     std::array<float, 3>      PositionMeters { 0.0f, 0.0f, 0.0f };
     float                     RadiusMeters   = 0.35f;
     std::array<float, 3>      VelocityMps    { 0.0f, 2.0f, 0.0f };
-    std::array<float, 3>      Orientation    { 0.0f, 1.0f, 0.0f }; // Disc normal, or SpherePair midpoint-to-first-seat offset [m]
+    std::array<float, 3>      Orientation    { 0.0f, 1.0f, 0.0f }; // Disc normal, SpherePair seat offset, or SweptSphere half-segment [m]
     float                     Density        = 1.0f;
     float                     Temperature    = 2.0f;
     float                     Fuel           = 1.0f;
@@ -388,6 +388,8 @@ struct FluidGpuVolumeFeedHandle
     std::array<float, 3>    CentreMeters          { 0.0f, 0.0f, 0.0f };
     std::array<int32_t, 3>  WorldCellOrigin       { 0, 0, 0 };
     float                   CellSizeMeters        = 0.22f;
+    float                   ResidualOpacity01     = 1.0f; // Smooth fade before idle early-out
+    float                   RenderTransportSec    = 0.0f; // Bounded residual between fixed solves
     uint64_t                LastSubmittedTimeline = 0ull;
     uint64_t                VelocityViewHandle    = 0ull; // VkImageView cast to uint64_t (0 when headless)
     uint64_t                StateViewHandle       = 0ull; // VkImageView cast to uint64_t (0 when headless)
@@ -595,6 +597,8 @@ private:
     std::array<GeometricRaster::DeviceBufferResource, kTripleBufferSlots> BufInjectVelUbo_ {};
     std::array<GeometricRaster::DeviceBufferResource, kTripleBufferSlots> BufAdvectUbo_    {};
     std::array<GeometricRaster::DeviceBufferResource, kTripleBufferSlots> BufAdvectBwdUbo_ {};
+    std::array<GeometricRaster::DeviceBufferResource, kTripleBufferSlots> BufVelocityAdvectUbo_ {};
+    std::array<GeometricRaster::DeviceBufferResource, kTripleBufferSlots> BufVelocityMacUbo_ {};
     std::array<GeometricRaster::DeviceBufferResource, kTripleBufferSlots> BufMacCormackUbo_{};
     std::array<GeometricRaster::DeviceBufferResource, kTripleBufferSlots> BufThermoUbo_    {};
     std::array<GeometricRaster::DeviceBufferResource, kTripleBufferSlots> BufForcesUbo_    {};

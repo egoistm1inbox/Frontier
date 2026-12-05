@@ -150,7 +150,7 @@ float SunOpticalDepth(float3 world, float3 boxMin, float3 boxMax)
     {
         if (i >= shadowSteps) break;
         float3 p = world + lightDir * (t + 0.5 * stepLen);
-        optical += SampleVolumeDense(gState, gLinearClamp, uParams.Volume, CellFromWorld(uParams.Volume, p)).x * stepLen;
+        optical += SampleVolumeDense(gState, gLinearClamp, uParams.Volume, CellFromWorld(uParams.Volume, p)).x * stepLen * FluidWindowOpacity(uParams.Volume, p, 0.85);
         t += stepLen;
         stepLen *= kGrowth;
     }
@@ -324,9 +324,9 @@ float4 FragmentEntry(FullscreenVertexOutput input) : SV_Target0
                     ? FetchCellDense(gState, uParams.Volume, int3(floor(coordinate)))
                     : SampleVolumeDense(gState, gLinearClamp, uParams.Volume, coordinate);
 
-                float density = state.x * densityScale;
+                float density = state.x * densityScale * FluidWindowOpacity(uParams.Volume, p, 0.85);
                 float temperature = state.y;
-                float fire = FirePresence(temperature) * smoothstep(0.01, 0.20, state.w);
+                float fire = FirePresence(temperature) * smoothstep(0.01, 0.20, state.w) * FluidWindowOpacity(uParams.Volume, p, 0.85);
                 if (density < 0.002 && fire < 0.002) continue;
 
                 float3 emission = FireRadiance(temperature) * fireIntensity * fire;

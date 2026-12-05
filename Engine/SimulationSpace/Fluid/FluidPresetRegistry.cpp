@@ -94,6 +94,8 @@ namespace FF = Frontier::SimulationSpace::ForceFields;
 {
     if (token == "Disc") return ReleaseSourceShapeOrdinal::Disc;
     if (token == "Box")  return ReleaseSourceShapeOrdinal::Box;
+    if (token == "SpherePair") return ReleaseSourceShapeOrdinal::SpherePair;
+    if (token == "SweptSphere") return ReleaseSourceShapeOrdinal::SweptSphere;
     return ReleaseSourceShapeOrdinal::Sphere;
 }
 
