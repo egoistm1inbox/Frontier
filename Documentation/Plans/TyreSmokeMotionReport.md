@@ -54,3 +54,20 @@ Thermal thresholds and visible-fire confirmation are effect tuning, not a calibr
   contact-point ray missed the smaller advected plume; the optical-depth assertion was retained, not weakened.
 - The default gas cell **count** is unchanged. Cell size changed, so world extent is smaller rather than memory
   increasing. The optical march remains half-resolution; close-up pixel softness / aliasing is not claimed eliminated.
+
+
+## Stopped-car finding and second correction
+
+A genuine post-burnout native run reached **0.000102 km/h**, rear tread **442.919 K**, flash **523.149 K**,
+and only **0.422429 m/s** numerical slip, yet retained **0.621423 smoke flux / three smoking wheels**.
+The physics smoke channel includes residual physical tyre-fire state; heat corroboration alone did not block it.
+The live source now requires **loaded sliding contact at ≥0.65 m/s**, or **confirmed sustained bulk-rubber fire**,
+before that channel can feed smoke. Power release uses the same contact/slip gate. Genuine stationary wheelspin
+remains valid. A regression replays those exact stopped-car readings and requires zero smoke, solves and lights.
+The physics heat/fire simulation is not silently overwritten to hide the input state.
+
+The final cold-to-onset capture at 384×216 failed with process exit **139** immediately after tick 32;
+last telemetry still showed zero fluid solves and a rising, small smoke rate. This is an unresolved native
+first-activation stability problem on SwiftShader, not a successful startup-to-drift verification.
+A previous warm-start 512×288 moving capture completed 48 presentations with actual depth-occluded fluid,
+zero burning wheels, restrained/faint smoke near the wheels. It is not final-settings evidence.

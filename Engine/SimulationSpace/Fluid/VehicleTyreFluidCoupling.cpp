@@ -202,7 +202,7 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
     static constexpr float kEngagePowerW  = 4000.0f;
     static constexpr float kReleasePowerW = 2400.0f; // 0.60 release hysteresis ratio
     static constexpr float kFullPowerW    = 18000.0f;
-    static constexpr float kMinSlipMps    = 0.35f;
+    static constexpr float kMinSlipMps    = 0.65f;
     static constexpr float kOnsetRiseSec  = 0.25f;
     static constexpr float kOnsetFallSec  = 0.08f;
 
@@ -257,9 +257,12 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
             VisibleCorners[i].TireFireIntensity01 = 0.0f;
             VisibleCorners[i].FireFuelRate = 0.0f;
         }
-        const float rawSmokeRate = std::clamp(w.SmokeEmissionRate, 0.0f, 0.85f) * RubberHeat;
-        const bool powerEligible = RubberHeat > 0.0f && w.InContact && w.VerticalLoadNewtons > 50.0f &&
-            (w.SlipSpeedMps >= kMinSlipMps) &&
+        // Physical fire can linger after a short flash while bulk rubber is not burning. Its smoke reading
+        // must not bypass visible-fire confirmation after stopping. Keep genuine stationary wheelspin valid.
+        const bool SlidingContact = w.InContact && w.VerticalLoadNewtons > 50.0f && w.SlipSpeedMps >= kMinSlipMps;
+        const float rawSmokeRate = (SlidingContact || VisibleFire)
+            ? std::clamp(w.SmokeEmissionRate, 0.0f, 0.85f) * RubberHeat : 0.0f;
+        const bool powerEligible = RubberHeat > 0.0f && SlidingContact &&
             (slidingPowerW >= (WheelSmokeEngaged_[i] ? kReleasePowerW : kEngagePowerW));
         const bool  pyroEligible  = (rawSmokeRate > 0.015f) || (BlowoutBurstTimer_[i] > 0.0f);
         WheelSmokeEngaged_[i]     = powerEligible || pyroEligible;

@@ -105,3 +105,11 @@ Starting focus agreed with user: **`Input/` + `Editor/` groundwork**.
    - 🚧 **Remaining Ground-Up Redo Queue (`daed305`)**:
      - **Deferred — `Fluid`, `ForceField` / `VectorField` & `Particle` (`BKL-013`)**: Prior C++ ports were retired (`daed305`) due to simplified substitute solvers, non-matching reinvented UIs, and engine component regressions; redo from scratch only when explicitly scheduled under `CLAUDE.md` §2.1.
    - Convert remaining `Experimental/` domain studios (`PhotometricEditor`, `VehicleLab`, `ClothEditor`) under mandatory automatic HTML screenshot parity and design `GameThread` / remaining Option A domain threads.
+
+
+## AutoSpace live tyre smoke correction — 2026-12-05
+
+- Existing fluid only: heat/contact gating, short residual tail, finite wake, zero default wind and finer optical sampling.
+- Native cold idle verified smoke-free. Native post-burnout stop exposed residual-fire smoke; corrected source gate and
+  added exact-reading regression. First-activation SwiftShader crash remains unresolved; no completion claim.
+- Evidence, commands, pending checks and scope: [TyreSmokeMotionReport.md](Plans/TyreSmokeMotionReport.md).

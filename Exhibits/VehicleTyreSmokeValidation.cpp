@@ -193,6 +193,22 @@ void VerifySmokeMotionCpu()
     Advance(30u);
     Check(Smoke.InspectTelemetry().FluidStepCount == SleepingTicks,
           "Stationary air forces cannot keep a cold vehicle's solver awake");
+    // Native stopped-car telemetry exposed residual physical fire + 0.42 m/s numerical slip.
+    // These readings must not restart smoke after the residual volume has gone to sleep.
+    Rear.FlashTempKelvin = 523.149f;
+    Rear.TreadTempKelvin = 442.919f;
+    Rear.SlipSpeedMps = 0.422429f;
+    Rear.LongitudinalForceN = 4000.0f;
+    Rear.SmokeEmissionRate = 0.62f;
+    Rear.TireFireIntensity01 = 0.65f;
+    Rear.FireFuelRate = 0.65f;
+    Advance(100u);
+    Check(Smoke.InspectLastSources().empty() && Smoke.InspectTelemetry().TotalSmokeFlux == 0.0f &&
+          Smoke.InspectTelemetry().FluidStepCount == SleepingTicks && Lighting.PointLights.empty(),
+          "Actual hot stopped-car readings cannot restart smoke or orange lighting from residual physical fire");
+    Rear.SlipSpeedMps = 0.0f;
+    Rear.TireFireIntensity01 = 0.0f;
+    Rear.FireFuelRate = 0.0f;
     Check(Smoke.Initialize(Configuration), "Fire confirmation regression reinitialized");
     Rear.TreadTempKelvin = 650.0f;
     Advance(1u);
