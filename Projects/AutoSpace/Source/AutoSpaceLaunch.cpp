@@ -229,6 +229,7 @@ int main(int ArgumentCount, char** ArgumentVector)
 
     std::filesystem::path ExplicitProjectRoot = AUTOSPACE_PROJECT_ROOT_DIR;
     std::filesystem::path ScreenshotPath      {};
+    std::filesystem::path CaptureSequenceDirectory {};
     bool                  VerifyContracts     = false;
     bool                  DisableGpu          = false;
     bool                  HeadlessWindow      = false;
@@ -308,6 +309,10 @@ int main(int ArgumentCount, char** ArgumentVector)
         else if (Arg.starts_with("--screenshot="))
         {
             ScreenshotPath = std::filesystem::path(Arg.substr(13u));
+        }
+        else if (Arg.starts_with("--capture-sequence="))
+        {
+            CaptureSequenceDirectory = std::filesystem::path(Arg.substr(19u));
         }
         else if (Arg.starts_with("--capture-png="))
         {
@@ -654,6 +659,7 @@ int main(int ArgumentCount, char** ArgumentVector)
     bool     SceneGpuDirty       = true;
     uint32_t PresentedCycles     = 0u;
     uint32_t FailedPresentRuns   = 0u;
+    bool     CaptureFailed       = false;
     uint32_t PreHmiCameraPreset  = 2u;
     bool     AutomaticShiftUi    = true;
     float    LastThrottle01      = 0.0f;
@@ -894,6 +900,19 @@ int main(int ArgumentCount, char** ArgumentVector)
             1.0 / 240.0,
             0.05);
         PreviousClock = NowClock;
+
+        // Advance real vehicle physics during capture rather than animating a frozen drive-test endpoint.
+        if (DriveTestScenario == "drift-sequence")
+        {
+            using namespace Frontier::SimulationSpace::PhysicsSpace;
+            VehicleControlDirective DriveDirective {};
+            DriveDirective.Category = VehicleDirectiveCategory::DriverInput;
+            DriveDirective.ThrottleNormalized = 1.0f;
+            DriveDirective.SteeringNormalized = (PresentedCycles < 84u) ? 0.0f
+                : ((PresentedCycles < 150u) ? 0.85f : -0.30f);
+            DriveDirective.HandbrakeNormalized = (PresentedCycles >= 84u && PresentedCycles < 106u) ? 0.90f : 0.0f;
+            (void)Session.AccessLobbyLifecycle().SubmitHeroVehicleDirective(DriveDirective);
+        }
 
         if (!Session.ExecuteInteractiveTick(WallDt))
         {
@@ -1754,6 +1773,31 @@ int main(int ArgumentCount, char** ArgumentVector)
             ++PresentedCycles;
             ++ActiveLobbyPresentedFrames;
             FailedPresentRuns = 0u;
+            if (!CaptureSequenceDirectory.empty() && PresentedCycles % 4u == 0u)
+            {
+                char CaptureFilename[40] {};
+                std::snprintf(CaptureFilename, sizeof(CaptureFilename), "Capture-%06u.png", PresentedCycles);
+                if (!SavePresentedThumbnailTo(CaptureSequenceDirectory / CaptureFilename))
+                {
+                    std::cerr << "[AutoSpace Capture] Native image readback failed.\n";
+                    CaptureFailed = true;
+                    break;
+                }
+                const auto Vehicle = Session.InspectLobbyLifecycle().AcquireHeroVehicleReading();
+                const auto Smoke = Session.InspectLobbyLifecycle().InspectHeroTyreFluidTelemetry();
+                Frontier::Mathematics::Axis3D VehiclePosition {};
+                float VehicleYawDegrees = 0.0f;
+                Session.InspectLobbyLifecycle().QueryHeroVehicleWorldPose(VehiclePosition, VehicleYawDegrees);
+                std::cout << "[AutoSpace Capture] Cycle=" << PresentedCycles
+                          << " X=" << VehiclePosition.X << " Y=" << VehiclePosition.Y
+                          << " YawDegrees=" << VehicleYawDegrees
+                          << " SpeedKph=" << (Vehicle.Valid() ? Vehicle->SpeedKph : 0.0f)
+                          << " RearSlipMps=" << (Vehicle.Valid() ? Vehicle->Corners[2u].SlipSpeedMps : 0.0f)
+                          << " SmokeWheels=" << Smoke.ActiveSmokeWheels
+                          << " FluidSolves=" << Smoke.FluidStepCount
+                          << " FluidRendered=" << LastGpuFluidStackActive
+                          << " DepthSource=" << LastGpuFluidDepthSource << std::endl;
+            }
             if (PendingLobbyInitialThumb &&
                 ActiveLobbyPresentedFrames >= 2u &&
                 !(GpuWorldReady && GpuRenderer.QueryNeedsTemporalSettleFrame()))
@@ -1839,5 +1883,5 @@ int main(int ArgumentCount, char** ArgumentVector)
     GpuRenderer.TeardownSequence();
     VulkanDevice.TeardownInterchange();
     Session.Finalize();
-    return (PresentedCycles > 0u) ? 0 : 4;
+    return CaptureFailed ? 5 : ((PresentedCycles > 0u) ? 0 : 4);
 }
