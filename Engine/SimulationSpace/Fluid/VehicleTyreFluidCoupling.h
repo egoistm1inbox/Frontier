@@ -30,25 +30,32 @@ namespace Frontier::SimulationSpace::Fluid
 
 struct VehicleTyreFluidConfiguration
 {
-    std::array<uint32_t, 3> GridCells            { 80u, 24u, 80u }; // Rolling world-space grid (25.6m x 7.7m x 25.6m, ~12 MB VRAM)
-    float                   CellSizeMeters       = 0.32f;           // [m]   - Crisp tyre-width voxel pitch
+    std::array<uint32_t, 3> GridCells            { 80u, 24u, 80u }; // Fixed allocation; 16 m x 4.8 m x 16 m rolling extent
+    float                   CellSizeMeters       = 0.20f;           // [m]   - Crisp tyre-width voxel pitch
     float                   FixedFluidStepHz     = 30.0f;           // [Hz]  - Decoupled compute cadence for 60-120+ FPS
     uint32_t                PressureIterations   = 12u;             // [cnt] - Warm-started Jacobi iterations
-    float                   IdleSleepGraceSec    = 12.0f;           // [s]   - Allow smoke trails to drift & clear before 0-ms sleep
-    float                   SmokeGain            = 10.50f;          // [1/s] - Pyrolysis SmokeEmissionRate -> fluid density injection rate
+    float                   IdleSleepGraceSec    = 4.0f;           // [s]   - Short residual tail before idle sleep
+    float                   SmokeGain            = 3.00f;          // [1/s] - Pyrolysis SmokeEmissionRate -> fluid density injection rate
     float                   FireFuelGain         = 11.00f;          // [1/s] - FireFuelRate -> combustible fuel injection rate
     float                   FireTempGain         = 18.00f;          // [1/s] - Flame temperature injection rate
     float                   WakeSlipstreamGain   = 0.35f;           // [-]   - Chassis rear slipstream wake strength
-    float                   VorticityConfinement = 2.65f;           // [-]   - Crisp rolling drift curl vortices
-    float                   WheelArchPlumeShare  = 0.35f;           // [-]   - VehicleHmiPrototype secondary rising wheel-arch plume ratio
+    float                   VorticityConfinement = 1.10f;           // [-]   - Crisp rolling drift curl vortices
+    float                   WheelArchPlumeShare  = 0.15f;           // [-]   - VehicleHmiPrototype secondary rising wheel-arch plume ratio
     bool                    EnableChassisColliders = true;          // [-]   - Moving chassis OBB parts smoke around bodywork
     bool                    EnableGiFireLights   = true;            // [-]   - Register burning tyre lights into WorldSceneSpecification
     bool                    EnableIdleEarlyOut   = true;            // [-]   - 0.00 ms GPU & CPU when no tyre is smoking/burning
+    float                   FireConfirmationSec = 2.0f;             // [s] - Sustained bulk-rubber heat before visible flames
+    bool                    EnableSmokeMotion   = true;             // [-]     - Local wake plus world-coordinate air motion
+    std::array<float, 3>     AmbientWindMps      { 0.0f, 0.0f, 0.0f }; // [m/s] - Solver Y-up coordinates
+    float                   AirRelaxationHz     = 0.90f;            // [1/s]   - Relaxation toward ambient wind
+    float                   TurbulenceGain      = 0.08f;            // [m/s^2] - Coarse curl acceleration scale
+    float                   WakeRotationGain    = 0.75f;            // [m/s^2] - Opposite rear circulation strength
     bool                    UseMacCormack        = true;            // [-]   - 2nd-order MacCormack advection for sharper curling plumes
 };
 
 struct VehicleTyreFluidTelemetry
 {
+    uint32_t ActiveMotionForces    = 0u;    // [count] - Native force descriptors supplied to the solver
     uint32_t ActiveSmokeWheels      = 0u;    // [cnt] - Wheels currently emitting pyrolysis smoke (0..4)
     uint32_t ActiveFireWheels       = 0u;    // [cnt] - Wheels currently on fire (0..4)
     uint32_t RegisteredGiFireLights = 0u;    // [cnt] - Dynamic GI point lights currently active (0..4)
@@ -92,6 +99,7 @@ public:
 
     void Teardown() noexcept;
     void ConfigurePresentationOrdinal(uint64_t Ordinal) noexcept;
+    void ConfigureSmokeMotionEnabled(bool Enabled) noexcept;
 
     /// Steps infinite world-space tyre smoke & fire from a Z-up PhysicsSpace::VehicleReading, relocates the world
     /// volume by exact whole-cell increments so smoke stays anchored in world space during turns/donuts, and
@@ -130,6 +138,10 @@ public:
     {
         return std::span<const FluidReleaseSourceParameters>(ActiveSources_.data(), ActiveSourceCount_);
     }
+    [[nodiscard]] std::span<const ForceFields::ForceModelGpuRecord> InspectMotionForces() const noexcept
+    {
+        return { MotionForces_.data(), MotionForceCount_ };
+    }
     [[nodiscard]] const FluidColliderBox* InspectChassisBox() const noexcept
     {
         return (ActiveColliderCount_ != 0u) ? &ActiveChassisBox_ : nullptr;
@@ -148,6 +160,8 @@ public:
 private:
     void ConfigureTyreFluidStepSettings() noexcept;
 
+    std::array<ForceFields::ForceModelGpuRecord, 6u>    MotionForces_       {};
+    uint32_t                                          MotionForceCount_   = 0u;
     VehicleTyreFluidConfiguration                     Config_             {};
     FluidStepSettings                                 StepSettings_       {};
     FluidVulkanGpuExecutor                            Executor_           {};
@@ -161,6 +175,7 @@ private:
     std::array<float, 4u>                             BlowoutBurstTimer_  { 0.0f, 0.0f, 0.0f, 0.0f };
     std::array<bool, 4u>                              WheelSmokeEngaged_  { false, false, false, false };
     std::array<float, 4u>                             WheelSmokeRate_     { 0.0f, 0.0f, 0.0f, 0.0f };
+    std::array<float, 4u>                              FireExposureSec_    {};
     double                                            SimClockSeconds_    = 0.0;
     uint32_t                                          LastGiLightCount_   = 0u;
     bool                                              Initialized_        = false;

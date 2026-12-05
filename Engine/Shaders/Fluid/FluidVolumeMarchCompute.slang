@@ -211,7 +211,9 @@ void MarchFluidVolumeEntry(uint3 tid : SV_DispatchThreadID)
         return;
     }
 
-    uint   steps        = clamp(uParams.LightGridSteps.w, 16u, 72u);
+    // Resolve the occupied interval at sub-cell spacing instead of stretching 40 samples across the whole trail.
+    uint CellSteps = uint(ceil((tFar - tNear) / max(uParams.Volume.GridCentreCellSize.w * 0.65, 0.02)));
+    uint   steps        = clamp(max(uParams.LightGridSteps.w, CellSteps), 16u, 128u);
     float  stepLen      = (tFar - tNear) / float(steps);
     float  jitter       = StableIgnJitter(tid.xy, uParams.DimsFrameGBuf.z);
 
@@ -240,7 +242,7 @@ void MarchFluidVolumeEntry(uint3 tid : SV_DispatchThreadID)
     float3 accumulated   = float3(0.0, 0.0, 0.0);
     float  transmittance = 1.0;
 
-    for (uint i = 0u; i < 72u; ++i)
+    for (uint i = 0u; i < 128u; ++i)
     {
         if (i >= steps || transmittance < 0.008) break;
         float  t = tNear + (float(i) + jitter) * stepLen;

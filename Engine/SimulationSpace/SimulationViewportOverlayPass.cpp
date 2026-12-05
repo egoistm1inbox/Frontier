@@ -1407,7 +1407,7 @@ bool SimulationViewportOverlayPass::ExecuteFluidComputeDepthOccludedComposite(
         std::max(1u, fv.SunGridCells[0]),
         std::max(1u, fv.SunGridCells[1]),
         std::max(1u, fv.SunGridCells[2]),
-        static_cast<uint32_t>(std::clamp(request.FluidRaymarchSteps, 16.0f, 72.0f))
+        static_cast<uint32_t>(std::clamp(request.FluidRaymarchSteps, 16.0f, 128.0f))
     };
 
     const float sunLen = std::sqrt(

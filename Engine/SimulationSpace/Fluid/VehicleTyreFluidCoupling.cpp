@@ -36,8 +36,9 @@ void VehicleTyreFluidCoupling::ConfigureTyreFluidStepSettings() noexcept
 {
     StepSettings_ = {};
     StepSettings_.Boundary             = FluidBoundaryOrdinal::InfiniteFloor;
-    StepSettings_.Dissipation          = 0.986f; // Lingering rubber smoke trail in world space
-    StepSettings_.Buoyancy             = 2.15f;  // Hot tyre smoke & flames rise cleanly off the tarmac
+    StepSettings_.Dissipation          = 0.965f; // Lingering rubber smoke trail in world space
+    StepSettings_.VelocityDissipation  = 0.94f;
+    StepSettings_.Buoyancy             = 1.25f;  // Hot tyre smoke & flames rise cleanly off the tarmac
     StepSettings_.Gravity              = 0.14f;  // Cool dense tyre smoke hugs asphalt before lifting
     StepSettings_.AmbientTemperature   = 0.0f;
     StepSettings_.Cooling              = 0.58f;  // Natural flame-to-soot thermal cooling
@@ -81,6 +82,7 @@ bool VehicleTyreFluidCoupling::Initialize(
         HeadlessState_.InitializeFixed(Config_.GridCells, Config_.CellSizeMeters, initialCentreYUp);
     }
 
+    FireExposureSec_   = {};
     PrevBlowoutActive_  = { false, false, false, false };
     BlowoutBurstTimer_  = { 0.0f, 0.0f, 0.0f, 0.0f };
     WheelSmokeEngaged_  = { false, false, false, false };
@@ -98,10 +100,18 @@ void VehicleTyreFluidCoupling::ConfigurePresentationOrdinal(const uint64_t Ordin
     Executor_.ConfigurePresentationOrdinal(Ordinal);
 }
 
+void VehicleTyreFluidCoupling::ConfigureSmokeMotionEnabled(const bool Enabled) noexcept
+{
+    Config_.EnableSmokeMotion = Enabled;
+    MotionForceCount_ = 0u;
+    Telemetry_.ActiveMotionForces = 0u;
+}
+
 void VehicleTyreFluidCoupling::Teardown() noexcept
 {
     Executor_.Teardown();
     HeadlessState_       = {};
+    MotionForceCount_    = 0u;
     ActiveSourceCount_   = 0u;
     ActiveColliderCount_ = 0u;
     Telemetry_           = {};
@@ -182,21 +192,22 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
     (void)Executor_.RelocateWorldGrid(HeadlessState_, targetCentreYUp, StepSettings_.Boundary, {}, ChassisBox);
 
     // 3. Build per-wheel contact-patch pyrolysis smoke & tyre fire sources using VehicleHmiPrototype's
-    //    hysteresis onset (200W engage, 0.60 release, 0.05/0.08s ramp), tread fling momentum, and wheel-arch rising plumes!
+    //    hysteresis onset (thermal onset, 0.60 release, 0.25/0.08s ramp), tread fling momentum, and wheel-arch rising plumes!
     static constexpr const char* kCornerSourceIds[4u] = {
         "tyre_fl", "tyre_fr", "tyre_rl", "tyre_rr"
     };
     static constexpr const char* kArchSourceIds[4u] = {
         "arch_fl", "arch_fr", "arch_rl", "arch_rr"
     };
-    static constexpr float kEngagePowerW  = 200.0f;
-    static constexpr float kReleasePowerW = 120.0f; // 0.60 release hysteresis ratio
+    static constexpr float kEngagePowerW  = 4000.0f;
+    static constexpr float kReleasePowerW = 2400.0f; // 0.60 release hysteresis ratio
     static constexpr float kFullPowerW    = 18000.0f;
     static constexpr float kMinSlipMps    = 0.35f;
-    static constexpr float kOnsetRiseSec  = 0.05f;
+    static constexpr float kOnsetRiseSec  = 0.25f;
     static constexpr float kOnsetFallSec  = 0.08f;
 
     ActiveSourceCount_               = 0u;
+    std::array<PhysicsSpace::WheelCornerReading, 4u> VisibleCorners {};
     uint32_t activeSmokeWheels       = 0u;
     uint32_t activeFireWheels        = 0u;
     float    totalSmokeFlux          = 0.0f;
@@ -221,7 +232,6 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
     {
         const PhysicsSpace::WheelCornerReading& w = corners[i];
         peakTreadTempK      = std::max(peakTreadTempK, w.TreadTempKelvin);
-        peakFireIntensity01 = std::max(peakFireIntensity01, w.TireFireIntensity01);
 
         // Detect blowout edge trigger for short high-pressure pneumatic burst puff
         if (w.BlowoutActive && !PrevBlowoutActive_[i])
@@ -236,14 +246,26 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
 
         // Hysteresis onset combining VehicleHmiPrototype sliding power (W) & physics pyrolysis SmokeEmissionRate
         const float slidingPowerW = std::hypot(w.LongitudinalForceN, w.LateralForceN) * w.SlipSpeedMps;
-        const float rawSmokeRate  = std::max(0.0f, w.SmokeEmissionRate);
-        const bool  powerEligible = w.InContact && (w.SlipSpeedMps >= kMinSlipMps) &&
+        // Cold numerical slip is not rubber pyrolysis. Heat must corroborate either smoke path.
+        const float RubberHeat = std::clamp((std::max(w.FlashTempKelvin, w.TreadTempKelvin) - 388.15f) / 90.0f, 0.0f, 1.0f);
+        const bool SustainedFire = w.TreadTempKelvin >= 613.15f && w.TireFireIntensity01 > 0.25f;
+        FireExposureSec_[i] = SustainedFire ? FireExposureSec_[i] + dt : 0.0f;
+        const bool VisibleFire = SustainedFire && FireExposureSec_[i] >= std::max(0.0f, Config_.FireConfirmationSec);
+        VisibleCorners[i] = w;
+        if (!VisibleFire)
+        {
+            VisibleCorners[i].TireFireIntensity01 = 0.0f;
+            VisibleCorners[i].FireFuelRate = 0.0f;
+        }
+        const float rawSmokeRate = std::clamp(w.SmokeEmissionRate, 0.0f, 0.85f) * RubberHeat;
+        const bool powerEligible = RubberHeat > 0.0f && w.InContact && w.VerticalLoadNewtons > 50.0f &&
+            (w.SlipSpeedMps >= kMinSlipMps) &&
             (slidingPowerW >= (WheelSmokeEngaged_[i] ? kReleasePowerW : kEngagePowerW));
         const bool  pyroEligible  = (rawSmokeRate > 0.015f) || (BlowoutBurstTimer_[i] > 0.0f);
         WheelSmokeEngaged_[i]     = powerEligible || pyroEligible;
 
         const float PowerSmokeRate = powerEligible
-            ? std::max(0.035f, std::clamp((slidingPowerW - kReleasePowerW) / (kFullPowerW - kReleasePowerW), 0.0f, 1.8f) * 1.15f)
+            ? std::max(0.035f, std::clamp((slidingPowerW - kReleasePowerW) / (kFullPowerW - kReleasePowerW), 0.0f, 0.65f)) * RubberHeat
             : 0.0f;
         const float TargetSmokeRate = std::max(rawSmokeRate, PowerSmokeRate);
         const float RampSeconds = (TargetSmokeRate > WheelSmokeRate_[i]) ? kOnsetRiseSec : kOnsetFallSec;
@@ -255,10 +277,11 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
         }
 
         // Filter the rate itself: an onset multiplier would otherwise cut smoke instantly below 200 W,
-        // bypassing both the 120 W release threshold and the requested 80 ms falling ramp.
+        // bypassing the release threshold plus the 80 ms falling ramp.
         const float smokeFlux = WheelSmokeRate_[i] + ((BlowoutBurstTimer_[i] > 0.0f) ? 1.45f : 0.0f);
-        const float fireLevel      = std::clamp(w.TireFireIntensity01, 0.0f, 1.0f);
-        const float fuelFlux       = std::max(0.0f, w.FireFuelRate);
+        const float fireLevel      = std::clamp(VisibleCorners[i].TireFireIntensity01, 0.0f, 1.0f);
+        peakFireIntensity01 = std::max(peakFireIntensity01, fireLevel);
+        const float fuelFlux       = std::max(0.0f, VisibleCorners[i].FireFuelRate);
         const bool  isSmoking      = smokeFlux > 0.015f;
         const bool  isBurning      = (fireLevel > 0.015f) || (fuelFlux > 0.03f);
 
@@ -287,18 +310,18 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
             ? (w.ContactPointWorldM + Mathematics::Axis3D{ 0.0f, 0.0f, 0.14f })
             : hubWorldZUp;
 
-        // Tread fling momentum (0.35 of surface speed, capped at 9 m/s) rearward along tread + slip outwash + lift
+        // Bounded tread-relative velocity prevents distant ballistic smoke from every wheel rotation.
         const float estRadiusM    = 0.34f;
         const float surfaceSpeed  = w.AngularVelocityRadS * estRadiusM;
         const float CarriedSpeed = chassisLinearVelZUp.X * wheelHeadingZUp.X +
             chassisLinearVelZUp.Y * wheelHeadingZUp.Y + chassisLinearVelZUp.Z * wheelHeadingZUp.Z;
-        const float treadFlingMps = std::clamp((surfaceSpeed - CarriedSpeed) * 0.35f, -9.0f, 9.0f);
+        const float treadFlingMps = std::clamp((surfaceSpeed - CarriedSpeed) * 0.12f, -2.0f, 2.0f);
         const Mathematics::Axis3D slipVelZUp = w.GroundSlipVelocityWorldMps;
-        const float wheelLiftMps  = std::clamp(std::fabs(w.AngularVelocityRadS) * 0.055f, 0.40f, 3.4f) + fireLevel * 2.6f;
+        const float wheelLiftMps = std::clamp(w.SlipSpeedMps * 0.025f, 0.12f, 0.70f) + fireLevel * 1.40f;
 
         Mathematics::Axis3D ejectVelZUp {
-            chassisLinearVelZUp.X * 0.28f - wheelHeadingZUp.X * treadFlingMps - slipVelZUp.X * 0.30f + outwardZUp.X * (0.65f + smokeFlux * 0.45f),
-            chassisLinearVelZUp.Y * 0.28f - wheelHeadingZUp.Y * treadFlingMps - slipVelZUp.Y * 0.30f + outwardZUp.Y * (0.65f + smokeFlux * 0.45f),
+            chassisLinearVelZUp.X * 0.28f - wheelHeadingZUp.X * treadFlingMps - slipVelZUp.X * 0.08f + outwardZUp.X * (0.18f + smokeFlux * 0.12f),
+            chassisLinearVelZUp.Y * 0.28f - wheelHeadingZUp.Y * treadFlingMps - slipVelZUp.Y * 0.08f + outwardZUp.Y * (0.18f + smokeFlux * 0.12f),
             wheelLiftMps
         };
 
@@ -331,7 +354,7 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
         src.Enabled        = true;
         src.Shape          = ReleaseSourceShapeOrdinal::Sphere;
         src.PositionMeters = WorldZUpToFluidYUp(emitPosZUp);
-        src.RadiusMeters   = std::clamp(0.40f + smokeFlux * 0.09f + fireLevel * 0.16f, 0.36f, 0.72f);
+        src.RadiusMeters   = std::clamp(0.24f + smokeFlux * 0.05f + fireLevel * 0.10f, Config_.CellSizeMeters, 0.45f);
         src.VelocityMps    = WorldZUpToFluidYUp(ejectVelZUp);
         src.Orientation    = { 0.0f, 1.0f, 0.0f };
         src.Density        = totalDensity; // Transfer the arch share only when a secondary slot is available
@@ -368,13 +391,13 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
             arch.Strength  = smokeFlux;
             arch.PosZUp    = hubWorldZUp + upWorldZUp * (0.52f * estRadiusM) + outwardZUp * (0.38f * estRadiusM);
             arch.VelZUp    = {
-                chassisLinearVelZUp.X * 0.35f + outwardZUp.X * (1.15f + smokeFlux * 0.65f),
-                chassisLinearVelZUp.Y * 0.35f + outwardZUp.Y * (1.15f + smokeFlux * 0.65f),
-                1.65f + smokeFlux * 0.95f + fireLevel * 1.8f
+                chassisLinearVelZUp.X * 0.35f + outwardZUp.X * (0.25f + smokeFlux * 0.15f),
+                chassisLinearVelZUp.Y * 0.35f + outwardZUp.Y * (0.25f + smokeFlux * 0.15f),
+                0.55f + smokeFlux * 0.35f + fireLevel * 1.40f
             };
             arch.Density   = totalDensity * archShare;
             arch.Temp      = isBurning ? (fluidTemp * 0.55f) : (fluidTemp * 0.85f);
-            arch.RadiusM   = std::clamp(0.38f + smokeFlux * 0.07f, 0.34f, 0.58f);
+            arch.RadiusM   = std::clamp(0.25f + smokeFlux * 0.04f, Config_.CellSizeMeters, 0.40f);
         }
     }
 
@@ -417,7 +440,7 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
     const float speedMps = std::sqrt(
         chassisLinearVelZUp.X * chassisLinearVelZUp.X +
         chassisLinearVelZUp.Y * chassisLinearVelZUp.Y);
-    if (Config_.WakeSlipstreamGain > 1.0e-4f && speedMps > 6.0f &&
+    if (!Config_.EnableSmokeMotion && Config_.WakeSlipstreamGain > 1.0e-4f && speedMps > 6.0f &&
         (ActiveSourceCount_ > 0u || Executor_.QueryHasActiveFluid()) && ActiveSourceCount_ < ActiveSources_.size())
     {
         const Mathematics::Axis3D wakePosZUp  = chassisPosZUp - fwdWorldZUp * 2.15f + Mathematics::Axis3D{ 0.0f, 0.0f, 0.55f };
@@ -443,19 +466,81 @@ void VehicleTyreFluidCoupling::StepFromVehicleCorners(
         wake.EnvelopeWeight = 1.0f;
     }
 
+    // Reuse native CPU / Slang force equations. Only the three rear descriptors follow the chassis.
+    // Constant-falloff air descriptors sample absolute world coordinates, never the rolling volume origin.
+    MotionForceCount_ = 0u;
+    if (Config_.EnableSmokeMotion && (ActiveSourceCount_ > 0u || Executor_.QueryHasActiveFluid()))
+    {
+        using namespace ForceFields;
+        const auto AppendForce = [&](const ForceModelOrdinal Category, const ForceFalloffOrdinal Falloff,
+                                     const std::array<float, 3>& Centre, const std::array<float, 3>& Axis,
+                                     const float Radius, const float Strength, const float Frequency,
+                                     const float Secondary)
+        {
+            auto& Descriptor = MotionForces_[MotionForceCount_++];
+            Descriptor = {};
+            for (uint32_t Component = 0u; Component < 3u; ++Component)
+            {
+                Descriptor.PositionRadius[Component] = Centre[Component];
+                Descriptor.DirectionStrength[Component] = Axis[Component];
+            }
+            Descriptor.PositionRadius[3] = Radius;
+            Descriptor.DirectionStrength[3] = Strength;
+            Descriptor.TypeFalloffParams[0] = static_cast<float>(Category);
+            Descriptor.TypeFalloffParams[1] = static_cast<float>(Falloff);
+            Descriptor.TypeFalloffParams[2] = Frequency;
+            Descriptor.TypeFalloffParams[3] = Secondary;
+            Descriptor.TimingChannelMask[2] = static_cast<float>(ForceTargetChannelBits::Gas);
+            Descriptor.TimingChannelMask[3] = 1.0f;
+        };
+        const float WindSpeed = std::sqrt(Config_.AmbientWindMps[0] * Config_.AmbientWindMps[0] +
+            Config_.AmbientWindMps[1] * Config_.AmbientWindMps[1] + Config_.AmbientWindMps[2] * Config_.AmbientWindMps[2]);
+        AppendForce(ForceModelOrdinal::DirectedStream, ForceFalloffOrdinal::Constant,
+            {}, Config_.AmbientWindMps, 1.0f, std::max(0.0f, Config_.AirRelaxationHz), WindSpeed, 0.0f);
+        AppendForce(ForceModelOrdinal::CurlNoiseTurbulence, ForceFalloffOrdinal::Constant,
+            {}, { 0.0f, 1.0f, 0.0f }, 1.0f, std::max(0.0f, Config_.TurbulenceGain), 0.65f, 0.22f);
+        AppendForce(ForceModelOrdinal::CurlNoiseTurbulence, ForceFalloffOrdinal::Constant,
+            {}, { 0.0f, 1.0f, 0.0f }, 1.0f, std::max(0.0f, Config_.TurbulenceGain) * 0.28f, 1.80f, 0.41f);
+
+        // Slip sustains near-tyre roll during stationary burnouts; road speed strengthens the aerodynamic wake.
+        float PeakSlip = 0.0f;
+        for (const auto& Corner : corners)
+        {
+            PeakSlip = std::max(PeakSlip, std::fabs(Corner.SlipSpeedMps));
+        }
+        const float WakeWeight = std::clamp(speedMps / 18.0f + PeakSlip / 30.0f, 0.0f, 1.5f);
+        if (WakeWeight > 1.0e-4f)
+        {
+            const auto RearCentre = chassisPosZUp - fwdWorldZUp * 2.45f + upWorldZUp * 0.65f;
+            const auto WakeAxis = WorldZUpToFluidYUp(fwdWorldZUp);
+            for (const float Side : { -1.0f, 1.0f })
+            {
+                // Orbit has spherical reach; an infinite rotational column would torque distant old smoke.
+                const auto Centre = WorldZUpToFluidYUp(RearCentre + leftWorldZUp * (Side * 0.90f));
+                AppendForce(ForceModelOrdinal::Orbit, ForceFalloffOrdinal::SmoothStep,
+                    Centre, WakeAxis, 2.30f, Side * std::max(0.0f, Config_.WakeRotationGain) * WakeWeight, 0.0f, 0.0f);
+            }
+            const auto CarryVelocity = WorldZUpToFluidYUp(chassisLinearVelZUp);
+            AppendForce(ForceModelOrdinal::DirectedStream, ForceFalloffOrdinal::SmoothStep,
+                WorldZUpToFluidYUp(RearCentre), CarryVelocity, 3.20f,
+                0.65f * WakeWeight, speedMps * std::clamp(Config_.WakeSlipstreamGain, 0.0f, 1.0f), 0.0f);
+        }
+    }
+
     // 5. Step FluidVulkanGpuExecutor (0.00 ms early-out when idle; 30 Hz decoupled compute when active)
     const auto sourceSpan = std::span<const FluidReleaseSourceParameters>(ActiveSources_.data(), ActiveSourceCount_);
-    Executor_.ExecuteStep(HeadlessState_, StepSettings_, sourceSpan, {}, {}, dt, ChassisBox);
+    Executor_.ExecuteStep(HeadlessState_, StepSettings_, sourceSpan, InspectMotionForces(), {}, dt, ChassisBox);
 
     // 6. Automatically register / update / remove burning-tyre dynamic GI point lights in WorldSceneSpecification
     uint32_t giLightCount = 0u;
     if (Config_.EnableGiFireLights && optionalWorldScene != nullptr)
     {
-        giLightCount = SynchronizeGiFireLights(corners, *optionalWorldScene);
+        giLightCount = SynchronizeGiFireLights(VisibleCorners, *optionalWorldScene);
     }
 
     // 7. Export live telemetry
     const auto& execTel               = Executor_.InspectTelemetry();
+    Telemetry_.ActiveMotionForces     = MotionForceCount_;
     Telemetry_.ActiveSmokeWheels      = activeSmokeWheels;
     Telemetry_.ActiveFireWheels       = activeFireWheels;
     Telemetry_.RegisteredGiFireLights = giLightCount;
@@ -501,9 +586,8 @@ uint32_t VehicleTyreFluidCoupling::SynchronizeGiFireLights(
     for (uint32_t i = 0u; i < 4u; ++i)
     {
         const PhysicsSpace::WheelCornerReading& w = corners[i];
-        // Emit dynamic GI light for burning rubber flames (TireFireIntensity01 > 0.01) OR glowing red-hot embers (>585 K)
-        const float emberGlow = std::clamp((w.TreadTempKelvin - 585.0f) / 110.0f, 0.0f, 0.25f);
-        const float firePower = std::max(std::clamp(w.TireFireIntensity01, 0.0f, 1.0f), emberGlow);
+        // Warm non-burning rubber is not an orange area light; only confirmed combustion supplies radiance.
+        const float firePower = std::clamp(w.TireFireIntensity01, 0.0f, 1.0f);
         if (firePower <= 0.01f)
         {
             continue;

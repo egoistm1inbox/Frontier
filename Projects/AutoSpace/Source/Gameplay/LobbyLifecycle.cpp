@@ -853,6 +853,7 @@ void LobbyLifecycle::InitializeHeroVehicleSimulation() noexcept
         HeroFemRadialSquishM = { 0.0f, 0.0f, 0.0f, 0.0f };
 
         Frontier::SimulationSpace::Fluid::VehicleTyreFluidConfiguration FluidCfg {};
+        FluidCfg.EnableSmokeMotion = TyreSmokeMotionEnabled;
         FluidCfg.EnableGiFireLights = true;
         FluidCfg.EnableIdleEarlyOut = true;
 #if FRONTIER_FLUID_HAS_VULKAN
@@ -889,6 +890,7 @@ bool LobbyLifecycle::AttachFluidVulkanInterchange(
     if (HeroVehiclePhysicsActive)
     {
         Frontier::SimulationSpace::Fluid::VehicleTyreFluidConfiguration FluidCfg {};
+        FluidCfg.EnableSmokeMotion = TyreSmokeMotionEnabled;
         FluidCfg.EnableGiFireLights = true;
         FluidCfg.EnableIdleEarlyOut = true;
         return HeroTyreFluid.Initialize(
@@ -899,6 +901,12 @@ bool LobbyLifecycle::AttachFluidVulkanInterchange(
     return true;
 }
 #endif
+
+void LobbyLifecycle::ConfigureTyreSmokeMotion(const bool Enabled) noexcept
+{
+    TyreSmokeMotionEnabled = Enabled;
+    HeroTyreFluid.ConfigureSmokeMotionEnabled(Enabled);
+}
 
 void LobbyLifecycle::ResetHeroVehicleToSpawn() noexcept
 {

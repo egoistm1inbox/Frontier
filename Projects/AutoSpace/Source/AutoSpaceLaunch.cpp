@@ -233,6 +233,7 @@ int main(int ArgumentCount, char** ArgumentVector)
     bool                  VerifyContracts     = false;
     bool                  DisableGpu          = false;
     bool                  HeadlessWindow      = false;
+    bool                  SmokeMotionEnabled = true;
     bool                  FluidRenderingEnabled = true;
     bool                  FluidDepthOcclusionEnabled = true;
     uint32_t              RenderCycleLimit    = 0u;
@@ -269,6 +270,10 @@ int main(int ArgumentCount, char** ArgumentVector)
         else if (Arg == "--headless")
         {
             HeadlessWindow = true;
+        }
+        else if (Arg == "--smoke-motion=off")
+        {
+            SmokeMotionEnabled = false;
         }
         else if (Arg == "--fluid=off")
         {
@@ -546,6 +551,8 @@ int main(int ArgumentCount, char** ArgumentVector)
                       << "); falling back to CPU renderer.\n";
         }
     }
+
+    Session.AccessLobbyLifecycle().ConfigureTyreSmokeMotion(SmokeMotionEnabled);
 
     OrbitCameraRig CameraRig {};
     uint32_t       CameraPresetIndex       = InitialCameraPreset;
@@ -902,12 +909,13 @@ int main(int ArgumentCount, char** ArgumentVector)
         PreviousClock = NowClock;
 
         // Advance real vehicle physics during capture rather than animating a frozen drive-test endpoint.
-        if (DriveTestScenario == "drift-sequence")
+        if (DriveTestScenario == "drift-sequence" || DriveTestScenario == "smoke-stop")
         {
             using namespace Frontier::SimulationSpace::PhysicsSpace;
             VehicleControlDirective DriveDirective {};
             DriveDirective.Category = VehicleDirectiveCategory::DriverInput;
-            DriveDirective.ThrottleNormalized = 1.0f;
+            DriveDirective.ThrottleNormalized = (DriveTestScenario == "smoke-stop" && PresentedCycles >= 120u) ? 0.0f : 1.0f;
+            DriveDirective.BrakeNormalized = (DriveTestScenario == "smoke-stop" && PresentedCycles >= 120u) ? 1.0f : 0.0f;
             DriveDirective.SteeringNormalized = (PresentedCycles < 84u) ? 0.0f
                 : ((PresentedCycles < 150u) ? 0.85f : -0.30f);
             DriveDirective.HandbrakeNormalized = (PresentedCycles >= 84u && PresentedCycles < 106u) ? 0.90f : 0.0f;
@@ -1714,7 +1722,7 @@ int main(int ArgumentCount, char** ArgumentVector)
                     OverlayReq.SunIntensity       = std::clamp(SunPeak, 0.5f, 5.0f);
                     OverlayReq.AmbientSkyColor    = { Scene.SkyRadiance.R, Scene.SkyRadiance.G, Scene.SkyRadiance.B };
                     OverlayReq.FireLightStrength  = 2.40f;
-                    OverlayReq.FluidRaymarchSteps = 40.0f;
+                    OverlayReq.FluidRaymarchSteps = 72.0f;
                     OverlayReq.FluidDetailStrength  = 0.58f;
                     OverlayReq.FluidDetailFrequency = 0.42f;
                     OverlayReq.FluidMultiScatterGain = 1.0f;
@@ -1792,8 +1800,12 @@ int main(int ArgumentCount, char** ArgumentVector)
                           << " X=" << VehiclePosition.X << " Y=" << VehiclePosition.Y
                           << " YawDegrees=" << VehicleYawDegrees
                           << " SpeedKph=" << (Vehicle.Valid() ? Vehicle->SpeedKph : 0.0f)
+                          << " RearFlashK=" << (Vehicle.Valid() ? Vehicle->Corners[2u].FlashTempKelvin : 0.0f)
+                          << " RearTreadK=" << (Vehicle.Valid() ? Vehicle->Corners[2u].TreadTempKelvin : 0.0f)
+                          << " SmokeFlux=" << Smoke.TotalSmokeFlux
                           << " RearSlipMps=" << (Vehicle.Valid() ? Vehicle->Corners[2u].SlipSpeedMps : 0.0f)
                           << " SmokeWheels=" << Smoke.ActiveSmokeWheels
+                          << " MotionForces=" << Smoke.ActiveMotionForces
                           << " FluidSolves=" << Smoke.FluidStepCount
                           << " FluidRendered=" << LastGpuFluidStackActive
                           << " DepthSource=" << LastGpuFluidDepthSource << std::endl;
@@ -1868,6 +1880,7 @@ int main(int ArgumentCount, char** ArgumentVector)
               << "\n";
     const auto FluidTelemetry = Session.InspectLobbyLifecycle().InspectHeroTyreFluidTelemetry();
     std::cout << "[AutoSpace Fluid] Solves=" << FluidTelemetry.FluidStepCount
+              << " MotionForces=" << FluidTelemetry.ActiveMotionForces
               << " Sources=" << FluidTelemetry.ActiveSourceCount
               << " SmokeWheels=" << FluidTelemetry.ActiveSmokeWheels
               << " FireWheels=" << FluidTelemetry.ActiveFireWheels

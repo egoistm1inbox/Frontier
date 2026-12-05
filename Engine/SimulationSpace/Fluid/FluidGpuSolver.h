@@ -584,7 +584,7 @@ private:
     GeometricRaster::DeviceImageResource                  ImgSunLight_       {};
     GeometricRaster::DeviceImageResource                  ImgDummy2DFloat_   {};
     GeometricRaster::DeviceImageResource                  ImgDummy2DInt_     {};
-    GeometricRaster::DeviceBufferResource                 BufForceRecords_   {};
+    std::array<GeometricRaster::DeviceBufferResource, 3>    BufForceRecords_   {};
     GeometricRaster::DeviceBufferResource                 BufOccupancy_      {};
     GeometricRaster::DeviceBufferResource                 BufCoverage_       {};
     GeometricRaster::DeviceBufferResource                 BufCoverageReset_  {};

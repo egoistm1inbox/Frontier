@@ -121,6 +121,7 @@ public:
         Frontier::GeometricRaster::VulkanInterchange* Device,
         const std::filesystem::path&                  CompiledShaderDirectory) noexcept;
 #endif
+    void               ConfigureTyreSmokeMotion(bool Enabled) noexcept;
     void               SetCameraWorldPositionZUp(const Frontier::Mathematics::Axis3D& CamPosZUp) noexcept { ActiveCameraWorldZUp = CamPosZUp; }
     [[nodiscard]] Frontier::SimulationSpace::Fluid::VehicleTyreFluidTelemetry InspectHeroTyreFluidTelemetry() const noexcept
     {
@@ -297,6 +298,8 @@ private:
     void UpdateDynamicEmissiveOrb(double ElapsedSeconds) noexcept;
     void InitializeHeroVehicleSimulation() noexcept;
     void SyncHeroWheelTransforms(const Frontier::SimulationSpace::PhysicsSpace::VehicleReading* Reading) noexcept;
+    bool TyreSmokeMotionEnabled = true;
+
     void SyncHeroPortalStraddlingProjection() noexcept;
 
 #if FRONTIER_PROFILE_EDITOR

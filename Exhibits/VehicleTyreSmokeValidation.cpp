@@ -75,6 +75,137 @@ Frontier::SimulationSpace::PhysicsSpace::WheelCornerReading MakeCorner(
     return w;
 }
 
+void VerifySmokeMotionCpu()
+{
+    using namespace Frontier::SimulationSpace::Fluid;
+    using namespace Frontier::SimulationSpace::ForceFields;
+    using namespace Frontier::SimulationSpace::PhysicsSpace;
+    using Frontier::Mathematics::Axis3D;
+
+    std::cout << "\n[Test 5C] Cold Tyres, Bounded Release, Local Wake\n";
+    VehicleTyreFluidCoupling Smoke {};
+    VehicleTyreFluidConfiguration Configuration {};
+    Configuration.GridCells = { 16u, 12u, 16u };
+    Configuration.PressureIterations = 4u;
+    Configuration.FixedFluidStepHz = 0.0f;
+    Configuration.IdleSleepGraceSec = 0.30f;
+    Check(Smoke.Initialize(Configuration), "Smoke regression initialized");
+    std::array<WheelCornerReading, 4u> Corners {};
+    for (auto& Corner : Corners)
+    {
+        Corner.InContact = true;
+        Corner.VerticalLoadNewtons = 3800.0f;
+        Corner.TreadTempKelvin = 328.15f;
+        Corner.FlashTempKelvin = 328.15f;
+    }
+    const RigidOrientationQuaternion Rotation { 0.0f, 0.0f, 0.0f, 1.0f };
+    const auto Advance = [&](const uint32_t Ticks, const Axis3D Velocity = Axis3D{})
+    {
+        for (uint32_t Tick = 0u; Tick < Ticks; ++Tick)
+        {
+            Smoke.StepFromVehicleCorners({}, Rotation, Velocity, Corners, 1.0f / 60.0f);
+        }
+    };
+    Advance(120u);
+    Check(Smoke.InspectTelemetry().FluidStepCount == 0u && Smoke.InspectLastSources().empty(),
+          "Two seconds of cold stationary idle produce no sources or solves");
+    for (auto& Corner : Corners)
+    {
+        Corner.SlipSpeedMps = 8.0f;
+        Corner.LongitudinalForceN = 4000.0f;
+        Corner.SmokeEmissionRate = 1.0f;
+    }
+    Advance(20u);
+    Check(Smoke.InspectTelemetry().FluidStepCount == 0u && Smoke.InspectTelemetry().TotalSmokeFlux == 0.0f,
+          "Cold startup slip and a stale smoke reading cannot manufacture smoke");
+    for (auto& Corner : Corners)
+    {
+        Corner.SlipSpeedMps = 0.0f;
+        Corner.SmokeEmissionRate = 0.0f;
+        Corner.AngularVelocityRadS = 12.0f / 0.34f;
+    }
+    Advance(30u, { 12.0f, 0.0f, 0.0f });
+    Check(Smoke.InspectTelemetry().FluidStepCount == 0u,
+          "Ordinary cold rolling does not release smoke even at road speed");
+    auto& Rear = Corners[2];
+    Rear.ContactPointWorldM = { -1.3f, 0.8f, 0.0f };
+    Rear.FlashTempKelvin = 480.0f;
+    Rear.SlipSpeedMps = 8.0f;
+    Rear.SmokeEmissionRate = 0.8f;
+    Advance(1u);
+    const float FirstFlux = Smoke.InspectTelemetry().TotalSmokeFlux;
+    Check(FirstFlux > 0.0f && FirstFlux < 0.10f, "Initial hot tyre release ramps gently rather than bursting");
+    Advance(25u);
+    const float FullFlux = Smoke.InspectTelemetry().TotalSmokeFlux;
+    Check(FullFlux > FirstFlux && FullFlux < 0.85f, "Sustained burnout reaches a bounded release rate");
+    Check(Smoke.InspectTelemetry().ActiveSmokeWheels == 1u && Smoke.InspectTelemetry().ActiveFireWheels == 0u,
+          "Only the slipping hot rear tyre smokes; warm rubber does not glow");
+    bool RestrainedRelease = true;
+    for (const auto& Source : Smoke.InspectLastSources())
+    {
+        RestrainedRelease = RestrainedRelease && Source.Fuel == 0.0f && Source.RadiusMeters < 0.50f &&
+            Source.VelocityMps[1] < 1.6f && Source.Density < 3.0f;
+    }
+    Check(RestrainedRelease, "Release stays tyre-sized with low lift, bounded density, no fire fuel");
+    const auto Forces = Smoke.InspectMotionForces();
+    Check(Forces.size() == 6u, "Existing CPU / Slang force route receives three ambient plus three local descriptors");
+    if (Forces.size() == 6u)
+    {
+        const std::array<float, 3> Still {};
+        const auto WindAtRest = EvaluateSingleForceModel(Forces[0], {}, Still, 0.0f);
+        Check(WindAtRest == Still, "Default ambient air has no invented directional wind");
+        bool LocalReach = true;
+        for (size_t Index = 3u; Index < Forces.size(); ++Index)
+        {
+            const auto Distant = EvaluateSingleForceModel(Forces[Index], { 100.0f, 2.0f, 100.0f }, Still, 0.0f);
+            LocalReach = LocalReach && Distant == Still;
+        }
+        Check(LocalReach, "The moving wake exerts exactly zero force on distant old smoke");
+        std::array<float, 3> AboveLeft { Forces[3].PositionRadius[0], Forces[3].PositionRadius[1] + 0.5f,
+                                        Forces[3].PositionRadius[2] };
+        std::array<float, 3> AboveRight { Forces[4].PositionRadius[0], Forces[4].PositionRadius[1] + 0.5f,
+                                         Forces[4].PositionRadius[2] };
+        const auto Left = EvaluateSingleForceModel(Forces[3], AboveLeft, Still, 0.0f);
+        const auto Right = EvaluateSingleForceModel(Forces[4], AboveRight, Still, 0.0f);
+        Check(Left[2] * Right[2] < 0.0f, "Rear wake circulation has opposite signs on the two sides");
+        const float PreviousWakeX = Forces[3].PositionRadius[0];
+        const std::array<ForceModelGpuRecord, 3u> Ambient { Forces[0], Forces[1], Forces[2] };
+        Smoke.StepFromVehicleCorners({ 3.0f, 2.0f, 0.0f }, Rotation, {}, Corners, 1.0f / 60.0f);
+        const auto Moved = Smoke.InspectMotionForces();
+        Check(Moved.size() == 6u && std::memcmp(Ambient.data(), Moved.data(), sizeof(Ambient)) == 0,
+              "Chassis translation leaves ambient descriptors fixed in world coordinates");
+        Check(Moved.size() == 6u && std::fabs(Moved[3].PositionRadius[0] - PreviousWakeX - 3.0f) < 1.0e-5f,
+              "Only the local wake follows chassis translation");
+    }
+    Smoke.ConfigureSmokeMotionEnabled(false);
+    Advance(1u);
+    Check(Smoke.InspectMotionForces().empty(), "Motion-off comparison removes all new force descriptors");
+    Smoke.ConfigureSmokeMotionEnabled(true);
+    Rear.SmokeEmissionRate = 0.0f;
+    Rear.SlipSpeedMps = 0.0f;
+    Rear.LongitudinalForceN = 0.0f;
+    Rear.FlashTempKelvin = 328.15f;
+    Advance(100u);
+    Check(!Smoke.InspectTelemetry().FluidActive && Smoke.InspectLastSources().empty(),
+          "Stopping release drains the short tail rather than creating endless new smoke");
+    const auto SleepingTicks = Smoke.InspectTelemetry().FluidStepCount;
+    Advance(30u);
+    Check(Smoke.InspectTelemetry().FluidStepCount == SleepingTicks,
+          "Stationary air forces cannot keep a cold vehicle's solver awake");
+    Check(Smoke.Initialize(Configuration), "Fire confirmation regression reinitialized");
+    Rear.TireFireIntensity01 = 0.9f;
+    Rear.FireFuelRate = 1.0f;
+    Rear.TreadTempKelvin = 650.0f;
+    Rear.FlashTempKelvin = 680.0f;
+    Advance(30u);
+    bool NoEarlyFuel = Smoke.InspectTelemetry().ActiveFireWheels == 0u;
+    for (const auto& Source : Smoke.InspectLastSources()) NoEarlyFuel = NoEarlyFuel && Source.Fuel == 0.0f;
+    Check(NoEarlyFuel, "A brief hot flash cannot instantly ignite visible flame sources");
+    Advance(100u);
+    Check(Smoke.InspectTelemetry().ActiveFireWheels == 1u,
+          "Sustained genuinely hot bulk rubber can still produce tyre fire");
+}
+
 void VerifyChassisObstructionCpu()
 {
     using namespace Frontier::SimulationSpace::Fluid;
@@ -336,6 +467,51 @@ void VerifyNativeFluidOcclusion(const std::filesystem::path& ShaderDirectory)
         std::cerr << Diagnostic << "\n";
         return;
     }
+
+    // Exercise the same descriptors sent by AutoSpace through native Vulkan, not only the CPU sampler.
+    VehicleTyreFluidCoupling MotionDescriptorProducer {};
+    VehicleTyreFluidConfiguration MotionConfiguration {};
+    MotionConfiguration.GridCells = { 12u, 8u, 12u };
+    MotionConfiguration.FixedFluidStepHz = 0.0f;
+    MotionConfiguration.PressureIterations = 4u;
+    Check(MotionDescriptorProducer.Initialize(MotionConfiguration), "Native motion descriptors initialized");
+    std::array<PhysicsSpace::WheelCornerReading, 4u> MotionCorners {};
+    MotionCorners[2].FlashTempKelvin = 480.0f;
+    MotionCorners[2].SmokeEmissionRate = 0.8f;
+    MotionCorners[2].SlipSpeedMps = 8.0f;
+    MotionDescriptorProducer.StepFromVehicleCorners({}, { 0.0f, 0.0f, 0.0f, 1.0f }, {}, MotionCorners, 1.0f / 30.0f);
+    const auto MotionDescriptors = MotionDescriptorProducer.InspectMotionForces();
+    Check(MotionDescriptors.size() == 6u, "Native verification uses the six production smoke-motion descriptors");
+    std::array<std::vector<uint16_t>, 2u> NativeMotionVelocity {};
+    for (uint32_t Mode = 0u; Mode < 2u; ++Mode)
+    {
+        FluidVulkanGpuExecutor MotionSolver {};
+        Check(MotionSolver.AttachVulkanInterchange(&Device) &&
+              MotionSolver.Initialize({ 16u, 12u, 16u }, 0.20f, { 0.0f, 1.0f, 0.0f }, ShaderDirectory),
+              "Native motion comparison initialized");
+        Check(MotionSolver.InspectTelemetry().Route == FluidExecutionRoute::VulkanComputeGpu,
+              "Motion comparison never silently substitutes CPU simulation");
+        FluidStepSettings MotionSettings {};
+        MotionSettings.Boundary = FluidBoundaryOrdinal::InfiniteFloor;
+        MotionSettings.PressureIterations = 4u;
+        FluidCpuSimulationState Unused {};
+        std::array<FluidReleaseSourceParameters, 1u> MotionSources {};
+        MotionSources[0].PositionMeters = { -0.9f, 0.45f, 0.0f };
+        MotionSources[0].Density = 1.0f;
+        MotionSources[0].Temperature = 0.3f;
+        for (uint32_t Tick = 0u; Tick < 8u; ++Tick)
+        {
+            MotionSolver.ExecuteStep(Unused, MotionSettings, MotionSources,
+                Mode == 0u ? std::span<const ForceFields::ForceModelGpuRecord>{} : MotionDescriptors,
+                {}, 1.0f / 30.0f);
+        }
+        (void)Device.AwaitTimelineTick(MotionSolver.InspectVolumeGpuFeed().LastSubmittedTimeline);
+        Check(ReadNativeFluidWords(Device, MotionSolver.InspectActiveVelocityImage(), NativeMotionVelocity[Mode]),
+              "Native motion-comparison velocity read back");
+        Check(Unused.State.Cells.empty(), "Motion comparison does not allocate a CPU substitute volume");
+    }
+    Check(!NativeMotionVelocity[0].empty() && NativeMotionVelocity[0] != NativeMotionVelocity[1],
+          "Production force descriptors change actual GPU velocity after retired descriptor slots are reused");
 
     FluidVulkanGpuExecutor Solver {};
     Check(Solver.AttachVulkanInterchange(&Device), "Native verification uses the existing Frontier solver");
@@ -788,6 +964,7 @@ int main(int ArgumentCount, char** Arguments)
         cfg.CellSizeMeters     = 0.35f;
         cfg.FixedFluidStepHz   = 30.0f;
         cfg.PressureIterations = 10u;
+        cfg.FireConfirmationSec = 0.0f; // This fixture supplies already-burning bulk rubber.
         cfg.EnableGiFireLights = true;
         cfg.EnableIdleEarlyOut = true;
 
@@ -953,8 +1130,8 @@ int main(int ArgumentCount, char** Arguments)
         const VehicleTyreFluidConfiguration Defaults {};
         Check(Defaults.GridCells == std::array<uint32_t, 3>{ 80u, 24u, 80u } && Defaults.PressureIterations == 12u,
               "AutoSpace uses the budgeted 80x24x80 grid and 12 pressure sweeps");
-        Check(Defaults.FixedFluidStepHz == 30.0f && Defaults.IdleSleepGraceSec == 12.0f && Defaults.UseMacCormack,
-              "30 Hz MacCormack solver retains the 12 second smoke tail");
+        Check(Defaults.FixedFluidStepHz == 30.0f && Defaults.IdleSleepGraceSec == 4.0f && Defaults.UseMacCormack,
+              "30 Hz MacCormack solver uses a four second residual tail");
         Check(sizeof(FluidInjectUniformBlock) == 560u && sizeof(FluidSunTransmittanceUniformBlock) == 208u,
               "Injection and sunlight shader uniform byte sizes remain compatible");
 
@@ -964,6 +1141,7 @@ int main(int ArgumentCount, char** Arguments)
         Configuration.FixedFluidStepHz   = 0.0f;
         Configuration.PressureIterations = 4u;
         Configuration.IdleSleepGraceSec  = 0.5f;
+        Configuration.FireConfirmationSec = 0.0f;
         Check(Projection.Initialize(Configuration), "Compact source-projection validation initialized");
         WorldSceneSpecification Lighting {};
         const uint64_t StaticGeneration = Lighting.StaticLightGeneration;
@@ -984,16 +1162,18 @@ int main(int ArgumentCount, char** Arguments)
             }
         };
 
-        Corners[2].LongitudinalForceN = 150.0f;
+        Corners[2].LongitudinalForceN = 3000.0f;
+        Corners[2].VerticalLoadNewtons = 3800.0f;
+        Corners[2].FlashTempKelvin = 480.0f;
         Corners[2].SlipSpeedMps = 1.0f;
         Advance(20u);
-        Check(!Projection.InspectTelemetry().FluidActive, "150 W cannot engage a previously cold tyre");
-        Corners[2].LongitudinalForceN = 250.0f;
+        Check(!Projection.InspectTelemetry().FluidActive, "Three kilowatts cannot engage a previously inactive tyre");
+        Corners[2].LongitudinalForceN = 5000.0f;
         Advance(20u);
-        Check(Projection.InspectTelemetry().ActiveSmokeWheels == 1u, "250 W engages smoke without a pyrolysis reading");
-        Corners[2].LongitudinalForceN = 150.0f;
+        Check(Projection.InspectTelemetry().ActiveSmokeWheels == 1u, "Hot loaded rubber with five kilowatts of sliding can engage smoke");
+        Corners[2].LongitudinalForceN = 3000.0f;
         Advance(20u);
-        Check(Projection.InspectTelemetry().ActiveSmokeWheels == 1u, "An engaged tyre keeps smoking at 150 W (120 W release)");
+        Check(Projection.InspectTelemetry().ActiveSmokeWheels == 1u, "An engaged hot tyre keeps smoking above the 2.4 kilowatt release threshold");
         const float PreviousFlux = Projection.InspectTelemetry().TotalSmokeFlux;
         Corners[2].LongitudinalForceN = 0.0f;
         Advance(1u);
@@ -1099,6 +1279,7 @@ int main(int ArgumentCount, char** Arguments)
         Configuration.FixedFluidStepHz = 30.0f;
         Check(Projection.Initialize(Configuration), "Fixed-rate source validation reinitialized");
         Corners[2].SmokeEmissionRate = 1.0f;
+        Corners[2].FlashTempKelvin = 480.0f;
         Projection.StepFromVehicleCorners({}, Rotation, {}, Corners, 1.0f / 15.0f);
         Check(Projection.InspectTelemetry().FluidStepCount == 1u, "A long game tick executes at most one fluid step");
         const auto Feed = Projection.InspectVolumeGpuFeed();
@@ -1108,15 +1289,15 @@ int main(int ArgumentCount, char** Arguments)
         Corners[2].AngularVelocityRadS = 10.0f / 0.34f;
         Projection.StepFromVehicleCorners({}, Rotation, { 10.0f, 0.0f, 0.0f }, Corners, 1.0f / 60.0f);
         Check(std::fabs(Projection.InspectLastSources()[0].VelocityMps[0] - 2.8f) < 1.0e-4f,
-              "Rolling tread subtracts carried road speed before the 0.35 fling share");
+              "Rolling tread subtracts carried road speed before the bounded fling share");
         Corners[2].AngularVelocityRadS = 1000.0f;
         Projection.StepFromVehicleCorners({}, Rotation, {}, Corners, 1.0f / 60.0f);
-        Check(std::fabs(Projection.InspectLastSources()[0].VelocityMps[0] + 9.0f) < 1.0e-4f,
-              "Positive tread fling remains capped at nine metres per second");
+        Check(std::fabs(Projection.InspectLastSources()[0].VelocityMps[0] + 2.0f) < 1.0e-4f,
+              "Positive tread fling remains capped at two metres per second");
         Corners[2].AngularVelocityRadS = -1000.0f;
         Projection.StepFromVehicleCorners({}, Rotation, {}, Corners, 1.0f / 60.0f);
-        Check(std::fabs(Projection.InspectLastSources()[0].VelocityMps[0] - 9.0f) < 1.0e-4f,
-              "Reverse tread fling remains capped at nine metres per second");
+        Check(std::fabs(Projection.InspectLastSources()[0].VelocityMps[0] - 2.0f) < 1.0e-4f,
+              "Reverse tread fling remains capped at two metres per second");
         const auto BeforeBudgetTicks = Projection.InspectTelemetry().FluidStepCount;
         Projection.ConfigurePresentationOrdinal(17u);
         for (uint32_t Substep = 0u; Substep < 4u; ++Substep)
@@ -1133,6 +1314,7 @@ int main(int ArgumentCount, char** Arguments)
     }
 
     VerifyChassisObstructionCpu();
+    VerifySmokeMotionCpu();
 
     if (ArgumentCount > 1 && std::string_view(Arguments[1]) == "--gpu")
     {
