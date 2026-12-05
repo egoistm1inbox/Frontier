@@ -497,6 +497,8 @@ void VerifyNativeFluidOcclusion(const std::filesystem::path& ShaderDirectory)
     MotionConfiguration.PressureIterations = 4u;
     Check(MotionDescriptorProducer.Initialize(MotionConfiguration), "Native motion descriptors initialized");
     std::array<PhysicsSpace::WheelCornerReading, 4u> MotionCorners {};
+    MotionCorners[2].InContact = true;
+    MotionCorners[2].VerticalLoadNewtons = 3800.0f;
     MotionCorners[2].FlashTempKelvin = 480.0f;
     MotionCorners[2].SmokeEmissionRate = 0.8f;
     MotionCorners[2].SlipSpeedMps = 8.0f;
@@ -1218,7 +1220,8 @@ int main(int ArgumentCount, char** Arguments)
         for (auto& Corner : Corners)
         {
             Corner.SmokeEmissionRate = 1.0f;
-            Corner.SlipSpeedMps = 0.0f;
+            Corner.SlipSpeedMps = 8.0f;
+            Corner.VerticalLoadNewtons = 3800.0f;
             Corner.FlashTempKelvin = 850.0f;
             Corner.TreadTempKelvin = 650.0f;
         }
@@ -1312,6 +1315,8 @@ int main(int ArgumentCount, char** Arguments)
         Configuration.FixedFluidStepHz = 30.0f;
         Check(Projection.Initialize(Configuration), "Fixed-rate source validation reinitialized");
         Corners[2].SmokeEmissionRate = 1.0f;
+        Corners[2].SlipSpeedMps = 8.0f;
+        Corners[2].VerticalLoadNewtons = 3800.0f;
         Corners[2].FlashTempKelvin = 480.0f;
         Projection.StepFromVehicleCorners({}, Rotation, {}, Corners, 1.0f / 15.0f);
         Check(Projection.InspectTelemetry().FluidStepCount == 1u, "A long game tick executes at most one fluid step");

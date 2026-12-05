@@ -48,8 +48,9 @@ Thermal thresholds and visible-fire confirmation are effect tuning, not a calibr
   force-on / force-off GPU velocity readbacks across retired descriptor slots.
 - Native `512×288` idle capture after ten simulated seconds: **zero smoke sources, zero solves, zero smoke
   rendered, zero burning wheels**. Rear flash/tread readings remain 328.15 K.
-- That first moving capture showed overly faint smoke; the final source radius / gain were adjusted conservatively
-  without changing the cold gate or adding wind. Final regression rerun and onset / stopped-car captures pending.
+- That first moving capture showed overly faint smoke; source radius / gain were adjusted conservatively
+  without changing the cold gate or adding wind. Native final optical/source settings were then read back at 512×288;
+  the later stopped-fire correction and failed final onset/stop attempts are detailed below.
 - Existing shadow regression was corrected to project the *occupied smoke* along the sun ray to tarmac. The earlier
   contact-point ray missed the smaller advected plume; the optical-depth assertion was retained, not weakened.
 - The default gas cell **count** is unchanged. Cell size changed, so world extent is smaller rather than memory
@@ -71,3 +72,47 @@ last telemetry still showed zero fluid solves and a rising, small smoke rate. Th
 first-activation stability problem on SwiftShader, not a successful startup-to-drift verification.
 A previous warm-start 512×288 moving capture completed 48 presentations with actual depth-occluded fluid,
 zero burning wheels, restrained/faint smoke near the wheels. It is not final-settings evidence.
+
+
+## Native evidence and limits
+
+| Evidence | Result | Scope |
+| :--- | :--- | :--- |
+| [Ten-second idle](../../Exhibits/Images/VehicleTyreFluid/SmokeMotion/IdleAfterTenSeconds.png) / [telemetry](../../Exhibits/Images/VehicleTyreFluid/SmokeMotion/IdleTelemetry.txt) | Clean car, zero release / solves / rendered fluid | Source threshold 418.15 K, before last stopped-fire gate (which only further restricts release) |
+| [Warm-start moving car](../../Exhibits/Images/VehicleTyreFluid/SmokeMotion/MovingWarmStart.png) / [telemetry](../../Exhibits/Images/VehicleTyreFluid/SmokeMotion/MovingTelemetry.txt) | Native 512×288, subtle tyre-local smoke, no orange flame; foreground pillar obstructs part of car | Gain 4.5, final small-source radius and optical march; before stopped-fire gate |
+| [Stopped defect telemetry](../../Exhibits/Images/VehicleTyreFluid/SmokeMotion/StoppedDefectTelemetry.txt) | Exposed unwanted release after braking | Deliberately retained as a failure, not called a pass |
+| [Onset crash telemetry](../../Exhibits/Images/VehicleTyreFluid/SmokeMotion/OnsetCrashTelemetry.txt) | Exit 139 after 32 of requested 144 presentations | Not a completed sequence / no animation fabricated |
+| Corrected stopped-car capture | Exit 139 before first readback at 320×180 | No corrected stopped-car image claimed |
+
+The image evidence is **not** a full validation of trail locality or elimination of blockiness. Native software-Vulkan
+stability blocks the final sustained onset/stop sequence. The moving image is subtle, not a dense-cloud demonstration.
+All images above are unpainted native engine PNG readbacks. This report does not claim hardware-GPU performance.
+
+### Reproduction
+
+```sh
+cmake --build Build --target VehicleTyreSmokeValidation AutoSpace -j2
+VK_ICD_FILENAMES="$PWD/ExternalPackages/VulkanCompute/SwiftShader/vk_swiftshader_icd.json" \
+  ./Build/VehicleTyreSmokeValidation --gpu Build/CompiledShaders
+VK_ICD_FILENAMES="$PWD/ExternalPackages/VulkanCompute/SwiftShader/vk_swiftshader_icd.json" \
+  ./Build/Projects/AutoSpace/AutoSpace --headless --frames=4 --width=512 --height=288 \
+  --lobby=4 --camera-preset=4 --drive-test=idle --capture-png=Build/Idle.png
+```
+
+Additional scenarios: `smoke-onset` (cold start then steer), `settled-stop` (warm burnout then seven-second brake),
+`smoke-stop` (drive sequence then brake at presentation 120). `--smoke-motion=off` disables new force descriptors,
+**not** the thermal/source/render corrections, so it must not be labelled the old buggy build.
+
+
+## Final regression result — 159 passed, 0 failed
+
+The rebuilt corrected source passed **159 CPU + native Vulkan checks, zero failures**, including the exact hot,
+stationary readings that previously restarted smoke. [Full output](../../Exhibits/Images/VehicleTyreFluid/SmokeMotion/Validation.txt).
+Legacy source-budget / timestep / force fixtures were changed to provide genuine loaded sliding contact instead of
+claiming smoke from zero-slip or unloaded warm tyres. Assertions were preserved. Confirmed sustained stationary
+fire still has its own test and can emit; a stopped non-burning tyre cannot use residual physical fire as a bypass.
+SwiftShader still reports unsupported-capability warnings; native small-grid solver/optics tests passed despite them.
+
+**Status: corrective implementation saved; not visual completion.** Before proceeding with further realism work,
+resolve the native first-activation crash and repeat sustained startup, drifting, stationary wheelspin, release/stop,
+and matched force-on/off car captures. Physical-GPU performance and close-up optical quality remain unverified.

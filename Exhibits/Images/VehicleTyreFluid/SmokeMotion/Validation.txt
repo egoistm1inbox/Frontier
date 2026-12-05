@@ -1,0 +1,184 @@
+=== Frontier Vehicle Tyre Physics + 3D FEM + Infinite World Smoke/Fire + GI Validation ===
+
+[Test 1] Phase 1 PacejkaTireSpecification 4-Node Thermal & Pyrolysis Defaults
+  [PASS] ColdInflationPsi realistic (35 PSI)
+  [PASS] Pyrolysis smoke onset < full temp
+  [PASS] Smoke full temp < rubber vapour ignition temp
+  [PASS] Ignition temp < blowout temp
+  [PASS] 4-node thermal mass hierarchy (C_flash < C_tread < C_carcass)
+
+[Test 2] Phase 2 3D FEM Softbody Tyres (Live PSI, Shear, Blowout, Sleep Cache, LOD)
+  [PASS] VehicleTireDeformBridge initialized
+  [PASS] Close camera (8m) selects LiveFem3D
+  [PASS] Live Ideal-Gas PSI fed directly into FEM
+  [PASS] Initial solve runs FEM
+  [PASS] Parked wheel hits stationary sleep cache (0.00 ms)
+    [Info] Parked 4-wheel FEM sleep-cache time = 0.524 us
+  [PASS] Active drifting wheel wakes FEM solver
+  [PASS] Drift lateral force generates realistic sidewall shear
+  [PASS] Hot Ideal-Gas PSI propagated to FEM
+    [Info] Active 4-wheel 3D FEM drift step = 2.15991 ms, shear = 26.857 mm
+  [PASS] Blowout collapses FEM pneumatic pressure to 0 PSI
+  [PASS] Blowout softens lateral sidewall stiffness
+  [PASS] Mid-distance (30m) auto-switches to LivePneumaticXpbd
+  [PASS] Far distance (60m) safely falls back to LivePneumaticXpbd when no baked VAT atlas is bound
+
+[Test 3 & 4] Infinite World-Space Smoke/Fire, Idle Early-Out, World Relocation & GI Fire Lights
+  [PASS] VehicleTyreFluidCoupling initialized
+  [PASS] Idle early-out executes 0 fluid steps when tyres are cold
+  [PASS] All 120 cold ticks skipped cleanly
+  [PASS] FluidActive is false when idle (0.00 ms raymarch skip)
+  [PASS] Zero GI fire lights registered when tyres are cold
+  [PASS] StaticLightGeneration untouched (0 clipmap rebakes)
+    [Info] Idle cruising overhead = 0.270442 us/frame
+  [PASS] FluidActive transitions true during burnout/fire
+  [PASS] Both smoking rear tyres coupled (ActiveSmokeWheels == 2)
+  [PASS] Both burning rear tyres coupled (ActiveFireWheels == 2)
+  [PASS] One moving chassis OBB obstructs the fluid
+  [PASS] 30 Hz fluid cadence stepped smoothly during 60 Hz ticks
+  [PASS] Infinite world-space grid relocated by whole cells as car turned
+  [PASS] SparseTileBank pinned active world tiles
+  [PASS] Dense rubber pyrolysis smoke accumulated in world-space volume
+  [PASS] Burning tyre flame temperature exceeds combustion threshold in volume
+    [Info] World-space volume peakDensity = 0.304071, peakTemp = 4.60417, relocations = 11, sparseTiles = 5
+  [PASS] 2 burning rear tyres registered 2 dynamic GI point lights
+  [PASS] WorldSceneSpecification::PointLights holds both tyre fire lights
+  [PASS] DynamicLightGeneration incremented for live GI updates
+  [PASS] StaticLightGeneration UNCHANGED (0 static clipmap invalidations!)
+  [PASS] Fire point light mobility is LightMobility::Dynamic
+  [PASS] Fire light tagged with 'TFIR' rig group
+  [PASS] Fire light has realistic blazing intensity & range
+  [PASS] Fire light has warm blackbody flame chromaticity
+  [PASS] Actual occupied smoke casts nonzero sun optical-depth shadow along its projected sun ray
+  [PASS] Volumetric fire radiance outputs hot orange-yellow flame emission
+    [Info] Tarmac cast smoke shadow optical depth tau = 0.294333 (transmittance = 0.745028), fireRadiance = (4.2, 4.032, 3.444)
+  [PASS] Extinguished tyre fire cleanly removes dynamic GI point lights
+  [PASS] StaticLightGeneration still untouched after fire extinguish
+
+[Test 5] Unified Fluid Source Projection Regressions
+  [PASS] AutoSpace uses the budgeted 80x24x80 grid and 12 pressure sweeps
+  [PASS] 30 Hz MacCormack solver uses a four second residual tail
+  [PASS] Injection and sunlight shader uniform byte sizes remain compatible
+  [PASS] Compact source-projection validation initialized
+  [PASS] Three kilowatts cannot engage a previously inactive tyre
+  [PASS] Hot loaded rubber with five kilowatts of sliding can engage smoke
+  [PASS] An engaged hot tyre keeps smoking above the 2.4 kilowatt release threshold
+  [PASS] Release uses a falling ramp instead of an instantaneous cutoff
+  [PASS] The compact idle grace expires after release
+  [PASS] Four smoking tyres plus two prioritized arches fill exactly six slots
+  [PASS] Arch selection respects the existing injection ABI
+  [PASS] Unselected arch shares stay at the tyre instead of losing smoke density
+  [PASS] Hot non-burning rubber cannot become incandescent fire or a fire-glow field
+  [PASS] All four burning tyres receive two flame seats without dropping a wheel or increasing the uniform ABI
+  [PASS] Sidewall and trailing-tread flame seats are spatially separated and fueled
+  [PASS] Four TFIR lights affect dynamic lighting only
+  [PASS] Paired injection preserves the reference's 60/40 sidewall/tread weighting
+  [PASS] A paired source is two seats, not a larger replacement sphere
+  [PASS] Deterministic paired-source mask PNG written (source-mask diagnostic, not a viewport capture)
+  [PASS] The momentum-only chassis wake cannot prevent sleep or retain TFIR lights while cruising
+  [PASS] Sleeping cruise ticks perform no further fluid steps
+  [PASS] Fixed-rate source validation reinitialized
+  [PASS] A long game tick executes at most one fluid step
+  [PASS] The native solver publishes half-resolution sunlight dimensions
+  [PASS] CPU-only validation never claims a resident GPU volume
+  [PASS] Rolling tread subtracts carried road speed before the bounded fling share
+  [PASS] Positive tread fling remains capped at two metres per second
+  [PASS] Reverse tread fling remains capped at two metres per second
+  [PASS] Fixed callbacks sharing a presentation ordinal cannot multiply solver work
+  [PASS] A new presentation ordinal restores the one-step solver budget
+
+[Test 5B] Moving Chassis Oriented-Box Obstruction
+  [PASS] Full Jolt quaternion conversion matches vector basis conversion on all three axes
+  [PASS] Chassis obstruction validation initialized
+  [PASS] The chassis uses an OBB rather than an overlapping sphere chain
+  [PASS] One oriented box occupies the existing 160-byte volume uniform layout
+  [PASS] All six OBB faces respect the chassis pitch, roll and yaw in Y-up coordinates
+  [PASS] Translation moves the obstruction without leaving a solid trail
+  [PASS] Injection, transport, thermodynamics and projection keep OBB cells empty and motionless
+  [PASS] Smoke remains in the fluid cells around the OBB
+  [PASS] Offset-centre rolling-window regression initialized
+  [PASS] A sub-two-cell target displacement queues exactly one whole-cell translation
+  [PASS] CPU relocation preserves the executor's initial offset and exact integer shift for scalar and pressure fields
+  [PASS] A distant teleport clears the rolling volume
+  [PASS] A whole-window teleport cannot wrap stale density onto the new vehicle position
+  [PASS] Idle restart regression initialized
+  [PASS] Sleep hides a still-resident tail without paying to clear the volume on idle ticks
+  [PASS] The first wake solve clears expired smoke before injecting new heat
+  [PASS] Existing sphere-only fluid presets retain their encoding
+  [PASS] Optional chassis obstruction validation reinitialized
+  [PASS] Disabling chassis obstruction removes the OBB
+  [PASS] CPU oriented-box renderer diagnostic PNG written (not an AutoSpace car capture)
+
+[Test 5C] Cold Tyres, Bounded Release, Local Wake
+  [PASS] Smoke regression initialized
+  [PASS] Two seconds of cold stationary idle produce no sources or solves
+  [PASS] Cold startup slip and a stale smoke reading cannot manufacture smoke
+  [PASS] Ordinary cold rolling does not release smoke even at road speed
+  [PASS] Initial hot tyre release ramps gently rather than bursting
+  [PASS] Sustained burnout reaches a bounded release rate
+  [PASS] Only the slipping hot rear tyre smokes; warm rubber does not glow
+  [PASS] Release stays tyre-sized with low lift, bounded density, no fire fuel
+  [PASS] Existing CPU / Slang force route receives three ambient plus three local descriptors
+  [PASS] Default ambient air has no invented directional wind
+  [PASS] The moving wake exerts exactly zero force on distant old smoke
+  [PASS] Rear wake circulation has opposite signs on the two sides
+  [PASS] Chassis translation leaves ambient descriptors fixed in world coordinates
+  [PASS] Only the local wake follows chassis translation
+  [PASS] Motion-off comparison removes all new force descriptors
+  [PASS] Stopping release drains the short tail rather than creating endless new smoke
+  [PASS] Stationary air forces cannot keep a cold vehicle's solver awake
+  [PASS] Actual hot stopped-car readings cannot restart smoke or orange lighting from residual physical fire
+  [PASS] Fire confirmation regression reinitialized
+  [PASS] Hot non-burning rubber creates no orange point lights
+  [PASS] A brief hot flash cannot instantly ignite flame sources or orange point lights
+  [PASS] Sustained genuinely hot bulk rubber can still produce tyre fire
+
+[Test 6] Native Vulkan Half-Resolution Fluid Depth Occlusion
+  [PASS] Vulkan interchange initialized for native optical verification
+  [PASS] Native motion descriptors initialized
+  [PASS] Native verification uses the six production smoke-motion descriptors
+  [PASS] Native motion comparison initialized
+  [PASS] Motion comparison never silently substitutes CPU simulation
+  [PASS] Native motion-comparison velocity read back
+  [PASS] Motion comparison does not allocate a CPU substitute volume
+  [PASS] Native motion comparison initialized
+  [PASS] Motion comparison never silently substitutes CPU simulation
+  [PASS] Native motion-comparison velocity read back
+  [PASS] Motion comparison does not allocate a CPU substitute volume
+  [PASS] Production force descriptors change actual GPU velocity after retired descriptor slots are reused
+  [PASS] Native verification uses the existing Frontier solver
+  [PASS] Native fluid grid initialized
+  [PASS] State, pre-integrated sunlight and active bounds are native GPU resources
+  [PASS] The Vulkan solve never allocates or runs the CPU volume
+  [PASS] Repeated solves wrap retired descriptor slots across hundreds of compute dispatches
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 4427
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 4427
+../../../third_party/swiftshader/src/Pipeline/SpirvShader.cpp:441 WARNING: UNSUPPORTED: Unsupported capability 4427
+  [PASS] The half-resolution march and HDR stack are native Vulkan compute programs
+  [PASS] Synthetic world display and Z-up G-Buffer allocated at odd viewport dimensions
+  [PASS] World display uploaded
+  [PASS] Unobstructed G-Buffer uploaded
+  [PASS] Native half-resolution fluid output read back at odd dimensions with texture-backed depth
+  [PASS] Unoccluded native fluid diagnostic PNG written
+  [PASS] Opaque Z-up foreground depths uploaded
+  [PASS] Depth-occluded native fluid output read back
+  [PASS] Control image contains actual native fluid over the foreground test region
+  [PASS] Opaque foreground pixels remain bit-exact after 2x2 min-depth fluid occlusion
+  [PASS] Unblocked smoke/fire remains visible beside the occluder
+  [PASS] An untouched sky pixel is bit-exact through inverse/forward ACES compositing
+  [PASS] Depth-occluded native fluid diagnostic PNG written
+  [PASS] Portal-route position/normal storage buffers allocated for depth parity
+  [PASS] Native buffer-backed 2x2 depth march and HDR stack read back
+  [PASS] Portal-route buffers preserve opaque zero masks, ignore sky and match the SurfelGi texture result bit-exactly
+  [PASS] A native rolling-window relocation is queued
+  [PASS] A render tick before the next 30 Hz solve retains the resident volume's world coordinates
+  [PASS] The published centre advances only after the texture shift is submitted
+  [PASS] Native OBB scalar and velocity fields read back for CPU/Slang solid-cell agreement
+  [PASS] Native Slang transport leaves every CPU-classified OBB cell empty and motionless
+  [PASS] Native fluid remains active outside the OBB
+  [PASS] Native idle ticks dispatch no fluid work
+  [PASS] The native wake solve clears stale smoke with the existing GPU shift program
+  [PASS] Four native fixed callbacks sharing one presentation ordinal execute exactly one solve
+  [PASS] The next native presentation ordinal permits one new solve
+
+=== Validation Complete: passed=159, failures=0 ===
