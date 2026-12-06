@@ -482,3 +482,24 @@ body.locked #home, body.locked #drawer, body.locked #layer, body.locked #navbar 
 .mag-line { bottom: 7cqw; display: flex; flex-direction: column; gap: 1.6cqw; text-shadow: 0 2px 14px rgba(0,0,0,.5); }
 .mag-line b { font-family: var(--mag-font); font-size: 10cqw; line-height: 1; font-weight: 700; }
 .mag-line span { font-size: 4.8cqw; font-weight: 400; opacity: .92; }
+
+/* Vehicle wallpaper (gfx/vehicleStage.js): the car in 3D behind the home clock / lock screen */
+.vstage { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: #0c0d0f; transition: opacity calc(300ms * var(--anim)); }
+.vstage.day { background: #dfe2e7; }
+.vs-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vs-vignette { position: absolute; inset: 0; box-shadow: inset 0 0 220px rgba(0,0,0,.55); }
+.vstage.day .vs-vignette { box-shadow: inset 0 0 200px rgba(0,0,0,.12); }
+.vs-fade { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .38s ease; }
+.vs-fade.on { opacity: 1; }
+#stage.vehicle-wall .home-page { align-items: flex-start; justify-content: flex-start; padding: 44px 80px; }
+#stage.vehicle-wall .hp-clock { align-items: flex-start; text-align: left; }
+#stage.vehicle-wall .hc-time { font-size: 150px; }
+#stage.vehicle-wall .hc-date { margin-top: 14px; font-size: 28px; }
+#stage.vehicle-wall .hc-meta { justify-content: flex-start; }
+[data-theme="day"] #stage.vehicle-wall .hp-clock { color: #121214; }
+[data-theme="day"] #stage.vehicle-wall .hc-meta { color: rgba(18,18,22,.6); }
+#lock .vstage.lock { z-index: -1; }
+#lock.lk-vehicle { justify-content: flex-start; padding-top: 70px; background: none; }
+#lock.lk-vehicle .lk-time { font-size: 170px; }
+#lock.lk-vehicle .lk-car { margin-top: 26px; }
+#lock.lk-vehicle .lk-notifs { margin-top: 24px; }

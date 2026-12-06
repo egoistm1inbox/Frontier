@@ -4,10 +4,13 @@
 //  · magazines  → issues read in the Magazines app (installed with your first issue)
 //  · themes     → bundles of system look settings (theme, accent, wallpaper, icon shape, font)
 //  · liveries   → unlock as looks in Paint
+//  · clusters   → RPM instrument-cluster designs, chosen in the Cockpit app
 import { OS } from '../os/system.js';
 import { setPartMods } from './vehicle.js';
 import { ACCENTS } from '../os/settings.js';
 import { ISSUES } from './magazines.js';
+import { CLUSTERS, FREE_CLUSTERS } from './clusters.js';
+export { CLUSTERS };
 
 const art = (f) => new URL(`../../assets/store/${f}`, import.meta.url).href;
 export const GAMES = [
@@ -29,7 +32,7 @@ export const THEMES = [
   { id: 'th-coast', name: 'Coastline', by: 'Atlas Drives', price: 1000, desc: 'Sunrise over the cliffs with a fresh mint accent.', set: { theme: 'midnight', ...acc('mint'), wallpaperPhoto: 'b04', lockPhoto: 'b04', iconShape: 'squircle', font: 'rounded' } },
   { id: 'th-alpine', name: 'Alpine', by: 'Atlas Drives', price: 900, desc: 'Blue hour on a mountain pass, One Blue accent and rounded type.', set: { theme: 'midnight', ...acc('blue'), wallpaperPhoto: 'b01', lockPhoto: 'b01', iconShape: 'circle', font: 'rounded' } },
 ];
-export const FREE_OWNED = ['th-graphite'];
+export const FREE_OWNED = ['th-graphite', ...FREE_CLUSTERS];
 
 const L = (body, roof, accent, rims, calipers, livery) => ({ body, roof, accent, rims, calipers, livery });
 export const LIVERIES = [
@@ -47,7 +50,7 @@ const START_CREDITS = 40000;
 // Performance parts were sold here before v3.4; anything bought is refunded once.
 const LEGACY_PARTS = { 'ecu-s1': 3800, 'ecu-s2': 8900, 'intake-cf': 2600, 'exh-ti': 5400, 'brk-6p': 4200, 'brk-ccb': 11500, 'tyre-cup': 3200, 'tyre-slick': 5900, 'whl-forged': 7800, 'aero-split': 2900, 'aero-swan': 6700, 'chs-lite': 9500 };
 
-export const KIND_LABEL = { game: 'Game', magazine: 'Magazine', theme: 'Theme', livery: 'Livery' };
+export const KIND_LABEL = { game: 'Game', magazine: 'Magazine', theme: 'Theme', livery: 'Livery', cluster: 'Cluster' };
 
 export class MarketService {
   constructor() {
@@ -66,8 +69,9 @@ export class MarketService {
   magazine(id) { return ISSUES.find((m) => m.id === id); }
   theme(id) { return THEMES.find((t) => t.id === id); }
   livery(id) { return LIVERIES.find((l) => l.id === id); }
-  item(id) { return this.game(id) || this.magazine(id) || this.theme(id) || this.livery(id); }
-  kind(id) { return this.game(id) ? 'game' : this.magazine(id) ? 'magazine' : this.theme(id) ? 'theme' : this.livery(id) ? 'livery' : null; }
+  cluster(id) { return CLUSTERS.find((c) => c.id === id); }
+  item(id) { return this.game(id) || this.magazine(id) || this.theme(id) || this.livery(id) || this.cluster(id); }
+  kind(id) { return this.game(id) ? 'game' : this.magazine(id) ? 'magazine' : this.theme(id) ? 'theme' : this.livery(id) ? 'livery' : this.cluster(id) ? 'cluster' : null; }
   nameOf(id) { const it = this.item(id); if (!it) return id; if (this.kind(id) === 'magazine') return `${it.coverLine} · ${it.issue}`; return it.name; }
   isOwned(id) { return this.owned.has(id); }
   canAfford(id) { const it = this.item(id); return !!it && this.credits >= it.price; }
@@ -86,6 +90,14 @@ export class MarketService {
     // deliver it
     if (kind === 'game') OS.packages.install(id);
     if (kind === 'magazine' && !OS.packages.isInstalled('newsstand')) OS.packages.install('newsstand');
+    return true;
+  }
+  /** Credits sent to another driver (Messages). */
+  transfer(amount, label) {
+    amount = Math.round(amount); if (!(amount > 0) || this.credits < amount) return false;
+    this.credits -= amount;
+    this.history.unshift({ id: 'transfer', name: label || 'Credits sent', price: amount, ts: Date.now() });
+    this._save(); OS.bus.emit('market:changed', { id: 'transfer', action: 'transfer' });
     return true;
   }
   /** Theme packs: which owned theme matches the current settings (if any). */

@@ -135,12 +135,12 @@ export class GalleryService {
   /** target: 'home' | 'lock' | 'both' */
   setWallpaper(id, target = 'home') {
     const v = {};
-    if (target !== 'lock') v.wallpaperPhoto = id;
-    if (target !== 'home') v.lockPhoto = id;
+    if (target !== 'lock') { v.wallpaperPhoto = id; v.homeWall = 'image'; }
+    if (target !== 'home') { v.lockPhoto = id; v.lockWall = 'image'; }
     OS.settings.set(v);
   }
   usage(id) {
-    const S = OS.settings, home = S.get('wallpaperPhoto') === id, lock = S.get('lockPhoto') === id;
+    const S = OS.settings, home = S.get('homeWall') !== 'vehicle' && S.get('wallpaperPhoto') === id, lock = S.get('lockWall') !== 'vehicle' && S.get('lockPhoto') === id;
     return home && lock ? 'Home and lock screen' : home ? 'Home screen' : lock ? 'Lock screen' : '';
   }
 }

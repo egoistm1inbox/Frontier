@@ -49,6 +49,7 @@ const DEFAULTS = {
   font: 'outfit', fontScale: 1, fontWeight: 400, boldText: false,
   iconShape: 'circle', iconSize: 116, iconLabels: true,
   wallpaper: 'graphite', wallpaperPhoto: '', lockPhoto: '', wallpaperDim: 1, liveWallpaper: false,
+  homeWall: 'image', lockWall: 'home', vehicleCam: 'cinematic', // wallpaper source: 'vehicle' (3D car) or 'image'; lock may follow home
   brightness: 1, nightLight: false,
   animations: 'full', animScale: 1,
   uiSounds: true, touchVolume: 0.5, headsUp: true, dnd: false,

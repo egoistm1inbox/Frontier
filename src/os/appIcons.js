@@ -62,6 +62,19 @@ const ICONS = {
   // 2048 Tiles: a 2x2 of warm rounded tiles on deep purple
   tiles2048: () => base('#3a2a6e', '#45337f') + shadow(`<rect x="22" y="22" width="26" height="26" rx="6" fill="#f3e6c8"/><rect x="52" y="22" width="26" height="26" rx="6" fill="#f2b632"/><rect x="22" y="52" width="26" height="26" rx="6" fill="#f59563"/><rect x="52" y="52" width="26" height="26" rx="6" fill="#edc22e"/>`) +
     `<text x="65" y="71" font-family="Outfit, system-ui, sans-serif" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">2048</text>`,
+  // Cockpit: a wide instrument binnacle with two lit dials (speed + RPM) on deep navy
+  cockpit: () => {
+    const arc = (cx, a0, a1, c, r = 13) => { const p = (a) => [(cx + Math.cos(a * Math.PI / 180) * r).toFixed(2), (52 + Math.sin(a * Math.PI / 180) * r).toFixed(2)]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `<path d="M${x0} ${y0} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}" fill="none" stroke="${c}" stroke-width="3.6" stroke-linecap="round"/>`; };
+    const needle = (cx, a, c) => `<line x1="${cx}" y1="52" x2="${(cx + Math.cos(a * Math.PI / 180) * 11).toFixed(2)}" y2="${(52 + Math.sin(a * Math.PI / 180) * 11).toFixed(2)}" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`;
+    return base('#16264a', '#1f3463') + shadow(`<rect x="13" y="31" width="74" height="40" rx="18" fill="#0b0f1a"/>`, 0.3) +
+      `<circle cx="33" cy="52" r="15.5" fill="#141b2d"/><circle cx="67" cy="52" r="15.5" fill="#141b2d"/>` +
+      arc(33, 135, 405, '#2a3550') + arc(33, 135, 300, '#4ea2ff') + arc(67, 135, 405, '#2a3550') + arc(67, 135, 330, '#ffffff') + arc(67, 345, 405, '#ff3b4e') +
+      needle(33, 300, '#fff') + needle(67, 330, '#ff3b4e') + `<circle cx="33" cy="52" r="2.6" fill="#fff"/><circle cx="67" cy="52" r="2.6" fill="#fff"/><rect x="45" y="64" width="10" height="4" rx="2" fill="#3ddc84"/>`;
+  },
+  // Messages: two overlapping speech bubbles on blue
+  messaging: () => base('#3478f6', '#4b8bff') + shadow(`<path d="M22 30 h38 a8 8 0 0 1 8 8 v18 a8 8 0 0 1 -8 8 h-22 l-11 9 v-9 h-5 a8 8 0 0 1 -8 -8 v-18 a8 8 0 0 1 8 -8 z" fill="#fff"/>`) +
+    `<circle cx="32" cy="47" r="3.2" fill="#3478f6"/><circle cx="42" cy="47" r="3.2" fill="#3478f6"/><circle cx="52" cy="47" r="3.2" fill="#3478f6"/>` +
+    shadow(`<path d="M72 46 h4 a7 7 0 0 1 7 7 v13 a7 7 0 0 1 -7 7 h-2 v7 l-9 -7 h-10 a7 7 0 0 1 -6 -3.5 h13 a10 10 0 0 0 10 -10 z" fill="#cfe0ff"/>`, 0.12),
   default: () => base('#6b7180', '#7d8392'),
 };
 

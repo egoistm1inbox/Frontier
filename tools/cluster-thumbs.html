@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>cluster thumbs</title>
+<body style="background:#000;margin:0">
+<script type="module">
+// Bakes a still of each RPM cluster design (used by Marketplace cards and the no-WebGL2 fallback).
+import { ClusterGL, clusterReading, CW, CH } from '../src/gfx/cluster/clusterGL.js';
+const out = [];
+window.result = new Promise((r) => setTimeout(r, 50)).then(async () => {
+  if (!ClusterGL.init()) return { error: ClusterGL.failed };
+  for (let i = 0; i < 5; i++) {
+    const s = ClusterGL.slot(i);
+    const T = { rpm: 5200, speed: 128, gear: 4, gLat: 0.42, gLong: 0.18, throttle: 0.7, brake: 0, charge: 74, coolant: 91, odometer: 12873.4, range: 377 };
+    const cfg = { clusterTheme: i, driveProfile: 1, stabilityControlEnabled: true, hudPitchOffsetDeg: 0, hudBrightness: 1, activeHmiPage: 0 };
+    for (let k = 0; k < 90; k++) s.encoder.encodeSurface(s.buf, ClusterGL.typeface, clusterReading('live', k / 30, 1 / 30, T, i, 1), cfg); // settle springs
+    const t0 = performance.now(); s.draw(clusterReading('live', 3, 1 / 30, T, i, 1));
+    ClusterGL.present(s);
+    const c = document.createElement('canvas'); c.width = CW; c.height = CH; ClusterGL.blit(c);
+    out.push(c.toDataURL('image/jpeg', 0.86)); console.log('design', i, Math.round(performance.now() - t0));
+  }
+  return { ok: true, out };
+});
+</script>

@@ -23,6 +23,7 @@ Keyboard: `Esc`/`Backspace` back · `Home` or `Alt+H` home · `F3` or `Alt+R` re
 - **Packages:** install, update and uninstall through the Marketplace, per-app permissions (mic / location / camera), and an app-info page.
 - **Settings service:** themes (Graphite / Black / Light), accent colours, fonts and text size, units, language and accessibility, all applied live through CSS variables.
 - **Wallpapers:** flat solid colours only (Graphite, Carbon, Black, Slate, Ash, Navy, Olive, Oxblood).
+- **Vehicle wallpaper:** in Settings → Wallpaper & style, the home screen can show either an **image** (solid colour or photo) or your **vehicle** rendered live in 3D with its current paint (cinematic or turntable camera). The lock screen can follow the home screen, show the vehicle, or show its own image.
 
 ## Apps
 
@@ -35,7 +36,9 @@ Seven apps are registered by default: Tune, Paint, Telemetry, Team Radio, Galler
 | **Telemetry** | Top-view render of the real vehicle with temperature-tinted tyres and bracketed tyre pressures, speed numeral with a throttle/brake arc, speed, heading and RPM tapes, G-G plot, pitch and roll, test-drive mode |
 | **Gallery** | Albums (All, Favourites, Wallpapers, Garage, Imported), full-screen viewer with swipe and arrows, favourites, details, import from the device, vehicle renders, and **Set as wallpaper** with a live preview (home, lock or both) |
 | **Team Radio** | Voice comms between players: channels, roster, PTT/voice/open-mic, per-member volume and mute, quick callouts, mic test |
-| **Marketplace** | A shop for **cosmetics and entertainment** paid for with credits (no performance upgrades; tuning lives in Tune). **Games:** Neon Drift, Lane Rush, Brick Breaker and 2048 Tiles. Buying one downloads it to the app grid as its own playable app; you can uninstall and reinstall it for free. **Magazines:** six issues from four titles (APEX, Torque, GRID, Atlas Drives), each with full articles, read in the **Magazines** app with text size and saved reading position. **Themes:** eight theme packs that bundle mode, accent, home and lock wallpapers, icon shape and font; previews are rendered live and Apply re-skins the whole OS. **Liveries:** paint schemes that unlock in Paint. **Library:** everything you own, app updates and purchase history. Parts bought before v3.4 are refunded automatically. |
+| **Marketplace** | A shop for **cosmetics and entertainment** paid for with credits (no performance upgrades; tuning lives in Tune). **Games:** Neon Drift, Lane Rush, Brick Breaker and 2048 Tiles. Buying one downloads it to the app grid as its own playable app; you can uninstall and reinstall it for free. **Magazines:** six issues from four titles (APEX, Torque, GRID, Atlas Drives), each with full articles, read in the **Magazines** app with text size and saved reading position. **Themes:** eight theme packs that bundle mode, accent, home and lock wallpapers, icon shape and font; previews are rendered live and Apply re-skins the whole OS. **Liveries:** paint schemes that unlock in Paint. **Library:** everything you own, app updates and purchase history. **Clusters:** the five Cockpit instrument clusters. Parts bought before v3.4 are refunded automatically. |
+| **Cockpit** | Instrument-cluster studio for the driver display. All five RPM clusters (Sport Chrono & G-Meter, Apex Hockey Ribbon, Luxury Filigree Medallion, Cobalt Dual-Dial, GT 10K Quad-Wing) render live in WebGL2 from the vehicle bus. Live / Sweep / Idle modes, start-up animation replay, follow-Tune drive mode (Comfort/Sport/Track/Drift), boot animation toggle and brightness. Locked clusters can be previewed and bought with credits; they are also sold in Marketplace → Clusters |
+| **Messages** | Driver messaging: DMs and group chats, message requests, contacts with favourites and presence, find drivers, photos from Gallery, location, livery and credit transfers, reactions, quick emoji, read receipts and typing indicators, simulated voice/video calls, per-chat colour, mute and block, global search, and notifications that open the chat |
 | **Settings** | Network, display, style, fonts, sound, notifications, apps, units, accessibility, profile, system, and developer options |
 
 The code for the retired apps (Feed, Navigation, Game Center, Vehicle Audio, Lap Timer, Calculator, Notes, 2048) is still in `src/apps/`. To bring one back, re-add its entry to `CATALOG` in `src/os/packages.js`.
@@ -67,7 +70,7 @@ Every duplicated control reflects the shared state, wherever it was changed. `ui
 - Brightness, Wi-Fi, Bluetooth, Do not disturb, Night light, Eco mode, Location and units: the control centre and Settings.
 - Master volume: the nav bar ±, the control centre and Settings → Sound. Comms volume: Team Radio and Settings. Input mode: both Team Radio controls.
 
-## Design — v3.4 "Graphite"
+## Design — v3.5 "Graphite"
 
 The v3 restyle is based on modern instrument-cluster and dashboard references (Audi/Hummer centre stacks and glass data cards):
 

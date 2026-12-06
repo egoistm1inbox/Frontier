@@ -17,6 +17,9 @@ import { NavService } from './services/nav.js';
 import { FeedService } from './services/feed.js';
 import { MarketService } from './services/market.js';
 import { GalleryService } from './services/gallery.js';
+import { ClusterService } from './services/clusters.js';
+import { ContactsService } from './services/contacts.js';
+import { VehicleStage } from './gfx/vehicleStage.js';
 import { Wallpaper } from './gfx/wallpaper.js';
 import { setRendererPreference, getGPU, gpuInfo } from './gfx/gpu.js';
 
@@ -59,6 +62,8 @@ async function boot() {
   OS.services.feed = new FeedService();
   OS.services.market = new MarketService();
   OS.services.gallery = new GalleryService();
+  OS.services.clusters = new ClusterService();
+  OS.services.contacts = new ContactsService();
 
   step(65, 'Starting window manager…');
   OS.wm = new WindowManager($('layer'), $('ov-ui'));
@@ -72,10 +77,27 @@ async function boot() {
   await Promise.all([getGPU(), loadIntegrator()]);
   const wp = new Wallpaper($('wallpaper'));
   OS.wallpaper = wp;
+  // Vehicle wallpaper: the car in 3D behind the home clock (created on demand, paused under apps / lock).
+  let vstage = null;
+  const homeVisible = () => !OS.launcher.behind && !document.body.classList.contains('locked');
+  const syncStage = () => { if (!vstage) return; homeVisible() ? vstage.start() : vstage.stop(); };
+  OS.homeStage = () => vstage;
   const applyWall = () => {
     const s = OS.settings, w = WALLPAPERS.find((x) => x.id === s.get('wallpaper')) || WALLPAPERS[0];
     const canvas = $('wallpaper');
     const photo = s.get('wallpaperPhoto');
+    const vehicle = s.get('homeWall') === 'vehicle';
+    OS.stage.classList.toggle('vehicle-wall', vehicle);
+    if (vehicle) {
+      wp.plain = true; wp.stop(); canvas.style.display = 'none';
+      OS.stage.style.setProperty('--wall', '#000'); OS.stage.classList.remove('photo-wall');
+      OS.stage.style.setProperty('--wall-dim', String(Math.min(1, s.get('wallpaperDim'))));
+      if (!vstage) { vstage = new VehicleStage(OS.stage, { cls: 'home', lift: 0.35 }); canvas.after(vstage.el); }
+      vstage.el.style.opacity = String(Math.min(1, s.get('wallpaperDim')));
+      syncStage();
+      return;
+    }
+    if (vstage) { vstage.destroy(); vstage = null; }
     if (photo || w.css) {
       // Static wallpaper (solid colour or a Gallery photo): painted by CSS, GPU loop fully stopped.
       wp.plain = true; wp.stop(); canvas.style.display = 'none';
@@ -95,9 +117,10 @@ async function boot() {
       if (!OS.launcher.behind) wp.start();
     }
   };
-  OS.bus.on('settings', (k) => { if (!k || 'wallpaper' in k || 'wallpaperPhoto' in k || 'wallpaperDim' in k || 'theme' in k || 'accent' in k || Object.keys(k).length > 3) applyWall(); }); applyWall();
+  OS.bus.on('settings', (k) => { if (!k || 'wallpaper' in k || 'homeWall' in k || 'wallpaperPhoto' in k || 'wallpaperDim' in k || 'theme' in k || 'accent' in k || Object.keys(k).length > 3) applyWall(); }); applyWall();
   OS.bus.on('gallery:changed', applyWall);
   OS.bus.on('launcher:visible', (v) => (!wp.plain && (v || OS.wm.mode === 'overview') ? wp.start() : wp.stop()));
+  OS.bus.on('launcher:visible', syncStage); OS.bus.on('lock:changed', syncStage);
   if (!wp.plain) wp.start();
 
   installRipple(OS.stage);
@@ -112,6 +135,7 @@ async function boot() {
   step(100, 'Ready');
   setTimeout(() => $('boot').classList.add('gone'), 250);
   setTimeout(() => $('boot').remove(), 1000);
+  OS.lock = showLock;
   if (OS.settings.get('lockScreen') && !params.has('nolock')) showLock();
   else welcome();
   console.info(`[Frontier] ${OS.version} (${OS.build}) booted · renderer ${gpuInfo.backend}`);
@@ -125,6 +149,7 @@ function welcome() {
 }
 
 function showLock() {
+  if (document.getElementById('lock')) return;
   const s = OS.settings, T = OS.services.vehicle.telemetry;
   const time = h('div', { class: 'lk-time' }), date = h('div', { class: 'lk-date' });
   const notifs = h('div', { class: 'lk-notifs' });
@@ -134,10 +159,16 @@ function showLock() {
     h('div', { class: 'lk-car' }, h('span', null, icon('bolt', 26), `${Math.round(T.charge)}%`), h('span', null, icon('route', 26), s.dist(T.range * 1000)), h('span', null, icon('sun', 26), s.temp(T.outsideTemp)), h('span', null, icon('drivetrain', 26), OS.services.vehicle.config.drivetrain.layout)),
     notifs,
     h('div', { class: 'lk-hint' }, h('span', { html: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg>' }), 'Swipe up or tap to unlock'));
-  const lp = s.get('lockPhoto');
-  if (lp) OS.services.gallery.url(lp).then((u) => { if (u) lock.prepend(h('img', { class: 'lk-bg', src: u, alt: '' })); });
+  // lock wallpaper: 'vehicle' · 'image' (lockPhoto) · 'home' (same as the home screen)
+  const lw = s.get('lockWall'), lp = s.get('lockPhoto');
+  const mode = lw === 'vehicle' || lw === 'image' ? lw : s.get('homeWall') === 'vehicle' ? 'vehicle' : lp ? 'image' : 'home';
+  let stage = null;
+  if (mode === 'vehicle') { stage = new VehicleStage(lock, { cls: 'lock', lift: 0.55, dark: true }); lock.classList.add('lk-vehicle'); }
+  else if (mode === 'image' && lp) OS.services.gallery.url(lp).then((u) => { if (u) lock.prepend(h('img', { class: 'lk-bg', src: u, alt: '' })); });
   OS.stage.append(lock);
   document.body.classList.add('locked');
+  OS.bus.emit('lock:changed', true);
+  stage?.start();
   const tick = () => { time.textContent = s.time().replace(/ (AM|PM)/, ''); date.textContent = s.date(); };
   tick(); const t = setInterval(tick, 1000);
   let y0 = null, done = false;
@@ -145,7 +176,8 @@ function showLock() {
     if (done) return; done = true; clearInterval(t);
     lock.style.transform = ''; lock.classList.add('gone'); OS.audio.uiSound('unlock');
     document.body.classList.remove('locked');
-    setTimeout(() => lock.remove(), 600); welcome();
+    OS.bus.emit('lock:changed', false);
+    setTimeout(() => { stage?.destroy(); lock.remove(); }, 600); welcome();
   };
   lock.addEventListener('pointerdown', (e) => { y0 = e.clientY; lock.style.transition = 'none'; });
   lock.addEventListener('pointermove', (e) => { if (y0 == null) return; const dy = Math.min(0, (e.clientY - y0) / OS.scale); lock.style.transform = `translateY(${dy}px)`; document.body.classList.toggle('locked', dy > -8); lock.style.opacity = String(1 + dy / 700); });

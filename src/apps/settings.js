@@ -6,6 +6,8 @@ import { ACCENTS, FONTS, THEMES, WALLPAPERS, ICON_SHAPES } from '../os/settings.
 import { gpuInfo } from '../gfx/gpu.js';
 import { glyph } from '../os/glyphs.js';
 
+const VEHICLE_PREVIEW = new URL('../../assets/wallpaper/vehicle.jpg', import.meta.url).href;
+
 const PAGES = [
   { id: 'network', title: 'Network & connections', icon: 'wifi', sub: 'Wi-Fi, Bluetooth, location' },
   { id: 'display', title: 'Display', icon: 'sun', sub: 'Theme, brightness, night light' },
@@ -99,24 +101,49 @@ export default class SettingsApp extends App {
       h('span', { class: 'as-dot', style: { background: a.accent } }), h('span', null, a.name))));
     const custom = h('input', { type: 'color', class: 'color-in', value: S.get('accent'), onchange: (e) => this.set({ accentId: 'custom', accent: e.target.value }) });
     const photo = S.get('wallpaperPhoto'), G = OS.services.gallery;
-    const walls = h('div', { class: 'wall-grid' }, ...WALLPAPERS.map((w) => h('button', { class: `wall-card w-${w.id} ${!photo && S.get('wallpaper') === w.id ? 'on' : ''}`, onClick: () => { this.set({ wallpaper: w.id, wallpaperPhoto: '' }); this._refresh(); } }, h('div', { class: 'wc-prev', style: w.css ? { background: w.css } : null }), h('span', null, w.name))));
+    const walls = h('div', { class: 'wall-grid' }, ...WALLPAPERS.map((w) => h('button', { class: `wall-card w-${w.id} ${!photo && S.get('wallpaper') === w.id ? 'on' : ''}`, onClick: () => { this.set({ wallpaper: w.id, wallpaperPhoto: '', homeWall: 'image' }); this._refresh(); } }, h('div', { class: 'wc-prev', style: w.css ? { background: w.css } : null }), h('span', null, w.name))));
     // photo wallpapers from the Gallery (current photo first, then the built-in set)
     const ids = [...new Set([photo, ...G.list('wallpapers').map((p) => p.id)].filter(Boolean))].slice(0, 8);
     const photos = h('div', { class: 'wall-grid wall-photos' }, ...ids.map((id) => {
       const p = G.get(id); if (!p) return null;
       const prev = h('div', { class: 'wc-prev' }); G.url(id, true).then((u) => { if (u) prev.style.backgroundImage = `url("${u}")`; });
-      return h('button', { class: `wall-card ${photo === id ? 'on' : ''}`, onClick: () => { this.set('wallpaperPhoto', id); this._refresh(); } }, prev, h('span', null, p.title));
+      return h('button', { class: `wall-card ${photo === id ? 'on' : ''}`, onClick: () => { this.set({ wallpaperPhoto: id, homeWall: 'image' }); this._refresh(); } }, prev, h('span', null, p.title));
     }));
     const lock = S.get('lockPhoto');
     const shapes = h('div', { class: 'shape-grid' }, ...ICON_SHAPES.map((s) => h('button', { class: `shape-card ${S.get('iconShape') === s.id ? 'on' : ''}`, onClick: () => { this.set('iconShape', s.id); this._refresh(); } }, (() => { const ic = appIcon('gallery', 72, 'sc-ico'); ic.style.borderRadius = s.radius; return ic; })(), h('span', null, s.name))));
     return this.page_(
       section('Accent colour', h('div', { class: 'set-pad' }, sw), row({ icon: 'brush', title: 'Custom accent', subtitle: 'Pick any colour', trailing: custom })),
-      section('Wallpaper', h('div', { class: 'set-pad' }, h('div', { class: 'set-sub' }, 'Photos'), photos, h('div', { class: 'set-sub' }, 'Solid colours'), walls),
-        row({ icon: 'image', title: 'Choose from Gallery', subtitle: photo ? `Home: ${G.get(photo)?.title || 'Photo'}` : 'Use any photo, imported picture or vehicle render', trailing: icon('forward', 22), onClick: () => OS.launch('gallery', { pick: 'wallpaper' }) }),
-        row({ icon: 'lock', title: 'Lock screen', subtitle: lock ? G.get(lock)?.title || 'Photo' : 'Same as home screen', trailing: lock ? button('Reset', { variant: 'text', small: true, onClick: (e) => { e.stopPropagation(); this.set('lockPhoto', ''); this._refresh(); } }) : null, onClick: () => OS.launch('gallery', { pick: 'wallpaper' }) })),
+      this._wallSection(S, photos, walls, photo, lock),
       section('Icon shape', h('div', { class: 'set-pad' }, shapes)),
       section('Icons', h('div', { class: 'set-pad' }, liveSetting(slider({ label: 'Icon size', min: 80, max: 132, step: 4, value: S.get('iconSize'), unit: 'px', onInput: (v) => this.set('iconSize', v) }), 'iconSize')),
         this.sw('Show app labels', 'iconLabels', null, 'text')));
+  }
+  /** Wallpaper sources: home = Vehicle (3D car) or Image; lock = Same as home, Vehicle or Image. */
+  _wallSection(S, photos, walls, photo, lock) {
+    const G = OS.services.gallery, home = S.get('homeWall') === 'vehicle' ? 'vehicle' : 'image', lw = S.get('lockWall') || 'home';
+    const src = (on, title, sub, prev, onClick) => h('button', { class: `wsrc ${on ? 'on' : ''}`, onClick }, prev, h('div', { class: 'wsrc-t' }, h('b', null, title), h('span', null, sub)), h('i', { class: 'wsrc-dot' }));
+    const carPrev = () => h('div', { class: 'wsrc-prev car', style: { backgroundImage: `url("${VEHICLE_PREVIEW}")` } }, h('em', null, '3D'));
+    const imgPrev = (id, fallback) => { const d = h('div', { class: 'wsrc-prev' }); if (id) G.url(id, true).then((u) => { if (u) d.style.backgroundImage = `url("${u}")`; }); else d.style.background = fallback; return d; };
+    const solid = (WALLPAPERS.find((w) => w.id === S.get('wallpaper')) || WALLPAPERS[0]).css || '#141517';
+    const homeSrc = h('div', { class: 'wsrc-row' },
+      src(home === 'vehicle', 'Vehicle', 'Your car in 3D, with your paint', carPrev(), () => this.set('homeWall', 'vehicle')),
+      src(home === 'image', 'Image', photo ? G.get(photo)?.title || 'Photo' : 'Solid colour', imgPrev(photo, solid), () => this.set('homeWall', 'image')));
+    const lockSrc = h('div', { class: 'wsrc-row three' },
+      src(lw === 'home', 'Same as home', home === 'vehicle' ? 'Vehicle' : 'Home image', home === 'vehicle' ? carPrev() : imgPrev(photo, solid), () => this.set('lockWall', 'home')),
+      src(lw === 'vehicle', 'Vehicle', 'Your car in 3D', carPrev(), () => this.set('lockWall', 'vehicle')),
+      src(lw === 'image', 'Image', lock ? G.get(lock)?.title || 'Photo' : 'Pick a photo', imgPrev(lock, 'var(--surface2)'), () => { if (!lock) OS.launch('gallery', { pick: 'wallpaper' }); else this.set('lockWall', 'image'); }));
+    const cam = h('div', { class: 'set-pad' }, h('div', { class: 'sl-head' }, h('span', null, 'Vehicle camera')),
+      liveSetting(segmented([{ value: 'cinematic', label: 'Cinematic shots', icon: 'camera' }, { value: 'turntable', label: 'Turntable', icon: 'refresh' }], S.get('vehicleCam'), (v) => this.set('vehicleCam', v)), 'vehicleCam'));
+    const usesVehicle = home === 'vehicle' || lw === 'vehicle';
+    return h('div', null,
+      section('Home screen wallpaper', h('div', { class: 'set-pad' }, homeSrc),
+        home === 'image' ? h('div', { class: 'set-pad' }, h('div', { class: 'set-sub' }, 'Photos'), photos, h('div', { class: 'set-sub' }, 'Solid colours'), walls) : null,
+        home === 'image' ? row({ icon: 'image', title: 'Choose from Gallery', subtitle: photo ? `Home: ${G.get(photo)?.title || 'Photo'}` : 'Use any photo, imported picture or vehicle render', trailing: icon('forward', 22), onClick: () => OS.launch('gallery', { pick: 'wallpaper' }) }) : null),
+      section('Lock screen wallpaper', h('div', { class: 'set-pad' }, lockSrc),
+        lw === 'image' ? row({ icon: 'image', title: 'Change lock screen photo', subtitle: lock ? G.get(lock)?.title || 'Photo' : 'Pick a photo', trailing: icon('forward', 22), onClick: () => OS.launch('gallery', { pick: 'wallpaper' }) }) : null,
+        row({ icon: 'lock', title: 'Preview lock screen', subtitle: 'Lock now — swipe up or tap to unlock', trailing: icon('forward', 22), onClick: () => OS.lock?.() })),
+      usesVehicle ? section('Vehicle wallpaper', cam,
+        row({ icon: 'palette', title: 'Paint', subtitle: 'The wallpaper always shows your current paint and livery', trailing: icon('forward', 22), onClick: () => OS.launch('paint') })) : null);
   }
   p_fonts(S) {
     const prev = h('div', { class: 'font-preview' }, h('div', { class: 'fp-big' }, '128 km/h'), h('div', null, 'The quick brown fox jumps over the lazy dog. 0123456789'));

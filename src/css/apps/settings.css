@@ -43,3 +43,16 @@
 .set-sub { font-size: 16px; color: var(--text3); margin: 4px 0 12px; }
 .wall-grid + .set-sub { margin-top: 22px; }
 .wall-photos .wc-prev { background: var(--surface2) center / cover no-repeat; }
+
+/* wallpaper source cards (Vehicle / Image) */
+.wsrc-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.wsrc-row.three { grid-template-columns: repeat(3, 1fr); }
+.wsrc { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 14px 14px 18px; border-radius: 24px; background: var(--surface); border: 2px solid var(--edge); text-align: left; transition: border-color .2s; }
+.wsrc.on { border-color: var(--accent); }
+.wsrc-prev { position: relative; aspect-ratio: 16/9; border-radius: 16px; background: var(--surface2) center / cover no-repeat; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.wsrc-prev.car { background-color: #0c0d0f; border: 1px solid var(--edge); }
+.wsrc-prev.car em { position: absolute; right: 12px; top: 10px; font-style: normal; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: rgba(255,255,255,.7); padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,.08); }
+.wsrc-t { display: flex; flex-direction: column; gap: 3px; padding: 0 6px; padding-right: 40px; }
+.wsrc-t b { font-size: 19px; font-weight: 500; } .wsrc-t span { font-size: 15px; font-weight: 300; color: var(--text3); }
+.wsrc-dot { position: absolute; right: 20px; bottom: 26px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--text3); }
+.wsrc.on .wsrc-dot { border: 7px solid var(--accent); }

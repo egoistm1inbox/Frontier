@@ -6,7 +6,7 @@ import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, appIcon, clear, ViewStack, button, fmtNum, segmented, avatar, timeAgo } from '../os/ui.js';
 import { CATALOG } from '../os/packages.js';
-import { GAMES, THEMES, LIVERIES } from '../services/market.js';
+import { GAMES, THEMES, LIVERIES, CLUSTERS } from '../services/market.js';
 import { ISSUES, TITLES, titleOf } from '../services/magazines.js';
 import { ICON_SHAPES, FONTS, WALLPAPERS, ACCENTS } from '../os/settings.js';
 import { PLAYERS } from '../services/people.js';
@@ -14,9 +14,10 @@ import { magCover } from './shared/magcover.js';
 
 const REVIEW_TEXT = ['Exactly what I wanted for the waits between races.', 'Love the latest update, much snappier.', 'Great value for the credits.', 'Could use more content but solid overall.', 'Best purchase I have made on the platform.', 'Clean, quick and does exactly what it says.'];
 const WHATS_NEW = { radio: 'New Race Control channel, improved noise suppression and per-player volume.', telemetry: 'Tyre pressure brackets, heading tape and pitch/roll inclinometers.' };
-const TABS = [{ value: 'discover', label: 'Discover' }, { value: 'games', label: 'Games' }, { value: 'magazines', label: 'Magazines' }, { value: 'themes', label: 'Themes' }, { value: 'liveries', label: 'Liveries' }, { value: 'library', label: 'Library' }];
+const TABS = [{ value: 'discover', label: 'Discover' }, { value: 'games', label: 'Games' }, { value: 'magazines', label: 'Magazines' }, { value: 'themes', label: 'Themes' }, { value: 'liveries', label: 'Liveries' }, { value: 'clusters', label: 'Clusters' }, { value: 'library', label: 'Library' }];
 const LEGACY_TAB = { parts: 'discover', apps: 'library', updates: 'library', owned: 'library' };
 const cr = (n) => `${Math.round(n).toLocaleString('en-US')} CR`;
+const clStill = (c) => new URL(`../../assets/clusters/c${c.index}.jpg`, import.meta.url).href;
 const thumb = (photoId) => new URL(`../../assets/gallery/t${photoId.slice(1)}.jpg`, import.meta.url).href;
 
 /** Flat side-view car in a livery's colours (no gradients). */
@@ -52,7 +53,7 @@ export default class StoreApp extends App {
     this.tab = 'discover';
     this.creditsEl = h('div', { class: 'mk-credits' });
     this.bar = appBar({ title: 'Marketplace', onBack: () => this.onBack(), actions: [this.creditsEl] });
-    this.searchIn = h('input', { class: 'st-search', placeholder: 'Search games, magazines, themes', oninput: () => this._search(), onfocus: () => this._search() });
+    this.searchIn = h('input', { class: 'st-search', placeholder: 'Search games, magazines, themes, clusters', oninput: () => this._search(), onfocus: () => this._search() });
     this.tabs = segmented(TABS, this.tab, (v) => this.setTab(v), 'st-tabs');
     this.bar.querySelector('.appbar-titles').after(h('div', { class: 'st-searchbox' }, icon('search', 22), this.searchIn), this.tabs);
     this.stackRoot = h('div', { class: 'st-main' });
@@ -62,6 +63,7 @@ export default class StoreApp extends App {
     this.listen('packages:progress', (p) => this._progress(p));
     this.listen('packages:changed', () => this._rerender());
     this.listen('market:changed', () => { this._credits(); this._rerender(); });
+    this.listen('cockpit:changed', (e) => { if (e.key === 'theme') this._rerender(); });
     this.listen('settings', () => { if (this.tab === 'themes' || this.stack.top?.meta.item?.startsWith('th-')) this._rerender(); });
     this._credits();
     if (this.M.refund) { const r = this.M.refund; this.M.refund = 0; setTimeout(() => OS.ui.toast(`Performance parts are no longer sold here — ${cr(r)} refunded`), 600); }
@@ -87,7 +89,7 @@ export default class StoreApp extends App {
     for (const s of this.stack.stack) { const sc = s.el.scrollTop; s.el.replaceChildren(this._viewFor(s.meta)); s.el.scrollTop = sc; }
   }
   _tabView(t) {
-    return { games: () => this._gamesView(), magazines: () => this._magsView(), themes: () => this._themesView(), liveries: () => this._liveriesView(), library: () => this._libraryView() }[t]?.() || this._discoverView();
+    return { games: () => this._gamesView(), magazines: () => this._magsView(), themes: () => this._themesView(), liveries: () => this._liveriesView(), clusters: () => this._clustersView(), library: () => this._libraryView() }[t]?.() || this._discoverView();
   }
 
   // ---- purchase / action buttons -------------------------------------------------
@@ -99,7 +101,7 @@ export default class StoreApp extends App {
       if (!ok) return;
     }
     if (!M.buy(id)) return;
-    OS.ui.toast({ game: `${name} is downloading to your apps`, magazine: `${name} added to Magazines`, theme: `${name} is ready — tap Apply`, livery: `${name} is now in Paint` }[kind]);
+    OS.ui.toast({ game: `${name} is downloading to your apps`, magazine: `${name} added to Magazines`, theme: `${name} is ready — tap Apply`, livery: `${name} is now in Paint`, cluster: `${name} unlocked — choose it in Cockpit` }[kind]);
   }
   /** One action control for any item; wrapped so download progress can swap it in place. */
   _act(id, big) {
@@ -127,6 +129,10 @@ export default class StoreApp extends App {
       else wrap.append(button('Apply', opts({ variant: 'tonal', icon: 'sparkle', onClick: stop(() => { M.applyTheme(id); OS.ui.toast(`${it.name} applied`); }) })));
     } else if (kind === 'livery') {
       wrap.append(button(big ? 'Apply in Paint' : 'Apply', opts({ variant: 'tonal', icon: big ? 'palette' : null, onClick: stop(() => OS.launch('paint', { look: id })) })));
+    } else if (kind === 'cluster') {
+      const CS = OS.services.clusters;
+      if (CS.theme === it.index) wrap.append(button('In use', opts({ variant: 'outline', icon: 'check', disabled: true })));
+      else wrap.append(button(big ? 'Use this cluster' : 'Use', opts({ variant: 'tonal', icon: big ? 'gauge' : null, onClick: stop(() => { CS.select(it.index); OS.ui.toast(`Cluster set to ${it.shortName}`); }) })));
     }
     return wrap;
   }
@@ -148,7 +154,7 @@ export default class StoreApp extends App {
   itemDetail(id) { if (!this.M.item(id)) return; this.stack.push(this._itemView(id), { item: id }); this._sync(); }
   _itemView(id) {
     const k = this.M.kind(id);
-    return k === 'game' ? this._gameView(id) : k === 'magazine' ? this._magView(id) : k === 'theme' ? this._themeView(id) : this._liveryView(this.M.livery(id));
+    return k === 'game' ? this._gameView(id) : k === 'magazine' ? this._magView(id) : k === 'theme' ? this._themeView(id) : k === 'cluster' ? this._clusterView(id) : this._liveryView(this.M.livery(id));
   }
 
   // ---- discover --------------------------------------------------------------------
@@ -162,7 +168,8 @@ export default class StoreApp extends App {
       this._shelf('New issues', 'magazines', h('div', { class: 'mk-row' }, ...ISSUES.map((i) => this._magCard(i)))),
       this._shelf('Theme packs', 'themes', h('div', { class: 'mk-tgrid' }, ...THEMES.slice(1, 5).map((t) => this._themeCard(t)))),
       this._shelf('More games', 'games', h('div', { class: 'mk-ggrid four' }, ...GAMES.slice(1).concat(GAMES[0]).map((x) => this._gameCard(x, true)))),
-      this._shelf('Liveries', 'liveries', h('div', { class: 'mk-lgrid' }, ...LIVERIES.slice(0, 4).map((l) => this._liveryCard(l)))));
+      this._shelf('Liveries', 'liveries', h('div', { class: 'mk-lgrid' }, ...LIVERIES.slice(0, 4).map((l) => this._liveryCard(l)))),
+      this._shelf('Instrument clusters', 'clusters', h('div', { class: 'mk-cgrid' }, ...CLUSTERS.slice(1).map((c) => this._clusterCard(c)))));
   }
 
   // ---- games -----------------------------------------------------------------------
@@ -268,6 +275,29 @@ export default class StoreApp extends App {
     return h('div', { class: 'st-page' }, h('div', { class: 'mk-lgrid' }, ...LIVERIES.map((l) => this._liveryCard(l))));
   }
 
+  // ---- instrument clusters ------------------------------------------------------------
+  _clusterCard(c) {
+    const use = OS.services.clusters.theme === c.index;
+    return h('div', { class: `mk-ccard rip ${use ? 'active' : ''}`, style: { '--ca': c.accent }, onClick: () => this.itemDetail(c.id) },
+      h('div', { class: 'mk-cart' }, h('img', { src: clStill(c), alt: '', loading: 'lazy' })),
+      h('div', { class: 'mk-lrow' }, h('div', null, h('div', { class: 'mk-name' }, c.shortName), h('div', { class: 'mk-brand' }, use ? 'In use' : this.M.isOwned(c.id) ? 'Owned' : c.vibe)), this._act(c.id)));
+  }
+  _clustersView() {
+    return h('div', { class: 'st-page' },
+      h('div', { class: 'mk-cnote' }, icon('gauge', 22), h('span', null, 'RPM instrument clusters for your car. Preview them live and set display options in Cockpit.'), button('Open Cockpit', { variant: 'tonal', small: true, onClick: () => OS.launch('cockpit') })),
+      h('div', { class: 'mk-cgrid' }, ...CLUSTERS.map((c) => this._clusterCard(c))));
+  }
+  _clusterView(id) {
+    const c = this.M.cluster(id), own = this.M.isOwned(id);
+    return h('div', { class: 'st-page mk-detail' },
+      h('div', { class: 'mk-chero', style: { '--ca': c.accent } }, h('img', { src: clStill(c), alt: '' })),
+      h('div', { class: 'mk-d-head' }, h('div', { class: 'mk-d-info' }, h('span', { class: 'kv-k' }, `Instrument cluster ${c.code} · ${c.vibe}`), h('h1', null, c.title), h('div', { class: 'st-d-tag' }, c.subtitle),
+        h('div', { class: 'st-d-actions' }, this._act(id, true), button('Preview in Cockpit', { variant: 'outline', icon: 'eye', onClick: () => OS.launch('cockpit', { theme: c.index }) }),
+          h('span', { class: 'muted' }, own ? (c.price ? 'Owned' : 'Included with your car') : `Balance ${cr(this.M.credits)}`)))),
+      h('div', { class: 'card' }, h('div', { class: 'card-title' }, 'About this design'), h('p', { class: 'st-desc' }, c.description),
+        h('div', { class: 'mk-ctags' }, ...c.tags.map((t) => h('span', null, t)), h('span', null, `0–${c.rpm / 1000}K rpm`))));
+  }
+
   // ---- library ---------------------------------------------------------------------
   _libraryView() {
     const M = this.M, games = M.ownedOf('game'), mags = ISSUES.filter((i) => M.isOwned(i.id)), themes = THEMES.filter((t) => M.isOwned(t.id)), livs = M.ownedLiveries();
@@ -277,6 +307,7 @@ export default class StoreApp extends App {
       this._shelf(`Games · ${games.length}`, null, games.length ? h('div', { class: 'mk-ggrid four' }, ...games.map((g) => this._gameCard(g, true))) : empty('Games you buy download straight to your apps.', 'games', 'Browse games')),
       this._shelf(`Magazines · ${mags.length}`, null, mags.length ? h('div', { class: 'mk-row' }, ...mags.map((i) => this._magCard(i))) : empty('Issues you buy are read in the Magazines app.', 'magazines', 'Browse magazines')),
       this._shelf(`Themes · ${themes.length}`, null, h('div', { class: 'mk-tgrid' }, ...themes.map((t) => this._themeCard(t)))),
+      this._shelf(`Clusters · ${CLUSTERS.filter((c) => M.isOwned(c.id)).length}`, null, h('div', { class: 'mk-cgrid' }, ...CLUSTERS.filter((c) => M.isOwned(c.id)).map((c) => this._clusterCard(c)))),
       this._shelf(`Liveries · ${livs.length}`, null, livs.length ? h('div', { class: 'mk-lgrid' }, ...livs.map((l) => this._liveryCard(l))) : empty('Bought liveries unlock as looks in Paint.', 'liveries', 'Browse liveries')),
       this._shelf('Apps & updates', null,
         h('div', { class: 'st-upd-head card' }, h('div', null, h('div', { class: 'card-title' }, ups.length ? `${ups.length} update${ups.length > 1 ? 's' : ''} available` : 'All apps up to date'), h('div', { class: 'muted' }, ups.length ? `${ups.reduce((a, p) => a + Math.round(p.size * 0.4), 0)} MB total` : 'Frontier OS checks for updates automatically')),
@@ -299,14 +330,16 @@ export default class StoreApp extends App {
     const mags = ISSUES.filter((i) => has(titleOf(i).name, titleOf(i).about, i.coverLine, i.issue, ...i.articles.map((a) => a.title)));
     const themes = THEMES.filter((x) => has(x.name, x.by, x.desc));
     const livs = LIVERIES.filter((l) => has(l.name));
+    const cls = CLUSTERS.filter((c) => has(c.title, c.subtitle, c.vibe, 'cluster rpm cockpit', ...c.tags));
     const apps = CATALOG.filter((p) => !p.paid && has(p.name, p.category, p.tagline, p.dev));
-    const none = !games.length && !mags.length && !themes.length && !livs.length && !apps.length;
+    const none = !games.length && !mags.length && !themes.length && !livs.length && !cls.length && !apps.length;
     return h('div', { class: 'st-page' }, h('h2', { class: 'st-h' }, `Results for “${q}”`),
       none ? h('div', { class: 'empty' }, icon('search', 56), `Nothing matches “${q}”`) : null,
       games.length ? this._shelf('Games', null, h('div', { class: 'mk-ggrid four' }, ...games.map((g) => this._gameCard(g, true)))) : null,
       mags.length ? this._shelf('Magazines', null, h('div', { class: 'mk-row' }, ...mags.map((i) => this._magCard(i)))) : null,
       themes.length ? this._shelf('Themes', null, h('div', { class: 'mk-tgrid' }, ...themes.map((x) => this._themeCard(x)))) : null,
       livs.length ? this._shelf('Liveries', null, h('div', { class: 'mk-lgrid' }, ...livs.map((l) => this._liveryCard(l)))) : null,
+      cls.length ? this._shelf('Instrument clusters', null, h('div', { class: 'mk-cgrid' }, ...cls.map((c) => this._clusterCard(c)))) : null,
       apps.length ? this._shelf('Apps', null, h('div', { class: 'st-list' }, ...apps.map((p) => this._row(p)))) : null);
   }
 

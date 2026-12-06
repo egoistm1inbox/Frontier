@@ -154,3 +154,19 @@
 .mk-shape em { width: 36px; height: 36px; display: block; }
 .mk-font { font-style: normal; font-size: 28px; color: var(--text); }
 .mk-tcard .mk-lrow .st-act, .mk-lcard .mk-lrow .st-act { min-width: 0; }
+
+/* instrument clusters (designs used by the Cockpit app) */
+.mk-cgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.mk-ccard { position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: var(--r-lg); background: var(--glass); border: 1px solid var(--edge); cursor: pointer; }
+.mk-ccard:hover { border-color: var(--line2); }
+.mk-ccard.active { border-color: var(--ca); }
+.mk-cart { aspect-ratio: 1280 / 480; background: #050607; border-bottom: 1px solid var(--line); }
+.mk-cart img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mk-ccard .mk-lrow .st-act { min-width: 0; }
+.mk-chero { max-width: 1200px; aspect-ratio: 1280 / 480; border-radius: var(--r-xl); overflow: hidden; background: #050607; border: 1px solid var(--edge); border-bottom: 3px solid var(--ca); }
+.mk-chero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mk-ctags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.mk-ctags span { height: 34px; padding: 0 14px; border-radius: 17px; display: inline-flex; align-items: center; font-size: 15px; color: var(--text2); background: var(--surface2); border: 1px solid var(--edge); }
+.mk-cnote { display: flex; align-items: center; gap: 14px; padding: 16px 20px; margin-bottom: 18px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--edge); font-size: 17px; font-weight: 300; color: var(--text2); }
+.mk-cnote > span:not(.ic) { flex: 1; }
+.mk-cnote .ic { color: var(--accent); }
