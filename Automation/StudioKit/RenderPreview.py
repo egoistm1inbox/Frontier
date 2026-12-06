@@ -393,9 +393,9 @@ def Main():
 
     Parser = argparse.ArgumentParser(description='Render preview sheets for the studio kit.')
     Parser.add_argument('--only', default='')
-    #-- 📝 `--only` matches part names, and a department is not a name: the ten doors of Airlocks share
+    #-- 📝 `--only` matches part names, and a department is not a name: parts in a department may share
     #   no substring at all. The catalogue already knows which shelf each part came off, so ask it.
-    Parser.add_argument('--department', default='', help='render one department, e.g. Airlocks')
+    Parser.add_argument('--department', default='', help='render one department, e.g. Fixtures')
     Parser.add_argument('--width', type=int, default=760)
     Parser.add_argument('--height', type=int, default=0)
     Parser.add_argument('--samples', type=int, default=2, help='supersampling factor')
@@ -414,7 +414,12 @@ def Main():
     #      its doors is a white box: everything that makes it a reefer is on the other end.
     HouseAngles = {'ReeferContainer': (150.0, 16.0),
                    'GeometricTriangleCeilingMatrix': (38.0, -30.0),
-                   'TrackMountedCobSpotlight': (38.0, -20.0)}
+                   'TrackMountedCobSpotlight': (38.0, -20.0),
+                   'PortableCountdownSignal': (-90.0, 0.0),
+                   'StreetCountdownSignal': (-90.0, 0.0),
+                   'PedestalSetFan': (-60.0, 18.0),
+                   'FloorTurboFan': (-60.0, 18.0),
+                   'LargeDrumSetFan': (-60.0, 18.0)}
 
     PreviewRoot.mkdir(parents=True, exist_ok=True)
     Tiles = []

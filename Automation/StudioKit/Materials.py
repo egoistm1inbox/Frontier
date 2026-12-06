@@ -57,6 +57,7 @@ StudioFinishes = {
     'PrismaticWing':   {'Matcap': 'Ceramic',          'BaseColour': (0.920, 0.958, 1.000), 'Metallic': 0.05, 'Roughness': 0.16,
                         'Opacity': 0.84, 'DoubleSided': True, 'Emissive': (0.740, 0.840, 0.980)},
     #-- traffic cones: moulded PVC, recycled-rubber ballast and retroreflective sheeting -------------------
+    'SignalRedLight': {'Matcap': 'Ceramic', 'BaseColour': (1.0, 0.035, 0.025), 'Metallic': 0.0, 'Roughness': 0.25, 'Emissive': (1.0, 0.01, 0.01)},
     'TrafficOrange':   {'Matcap': 'RedPlastic',       'BaseColour': (0.945, 0.268, 0.047), 'Metallic': 0.00, 'Roughness': 0.30},
     'FluoroLime':      {'Matcap': 'SatinPlastic',     'BaseColour': (0.545, 0.880, 0.090), 'Metallic': 0.00, 'Roughness': 0.40},
     'ConeRubber':      {'Matcap': 'VulcanRubber',     'BaseColour': (0.048, 0.048, 0.052), 'Metallic': 0.00, 'Roughness': 0.92},

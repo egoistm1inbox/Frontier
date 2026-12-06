@@ -27,10 +27,6 @@ from Parts.CineCameras import (                                                 
     BuildCompactCinemaCamera, BuildMediumFormatStudioCamera, BuildMirrorlessHybridCamera,
     BuildProductionCinemaCamera,
 )
-from Parts.Airlocks import (BuildBiPartingBlastDoor, BuildCantileverGate,                     # noqa: E402
-                            BuildDogRingAirlock, BuildFoldingConcertina, BuildGuillotineGate,
-                            BuildIrisHatch, BuildPersonnelHatch, BuildSlatLiftShutter,
-                            BuildSlidingPlugDoor, BuildVaultDoor)
 from Parts.Armour import BuildMainBattleTank, BuildReconTank, BuildTrackedIfv, BuildTrackUnit  # noqa: E402,E501
 from Parts.Ships import BuildGreekTrireme, BuildRomanMerchantman, BuildVikingLongship  # noqa: E402,E501
 from Parts.Automation import (BuildDeckCarrierAgv, BuildForkStackerAgv,                       # noqa: E402
@@ -50,6 +46,8 @@ from Parts.Fixtures import (                                                    
     BuildChevronLineArray, BuildDomeShadePendant, BuildFoldedPlatePendant, BuildLinearTubePendant,
     BuildStrapSpotPendant, BuildTrackSpotRun, BuildTroughBattenPendant, BuildTwinTubeYokePendant,
 )
+from Parts.SetFans import SetFanBuilders                                                    # noqa: E402
+from Parts.TrafficSignals import TrafficSignalBuilders                                      # noqa: E402
 from Parts.ArchitecturalLighting import ArchitecturalLightingBuilders                        # noqa: E402
 
 from Parts.Garage import (BuildCordlessDrill, BuildHydraulicFloorJack,
@@ -85,6 +83,7 @@ KitCatalogue = [
     ('Camera', BuildCameraSliderTrack),
     ('Camera', BuildBallHeadTravelTripod),
     ('Camera', BuildCameraSliderRail),
+    *[('Lighting', Builder) for Builder in SetFanBuilders],
     ('Lighting', BuildFresnelSpotLight),
     ('Lighting', BuildParabolicSoftbox),
     ('Lighting', BuildLedPanelLight),
@@ -103,6 +102,7 @@ KitCatalogue = [
     ('Fixtures', BuildTrackSpotRun),
     ('Fixtures', BuildDomeShadePendant),
     ('Fixtures', BuildChevronLineArray),
+    *[('Traffic', Builder) for Builder in TrafficSignalBuilders],
     ('Traffic', BuildConstructionCone),
     ('Traffic', BuildWarningCone),
     ('Traffic', BuildRacingPylon),
@@ -129,16 +129,6 @@ KitCatalogue = [
     ('Aircraft', BuildCarrierFighter),
     ('Aircraft', BuildInlineFighter),
     ('Aircraft', BuildTwinBoomFighter),
-    ('Airlocks', BuildDogRingAirlock),
-    ('Airlocks', BuildIrisHatch),
-    ('Airlocks', BuildBiPartingBlastDoor),
-    ('Airlocks', BuildSlidingPlugDoor),
-    ('Airlocks', BuildGuillotineGate),
-    ('Airlocks', BuildSlatLiftShutter),
-    ('Airlocks', BuildVaultDoor),
-    ('Airlocks', BuildPersonnelHatch),
-    ('Airlocks', BuildCantileverGate),
-    ('Airlocks', BuildFoldingConcertina),
     ('Automation', BuildDeckCarrierAgv),
     ('Automation', BuildTuggerAgv),
     ('Automation', BuildForkStackerAgv),

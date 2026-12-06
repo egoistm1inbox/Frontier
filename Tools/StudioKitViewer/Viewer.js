@@ -237,7 +237,8 @@ function DrawMotion(Entry) {
   Clock.className = 'Clock';
   Clock.id = 'MotionClock';
   Row.appendChild(Clock);
-  PlayClip(null);
+  // Signals need to communicate their current state without an extra click.
+  PlayClip(Clips.find((Clip) => Clip.Name === 'Signal cycle') || null);
 }
 
 function PlayClip(Clip) {

@@ -441,6 +441,21 @@
         0.98
       ]
     },
+    "SignalRedLight": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        1.0,
+        0.035,
+        0.025
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.25,
+      "Emissive": [
+        1.0,
+        0.01,
+        0.01
+      ]
+    },
     "TrafficOrange": {
       "Matcap": "RedPlastic",
       "BaseColour": [
@@ -1537,6 +1552,282 @@
         0.498,
         0.1736,
         0.358
+      ]
+    },
+    {
+      "Name": "PedestalSetFan",
+      "Title": "Pedestal Production Wind Fan",
+      "Department": "Lighting",
+      "Description": "Industrial production wind machine \u00b7 guarded axial rotor \u00b7 adjustable stand \u00b7 animated fan",
+      "Summary": "Practical set fan with caged spinning blades for creating wind effects.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/PedestalSetFan.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/PedestalSetFan.glb",
+      "Wavefront": "Content/Geometry/StudioKit/PedestalSetFan.obj",
+      "Bodies": 37,
+      "Steps": 74,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 5380,
+      "Vertices": 5340,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "Rotor",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.0,
+            1.25
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            0.0,
+            360.0
+          ],
+          "Note": "axial impeller"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Fan running",
+          "Duration": 2.0,
+          "Loop": true,
+          "Note": "Looped demonstration of the impeller spinning; no airflow simulation.",
+          "Tracks": {
+            "Rotor": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.5,
+                90.0
+              ],
+              [
+                1.0,
+                180.0
+              ],
+              [
+                1.5,
+                270.0
+              ],
+              [
+                2.0,
+                360.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        660.0,
+        420.0,
+        1560.0
+      ],
+      "Rest": [
+        660.0,
+        420.0,
+        1560.0
+      ],
+      "Minimum": [
+        -0.33,
+        -0.21,
+        0.0
+      ],
+      "Maximum": [
+        0.33,
+        0.21,
+        1.56
+      ]
+    },
+    {
+      "Name": "FloorTurboFan",
+      "Title": "Floor Turbo Production Fan",
+      "Department": "Lighting",
+      "Description": "Industrial production wind machine \u00b7 guarded axial rotor \u00b7 adjustable stand \u00b7 animated fan",
+      "Summary": "Practical set fan with caged spinning blades for creating wind effects.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/FloorTurboFan.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/FloorTurboFan.glb",
+      "Wavefront": "Content/Geometry/StudioKit/FloorTurboFan.obj",
+      "Bodies": 39,
+      "Steps": 78,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 5700,
+      "Vertices": 5668,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "Rotor",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.0,
+            0.47
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            0.0,
+            360.0
+          ],
+          "Note": "axial impeller"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Fan running",
+          "Duration": 2.0,
+          "Loop": true,
+          "Note": "Looped demonstration of the impeller spinning; no airflow simulation.",
+          "Tracks": {
+            "Rotor": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.5,
+                90.0
+              ],
+              [
+                1.0,
+                180.0
+              ],
+              [
+                1.5,
+                270.0
+              ],
+              [
+                2.0,
+                360.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        700.0,
+        500.0,
+        837.0
+      ],
+      "Rest": [
+        700.0,
+        500.0,
+        837.0
+      ],
+      "Minimum": [
+        -0.35,
+        -0.25,
+        0.0
+      ],
+      "Maximum": [
+        0.35,
+        0.25,
+        0.837
+      ]
+    },
+    {
+      "Name": "LargeDrumSetFan",
+      "Title": "Large Drum Production Wind Machine",
+      "Department": "Lighting",
+      "Description": "Industrial production wind machine \u00b7 guarded axial rotor \u00b7 adjustable stand \u00b7 animated fan",
+      "Summary": "Practical set fan with caged spinning blades for creating wind effects.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/LargeDrumSetFan.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/LargeDrumSetFan.glb",
+      "Wavefront": "Content/Geometry/StudioKit/LargeDrumSetFan.obj",
+      "Bodies": 38,
+      "Steps": 76,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 5252,
+      "Vertices": 5216,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "Rotor",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.0,
+            0.67
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            0.0,
+            360.0
+          ],
+          "Note": "axial impeller"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Fan running",
+          "Duration": 2.0,
+          "Loop": true,
+          "Note": "Looped demonstration of the impeller spinning; no airflow simulation.",
+          "Tracks": {
+            "Rotor": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.5,
+                90.0
+              ],
+              [
+                1.0,
+                180.0
+              ],
+              [
+                1.5,
+                270.0
+              ],
+              [
+                2.0,
+                360.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        1020.0,
+        620.0,
+        1130.0
+      ],
+      "Rest": [
+        1020.0,
+        620.0,
+        1130.0
+      ],
+      "Minimum": [
+        -0.51,
+        -0.31,
+        0.0
+      ],
+      "Maximum": [
+        0.51,
+        0.31,
+        1.13
       ]
     },
     {
@@ -3560,6 +3851,1674 @@
         1.7827,
         0.3088,
         3.0
+      ]
+    },
+    {
+      "Name": "PortableCountdownSignal",
+      "Title": "Portable Countdown Traffic Signal",
+      "Department": "Traffic",
+      "Description": "Minimal LED traffic signal \u00b7 STOP / GO / WAIT text \u00b7 synchronized seconds countdown",
+      "Summary": "Animated demonstration prop, not a certified or safe traffic control device.",
+      "Notes": [
+        "Press Signal cycle to play the 12-second STOP/GO/WAIT loop; countdown displays seconds left. Not for live traffic."
+      ],
+      "Document": "Content/SolidArc/StudioKit/PortableCountdownSignal.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/PortableCountdownSignal.glb",
+      "Wavefront": "Content/Geometry/StudioKit/PortableCountdownSignal.obj",
+      "Bodies": 117,
+      "Steps": 234,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 16576,
+      "Vertices": 14972,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "LampRed",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "LampAmber",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "LampGreen",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "Digita",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "Digitg",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "Digitd",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "Digitf",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "Digitb",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "Digite",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "Digitc",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "TextSTOP",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "TextGO",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "TextWAIT",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Signal cycle",
+          "Duration": 12.0,
+          "Loop": true,
+          "Note": "STOP 6 seconds, GO 4 seconds, WAIT 2 seconds; repeat. Illustrative only.",
+          "Tracks": {
+            "LampRed": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                0.025
+              ],
+              [
+                11.99,
+                0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "LampAmber": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                -0.025
+              ],
+              [
+                11.99,
+                -0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "LampGreen": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                -0.025
+              ],
+              [
+                9.99,
+                -0.025
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Digita": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                0.025
+              ],
+              [
+                2.99,
+                0.025
+              ],
+              [
+                3.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.025
+              ],
+              [
+                6.99,
+                0.025
+              ],
+              [
+                7.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.025
+              ],
+              [
+                9.99,
+                0.025
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.025
+              ],
+              [
+                11.99,
+                0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Digitg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.025
+              ],
+              [
+                5.99,
+                0.025
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.025
+              ],
+              [
+                9.99,
+                0.025
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.025
+              ],
+              [
+                11.99,
+                0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Digitd": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                0.025
+              ],
+              [
+                2.99,
+                0.025
+              ],
+              [
+                3.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.025
+              ],
+              [
+                6.99,
+                0.025
+              ],
+              [
+                7.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.025
+              ],
+              [
+                9.99,
+                0.025
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.025
+              ],
+              [
+                11.99,
+                0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Digitf": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.99,
+                0.0
+              ],
+              [
+                3.0,
+                0.025
+              ],
+              [
+                5.99,
+                0.025
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                6.99,
+                0.0
+              ],
+              [
+                7.0,
+                0.025
+              ],
+              [
+                11.99,
+                0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Digitb": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                -0.025
+              ],
+              [
+                11.99,
+                -0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Digite": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.99,
+                0.0
+              ],
+              [
+                1.0,
+                0.025
+              ],
+              [
+                3.99,
+                0.025
+              ],
+              [
+                4.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.025
+              ],
+              [
+                7.99,
+                0.025
+              ],
+              [
+                8.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.025
+              ],
+              [
+                9.99,
+                0.025
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.025
+              ],
+              [
+                11.99,
+                0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Digitc": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.99,
+                0.0
+              ],
+              [
+                4.0,
+                0.025
+              ],
+              [
+                4.99,
+                0.025
+              ],
+              [
+                5.0,
+                0.0
+              ],
+              [
+                7.99,
+                0.0
+              ],
+              [
+                8.0,
+                0.025
+              ],
+              [
+                8.99,
+                0.025
+              ],
+              [
+                9.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                0.025
+              ],
+              [
+                10.99,
+                0.025
+              ],
+              [
+                11.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TextSTOP": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                0.025
+              ],
+              [
+                11.99,
+                0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TextGO": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                -0.025
+              ],
+              [
+                9.99,
+                -0.025
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TextWAIT": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                -0.025
+              ],
+              [
+                11.99,
+                -0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        520.0,
+        380.0,
+        2010.0
+      ],
+      "Rest": [
+        520.0,
+        380.0,
+        2010.0
+      ],
+      "Minimum": [
+        -0.26,
+        -0.19,
+        0.0
+      ],
+      "Maximum": [
+        0.26,
+        0.19,
+        2.01
+      ]
+    },
+    {
+      "Name": "StreetCountdownSignal",
+      "Title": "Street Countdown Traffic Signal",
+      "Department": "Traffic",
+      "Description": "Minimal LED traffic signal \u00b7 STOP / GO / WAIT text \u00b7 synchronized seconds countdown",
+      "Summary": "Animated demonstration prop, not a certified or safe traffic control device.",
+      "Notes": [
+        "Press Signal cycle to play the 12-second STOP/GO/WAIT loop; countdown displays seconds left. Not for live traffic."
+      ],
+      "Document": "Content/SolidArc/StudioKit/StreetCountdownSignal.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/StreetCountdownSignal.glb",
+      "Wavefront": "Content/Geometry/StudioKit/StreetCountdownSignal.obj",
+      "Bodies": 117,
+      "Steps": 234,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 16576,
+      "Vertices": 14972,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "LampRed",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "LampAmber",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "LampGreen",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "Digita",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "Digitg",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "Digitd",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "Digitf",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "Digitb",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "Digite",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "Digitc",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "TextSTOP",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "TextGO",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        },
+        {
+          "Name": "TextWAIT",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.03,
+            0.03
+          ],
+          "Note": "display pixel visibility"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Signal cycle",
+          "Duration": 12.0,
+          "Loop": true,
+          "Note": "STOP 6 seconds, GO 4 seconds, WAIT 2 seconds; repeat. Illustrative only.",
+          "Tracks": {
+            "LampRed": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                0.025
+              ],
+              [
+                11.99,
+                0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "LampAmber": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                -0.025
+              ],
+              [
+                11.99,
+                -0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "LampGreen": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                -0.025
+              ],
+              [
+                9.99,
+                -0.025
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Digita": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                0.025
+              ],
+              [
+                2.99,
+                0.025
+              ],
+              [
+                3.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.025
+              ],
+              [
+                6.99,
+                0.025
+              ],
+              [
+                7.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.025
+              ],
+              [
+                9.99,
+                0.025
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.025
+              ],
+              [
+                11.99,
+                0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Digitg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.025
+              ],
+              [
+                5.99,
+                0.025
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.025
+              ],
+              [
+                9.99,
+                0.025
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.025
+              ],
+              [
+                11.99,
+                0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Digitd": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                0.025
+              ],
+              [
+                2.99,
+                0.025
+              ],
+              [
+                3.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.025
+              ],
+              [
+                6.99,
+                0.025
+              ],
+              [
+                7.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.025
+              ],
+              [
+                9.99,
+                0.025
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.025
+              ],
+              [
+                11.99,
+                0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Digitf": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.99,
+                0.0
+              ],
+              [
+                3.0,
+                0.025
+              ],
+              [
+                5.99,
+                0.025
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                6.99,
+                0.0
+              ],
+              [
+                7.0,
+                0.025
+              ],
+              [
+                11.99,
+                0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Digitb": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                -0.025
+              ],
+              [
+                11.99,
+                -0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Digite": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.99,
+                0.0
+              ],
+              [
+                1.0,
+                0.025
+              ],
+              [
+                3.99,
+                0.025
+              ],
+              [
+                4.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.025
+              ],
+              [
+                7.99,
+                0.025
+              ],
+              [
+                8.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.025
+              ],
+              [
+                9.99,
+                0.025
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.025
+              ],
+              [
+                11.99,
+                0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Digitc": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.99,
+                0.0
+              ],
+              [
+                4.0,
+                0.025
+              ],
+              [
+                4.99,
+                0.025
+              ],
+              [
+                5.0,
+                0.0
+              ],
+              [
+                7.99,
+                0.0
+              ],
+              [
+                8.0,
+                0.025
+              ],
+              [
+                8.99,
+                0.025
+              ],
+              [
+                9.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                0.025
+              ],
+              [
+                10.99,
+                0.025
+              ],
+              [
+                11.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TextSTOP": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                0.025
+              ],
+              [
+                11.99,
+                0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TextGO": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                -0.025
+              ],
+              [
+                9.99,
+                -0.025
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TextWAIT": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                -0.025
+              ],
+              [
+                11.99,
+                -0.025
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        350.0,
+        350.0,
+        2880.0
+      ],
+      "Rest": [
+        350.0,
+        350.0,
+        2880.0
+      ],
+      "Minimum": [
+        -0.175,
+        -0.175,
+        0.0
+      ],
+      "Maximum": [
+        0.175,
+        0.175,
+        2.88
       ]
     },
     {
@@ -11173,4538 +13132,6 @@
         3.75,
         7.9,
         3.74
-      ]
-    },
-    {
-      "Name": "DogRingAirlock",
-      "Title": "Dog Ring Airlock Door",
-      "Department": "Airlocks",
-      "Description": "Hydraulic pressure door \u00b7 1.4 m clear bore in a 2 m bolted octagonal frame \u00b7 six dogs on six rams under cast cleats \u00b7 92\u00b0 davit hinge \u00b7 centre hand wheel and three inspection ports",
-      "Summary": "A heavy round sci-fi airlock door in an octagonal bolted frame, white leaf with six chrome hydraulic dog rams around a red hand wheel, standing on two bolted feet.",
-      "Notes": [
-        "The dogs are home before the leaf moves: a bar standing 100 mm past the rim does not pass a cleat, and the clip is keyframed so it never tries."
-      ],
-      "Document": "Content/SolidArc/StudioKit/DogRingAirlock.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/DogRingAirlock.glb",
-      "Wavefront": "Content/Geometry/StudioKit/DogRingAirlock.obj",
-      "Bodies": 80,
-      "Steps": 160,
-      "Modifiers": 12,
-      "Parameters": [
-        {
-          "Name": "Leaf.Swing",
-          "Value": 92.0,
-          "Low": 0.0,
-          "High": 100.0,
-          "Description": "how far the leaf swings off its seat"
-        },
-        {
-          "Name": "Dog.Draw",
-          "Value": 0.165,
-          "Low": 0.08,
-          "High": 0.2,
-          "Description": "how far each dog pulls back to clear"
-        }
-      ],
-      "Triangles": 10892,
-      "Vertices": 10492,
-      "Hover": 0.0,
-      "Links": [
-        {
-          "Name": "Swing",
-          "Parent": null,
-          "Kind": "Revolute",
-          "Origin": [
-            0.88,
-            0.27,
-            1.18
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            1.0
-          ],
-          "Limits": [
-            -92.0,
-            0.0
-          ],
-          "Note": "the leaf swinging off its seat on the davit"
-        },
-        {
-          "Name": "Dog1",
-          "Parent": "Swing",
-          "Kind": "Prismatic",
-          "Origin": [
-            0.519615,
-            0.0,
-            1.48
-          ],
-          "Axis": [
-            0.866025,
-            0.0,
-            0.5
-          ],
-          "Limits": [
-            -0.165,
-            0.0
-          ],
-          "Note": "dog 1 sliding out under its cleat"
-        },
-        {
-          "Name": "Dog2",
-          "Parent": "Swing",
-          "Kind": "Prismatic",
-          "Origin": [
-            0.0,
-            0.0,
-            1.78
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            1.0
-          ],
-          "Limits": [
-            -0.165,
-            0.0
-          ],
-          "Note": "dog 2 sliding out under its cleat"
-        },
-        {
-          "Name": "Dog3",
-          "Parent": "Swing",
-          "Kind": "Prismatic",
-          "Origin": [
-            -0.519615,
-            0.0,
-            1.48
-          ],
-          "Axis": [
-            -0.866025,
-            0.0,
-            0.5
-          ],
-          "Limits": [
-            -0.165,
-            0.0
-          ],
-          "Note": "dog 3 sliding out under its cleat"
-        },
-        {
-          "Name": "Dog4",
-          "Parent": "Swing",
-          "Kind": "Prismatic",
-          "Origin": [
-            -0.519615,
-            0.0,
-            0.88
-          ],
-          "Axis": [
-            -0.866025,
-            0.0,
-            -0.5
-          ],
-          "Limits": [
-            -0.165,
-            0.0
-          ],
-          "Note": "dog 4 sliding out under its cleat"
-        },
-        {
-          "Name": "Dog5",
-          "Parent": "Swing",
-          "Kind": "Prismatic",
-          "Origin": [
-            -0.0,
-            0.0,
-            0.58
-          ],
-          "Axis": [
-            -0.0,
-            0.0,
-            -1.0
-          ],
-          "Limits": [
-            -0.165,
-            0.0
-          ],
-          "Note": "dog 5 sliding out under its cleat"
-        },
-        {
-          "Name": "Dog6",
-          "Parent": "Swing",
-          "Kind": "Prismatic",
-          "Origin": [
-            0.519615,
-            0.0,
-            0.88
-          ],
-          "Axis": [
-            0.866025,
-            0.0,
-            -0.5
-          ],
-          "Limits": [
-            -0.165,
-            0.0
-          ],
-          "Note": "dog 6 sliding out under its cleat"
-        }
-      ],
-      "Clips": [
-        {
-          "Name": "Undog",
-          "Duration": 8.0,
-          "Loop": true,
-          "Note": "the six dogs come home and go back out again",
-          "Tracks": {
-            "Dog1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                2.4,
-                -0.165
-              ],
-              [
-                5.0,
-                -0.165
-              ],
-              [
-                7.0,
-                0.0
-              ],
-              [
-                8.0,
-                0.0
-              ]
-            ],
-            "Dog2": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                1.0,
-                0.0
-              ],
-              [
-                2.8,
-                -0.165
-              ],
-              [
-                5.0,
-                -0.165
-              ],
-              [
-                7.0,
-                0.0
-              ],
-              [
-                8.0,
-                0.0
-              ]
-            ],
-            "Dog3": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                1.4,
-                0.0
-              ],
-              [
-                3.2,
-                -0.165
-              ],
-              [
-                5.0,
-                -0.165
-              ],
-              [
-                7.0,
-                0.0
-              ],
-              [
-                8.0,
-                0.0
-              ]
-            ],
-            "Dog4": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                1.8,
-                0.0
-              ],
-              [
-                3.6,
-                -0.165
-              ],
-              [
-                5.0,
-                -0.165
-              ],
-              [
-                7.0,
-                0.0
-              ],
-              [
-                8.0,
-                0.0
-              ]
-            ],
-            "Dog5": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                2.2,
-                0.0
-              ],
-              [
-                4.0,
-                -0.165
-              ],
-              [
-                5.0,
-                -0.165
-              ],
-              [
-                7.0,
-                0.0
-              ],
-              [
-                8.0,
-                0.0
-              ]
-            ],
-            "Dog6": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                2.6,
-                0.0
-              ],
-              [
-                4.4,
-                -0.165
-              ],
-              [
-                5.0,
-                -0.165
-              ],
-              [
-                7.0,
-                0.0
-              ],
-              [
-                8.0,
-                0.0
-              ]
-            ]
-          }
-        },
-        {
-          "Name": "Open Door",
-          "Duration": 16.0,
-          "Loop": true,
-          "Note": "undog, swing the leaf clear, and seal it again",
-          "Tracks": {
-            "Dog1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.4,
-                0.0
-              ],
-              [
-                2.2,
-                -0.165
-              ],
-              [
-                12.4,
-                -0.165
-              ],
-              [
-                14.6,
-                0.0
-              ],
-              [
-                16.0,
-                0.0
-              ]
-            ],
-            "Dog2": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                2.6,
-                -0.165
-              ],
-              [
-                12.4,
-                -0.165
-              ],
-              [
-                14.6,
-                0.0
-              ],
-              [
-                16.0,
-                0.0
-              ]
-            ],
-            "Dog3": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                1.2,
-                0.0
-              ],
-              [
-                3.0,
-                -0.165
-              ],
-              [
-                12.4,
-                -0.165
-              ],
-              [
-                14.6,
-                0.0
-              ],
-              [
-                16.0,
-                0.0
-              ]
-            ],
-            "Dog4": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                1.6,
-                0.0
-              ],
-              [
-                3.4,
-                -0.165
-              ],
-              [
-                12.4,
-                -0.165
-              ],
-              [
-                14.6,
-                0.0
-              ],
-              [
-                16.0,
-                0.0
-              ]
-            ],
-            "Dog5": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                2.0,
-                0.0
-              ],
-              [
-                3.8,
-                -0.165
-              ],
-              [
-                12.4,
-                -0.165
-              ],
-              [
-                14.6,
-                0.0
-              ],
-              [
-                16.0,
-                0.0
-              ]
-            ],
-            "Dog6": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                2.4,
-                0.0
-              ],
-              [
-                4.2,
-                -0.165
-              ],
-              [
-                12.4,
-                -0.165
-              ],
-              [
-                14.6,
-                0.0
-              ],
-              [
-                16.0,
-                0.0
-              ]
-            ],
-            "Swing": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                4.6,
-                0.0
-              ],
-              [
-                8.0,
-                -92.0
-              ],
-              [
-                10.0,
-                -92.0
-              ],
-              [
-                12.4,
-                0.0
-              ],
-              [
-                16.0,
-                0.0
-              ]
-            ]
-          }
-        }
-      ],
-      "Extent": [
-        2119.5,
-        2203.2,
-        2224.0
-      ],
-      "Rest": [
-        2088.0,
-        742.0,
-        2224.0
-      ],
-      "Minimum": [
-        -1.044,
-        -0.31,
-        0.0
-      ],
-      "Maximum": [
-        1.0755,
-        1.8932,
-        2.224
-      ]
-    },
-    {
-      "Name": "IrisHatch",
-      "Title": "Iris Blast Hatch",
-      "Department": "Airlocks",
-      "Description": "Eight-gate hydraulic blast iris \u00b7 720 mm clear bore in a 2.9 m ring \u00b7 two interleaved layers of four sector gates \u00b7 one 370 mm ram each with guide rails, lamp bar and bolted legs",
-      "Summary": "A round steel blast iris, eight white and grey wedge gates closed on the centre of a heavy grey ring, eight chrome hydraulic rams radiating outwards, standing on two bolted legs.",
-      "Notes": [
-        "Two layers 40 mm apart on a 45\u00b0 pitch, 42\u00b0 of near gate and 50\u00b0 of far: the 1\u00b0 of overlap at every seam is what closes the aperture, and no two gates ever touch."
-      ],
-      "Document": "Content/SolidArc/StudioKit/IrisHatch.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/IrisHatch.glb",
-      "Wavefront": "Content/Geometry/StudioKit/IrisHatch.obj",
-      "Bodies": 132,
-      "Steps": 264,
-      "Modifiers": 3,
-      "Parameters": [
-        {
-          "Name": "Gate.Shift",
-          "Value": 0.37,
-          "Low": 0.22,
-          "High": 0.42,
-          "Description": "how far each gate drives out of the bore"
-        }
-      ],
-      "Triangles": 13944,
-      "Vertices": 13216,
-      "Hover": 0.0,
-      "Links": [
-        {
-          "Name": "Gate1",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.4,
-            0.0,
-            1.62
-          ],
-          "Axis": [
-            1.0,
-            0.0,
-            0.0
-          ],
-          "Limits": [
-            0.0,
-            0.37
-          ],
-          "Note": "gate 1 driving out of the bore"
-        },
-        {
-          "Name": "Gate2",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.282843,
-            0.0,
-            1.902843
-          ],
-          "Axis": [
-            0.707107,
-            0.0,
-            0.707107
-          ],
-          "Limits": [
-            0.0,
-            0.37
-          ],
-          "Note": "gate 2 driving out of the bore"
-        },
-        {
-          "Name": "Gate3",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.0,
-            0.0,
-            2.02
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            1.0
-          ],
-          "Limits": [
-            0.0,
-            0.37
-          ],
-          "Note": "gate 3 driving out of the bore"
-        },
-        {
-          "Name": "Gate4",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            -0.282843,
-            0.0,
-            1.902843
-          ],
-          "Axis": [
-            -0.707107,
-            0.0,
-            0.707107
-          ],
-          "Limits": [
-            0.0,
-            0.37
-          ],
-          "Note": "gate 4 driving out of the bore"
-        },
-        {
-          "Name": "Gate5",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            -0.4,
-            0.0,
-            1.62
-          ],
-          "Axis": [
-            -1.0,
-            0.0,
-            0.0
-          ],
-          "Limits": [
-            0.0,
-            0.37
-          ],
-          "Note": "gate 5 driving out of the bore"
-        },
-        {
-          "Name": "Gate6",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            -0.282843,
-            0.0,
-            1.337157
-          ],
-          "Axis": [
-            -0.707107,
-            0.0,
-            -0.707107
-          ],
-          "Limits": [
-            0.0,
-            0.37
-          ],
-          "Note": "gate 6 driving out of the bore"
-        },
-        {
-          "Name": "Gate7",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            -0.0,
-            0.0,
-            1.22
-          ],
-          "Axis": [
-            -0.0,
-            0.0,
-            -1.0
-          ],
-          "Limits": [
-            0.0,
-            0.37
-          ],
-          "Note": "gate 7 driving out of the bore"
-        },
-        {
-          "Name": "Gate8",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.282843,
-            0.0,
-            1.337157
-          ],
-          "Axis": [
-            0.707107,
-            0.0,
-            -0.707107
-          ],
-          "Limits": [
-            0.0,
-            0.37
-          ],
-          "Note": "gate 8 driving out of the bore"
-        }
-      ],
-      "Clips": [
-        {
-          "Name": "Iris Open",
-          "Duration": 9.0,
-          "Loop": true,
-          "Note": "all eight gates together, which is what an iris does",
-          "Tracks": {
-            "Gate1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                3.6,
-                0.37
-              ],
-              [
-                5.4,
-                0.37
-              ],
-              [
-                8.2,
-                0.0
-              ],
-              [
-                9.0,
-                0.0
-              ]
-            ],
-            "Gate2": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                3.6,
-                0.37
-              ],
-              [
-                5.4,
-                0.37
-              ],
-              [
-                8.2,
-                0.0
-              ],
-              [
-                9.0,
-                0.0
-              ]
-            ],
-            "Gate3": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                3.6,
-                0.37
-              ],
-              [
-                5.4,
-                0.37
-              ],
-              [
-                8.2,
-                0.0
-              ],
-              [
-                9.0,
-                0.0
-              ]
-            ],
-            "Gate4": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                3.6,
-                0.37
-              ],
-              [
-                5.4,
-                0.37
-              ],
-              [
-                8.2,
-                0.0
-              ],
-              [
-                9.0,
-                0.0
-              ]
-            ],
-            "Gate5": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                3.6,
-                0.37
-              ],
-              [
-                5.4,
-                0.37
-              ],
-              [
-                8.2,
-                0.0
-              ],
-              [
-                9.0,
-                0.0
-              ]
-            ],
-            "Gate6": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                3.6,
-                0.37
-              ],
-              [
-                5.4,
-                0.37
-              ],
-              [
-                8.2,
-                0.0
-              ],
-              [
-                9.0,
-                0.0
-              ]
-            ],
-            "Gate7": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                3.6,
-                0.37
-              ],
-              [
-                5.4,
-                0.37
-              ],
-              [
-                8.2,
-                0.0
-              ],
-              [
-                9.0,
-                0.0
-              ]
-            ],
-            "Gate8": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                3.6,
-                0.37
-              ],
-              [
-                5.4,
-                0.37
-              ],
-              [
-                8.2,
-                0.0
-              ],
-              [
-                9.0,
-                0.0
-              ]
-            ]
-          }
-        },
-        {
-          "Name": "Stagger",
-          "Duration": 14.0,
-          "Loop": true,
-          "Note": "the same move layer by layer, to read the two decks",
-          "Tracks": {
-            "Gate1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                2.8,
-                0.37
-              ],
-              [
-                8.0,
-                0.37
-              ],
-              [
-                10.2,
-                0.0
-              ],
-              [
-                14.0,
-                0.0
-              ]
-            ],
-            "Gate2": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                1.5,
-                0.0
-              ],
-              [
-                3.7,
-                0.37
-              ],
-              [
-                8.0,
-                0.37
-              ],
-              [
-                10.56,
-                0.0
-              ],
-              [
-                14.0,
-                0.0
-              ]
-            ],
-            "Gate3": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.95,
-                0.0
-              ],
-              [
-                3.15,
-                0.37
-              ],
-              [
-                8.0,
-                0.37
-              ],
-              [
-                10.34,
-                0.0
-              ],
-              [
-                14.0,
-                0.0
-              ]
-            ],
-            "Gate4": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                1.85,
-                0.0
-              ],
-              [
-                4.05,
-                0.37
-              ],
-              [
-                8.0,
-                0.37
-              ],
-              [
-                10.7,
-                0.0
-              ],
-              [
-                14.0,
-                0.0
-              ]
-            ],
-            "Gate5": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                1.3,
-                0.0
-              ],
-              [
-                3.5,
-                0.37
-              ],
-              [
-                8.0,
-                0.37
-              ],
-              [
-                10.48,
-                0.0
-              ],
-              [
-                14.0,
-                0.0
-              ]
-            ],
-            "Gate6": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                2.2,
-                0.0
-              ],
-              [
-                4.4,
-                0.37
-              ],
-              [
-                8.0,
-                0.37
-              ],
-              [
-                10.84,
-                0.0
-              ],
-              [
-                14.0,
-                0.0
-              ]
-            ],
-            "Gate7": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                1.65,
-                0.0
-              ],
-              [
-                3.85,
-                0.37
-              ],
-              [
-                8.0,
-                0.37
-              ],
-              [
-                10.62,
-                0.0
-              ],
-              [
-                14.0,
-                0.0
-              ]
-            ],
-            "Gate8": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                2.55,
-                0.0
-              ],
-              [
-                4.75,
-                0.37
-              ],
-              [
-                8.0,
-                0.37
-              ],
-              [
-                10.98,
-                0.0
-              ],
-              [
-                14.0,
-                0.0
-              ]
-            ]
-          }
-        }
-      ],
-      "Extent": [
-        2972.0,
-        686.0,
-        3129.0
-      ],
-      "Rest": [
-        2972.0,
-        686.0,
-        3129.0
-      ],
-      "Minimum": [
-        -1.486,
-        -0.28,
-        0.0
-      ],
-      "Maximum": [
-        1.486,
-        0.406,
-        3.129
-      ]
-    },
-    {
-      "Name": "BiPartingBlastDoor",
-      "Title": "Bi-Parting Blast Door",
-      "Department": "Airlocks",
-      "Description": "Two-leaf hydraulic blast door \u00b7 1.1 m clear opening in a 3.4 m portal \u00b7 overhead rollers on a flat rail \u00b7 one 1.36 m ram per leaf \u00b7 hazard striping, header lamp and threshold kerbs",
-      "Summary": "A heavy sci-fi blast door with two white steel leaves parted in the middle of a dark portal frame, black and yellow hazard striping, lit header and two long chrome rams on top.",
-      "Notes": [
-        "The leaves hang 4 mm clear of their own threshold: the rollers carry the weight and the kerbs keep the plane, so nothing drags across the sill through either clip."
-      ],
-      "Document": "Content/SolidArc/StudioKit/BiPartingBlastDoor.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/BiPartingBlastDoor.glb",
-      "Wavefront": "Content/Geometry/StudioKit/BiPartingBlastDoor.obj",
-      "Bodies": 76,
-      "Steps": 152,
-      "Modifiers": 2,
-      "Parameters": [
-        {
-          "Name": "Leaf.Run",
-          "Value": 0.56,
-          "Low": 0.2,
-          "High": 0.6,
-          "Description": "how far each leaf runs off the opening"
-        }
-      ],
-      "Triangles": 9096,
-      "Vertices": 9336,
-      "Hover": 0.0,
-      "Links": [
-        {
-          "Name": "Leaf1",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            -0.352,
-            0.0,
-            1.164
-          ],
-          "Axis": [
-            -1.0,
-            0.0,
-            0.0
-          ],
-          "Limits": [
-            0.0,
-            0.56
-          ],
-          "Note": "leaf 1 running off the opening"
-        },
-        {
-          "Name": "Leaf2",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.352,
-            0.0,
-            1.164
-          ],
-          "Axis": [
-            1.0,
-            0.0,
-            0.0
-          ],
-          "Limits": [
-            0.0,
-            0.56
-          ],
-          "Note": "leaf 2 running off the opening"
-        }
-      ],
-      "Clips": [
-        {
-          "Name": "Part Doors",
-          "Duration": 10.0,
-          "Loop": true,
-          "Note": "both leaves off the opening and back onto the seal",
-          "Tracks": {
-            "Leaf1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                4.2,
-                0.56
-              ],
-              [
-                6.0,
-                0.56
-              ],
-              [
-                9.2,
-                0.0
-              ],
-              [
-                10.0,
-                0.0
-              ]
-            ],
-            "Leaf2": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                4.2,
-                0.56
-              ],
-              [
-                6.0,
-                0.56
-              ],
-              [
-                9.2,
-                0.0
-              ],
-              [
-                10.0,
-                0.0
-              ]
-            ]
-          }
-        },
-        {
-          "Name": "Crack Open",
-          "Duration": 6.0,
-          "Loop": true,
-          "Note": "a hand width of gap, which is all a pressure check gets",
-          "Tracks": {
-            "Leaf1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                2.2,
-                0.11
-              ],
-              [
-                3.8,
-                0.11
-              ],
-              [
-                5.4,
-                0.0
-              ],
-              [
-                6.0,
-                0.0
-              ]
-            ],
-            "Leaf2": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                2.2,
-                0.11
-              ],
-              [
-                3.8,
-                0.11
-              ],
-              [
-                5.4,
-                0.0
-              ],
-              [
-                6.0,
-                0.0
-              ]
-            ]
-          }
-        }
-      ],
-      "Extent": [
-        3400.0,
-        723.2,
-        2620.0
-      ],
-      "Rest": [
-        3400.0,
-        723.2,
-        2620.0
-      ],
-      "Minimum": [
-        -1.7,
-        -0.3732,
-        0.0
-      ],
-      "Maximum": [
-        1.7,
-        0.35,
-        2.62
-      ]
-    },
-    {
-      "Name": "SlidingPlugDoor",
-      "Title": "Sliding Plug Door",
-      "Department": "Airlocks",
-      "Description": "Screw-driven sliding plug door \u00b7 1.2 m x 1.48 m stepped opening \u00b7 the slab unseats 110 mm on two rams then runs 1.62 m on a lead screw \u00b7 bogies on a floor rail and four guide rollers",
-      "Summary": "A thick white steel plug door slid open beside its opening in a grey bulkhead wall, riding on a long lead screw and two wheeled bogies, with hydraulic rams behind the slab.",
-      "Notes": [
-        "The screw turns three full revolutions for the run and the plug rams hold still while it does: the clip keyframes the unseat clear of the slide at both ends."
-      ],
-      "Document": "Content/SolidArc/StudioKit/SlidingPlugDoor.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/SlidingPlugDoor.glb",
-      "Wavefront": "Content/Geometry/StudioKit/SlidingPlugDoor.obj",
-      "Bodies": 75,
-      "Steps": 150,
-      "Modifiers": 5,
-      "Parameters": [
-        {
-          "Name": "Slab.Travel",
-          "Value": 1.62,
-          "Low": 0.8,
-          "High": 1.7,
-          "Description": "how far the slab runs off the opening"
-        },
-        {
-          "Name": "Slab.Unseat",
-          "Value": 0.11,
-          "Low": 0.06,
-          "High": 0.14,
-          "Description": "how far it comes off the seal first"
-        }
-      ],
-      "Triangles": 31220,
-      "Vertices": 20090,
-      "Hover": 0.0,
-      "Links": [
-        {
-          "Name": "Screw",
-          "Parent": null,
-          "Kind": "Revolute",
-          "Origin": [
-            0.0,
-            0.3,
-            0.24
-          ],
-          "Axis": [
-            1.0,
-            0.0,
-            0.0
-          ],
-          "Limits": [
-            -3600.0,
-            3600.0
-          ],
-          "Note": "the lead screw turning the carriage along"
-        },
-        {
-          "Name": "Slide",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.0,
-            0.0,
-            0.3
-          ],
-          "Axis": [
-            1.0,
-            0.0,
-            0.0
-          ],
-          "Limits": [
-            0.0,
-            1.62
-          ],
-          "Note": "the carriage running the slab off the opening"
-        },
-        {
-          "Name": "Plug",
-          "Parent": "Slide",
-          "Kind": "Prismatic",
-          "Origin": [
-            0.0,
-            0.0,
-            1.375
-          ],
-          "Axis": [
-            0.0,
-            1.0,
-            0.0
-          ],
-          "Limits": [
-            0.0,
-            0.11
-          ],
-          "Note": "the slab coming off its seal before it runs"
-        }
-      ],
-      "Clips": [
-        {
-          "Name": "Unplug and Run",
-          "Duration": 16.0,
-          "Loop": true,
-          "Note": "off the seal, along the wall, and back onto it",
-          "Tracks": {
-            "Plug": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                2.6,
-                0.11
-              ],
-              [
-                12.6,
-                0.11
-              ],
-              [
-                15.2,
-                0.0
-              ],
-              [
-                16.0,
-                0.0
-              ]
-            ],
-            "Slide": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                3.0,
-                0.0
-              ],
-              [
-                7.2,
-                1.62
-              ],
-              [
-                8.6,
-                1.62
-              ],
-              [
-                12.4,
-                0.0
-              ],
-              [
-                16.0,
-                0.0
-              ]
-            ],
-            "Screw": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                3.0,
-                0.0
-              ],
-              [
-                7.2,
-                1080.0
-              ],
-              [
-                8.6,
-                1080.0
-              ],
-              [
-                12.4,
-                0.0
-              ],
-              [
-                16.0,
-                0.0
-              ]
-            ]
-          }
-        },
-        {
-          "Name": "Seal Check",
-          "Duration": 7.0,
-          "Loop": true,
-          "Note": "the plug stroke on its own, which is the seal working",
-          "Tracks": {
-            "Plug": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                2.8,
-                0.11
-              ],
-              [
-                4.4,
-                0.11
-              ],
-              [
-                6.4,
-                0.0
-              ],
-              [
-                7.0,
-                0.0
-              ]
-            ]
-          }
-        }
-      ],
-      "Extent": [
-        3800.0,
-        1210.0,
-        2600.0
-      ],
-      "Rest": [
-        3800.0,
-        1210.0,
-        2600.0
-      ],
-      "Minimum": [
-        -1.1,
-        -0.51,
-        0.0
-      ],
-      "Maximum": [
-        2.7,
-        0.7,
-        2.6
-      ]
-    },
-    {
-      "Name": "GuillotineGate",
-      "Title": "Guillotine Gate",
-      "Department": "Airlocks",
-      "Description": "Vertical lift blast gate \u00b7 1.0 m x 1.1 m opening \u00b7 a 1.26 m leaf in two full-height channels lifted 1.18 m by two floor-mounted rams \u00b7 hazard striping and a lit head beam",
-      "Summary": "A vertical steel guillotine gate in a tall twin-column frame, white leaf with hazard stripes raised clear of the opening, two long chrome hydraulic rams standing either side.",
-      "Notes": [
-        "The leaf seats on its own sill when it is down and keeps both channel faces all the way up: the only thing that leaves the frame is the top of the arms."
-      ],
-      "Document": "Content/SolidArc/StudioKit/GuillotineGate.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/GuillotineGate.glb",
-      "Wavefront": "Content/Geometry/StudioKit/GuillotineGate.obj",
-      "Bodies": 67,
-      "Steps": 134,
-      "Modifiers": 4,
-      "Parameters": [
-        {
-          "Name": "Leaf.Lift",
-          "Value": 1.18,
-          "Low": 0.4,
-          "High": 1.26,
-          "Description": "how far the leaf rises off its sill"
-        }
-      ],
-      "Triangles": 10520,
-      "Vertices": 8688,
-      "Hover": 0.0,
-      "Links": [
-        {
-          "Name": "Leaf",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.0,
-            0.0,
-            1.39
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            1.0
-          ],
-          "Limits": [
-            0.0,
-            1.18
-          ],
-          "Note": "the leaf rising out of the opening"
-        }
-      ],
-      "Clips": [
-        {
-          "Name": "Raise Gate",
-          "Duration": 9.0,
-          "Loop": true,
-          "Note": "the leaf all the way up and back down onto the sill",
-          "Tracks": {
-            "Leaf": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                3.8,
-                1.18
-              ],
-              [
-                5.2,
-                1.18
-              ],
-              [
-                8.2,
-                0.0
-              ],
-              [
-                9.0,
-                0.0
-              ]
-            ]
-          }
-        },
-        {
-          "Name": "Crack Open",
-          "Duration": 6.0,
-          "Loop": true,
-          "Note": "a quarter lift, which is how a furnace door is vented",
-          "Tracks": {
-            "Leaf": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                2.2,
-                0.3
-              ],
-              [
-                3.6,
-                0.3
-              ],
-              [
-                5.4,
-                0.0
-              ],
-              [
-                6.0,
-                0.0
-              ]
-            ]
-          }
-        }
-      ],
-      "Extent": [
-        2585.0,
-        822.0,
-        3080.0
-      ],
-      "Rest": [
-        2585.0,
-        822.0,
-        3080.0
-      ],
-      "Minimum": [
-        -1.05,
-        -0.3,
-        0.0
-      ],
-      "Maximum": [
-        1.535,
-        0.522,
-        3.08
-      ]
-    },
-    {
-      "Name": "SlatLiftShutter",
-      "Title": "Slat Lift Shutter",
-      "Department": "Airlocks",
-      "Description": "Straight-lift slat shutter \u00b7 1.6 m x 0.96 m opening \u00b7 five overlapping slats on two layers, each with its own stroke \u00b7 two 1.2 m rams in the head \u00b7 stacks into the frame as it lifts",
-      "Summary": "A sci-fi slat shutter part raised over a loading hatch, five white and grey slats stacked under the head of a dark frame, with two chrome hydraulic rams down the sides.",
-      "Notes": [
-        "Five strokes, all different: the bottom slat travels 1010 mm and the top one 650, which is what makes the curtain pack instead of just sliding up as one piece."
-      ],
-      "Document": "Content/SolidArc/StudioKit/SlatLiftShutter.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/SlatLiftShutter.glb",
-      "Wavefront": "Content/Geometry/StudioKit/SlatLiftShutter.obj",
-      "Bodies": 64,
-      "Steps": 128,
-      "Modifiers": 1,
-      "Parameters": [
-        {
-          "Name": "Slat.Draw",
-          "Value": 1.01,
-          "Low": 0.4,
-          "High": 1.06,
-          "Description": "how far the bottom slat lifts"
-        }
-      ],
-      "Triangles": 7724,
-      "Vertices": 8004,
-      "Hover": 0.0,
-      "Links": [
-        {
-          "Name": "Slat1",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.0,
-            0.0,
-            0.14
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            1.0
-          ],
-          "Limits": [
-            0.0,
-            0.9500000000000001
-          ],
-          "Note": "slat 1 lifting into the stack"
-        },
-        {
-          "Name": "Slat2",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.0,
-            0.048,
-            0.34
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            1.0
-          ],
-          "Limits": [
-            0.0,
-            0.8600000000000001
-          ],
-          "Note": "slat 2 lifting into the stack"
-        },
-        {
-          "Name": "Slat3",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.0,
-            0.0,
-            0.54
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            1.0
-          ],
-          "Limits": [
-            0.0,
-            0.77
-          ],
-          "Note": "slat 3 lifting into the stack"
-        },
-        {
-          "Name": "Slat4",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.0,
-            0.048,
-            0.74
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            1.0
-          ],
-          "Limits": [
-            0.0,
-            0.68
-          ],
-          "Note": "slat 4 lifting into the stack"
-        },
-        {
-          "Name": "Slat5",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.0,
-            0.0,
-            0.94
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            1.0
-          ],
-          "Limits": [
-            0.0,
-            0.59
-          ],
-          "Note": "slat 5 lifting into the stack"
-        }
-      ],
-      "Clips": [
-        {
-          "Name": "Lift Shutter",
-          "Duration": 11.0,
-          "Loop": true,
-          "Note": "the whole curtain up into the head and back down",
-          "Tracks": {
-            "Slat1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.9,
-                0.0
-              ],
-              [
-                4.4,
-                0.95
-              ],
-              [
-                6.0,
-                0.95
-              ],
-              [
-                10.1,
-                0.0
-              ],
-              [
-                11.0,
-                0.0
-              ]
-            ],
-            "Slat2": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.9,
-                0.0
-              ],
-              [
-                4.4,
-                0.86
-              ],
-              [
-                6.0,
-                0.86
-              ],
-              [
-                10.1,
-                0.0
-              ],
-              [
-                11.0,
-                0.0
-              ]
-            ],
-            "Slat3": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.9,
-                0.0
-              ],
-              [
-                4.4,
-                0.77
-              ],
-              [
-                6.0,
-                0.77
-              ],
-              [
-                10.1,
-                0.0
-              ],
-              [
-                11.0,
-                0.0
-              ]
-            ],
-            "Slat4": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.9,
-                0.0
-              ],
-              [
-                4.4,
-                0.68
-              ],
-              [
-                6.0,
-                0.68
-              ],
-              [
-                10.1,
-                0.0
-              ],
-              [
-                11.0,
-                0.0
-              ]
-            ],
-            "Slat5": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.9,
-                0.0
-              ],
-              [
-                4.4,
-                0.59
-              ],
-              [
-                6.0,
-                0.59
-              ],
-              [
-                10.1,
-                0.0
-              ],
-              [
-                11.0,
-                0.0
-              ]
-            ]
-          }
-        },
-        {
-          "Name": "Vent",
-          "Duration": 6.0,
-          "Loop": true,
-          "Note": "a quarter of the stroke, which is all a cooling vent needs",
-          "Tracks": {
-            "Slat1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                2.2,
-                0.2375
-              ],
-              [
-                3.8,
-                0.2375
-              ],
-              [
-                5.4,
-                0.0
-              ],
-              [
-                6.0,
-                0.0
-              ]
-            ],
-            "Slat2": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                2.2,
-                0.215
-              ],
-              [
-                3.8,
-                0.215
-              ],
-              [
-                5.4,
-                0.0
-              ],
-              [
-                6.0,
-                0.0
-              ]
-            ],
-            "Slat3": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                2.2,
-                0.1925
-              ],
-              [
-                3.8,
-                0.1925
-              ],
-              [
-                5.4,
-                0.0
-              ],
-              [
-                6.0,
-                0.0
-              ]
-            ],
-            "Slat4": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                2.2,
-                0.17
-              ],
-              [
-                3.8,
-                0.17
-              ],
-              [
-                5.4,
-                0.0
-              ],
-              [
-                6.0,
-                0.0
-              ]
-            ],
-            "Slat5": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                2.2,
-                0.1475
-              ],
-              [
-                3.8,
-                0.1475
-              ],
-              [
-                5.4,
-                0.0
-              ],
-              [
-                6.0,
-                0.0
-              ]
-            ]
-          }
-        }
-      ],
-      "Extent": [
-        2616.0,
-        700.0,
-        2612.0
-      ],
-      "Rest": [
-        2616.0,
-        700.0,
-        2612.0
-      ],
-      "Minimum": [
-        -1.308,
-        -0.29,
-        0.0
-      ],
-      "Maximum": [
-        1.308,
-        0.41,
-        2.612
-      ]
-    },
-    {
-      "Name": "VaultDoor",
-      "Title": "Vault Door",
-      "Department": "Airlocks",
-      "Description": "Hydraulic strongroom door \u00b7 1.42 m x 1.90 m hole \u00b7 a 340 mm leaf with a 300 mm plug, eight bolts on two crossheads thrown by two rams in the leaf cavity \u00b7 three-knuckle hinge pier",
-      "Summary": "A heavy white vault door standing open on a massive steel hinge pier, eight chrome locking bolts thrown out of the edges of its stepped plug, a red handwheel on the face.",
-      "Notes": [
-        "Measured from the hinge, the plug face stands 340 mm out and the lining face 280 mm: that 60 mm is the whole reason the door can open, and it is why the plug is narrower than the hole it fills."
-      ],
-      "Document": "Content/SolidArc/StudioKit/VaultDoor.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/VaultDoor.glb",
-      "Wavefront": "Content/Geometry/StudioKit/VaultDoor.obj",
-      "Bodies": 86,
-      "Steps": 172,
-      "Modifiers": 5,
-      "Parameters": [
-        {
-          "Name": "Bolt.Throw",
-          "Value": 0.195,
-          "Low": 0.06,
-          "High": 0.21,
-          "Description": "how far each bolt stands out of the edge"
-        },
-        {
-          "Name": "Leaf.Swing",
-          "Value": 85.0,
-          "Low": 15.0,
-          "High": 92.0,
-          "Description": "how far the leaf comes off the frame"
-        }
-      ],
-      "Triangles": 11796,
-      "Vertices": 12240,
-      "Hover": 0.0,
-      "Links": [
-        {
-          "Name": "Leaf",
-          "Parent": null,
-          "Kind": "Revolute",
-          "Origin": [
-            -0.84,
-            0.34,
-            0.0
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            1.0
-          ],
-          "Limits": [
-            0.0,
-            85.0
-          ],
-          "Note": "the leaf coming off the frame"
-        },
-        {
-          "Name": "Bolt1",
-          "Parent": "Leaf",
-          "Kind": "Prismatic",
-          "Origin": [
-            -0.285,
-            -0.155,
-            1.05
-          ],
-          "Axis": [
-            -1.0,
-            0.0,
-            0.0
-          ],
-          "Limits": [
-            -0.195,
-            0.0
-          ],
-          "Note": "the left boltwork withdrawing"
-        },
-        {
-          "Name": "Bolt2",
-          "Parent": "Leaf",
-          "Kind": "Prismatic",
-          "Origin": [
-            0.285,
-            -0.045,
-            1.05
-          ],
-          "Axis": [
-            1.0,
-            0.0,
-            0.0
-          ],
-          "Limits": [
-            -0.195,
-            0.0
-          ],
-          "Note": "the right boltwork withdrawing"
-        }
-      ],
-      "Clips": [
-        {
-          "Name": "Withdraw Bolts",
-          "Duration": 8.0,
-          "Loop": true,
-          "Note": "all eight bolts in and back out again",
-          "Tracks": {
-            "Bolt1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.7,
-                0.0
-              ],
-              [
-                3.0,
-                -0.195
-              ],
-              [
-                4.6,
-                -0.195
-              ],
-              [
-                7.3,
-                0.0
-              ],
-              [
-                8.0,
-                0.0
-              ]
-            ],
-            "Bolt2": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.7,
-                0.0
-              ],
-              [
-                3.0,
-                -0.195
-              ],
-              [
-                4.6,
-                -0.195
-              ],
-              [
-                7.3,
-                0.0
-              ],
-              [
-                8.0,
-                0.0
-              ]
-            ]
-          }
-        },
-        {
-          "Name": "Open Vault",
-          "Duration": 18.0,
-          "Loop": true,
-          "Note": "bolts, then the leaf, then both back",
-          "Tracks": {
-            "Bolt1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.9,
-                0.0
-              ],
-              [
-                3.9,
-                -0.195
-              ],
-              [
-                15.4,
-                -0.195
-              ],
-              [
-                17.6,
-                0.0
-              ],
-              [
-                18.0,
-                0.0
-              ]
-            ],
-            "Bolt2": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.9,
-                0.0
-              ],
-              [
-                3.9,
-                -0.195
-              ],
-              [
-                15.4,
-                -0.195
-              ],
-              [
-                17.6,
-                0.0
-              ],
-              [
-                18.0,
-                0.0
-              ]
-            ],
-            "Leaf": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                4.3,
-                0.0
-              ],
-              [
-                9.0,
-                85.0
-              ],
-              [
-                10.6,
-                85.0
-              ],
-              [
-                15.2,
-                0.0
-              ],
-              [
-                18.0,
-                0.0
-              ]
-            ]
-          }
-        }
-      ],
-      "Extent": [
-        2180.0,
-        2271.4,
-        2300.0
-      ],
-      "Rest": [
-        2180.0,
-        888.7,
-        2300.0
-      ],
-      "Minimum": [
-        -1.09,
-        -0.42,
-        0.0
-      ],
-      "Maximum": [
-        1.09,
-        1.8514,
-        2.3
-      ]
-    },
-    {
-      "Name": "PersonnelHatch",
-      "Title": "Personnel Hatch",
-      "Department": "Airlocks",
-      "Description": "Quick-acting personnel hatch \u00b7 0.70 m x 1.70 m opening over a 140 mm coaming \u00b7 three wedge dogs on one rotary rod, driven by a rack and a 110 mm ram \u00b7 hinge pier and bolted footings",
-      "Summary": "A white quick-acting ship hatch on a steel coaming frame, three wedge dogs on a vertical rod down the leading edge, a small chrome ram and rack across the face of the leaf.",
-      "Notes": [
-        "Rack and pinion are driven by two tracks in step rather than by contact: 110 mm of rack against 90 degrees of rod is the pinion radius doing its job, and the clip is where that relationship is written down."
-      ],
-      "Document": "Content/SolidArc/StudioKit/PersonnelHatch.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/PersonnelHatch.glb",
-      "Wavefront": "Content/Geometry/StudioKit/PersonnelHatch.obj",
-      "Bodies": 65,
-      "Steps": 130,
-      "Modifiers": 5,
-      "Parameters": [
-        {
-          "Name": "Dog.Turn",
-          "Value": -90.0,
-          "Low": -120.0,
-          "High": -30.0,
-          "Description": "how far the rod winds the dogs clear"
-        },
-        {
-          "Name": "Leaf.Swing",
-          "Value": -88.0,
-          "Low": -110.0,
-          "High": -20.0,
-          "Description": "how far the hatch stands open"
-        }
-      ],
-      "Triangles": 8436,
-      "Vertices": 9174,
-      "Hover": 0.0,
-      "Links": [
-        {
-          "Name": "Leaf",
-          "Parent": null,
-          "Kind": "Revolute",
-          "Origin": [
-            0.56,
-            0.1,
-            0.0
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            1.0
-          ],
-          "Limits": [
-            -88.0,
-            0.0
-          ],
-          "Note": "the hatch swinging out of its coaming"
-        },
-        {
-          "Name": "Rod",
-          "Parent": "Leaf",
-          "Kind": "Revolute",
-          "Origin": [
-            -0.3,
-            0.1,
-            0.0
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            1.0
-          ],
-          "Limits": [
-            -90.0,
-            0.0
-          ],
-          "Note": "the rod winding all three dogs off their keeps at once"
-        },
-        {
-          "Name": "Rack",
-          "Parent": "Leaf",
-          "Kind": "Prismatic",
-          "Origin": [
-            0.0,
-            0.17,
-            1.2
-          ],
-          "Axis": [
-            1.0,
-            0.0,
-            0.0
-          ],
-          "Limits": [
-            0.0,
-            0.11
-          ],
-          "Note": "the rack winding the pinion round"
-        }
-      ],
-      "Clips": [
-        {
-          "Name": "Unlatch",
-          "Duration": 7.0,
-          "Loop": true,
-          "Note": "the three dogs off their keeps and back on",
-          "Tracks": {
-            "Rod": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                2.6,
-                -90.0
-              ],
-              [
-                4.0,
-                -90.0
-              ],
-              [
-                6.4,
-                0.0
-              ],
-              [
-                7.0,
-                0.0
-              ]
-            ],
-            "Rack": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                2.6,
-                0.11
-              ],
-              [
-                4.0,
-                0.11
-              ],
-              [
-                6.4,
-                0.0
-              ],
-              [
-                7.0,
-                0.0
-              ]
-            ]
-          }
-        },
-        {
-          "Name": "Open Hatch",
-          "Duration": 15.0,
-          "Loop": true,
-          "Note": "unlatch, swing, and shut it again",
-          "Tracks": {
-            "Rod": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                3.2,
-                -90.0
-              ],
-              [
-                12.0,
-                -90.0
-              ],
-              [
-                14.4,
-                0.0
-              ],
-              [
-                15.0,
-                0.0
-              ]
-            ],
-            "Rack": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.8,
-                0.0
-              ],
-              [
-                3.2,
-                0.11
-              ],
-              [
-                12.0,
-                0.11
-              ],
-              [
-                14.4,
-                0.0
-              ],
-              [
-                15.0,
-                0.0
-              ]
-            ],
-            "Leaf": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                3.6,
-                0.0
-              ],
-              [
-                7.2,
-                -88.0
-              ],
-              [
-                8.6,
-                -88.0
-              ],
-              [
-                11.6,
-                0.0
-              ],
-              [
-                15.0,
-                0.0
-              ]
-            ]
-          }
-        }
-      ],
-      "Extent": [
-        1435.2,
-        1344.3,
-        1980.0
-      ],
-      "Rest": [
-        1425.0,
-        708.0,
-        1980.0
-      ],
-      "Minimum": [
-        -0.625,
-        -0.28,
-        0.0
-      ],
-      "Maximum": [
-        0.8102,
-        1.0643,
-        1.98
-      ]
-    },
-    {
-      "Name": "CantileverGate",
-      "Title": "Cantilever Vehicle Gate",
-      "Department": "Airlocks",
-      "Description": "Cantilever sliding vehicle gate \u00b7 2.2 m clear opening \u00b7 a 4.6 m beam on two bogies with a counterweight tail \u00b7 two-stage telescopic ram for 2.3 m of travel \u00b7 nothing on the ground",
-      "Summary": "A white sci-fi cantilever gate half open across a vehicle entrance, its long steel beam running on bogie trucks on a low pier, with a telescopic hydraulic ram on a gantry above.",
-      "Notes": [
-        "Both ram stages run 1150 mm and the gate runs 2300: that is a telescopic cylinder written as two tracks, and it is why the retracted ram is barely longer than the gantry it hangs from."
-      ],
-      "Document": "Content/SolidArc/StudioKit/CantileverGate.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/CantileverGate.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CantileverGate.obj",
-      "Bodies": 48,
-      "Steps": 96,
-      "Modifiers": 2,
-      "Parameters": [
-        {
-          "Name": "Gate.Run",
-          "Value": 2.3,
-          "Low": 0.4,
-          "High": 2.4,
-          "Description": "how far the gate draws back"
-        }
-      ],
-      "Triangles": 6008,
-      "Vertices": 6563,
-      "Hover": 0.0,
-      "Links": [
-        {
-          "Name": "Gate",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "Axis": [
-            1.0,
-            0.0,
-            0.0
-          ],
-          "Limits": [
-            0.0,
-            2.3
-          ],
-          "Note": "the gate drawing back over its own bogies"
-        },
-        {
-          "Name": "Stage1",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            1.8,
-            0.0,
-            2.45
-          ],
-          "Axis": [
-            1.0,
-            0.0,
-            0.0
-          ],
-          "Limits": [
-            0.0,
-            1.15
-          ],
-          "Note": "the outer stage drawing back into the case"
-        },
-        {
-          "Name": "Stage2",
-          "Parent": "Stage1",
-          "Kind": "Prismatic",
-          "Origin": [
-            0.6,
-            0.0,
-            2.45
-          ],
-          "Axis": [
-            1.0,
-            0.0,
-            0.0
-          ],
-          "Limits": [
-            0.0,
-            1.15
-          ],
-          "Note": "the inner stage drawing back into the outer one"
-        }
-      ],
-      "Clips": [
-        {
-          "Name": "Open Gate",
-          "Duration": 14.0,
-          "Loop": true,
-          "Note": "the gate all the way back and across again",
-          "Tracks": {
-            "Gate": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                1.0,
-                0.0
-              ],
-              [
-                5.6,
-                2.3
-              ],
-              [
-                7.4,
-                2.3
-              ],
-              [
-                13.0,
-                0.0
-              ],
-              [
-                14.0,
-                0.0
-              ]
-            ],
-            "Stage1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                1.0,
-                0.0
-              ],
-              [
-                5.6,
-                1.15
-              ],
-              [
-                7.4,
-                1.15
-              ],
-              [
-                13.0,
-                0.0
-              ],
-              [
-                14.0,
-                0.0
-              ]
-            ],
-            "Stage2": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                1.0,
-                0.0
-              ],
-              [
-                5.6,
-                1.15
-              ],
-              [
-                7.4,
-                1.15
-              ],
-              [
-                13.0,
-                0.0
-              ],
-              [
-                14.0,
-                0.0
-              ]
-            ]
-          }
-        },
-        {
-          "Name": "Let One Through",
-          "Duration": 9.0,
-          "Loop": true,
-          "Note": "a 1.2 m gap, which is all a person needs",
-          "Tracks": {
-            "Gate": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.7,
-                0.0
-              ],
-              [
-                3.0,
-                1.2
-              ],
-              [
-                5.0,
-                1.2
-              ],
-              [
-                8.3,
-                0.0
-              ],
-              [
-                9.0,
-                0.0
-              ]
-            ],
-            "Stage1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.7,
-                0.0
-              ],
-              [
-                3.0,
-                0.6
-              ],
-              [
-                5.0,
-                0.6
-              ],
-              [
-                8.3,
-                0.0
-              ],
-              [
-                9.0,
-                0.0
-              ]
-            ],
-            "Stage2": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.7,
-                0.0
-              ],
-              [
-                3.0,
-                0.6
-              ],
-              [
-                5.0,
-                0.6
-              ],
-              [
-                8.3,
-                0.0
-              ],
-              [
-                9.0,
-                0.0
-              ]
-            ]
-          }
-        }
-      ],
-      "Extent": [
-        6900.0,
-        1120.0,
-        2560.0
-      ],
-      "Rest": [
-        4652.0,
-        1120.0,
-        2560.0
-      ],
-      "Minimum": [
-        -1.4,
-        -0.77,
-        0.0
-      ],
-      "Maximum": [
-        5.5,
-        0.35,
-        2.56
-      ]
-    },
-    {
-      "Name": "FoldingConcertina",
-      "Title": "Folding Concertina Door",
-      "Department": "Airlocks",
-      "Description": "Four-panel folding door \u00b7 3.2 m x 2.3 m opening \u00b7 two bi-folds on 800 mm hinge pitch with interleaved knuckles \u00b7 carriages in twin head tracks drawn by two 1.1 m hydraulic rams",
-      "Summary": "A wide sci-fi concertina door, four white and grey folding panels part stacked against the jambs of a dark steel frame, hydraulic rams and trolleys in the head beam above.",
-      "Notes": [
-        "Three tracks per leaf, all cut from one angle: alpha at the jamb, minus two alpha at the knuckle, and 1106 mm of trolley. Move the fold parameter and all three follow."
-      ],
-      "Document": "Content/SolidArc/StudioKit/FoldingConcertina.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/FoldingConcertina.glb",
-      "Wavefront": "Content/Geometry/StudioKit/FoldingConcertina.obj",
-      "Bodies": 128,
-      "Steps": 256,
-      "Modifiers": 4,
-      "Parameters": [
-        {
-          "Name": "Panel.Fold",
-          "Value": 72.0,
-          "Low": 8.0,
-          "High": 74.0,
-          "Description": "how far the leading panel folds back"
-        }
-      ],
-      "Triangles": 16072,
-      "Vertices": 16424,
-      "Hover": 0.0,
-      "Links": [
-        {
-          "Name": "Fold1",
-          "Parent": null,
-          "Kind": "Revolute",
-          "Origin": [
-            -1.6,
-            -0.15,
-            0.0
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            -1.0
-          ],
-          "Limits": [
-            0.0,
-            72.0
-          ],
-          "Note": "panel 1 swinging off the jamb"
-        },
-        {
-          "Name": "Snap1",
-          "Parent": "Fold1",
-          "Kind": "Revolute",
-          "Origin": [
-            -0.8,
-            -0.15,
-            0.0
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            -1.0
-          ],
-          "Limits": [
-            -144.0,
-            0.0
-          ],
-          "Note": "panel 2 folding back onto panel 1"
-        },
-        {
-          "Name": "Shoe1",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.0,
-            -0.15,
-            2.62
-          ],
-          "Axis": [
-            -1.0,
-            0.0,
-            0.0
-          ],
-          "Limits": [
-            0.0,
-            1.105572809000084
-          ],
-          "Note": "the trolley drawing the fold open and shut"
-        },
-        {
-          "Name": "Fold2",
-          "Parent": null,
-          "Kind": "Revolute",
-          "Origin": [
-            1.6,
-            0.15,
-            0.0
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            -1.0
-          ],
-          "Limits": [
-            0.0,
-            72.0
-          ],
-          "Note": "panel 3 swinging off the jamb"
-        },
-        {
-          "Name": "Snap2",
-          "Parent": "Fold2",
-          "Kind": "Revolute",
-          "Origin": [
-            0.8,
-            0.15,
-            0.0
-          ],
-          "Axis": [
-            0.0,
-            0.0,
-            -1.0
-          ],
-          "Limits": [
-            -144.0,
-            0.0
-          ],
-          "Note": "panel 4 folding back onto panel 3"
-        },
-        {
-          "Name": "Shoe2",
-          "Parent": null,
-          "Kind": "Prismatic",
-          "Origin": [
-            0.0,
-            0.15,
-            2.62
-          ],
-          "Axis": [
-            1.0,
-            0.0,
-            0.0
-          ],
-          "Limits": [
-            0.0,
-            1.105572809000084
-          ],
-          "Note": "the trolley drawing the fold open and shut"
-        }
-      ],
-      "Clips": [
-        {
-          "Name": "Fold Back",
-          "Duration": 13.0,
-          "Loop": true,
-          "Note": "both leaves folded against their jambs and back out",
-          "Tracks": {
-            "Fold1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.9,
-                0.0
-              ],
-              [
-                1.1562,
-                0.8086
-              ],
-              [
-                1.4125,
-                3.0938
-              ],
-              [
-                1.6687,
-                6.6445
-              ],
-              [
-                1.925,
-                11.25
-              ],
-              [
-                2.1812,
-                16.6992
-              ],
-              [
-                2.4375,
-                22.7812
-              ],
-              [
-                2.6937,
-                29.2852
-              ],
-              [
-                2.95,
-                36.0
-              ],
-              [
-                3.2062,
-                42.7148
-              ],
-              [
-                3.4625,
-                49.2188
-              ],
-              [
-                3.7187,
-                55.3008
-              ],
-              [
-                3.975,
-                60.75
-              ],
-              [
-                4.2313,
-                65.3555
-              ],
-              [
-                4.4875,
-                68.9062
-              ],
-              [
-                4.7437,
-                71.1914
-              ],
-              [
-                5.0,
-                72.0
-              ],
-              [
-                6.6,
-                72.0
-              ],
-              [
-                6.9437,
-                71.1914
-              ],
-              [
-                7.2875,
-                68.9062
-              ],
-              [
-                7.6312,
-                65.3555
-              ],
-              [
-                7.975,
-                60.75
-              ],
-              [
-                8.3187,
-                55.3008
-              ],
-              [
-                8.6625,
-                49.2188
-              ],
-              [
-                9.0062,
-                42.7148
-              ],
-              [
-                9.35,
-                36.0
-              ],
-              [
-                9.6937,
-                29.2852
-              ],
-              [
-                10.0375,
-                22.7812
-              ],
-              [
-                10.3812,
-                16.6992
-              ],
-              [
-                10.725,
-                11.25
-              ],
-              [
-                11.0687,
-                6.6445
-              ],
-              [
-                11.4125,
-                3.0938
-              ],
-              [
-                11.7562,
-                0.8086
-              ],
-              [
-                12.1,
-                0.0
-              ],
-              [
-                13.0,
-                0.0
-              ]
-            ],
-            "Snap1": [
-              [
-                0.0,
-                -0.0
-              ],
-              [
-                0.9,
-                -0.0
-              ],
-              [
-                1.1562,
-                -1.6172
-              ],
-              [
-                1.4125,
-                -6.1875
-              ],
-              [
-                1.6687,
-                -13.2891
-              ],
-              [
-                1.925,
-                -22.5
-              ],
-              [
-                2.1812,
-                -33.3984
-              ],
-              [
-                2.4375,
-                -45.5625
-              ],
-              [
-                2.6937,
-                -58.5703
-              ],
-              [
-                2.95,
-                -72.0
-              ],
-              [
-                3.2062,
-                -85.4297
-              ],
-              [
-                3.4625,
-                -98.4375
-              ],
-              [
-                3.7187,
-                -110.6016
-              ],
-              [
-                3.975,
-                -121.5
-              ],
-              [
-                4.2313,
-                -130.7109
-              ],
-              [
-                4.4875,
-                -137.8125
-              ],
-              [
-                4.7437,
-                -142.3828
-              ],
-              [
-                5.0,
-                -144.0
-              ],
-              [
-                6.6,
-                -144.0
-              ],
-              [
-                6.9437,
-                -142.3828
-              ],
-              [
-                7.2875,
-                -137.8125
-              ],
-              [
-                7.6312,
-                -130.7109
-              ],
-              [
-                7.975,
-                -121.5
-              ],
-              [
-                8.3187,
-                -110.6016
-              ],
-              [
-                8.6625,
-                -98.4375
-              ],
-              [
-                9.0062,
-                -85.4297
-              ],
-              [
-                9.35,
-                -72.0
-              ],
-              [
-                9.6937,
-                -58.5703
-              ],
-              [
-                10.0375,
-                -45.5625
-              ],
-              [
-                10.3812,
-                -33.3984
-              ],
-              [
-                10.725,
-                -22.5
-              ],
-              [
-                11.0687,
-                -13.2891
-              ],
-              [
-                11.4125,
-                -6.1875
-              ],
-              [
-                11.7562,
-                -1.6172
-              ],
-              [
-                12.1,
-                -0.0
-              ],
-              [
-                13.0,
-                -0.0
-              ]
-            ],
-            "Shoe1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.9,
-                0.0
-              ],
-              [
-                1.1562,
-                0.0002
-              ],
-              [
-                1.4125,
-                0.0023
-              ],
-              [
-                1.6687,
-                0.0107
-              ],
-              [
-                1.925,
-                0.0307
-              ],
-              [
-                2.1812,
-                0.0675
-              ],
-              [
-                2.4375,
-                0.1248
-              ],
-              [
-                2.6937,
-                0.2045
-              ],
-              [
-                2.95,
-                0.3056
-              ],
-              [
-                3.2062,
-                0.4244
-              ],
-              [
-                3.4625,
-                0.5549
-              ],
-              [
-                3.7187,
-                0.6892
-              ],
-              [
-                3.975,
-                0.8182
-              ],
-              [
-                4.2313,
-                0.9328
-              ],
-              [
-                4.4875,
-                1.0242
-              ],
-              [
-                4.7437,
-                1.0841
-              ],
-              [
-                5.0,
-                1.1056
-              ],
-              [
-                6.6,
-                1.1056
-              ],
-              [
-                6.9437,
-                1.0841
-              ],
-              [
-                7.2875,
-                1.0242
-              ],
-              [
-                7.6312,
-                0.9328
-              ],
-              [
-                7.975,
-                0.8182
-              ],
-              [
-                8.3187,
-                0.6892
-              ],
-              [
-                8.6625,
-                0.5549
-              ],
-              [
-                9.0062,
-                0.4244
-              ],
-              [
-                9.35,
-                0.3056
-              ],
-              [
-                9.6937,
-                0.2045
-              ],
-              [
-                10.0375,
-                0.1248
-              ],
-              [
-                10.3812,
-                0.0675
-              ],
-              [
-                10.725,
-                0.0307
-              ],
-              [
-                11.0687,
-                0.0107
-              ],
-              [
-                11.4125,
-                0.0023
-              ],
-              [
-                11.7562,
-                0.0002
-              ],
-              [
-                12.1,
-                0.0
-              ],
-              [
-                13.0,
-                0.0
-              ]
-            ],
-            "Fold2": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.9,
-                0.0
-              ],
-              [
-                1.1562,
-                0.8086
-              ],
-              [
-                1.4125,
-                3.0938
-              ],
-              [
-                1.6687,
-                6.6445
-              ],
-              [
-                1.925,
-                11.25
-              ],
-              [
-                2.1812,
-                16.6992
-              ],
-              [
-                2.4375,
-                22.7812
-              ],
-              [
-                2.6937,
-                29.2852
-              ],
-              [
-                2.95,
-                36.0
-              ],
-              [
-                3.2062,
-                42.7148
-              ],
-              [
-                3.4625,
-                49.2188
-              ],
-              [
-                3.7187,
-                55.3008
-              ],
-              [
-                3.975,
-                60.75
-              ],
-              [
-                4.2313,
-                65.3555
-              ],
-              [
-                4.4875,
-                68.9062
-              ],
-              [
-                4.7437,
-                71.1914
-              ],
-              [
-                5.0,
-                72.0
-              ],
-              [
-                6.6,
-                72.0
-              ],
-              [
-                6.9437,
-                71.1914
-              ],
-              [
-                7.2875,
-                68.9062
-              ],
-              [
-                7.6312,
-                65.3555
-              ],
-              [
-                7.975,
-                60.75
-              ],
-              [
-                8.3187,
-                55.3008
-              ],
-              [
-                8.6625,
-                49.2188
-              ],
-              [
-                9.0062,
-                42.7148
-              ],
-              [
-                9.35,
-                36.0
-              ],
-              [
-                9.6937,
-                29.2852
-              ],
-              [
-                10.0375,
-                22.7812
-              ],
-              [
-                10.3812,
-                16.6992
-              ],
-              [
-                10.725,
-                11.25
-              ],
-              [
-                11.0687,
-                6.6445
-              ],
-              [
-                11.4125,
-                3.0938
-              ],
-              [
-                11.7562,
-                0.8086
-              ],
-              [
-                12.1,
-                0.0
-              ],
-              [
-                13.0,
-                0.0
-              ]
-            ],
-            "Snap2": [
-              [
-                0.0,
-                -0.0
-              ],
-              [
-                0.9,
-                -0.0
-              ],
-              [
-                1.1562,
-                -1.6172
-              ],
-              [
-                1.4125,
-                -6.1875
-              ],
-              [
-                1.6687,
-                -13.2891
-              ],
-              [
-                1.925,
-                -22.5
-              ],
-              [
-                2.1812,
-                -33.3984
-              ],
-              [
-                2.4375,
-                -45.5625
-              ],
-              [
-                2.6937,
-                -58.5703
-              ],
-              [
-                2.95,
-                -72.0
-              ],
-              [
-                3.2062,
-                -85.4297
-              ],
-              [
-                3.4625,
-                -98.4375
-              ],
-              [
-                3.7187,
-                -110.6016
-              ],
-              [
-                3.975,
-                -121.5
-              ],
-              [
-                4.2313,
-                -130.7109
-              ],
-              [
-                4.4875,
-                -137.8125
-              ],
-              [
-                4.7437,
-                -142.3828
-              ],
-              [
-                5.0,
-                -144.0
-              ],
-              [
-                6.6,
-                -144.0
-              ],
-              [
-                6.9437,
-                -142.3828
-              ],
-              [
-                7.2875,
-                -137.8125
-              ],
-              [
-                7.6312,
-                -130.7109
-              ],
-              [
-                7.975,
-                -121.5
-              ],
-              [
-                8.3187,
-                -110.6016
-              ],
-              [
-                8.6625,
-                -98.4375
-              ],
-              [
-                9.0062,
-                -85.4297
-              ],
-              [
-                9.35,
-                -72.0
-              ],
-              [
-                9.6937,
-                -58.5703
-              ],
-              [
-                10.0375,
-                -45.5625
-              ],
-              [
-                10.3812,
-                -33.3984
-              ],
-              [
-                10.725,
-                -22.5
-              ],
-              [
-                11.0687,
-                -13.2891
-              ],
-              [
-                11.4125,
-                -6.1875
-              ],
-              [
-                11.7562,
-                -1.6172
-              ],
-              [
-                12.1,
-                -0.0
-              ],
-              [
-                13.0,
-                -0.0
-              ]
-            ],
-            "Shoe2": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.9,
-                0.0
-              ],
-              [
-                1.1562,
-                0.0002
-              ],
-              [
-                1.4125,
-                0.0023
-              ],
-              [
-                1.6687,
-                0.0107
-              ],
-              [
-                1.925,
-                0.0307
-              ],
-              [
-                2.1812,
-                0.0675
-              ],
-              [
-                2.4375,
-                0.1248
-              ],
-              [
-                2.6937,
-                0.2045
-              ],
-              [
-                2.95,
-                0.3056
-              ],
-              [
-                3.2062,
-                0.4244
-              ],
-              [
-                3.4625,
-                0.5549
-              ],
-              [
-                3.7187,
-                0.6892
-              ],
-              [
-                3.975,
-                0.8182
-              ],
-              [
-                4.2313,
-                0.9328
-              ],
-              [
-                4.4875,
-                1.0242
-              ],
-              [
-                4.7437,
-                1.0841
-              ],
-              [
-                5.0,
-                1.1056
-              ],
-              [
-                6.6,
-                1.1056
-              ],
-              [
-                6.9437,
-                1.0841
-              ],
-              [
-                7.2875,
-                1.0242
-              ],
-              [
-                7.6312,
-                0.9328
-              ],
-              [
-                7.975,
-                0.8182
-              ],
-              [
-                8.3187,
-                0.6892
-              ],
-              [
-                8.6625,
-                0.5549
-              ],
-              [
-                9.0062,
-                0.4244
-              ],
-              [
-                9.35,
-                0.3056
-              ],
-              [
-                9.6937,
-                0.2045
-              ],
-              [
-                10.0375,
-                0.1248
-              ],
-              [
-                10.3812,
-                0.0675
-              ],
-              [
-                10.725,
-                0.0307
-              ],
-              [
-                11.0687,
-                0.0107
-              ],
-              [
-                11.4125,
-                0.0023
-              ],
-              [
-                11.7562,
-                0.0002
-              ],
-              [
-                12.1,
-                0.0
-              ],
-              [
-                13.0,
-                0.0
-              ]
-            ]
-          }
-        },
-        {
-          "Name": "One Leaf",
-          "Duration": 8.0,
-          "Loop": true,
-          "Note": "one side only, which is how a concertina is usually run",
-          "Tracks": {
-            "Fold1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                0.7625,
-                0.8086
-              ],
-              [
-                0.925,
-                3.0938
-              ],
-              [
-                1.0875,
-                6.6445
-              ],
-              [
-                1.25,
-                11.25
-              ],
-              [
-                1.4125,
-                16.6992
-              ],
-              [
-                1.575,
-                22.7812
-              ],
-              [
-                1.7375,
-                29.2852
-              ],
-              [
-                1.9,
-                36.0
-              ],
-              [
-                2.0625,
-                42.7148
-              ],
-              [
-                2.225,
-                49.2188
-              ],
-              [
-                2.3875,
-                55.3008
-              ],
-              [
-                2.55,
-                60.75
-              ],
-              [
-                2.7125,
-                65.3555
-              ],
-              [
-                2.875,
-                68.9062
-              ],
-              [
-                3.0375,
-                71.1914
-              ],
-              [
-                3.2,
-                72.0
-              ],
-              [
-                4.6,
-                72.0
-              ],
-              [
-                4.775,
-                71.1914
-              ],
-              [
-                4.95,
-                68.9062
-              ],
-              [
-                5.125,
-                65.3555
-              ],
-              [
-                5.3,
-                60.75
-              ],
-              [
-                5.475,
-                55.3008
-              ],
-              [
-                5.65,
-                49.2188
-              ],
-              [
-                5.825,
-                42.7148
-              ],
-              [
-                6.0,
-                36.0
-              ],
-              [
-                6.175,
-                29.2852
-              ],
-              [
-                6.35,
-                22.7812
-              ],
-              [
-                6.525,
-                16.6992
-              ],
-              [
-                6.7,
-                11.25
-              ],
-              [
-                6.875,
-                6.6445
-              ],
-              [
-                7.05,
-                3.0938
-              ],
-              [
-                7.225,
-                0.8086
-              ],
-              [
-                7.4,
-                0.0
-              ],
-              [
-                8.0,
-                0.0
-              ]
-            ],
-            "Snap1": [
-              [
-                0.0,
-                -0.0
-              ],
-              [
-                0.6,
-                -0.0
-              ],
-              [
-                0.7625,
-                -1.6172
-              ],
-              [
-                0.925,
-                -6.1875
-              ],
-              [
-                1.0875,
-                -13.2891
-              ],
-              [
-                1.25,
-                -22.5
-              ],
-              [
-                1.4125,
-                -33.3984
-              ],
-              [
-                1.575,
-                -45.5625
-              ],
-              [
-                1.7375,
-                -58.5703
-              ],
-              [
-                1.9,
-                -72.0
-              ],
-              [
-                2.0625,
-                -85.4297
-              ],
-              [
-                2.225,
-                -98.4375
-              ],
-              [
-                2.3875,
-                -110.6016
-              ],
-              [
-                2.55,
-                -121.5
-              ],
-              [
-                2.7125,
-                -130.7109
-              ],
-              [
-                2.875,
-                -137.8125
-              ],
-              [
-                3.0375,
-                -142.3828
-              ],
-              [
-                3.2,
-                -144.0
-              ],
-              [
-                4.6,
-                -144.0
-              ],
-              [
-                4.775,
-                -142.3828
-              ],
-              [
-                4.95,
-                -137.8125
-              ],
-              [
-                5.125,
-                -130.7109
-              ],
-              [
-                5.3,
-                -121.5
-              ],
-              [
-                5.475,
-                -110.6016
-              ],
-              [
-                5.65,
-                -98.4375
-              ],
-              [
-                5.825,
-                -85.4297
-              ],
-              [
-                6.0,
-                -72.0
-              ],
-              [
-                6.175,
-                -58.5703
-              ],
-              [
-                6.35,
-                -45.5625
-              ],
-              [
-                6.525,
-                -33.3984
-              ],
-              [
-                6.7,
-                -22.5
-              ],
-              [
-                6.875,
-                -13.2891
-              ],
-              [
-                7.05,
-                -6.1875
-              ],
-              [
-                7.225,
-                -1.6172
-              ],
-              [
-                7.4,
-                -0.0
-              ],
-              [
-                8.0,
-                -0.0
-              ]
-            ],
-            "Shoe1": [
-              [
-                0.0,
-                0.0
-              ],
-              [
-                0.6,
-                0.0
-              ],
-              [
-                0.7625,
-                0.0002
-              ],
-              [
-                0.925,
-                0.0023
-              ],
-              [
-                1.0875,
-                0.0107
-              ],
-              [
-                1.25,
-                0.0307
-              ],
-              [
-                1.4125,
-                0.0675
-              ],
-              [
-                1.575,
-                0.1248
-              ],
-              [
-                1.7375,
-                0.2045
-              ],
-              [
-                1.9,
-                0.3056
-              ],
-              [
-                2.0625,
-                0.4244
-              ],
-              [
-                2.225,
-                0.5549
-              ],
-              [
-                2.3875,
-                0.6892
-              ],
-              [
-                2.55,
-                0.8182
-              ],
-              [
-                2.7125,
-                0.9328
-              ],
-              [
-                2.875,
-                1.0242
-              ],
-              [
-                3.0375,
-                1.0841
-              ],
-              [
-                3.2,
-                1.1056
-              ],
-              [
-                4.6,
-                1.1056
-              ],
-              [
-                4.775,
-                1.0841
-              ],
-              [
-                4.95,
-                1.0242
-              ],
-              [
-                5.125,
-                0.9328
-              ],
-              [
-                5.3,
-                0.8182
-              ],
-              [
-                5.475,
-                0.6892
-              ],
-              [
-                5.65,
-                0.5549
-              ],
-              [
-                5.825,
-                0.4244
-              ],
-              [
-                6.0,
-                0.3056
-              ],
-              [
-                6.175,
-                0.2045
-              ],
-              [
-                6.35,
-                0.1248
-              ],
-              [
-                6.525,
-                0.0675
-              ],
-              [
-                6.7,
-                0.0307
-              ],
-              [
-                6.875,
-                0.0107
-              ],
-              [
-                7.05,
-                0.0023
-              ],
-              [
-                7.225,
-                0.0002
-              ],
-              [
-                7.4,
-                0.0
-              ],
-              [
-                8.0,
-                0.0
-              ]
-            ]
-          }
-        }
-      ],
-      "Extent": [
-        3980.0,
-        1965.7,
-        3180.0
-      ],
-      "Rest": [
-        3980.0,
-        1070.0,
-        3180.0
-      ],
-      "Minimum": [
-        -1.99,
-        -0.9828,
-        0.0
-      ],
-      "Maximum": [
-        1.99,
-        0.9828,
-        3.18
       ]
     },
     {

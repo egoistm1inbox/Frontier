@@ -185,3 +185,17 @@ Verification: the full 105-part build passes SolidArc validation (9,092 bodies, 
 2,026,854 triangles); each of the 17 new assemblies passes `InspectKit.py` with one island and no
 reported assembly faults; the viewer loader smoke test parses 105/105 GLBs. Preview PNGs are provided
 for the new fixtures, including underside views where needed.
+
+
+### 5.4 Set Wind Machines and Countdown Signals
+
+Removed the ten Airlocks assets from the catalogue and workspace. Added three guarded production-set
+wind machines (`PedestalSetFan`, `FloorTurboFan`, `LargeDrumSetFan`) with looping rotor rigs. Added
+portable and street-post countdown signals, with an illustrative 12-second STOP/GO/WAIT cycle and
+seconds-remaining display. StudioKitViewer plays their signal cycle on selection; GLB files contain the
+rest pose and rig and use the manifest clips in the viewer rather than baked glTF animation. These are
+set props, not certified traffic controllers. The signals use occluded moving display elements and thus
+are not expected to pass the physical contact/island inspector.
+
+The 100-part build passes SolidArc validation; the three fans pass five-pose assembly inspection, and
+the signal timing is checked by `Automation/StudioKit/tests/test_set_props.py`.
