@@ -152,3 +152,14 @@ choreography — travel in, yaw 90°, lower, roll a full turn, raise, travel hom
 Kernel note from this batch: cylinder/prism/block extrusions sweep from `Start` to `Height` (the `Height`
 argument is the end coordinate, not the length), so every builder here places frame origins at the start of
 each extrusion and leaves `Start` at zero — the authored `.solidarc` and the tessellation then agree exactly.
+
+### 5.2 Studio Lighting Addendum (`2026-12-06`)
+
+Starting from the exact `f0b724b` (`87 parts · 8,263 bodies · 505 live modifiers · 1,811,498 triangles`)
+`StudioKit` prop-kit baseline, `RectangularSoftbox` was added to the `Lighting` department, taking the
+catalogue to **88 parts · 8,513 bodies · 507 live modifiers · 1,872,758 triangles**, with **0 assembly
+faults** (`InspectKit.py`) and **88/88** `SmokeTest.mjs` GLB verification passes:
+
+| Part | Bodies | Triangles | Envelope (mm) | Mechanism |
+| :--- | ---: | ---: | :--- | :--- |
+| `RectangularSoftbox` | `250` | `61,260` | `1164 x 1079 x 1965` | Landscape 900 x 600 mm key/fill softbox (480 mm deep): subdivided twist-free hood loft, open recessed `DiffusionCloth` face inside a 48 mm velcro-lined valance lip with silver inner baffle trim, four bowed spring-steel corner rods in angled bored Bowens speedring sockets with quick-release thumb latches, mid-span webbing keepers and capped corner boots, COB monolight with OLED rear and bail handle, column-clamped V-mount ballast box, Bezier umbilical/mains leads, three-riser stand; live `RectBox.StandHeight`, `RectBox.Width`, `RectBox.Height`, `RectBox.Depth` parameters |

@@ -2,14 +2,15 @@
 #                                                           LIGHTING.PY
 #==========================================================================================================================================
 # 🧩 Lighting department: tungsten fresnel key, parabolic softbox and bi-colour LED panel, each complete on its stand.
-#    Plus the ellipsoidal profile spot, the 30x120 strip softbox, the COB LED with its Fresnel 2X spot attachment and
-#    the twin-head site work light, modelled from the manufacturers' published schematics (see each builder).
+#    Plus the ellipsoidal profile spot, the 30x120 strip softbox, the COB LED with its Fresnel 2X spot attachment,
+#    the twin-head site work light and the 60x90 rectangular softbox, modelled from the manufacturers' published
+#    schematics (see each builder).
 
 import math
 
 from Assembly import Part, RoundedRectangle
 from Geometry import (Add, ArcTo, CircleLoop, Cross, FloorFrame, Frame, FrameAt, LineTo, Normalize,
-                      PolygonLoop, RoundCorners, Scale)
+                      PolygonLoop, RoundCorners, Scale, Subtract)
 from Parts.Common import (
     BarnDoors, FilletRing, ForkEars, Knob, Knurl, Lathe, LightStand, Outline, PowerCable, RoundedLathe,
     Sleeve, TaperCollar, ThumbScrew, Yoke,
@@ -978,3 +979,272 @@ def BuildTwinHeadWorkLight():
              'Mount.Plate*', 'Mount.Bolt*')
     Kit.Weld('Stand.Hub', 'Column.Outer', 'Stand.Leg*', 'Stand.Foot*', 'Stand.Pad*', 'Stand.Brace*')
     return Kit
+
+
+#------------------------------------------------------------------------------------------------------------------------
+#                                    8 · RECTANGULAR SOFTBOX 60X90 (KEY / FILL CLASS)
+#------------------------------------------------------------------------------------------------------------------------
+
+def BuildRectangularSoftbox():
+    """📝 The studio rectangular softbox: a landscape 900 x 600 mm aperture, 480 mm deep, modelled after the
+       Aputure Light Box 60x90 / Chimera Super Pro Small schematic — a machined four-rod Bowens speedring on a
+       COB studio monolight, four bowed spring-steel corner rods threaded through mid-span keeper straps into
+       capped corner boots, and an open recessed diffusion face inside a deep velcro-lined valance lip, hung in
+       a yoke on a three-riser stand with a column-clamped V-mount control ballast."""
+    Kit = Part(
+        'RectangularSoftbox',
+        'Rectangular Softbox 60x90',
+        '900 x 600 mm landscape aperture · four-rod Bowens speedring · recessed front diffuser · velcro valance · COB monolight · ballast · stand',
+        'Key/fill light: landscape 60x90 rectangular softbox with recessed diffusion on a COB monolight, ballast and stand.')
+
+    StandHeight = Kit.Parameter('RectBox.StandHeight', 1.800, 1.000, 2.800, 'floor to the tilt axis')
+    BoxWidth = Kit.Parameter('RectBox.Width', 0.900, 0.500, 1.400, 'aperture width, horizontal')
+    BoxHeight = Kit.Parameter('RectBox.Height', 0.600, 0.350, 1.000, 'aperture height, vertical')
+    BoxDepth = Kit.Parameter('RectBox.Depth', 0.480, 0.280, 0.750, 'speedring face to front valance lip')
+
+    Axis = StandHeight.Current
+    Width = BoxWidth.Current
+    Height = BoxHeight.Current
+    Depth = BoxDepth.Current
+
+    LightStand(Kit, 'Stand', (0.0, 0.0, 0.0), Axis - 0.130, 3, 0.550, 2, 0.023)
+
+    #-- Head frame: x horizontal across width, y upward across height, z forward along the tilted beam ---------
+    Beam = BeamFrame((0.0, 0.0, Axis), -16.0)
+    Balance = 0.055
+    Origin = Beam.Place((0.0, 0.0, Balance))
+    Head = Frame(Origin, (0.0, 1.0, 0.0), Beam.XAxis, Beam.ZAxis)
+    Rearward = Scale(Head.ZAxis, -1.0)
+
+    #======================================================================================================================
+    #  COB STUDIO MONOLIGHT — finned barrel, Bowens nose, bail handle, OLED control rear and COB emitter
+    #======================================================================================================================
+    Kit.Revolve('Head.Monoblock', 'CameraShell', FrameAt(Head.Place((0.0, 0.0, -0.215)), Head.ZAxis),
+                RoundedLathe([(0.0, 0.0), (0.074, 0.0), (0.082, 0.016), (0.082, 0.195), (0.068, 0.215),
+                              (0.068, 0.237), (0.054, 0.237), (0.054, 0.215), (0.0, 0.215)], 0.003, Skip=(0, 8)), 40)
+    Kit.Revolve('Head.AccentRing', 'SignalRed', FrameAt(Head.Place((0.0, 0.0, -0.028)), Head.ZAxis),
+                Lathe([(0.0824, 0.0), (0.0856, 0.0), (0.0856, 0.0065), (0.0824, 0.0065)]), 40)
+    Fin = Kit.Revolve('Head.CoolingFin', 'AnodizedBlack', FrameAt(Head.Place((0.0, 0.0, -0.176)), Head.ZAxis),
+                      Lathe([(0.0805, 0.0), (0.0915, 0.0), (0.0915, 0.0055), (0.0805, 0.0055)]), 40)
+    Kit.Linear(Fin, 6, Head.ZAxis, 0.016)
+
+    for Tag, PostZ in (('Rear', -0.180), ('Front', -0.064)):
+        Kit.Cylinder('Head.HandlePost%s' % Tag, 'AnodizedBlack',
+                     FrameAt(Head.Place((0.0, 0.078, PostZ)), Head.YAxis), 0.0090, 0.044, Segments=16)
+    Kit.Cylinder('Head.HandleBar', 'AnodizedBlack',
+                 FrameAt(Head.Place((0.0, 0.118, -0.190)), Head.ZAxis), 0.0085, 0.136, Segments=18)
+    Sleeve(Kit, 'Head.HandleGrip', Head.Place((0.0, 0.118, -0.164)), Head.ZAxis,
+           0.0089, 0.0135, 0.084, 'GripRubber')
+
+    Kit.Block('Head.Display', 'ScreenPanel',
+              FrameAt(Head.Place((0.0, 0.018, -0.2154)), Rearward, Head.XAxis),
+              0.054, 0.028, 0.0022, Round=0.003)
+    Knob(Kit, 'Head.DimmerKnob', Head.Place((-0.024, -0.020, -0.224)), 0.013, 0.011,
+         Rearward, 'AnodizedBlack', 10, Stem=0.010)
+    Knob(Kit, 'Head.CctKnob', Head.Place((0.024, -0.020, -0.224)), 0.013, 0.011,
+         Rearward, 'SatinAluminium', 10, Stem=0.010)
+    Sleeve(Kit, 'Head.Gland', Head.Place((0.0, -0.050, -0.212)), Rearward,
+           0.0060, 0.0115, 0.020, 'AnodizedBlack')
+    Kit.Revolve('Head.Lamp', 'LampEmissive', FrameAt(Head.Place((0.0, 0.0, 0.0005)), Head.ZAxis),
+                Lathe([(0.0, 0.0), (0.046, 0.0), (0.046, 0.011), (0.038, 0.017), (0.0, 0.0175)]), 32)
+
+    #======================================================================================================================
+    #  YOKE AND TRUNNIONS — bored bearing bosses clear of the tilt-handle stems
+    #======================================================================================================================
+    Yoke(Kit, 'Yoke', (0.0, 0.0, Axis), 0.228, 0.125, 'AnodizedBlack', 0.009, 0.032, Trunnion=0.0190)
+    for Side, Sign in (('Left', -1.0), ('Right', 1.0)):
+        Kit.Cylinder('Head.Trunnion%s' % Side, 'BrushedSteel',
+                     FrameAt((0.0, Sign * 0.078, Axis), (0.0, Sign, 0.0)), 0.0184, 0.0354, Segments=20)
+
+    #======================================================================================================================
+    #  BOWENS FOUR-ROD SPEEDRING, TENSIONED LOFT SKIN, CORNER RODS AND RECESSED VALANCE DIFFUSER
+    #======================================================================================================================
+    Throat = 0.026
+    ValanceDepth = 0.048
+    SkinDepth = max(0.180, Depth - ValanceDepth)
+    FrontZ = Throat + SkinDepth
+    RodRadius = 0.0038
+    Diag = math.sqrt(0.5)
+
+    Kit.Revolve('Ring.Plate', 'SatinAluminium', FrameAt(Head.Place((0.0, 0.0, 0.0)), Head.ZAxis),
+                Lathe([(0.0685, 0.0), (0.108, 0.0), (0.108, Throat), (0.0685, Throat)]), 44)
+
+    Stations = (0.00, 0.08, 0.18, 0.30, 0.44, 0.59, 0.74, 0.88, 1.00)
+
+    def SectionGeometry(Fraction):
+        Curve = math.sin(0.5 * math.pi * Fraction) ** 0.78
+        SpanW = 0.204 + (Width - 0.204) * Curve
+        SpanH = 0.196 + (Height - 0.196) * Curve
+        CornerR = 0.094 + (0.036 - 0.094) * (Fraction ** 0.65)
+        CornerR = min(CornerR, 0.48 * min(SpanW, SpanH))
+        return SpanW, SpanH, CornerR
+
+    def HoodLoop(SpanW, SpanH, CornerR, EdgeSteps=5, ArcSteps=6):
+        HalfW, HalfH = 0.5 * SpanW, 0.5 * SpanH
+        InnerW, InnerH = HalfW - CornerR, HalfH - CornerR
+        Points = []
+        ArcSpec = (
+            (-InnerW, -InnerH, math.pi, 1.5 * math.pi, (-InnerW, -HalfH), (InnerW, -HalfH)),
+            (InnerW, -InnerH, 1.5 * math.pi, 2.0 * math.pi, (HalfW, -InnerH), (HalfW, InnerH)),
+            (InnerW, InnerH, 0.0, 0.5 * math.pi, (InnerW, HalfH), (-InnerW, HalfH)),
+            (-InnerW, InnerH, 0.5 * math.pi, math.pi, (-HalfW, InnerH), (-HalfW, -InnerH)),
+        )
+        for CX, CY, A0, A1, SideStart, SideEnd in ArcSpec:
+            for Step in range(ArcSteps):
+                Angle = A0 + (A1 - A0) * (Step / ArcSteps)
+                Points.append((CX + CornerR * math.cos(Angle), CY + CornerR * math.sin(Angle)))
+            for Step in range(EdgeSteps):
+                Blend = Step / EdgeSteps
+                Points.append((SideStart[0] + (SideEnd[0] - SideStart[0]) * Blend,
+                               SideStart[1] + (SideEnd[1] - SideStart[1]) * Blend))
+        return PolygonLoop(Points)
+
+    LoftSections = []
+    for Fraction in Stations:
+        SpanW, SpanH, CornerR = SectionGeometry(Fraction)
+        LoftSections.append((HoodLoop(SpanW, SpanH, CornerR), Throat + Fraction * SkinDepth))
+    Kit.Loft('Box.Skin', 'BlackFabric', Head, LoftSections, ArcSegments=6)
+
+    #-- Recessed front mouth: black valance skirt, silver inner baffle trim, velcro strip and taut cloth ------
+    Kit.Profile('Box.Valance', 'BlackFabric',
+                Frame(Head.Place((0.0, 0.0, FrontZ - 0.004)), Head.XAxis, Head.YAxis, Head.ZAxis),
+                RoundedRectangle(Width, Height, 0.036), ValanceDepth + 0.004,
+                Inner=RoundedRectangle(Width - 0.028, Height - 0.028, 0.022))
+    Kit.Profile('Box.Diffusion', 'DiffusionCloth',
+                Frame(Head.Place((0.0, 0.0, FrontZ + 0.0005)), Head.XAxis, Head.YAxis, Head.ZAxis),
+                RoundedRectangle(Width - 0.030, Height - 0.030, 0.021), 0.0040)
+    Kit.Profile('Box.ReflectorTrim', 'SilverFabric',
+                Frame(Head.Place((0.0, 0.0, FrontZ + 0.0050)), Head.XAxis, Head.YAxis, Head.ZAxis),
+                RoundedRectangle(Width - 0.0288, Height - 0.0288, 0.0216), 0.0065,
+                Inner=RoundedRectangle(Width - 0.0324, Height - 0.0324, 0.0198))
+    Kit.Profile('Box.Velcro', 'MattPlastic',
+                Frame(Head.Place((0.0, 0.0, FrontZ + 0.0125)), Head.XAxis, Head.YAxis, Head.ZAxis),
+                RoundedRectangle(Width - 0.0288, Height - 0.0288, 0.0216), 0.0260,
+                Inner=RoundedRectangle(Width - 0.0324, Height - 0.0324, 0.0198))
+    Kit.Profile('Box.Piping', 'GripRubber',
+                Frame(Head.Place((0.0, 0.0, FrontZ + ValanceDepth + 0.0004)), Head.XAxis, Head.YAxis, Head.ZAxis),
+                RoundedRectangle(Width + 0.002, Height + 0.002, 0.037), 0.0048,
+                Inner=RoundedRectangle(Width - 0.028, Height - 0.028, 0.022))
+
+    #-- Four corner tension rods, angled bored speedring sockets, mid-span keepers and capped corner boots -----
+    def CornerRodPoint(Fraction, SX, SY):
+        SpanW, SpanH, CornerR = SectionGeometry(Fraction)
+        Offset = RodRadius + 0.0012
+        CornerX = SX * (0.5 * SpanW - CornerR + CornerR * Diag + Offset * Diag)
+        CornerY = SY * (0.5 * SpanH - CornerR + CornerR * Diag + Offset * Diag)
+        return Head.Place((CornerX, CornerY, Throat + Fraction * SkinDepth))
+
+    RodStations = (0.08, 0.16, 0.25, 0.35, 0.45, 0.55, 0.65, 0.74, 0.82, 0.89, 0.95, 1.00)
+    Corners = (('NE', 1.0, 1.0), ('NW', -1.0, 1.0), ('SW', -1.0, -1.0), ('SE', 1.0, -1.0))
+    for Index, (Tag, SX, SY) in enumerate(Corners, start=1):
+        Root = Head.Place((SX * 0.0805, SY * 0.0805, 0.013))
+        First = CornerRodPoint(RodStations[0], SX, SY)
+        SocketAxis = Normalize(Subtract(First, Root))
+        SocketSeat = Subtract(Root, Scale(SocketAxis, 0.008))
+        Sleeve(Kit, 'Ring.Socket%d' % Index, SocketSeat, SocketAxis,
+               RodRadius + 0.0005, 0.0096, 0.030, 'AnodizedBlack')
+
+        #-- quick-release latch boss and thumbscrew set on the speedring wall beside each rod socket ----------
+        LatchAngle = math.atan2(SY, SX) + 0.28 * SX * SY
+        LatchOut = Normalize(Add(Scale(Head.XAxis, math.cos(LatchAngle)),
+                                 Scale(Head.YAxis, math.sin(LatchAngle))))
+        LatchIn = Scale(LatchOut, -1.0)
+        Sleeve(Kit, 'Ring.LatchBoss%d' % Index,
+               Head.Place((0.106 * math.cos(LatchAngle), 0.106 * math.sin(LatchAngle), 0.011)),
+               LatchOut, 0.0043, 0.0086, 0.016, 'SatinAluminium')
+        ThumbScrew(Kit, 'Ring.Latch%d' % Index,
+                   Head.Place((0.132 * math.cos(LatchAngle), 0.132 * math.sin(LatchAngle), 0.011)),
+                   LatchIn, 0.0085)
+
+        Trail = [Root] + [CornerRodPoint(Fraction, SX, SY) for Fraction in RodStations]
+        SpanW, SpanH, CornerR = SectionGeometry(1.00)
+        Offset = RodRadius + 0.0012
+        TipX = SX * (0.5 * SpanW - CornerR + CornerR * Diag + Offset * Diag)
+        TipY = SY * (0.5 * SpanH - CornerR + CornerR * Diag + Offset * Diag)
+        Trail.append(Head.Place((TipX, TipY, FrontZ + 0.028)))
+        Kit.Pipe('Box.Rod%s' % Tag, 'BrushedSteel', Trail, RodRadius, 10)
+
+        #-- mid-span sewn webbing keeper strap bored for the corner rod ----------------------------------------
+        MidA = CornerRodPoint(0.45, SX, SY)
+        MidB = CornerRodPoint(0.55, SX, SY)
+        MidDir = Normalize(Subtract(MidB, MidA))
+        MidCentre = Scale(Add(MidA, MidB), 0.5)
+        Sleeve(Kit, 'Box.Keeper%s' % Tag, Subtract(MidCentre, Scale(MidDir, 0.016)), MidDir,
+               RodRadius + 0.0005, 0.0074, 0.032, 'BlackFabric')
+
+        #-- capped Hypalon corner boot at the front valance skirt ---------------------------------------------
+        Sleeve(Kit, 'Box.Boot%s' % Tag, Head.Place((TipX, TipY, FrontZ + 0.004)), Head.ZAxis,
+               RodRadius + 0.0005, 0.0086, 0.026, 'AnodizedBlack')
+        Kit.Cylinder('Box.BootCap%s' % Tag, 'AnodizedBlack',
+                     FrameAt(Head.Place((TipX, TipY, FrontZ + 0.030)), Head.ZAxis), 0.0086, 0.006, Segments=16)
+
+    #======================================================================================================================
+    #  COLUMN-CLAMPED STUDIO CONTROL BALLAST, HEAD UMBILICAL AND FLOOR MAINS LEAD
+    #======================================================================================================================
+    BallastZ = 0.330 + 0.280 * (Axis - 1.000)
+    Sleeve(Kit, 'Ballast.Clamp', (0.0, 0.0, BallastZ - 0.022), (0.0, 0.0, 1.0),
+           0.0235, 0.0315, 0.044, 'AnodizedBlack')
+    Knob(Kit, 'Ballast.ClampKnob', (0.0405, 0.0, BallastZ), 0.015, 0.012,
+         (1.0, 0.0, 0.0), 'AnodizedBlack', 8, Stem=0.010)
+    Kit.Block('Ballast.Arm', 'AnodizedBlack', FloorFrame((-0.046, 0.0, BallastZ - 0.015)),
+              0.034, 0.026, 0.030, Round=0.004)
+    Kit.Block('Ballast.Case', 'CameraShell', FloorFrame((-0.100, 0.0, BallastZ - 0.095)),
+              0.078, 0.112, 0.190, Round=0.010)
+    BallastFin = Kit.Block('Ballast.Fin', 'AnodizedBlack', FloorFrame((-0.142, -0.040, BallastZ - 0.075)),
+                           0.008, 0.004, 0.150, Round=0.001)
+    Kit.Linear(BallastFin, 9, (0.0, 1.0, 0.0), 0.010)
+    Kit.Block('Ballast.Screen', 'ScreenPanel',
+              FrameAt((-0.100, -0.0564, BallastZ + 0.028), (0.0, -1.0, 0.0), (1.0, 0.0, 0.0)),
+              0.046, 0.030, 0.0022, Round=0.003)
+    Knob(Kit, 'Ballast.Dial', (-0.100, -0.065, BallastZ - 0.026), 0.014, 0.011,
+         (0.0, -1.0, 0.0), 'AnodizedBlack', 10, Stem=0.010)
+    Kit.Block('Ballast.VMount', 'AnodizedBlack', FloorFrame((-0.100, 0.059, BallastZ - 0.040)),
+              0.048, 0.008, 0.080, Round=0.004)
+    Kit.Block('Ballast.Release', 'AnodizedBlue',
+              FrameAt((-0.100, 0.0634, BallastZ + 0.016), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)),
+              0.022, 0.012, 0.005, Round=0.002)
+    Sleeve(Kit, 'Ballast.TopGland', (-0.100, 0.0, BallastZ + 0.092), (0.0, 0.0, 1.0),
+           0.0060, 0.0120, 0.022, 'AnodizedBlack')
+    Sleeve(Kit, 'Ballast.BotGland', (-0.100, 0.0, BallastZ - 0.092), (0.0, 0.0, -1.0),
+           0.0060, 0.0120, 0.022, 'AnodizedBlack')
+
+    def BezierSpan(P0, P1, P2, P3, Steps=16):
+        Points = []
+        for Step in range(Steps + 1):
+            T = Step / Steps
+            U = 1.0 - T
+            W0, W1, W2, W3 = U * U * U, 3.0 * U * U * T, 3.0 * U * T * T, T * T * T
+            Points.append((W0 * P0[0] + W1 * P1[0] + W2 * P2[0] + W3 * P3[0],
+                           W0 * P0[1] + W1 * P1[1] + W2 * P2[1] + W3 * P3[1],
+                           W0 * P0[2] + W1 * P1[2] + W2 * P2[2] + W3 * P3[2]))
+        return Points
+
+    UmbStart = Head.Place((0.0, -0.050, -0.246))
+    UmbEnd = (-0.100, 0.0, BallastZ + 0.140)
+    UmbilicalTrail = (
+        [Head.Place((0.0, -0.050, -0.2165))]
+        + BezierSpan(UmbStart, (-0.310, -0.065, Axis - 0.060), (-0.235, -0.055, BallastZ + 0.340), UmbEnd, 18)
+        + [(-0.100, 0.0, BallastZ + 0.0965)]
+    )
+    Kit.Pipe('Head.Umbilical', 'CableJacket', UmbilicalTrail, 0.0052, Segments=10)
+
+    MainsDrop = (-0.100, 0.0, BallastZ - 0.140)
+    MainsTouch = (-0.335, -0.175, 0.0055)
+    MainsTrail = (
+        [(-0.100, 0.0, BallastZ - 0.0965)]
+        + BezierSpan(MainsDrop, (-0.100, -0.025, max(0.060, BallastZ - 0.340)),
+                     (-0.235, -0.125, 0.0055), MainsTouch, 16)
+        + BezierSpan(MainsTouch, (-0.405, -0.210, 0.0055),
+                     (-0.470, -0.215, 0.0055), (-0.535, -0.185, 0.0055), 8)[1:]
+    )
+    Kit.Pipe('Ballast.MainsTail', 'CableJacket', MainsTrail, 0.0052, Segments=10)
+
+    Kit.Note('RectBox.Width, RectBox.Height and RectBox.Depth drive the tensioned hood loft, corner rod cage and recessed valance together.')
+    Kit.Weld('Head.Monoblock', 'Head.CoolingFin', 'Head.Trunnion*', 'Head.HandlePost*', 'Head.HandleBar',
+             'Head.DimmerKnob.Stem', 'Head.CctKnob.Stem', 'Head.Gland')
+    Kit.Weld('Ring.Plate', 'Ring.Socket*', 'Ring.LatchBoss*')
+    Kit.Weld('Box.Skin', 'Box.Valance', 'Box.Keeper*', 'Box.Boot*', 'Box.BootCap*')
+    Kit.Weld('Ballast.Clamp', 'Ballast.ClampKnob.Stem', 'Ballast.Arm', 'Ballast.Case', 'Ballast.Fin',
+             'Ballast.Dial.Stem', 'Ballast.VMount', 'Ballast.TopGland', 'Ballast.BotGland')
+    return Kit
+

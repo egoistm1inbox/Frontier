@@ -1914,6 +1914,77 @@
       ]
     },
     {
+      "Name": "RectangularSoftbox",
+      "Title": "Rectangular Softbox 60x90",
+      "Department": "Lighting",
+      "Description": "900 x 600 mm landscape aperture \u00b7 four-rod Bowens speedring \u00b7 recessed front diffuser \u00b7 velcro valance \u00b7 COB monolight \u00b7 ballast \u00b7 stand",
+      "Summary": "Key/fill light: landscape 60x90 rectangular softbox with recessed diffusion on a COB monolight, ballast and stand.",
+      "Notes": [
+        "RectBox.Width, RectBox.Height and RectBox.Depth drive the tensioned hood loft, corner rod cage and recessed valance together."
+      ],
+      "Document": "Content/SolidArc/StudioKit/RectangularSoftbox.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/RectangularSoftbox.glb",
+      "Wavefront": "Content/Geometry/StudioKit/RectangularSoftbox.obj",
+      "Bodies": 250,
+      "Steps": 508,
+      "Modifiers": 2,
+      "Parameters": [
+        {
+          "Name": "RectBox.StandHeight",
+          "Value": 1.8,
+          "Low": 1.0,
+          "High": 2.8,
+          "Description": "floor to the tilt axis"
+        },
+        {
+          "Name": "RectBox.Width",
+          "Value": 0.9,
+          "Low": 0.5,
+          "High": 1.4,
+          "Description": "aperture width, horizontal"
+        },
+        {
+          "Name": "RectBox.Height",
+          "Value": 0.6,
+          "Low": 0.35,
+          "High": 1.0,
+          "Description": "aperture height, vertical"
+        },
+        {
+          "Name": "RectBox.Depth",
+          "Value": 0.48,
+          "Low": 0.28,
+          "High": 0.75,
+          "Description": "speedring face to front valance lip"
+        }
+      ],
+      "Triangles": 61260,
+      "Vertices": 45457,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        1164.1,
+        1079.2,
+        1965.4
+      ],
+      "Rest": [
+        1164.1,
+        1079.2,
+        1965.4
+      ],
+      "Minimum": [
+        -0.5368,
+        -0.5396,
+        0.0
+      ],
+      "Maximum": [
+        0.6272,
+        0.5396,
+        1.9654
+      ]
+    },
+    {
       "Name": "LinearTubePendant",
       "Title": "Linear Tube Pendant",
       "Department": "Fixtures",

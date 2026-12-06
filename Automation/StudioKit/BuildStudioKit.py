@@ -61,7 +61,7 @@ from Parts.Grip import (                                                        
 )
 from Parts.Lighting import (BuildCobMonolightFresnel, BuildEllipsoidalProfileSpot,            # noqa: E402,E501
                             BuildFresnelSpotLight, BuildLedPanelLight, BuildParabolicSoftbox,
-                            BuildStripSoftbox, BuildTwinHeadWorkLight)
+                            BuildRectangularSoftbox, BuildStripSoftbox, BuildTwinHeadWorkLight)
 from Parts.Robots import (                                                                   # noqa: E402
     BuildCarWashGantry, BuildEngineTechnician, BuildPaintRobot, BuildSpotWeldRobot,
     BuildWheelCarryFitRobot, BuildWheelChangeRobot,
@@ -90,6 +90,7 @@ KitCatalogue = [
     ('Lighting', BuildStripSoftbox),
     ('Lighting', BuildCobMonolightFresnel),
     ('Lighting', BuildTwinHeadWorkLight),
+    ('Lighting', BuildRectangularSoftbox),
     ('Fixtures', BuildLinearTubePendant),
     ('Fixtures', BuildTwinTubeYokePendant),
     ('Fixtures', BuildTroughBattenPendant),

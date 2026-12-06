@@ -26,7 +26,7 @@ neither, and the kernel ships no glTF/OBJ exporter of its own.
 | Previews | `Content/Geometry/StudioKit/Previews/*.png` | Plus `StudioKitContactSheet.png`. |
 | Rig | the same `.glb`, plus `Links` and `Clips` in the manifest | One node per joint, one keyframe track per link. |
 
-## The 87 parts
+## The 88 parts
 
 **Camera** — four 2026-generation cine bodies, each a machined block with hard chamfers, a bored locking lens
 mount and a prime that runs down inside it: `CineCameraFlagship` (ALEXA 35 class, 186 x 149 x 132 mm body —
@@ -54,7 +54,10 @@ and C-clamp), `StripSoftbox` (30 x 120 cm strip box — lofted skin over a six-r
 Bowens speedring and stand, live length/width/depth parameters), `CobMonolightFresnel` (LS 120d class COB
 monolight with a Fresnel 2X attachment — lofted shell, taper-following vents, fan grille, Bowens ring and a
 focusing front tube), `TwinHeadWorkLight` (twin 20 W LED heads on a telescopic column and braced tripod,
-each head pitched and yawed on its own pivot stubs).
+each head pitched and yawed on its own pivot stubs), `RectangularSoftbox` (landscape 60 x 90 cm key/fill
+softbox — twist-free tensioned hood loft over four bowed corner rods in bored Bowens speedring sockets and
+capped corner boots, open recessed diffusion inside a deep velcro-lined valance lip, COB monolight,
+column-clamped V-mount ballast and three-riser stand).
 
 **Fixtures** — the architectural lighting kit: eight suspended and ceiling-mounted luminaires, all hung on
 bored glands and socketed wire rather than parked on the end of a line, and every cut end broken by a 45°
