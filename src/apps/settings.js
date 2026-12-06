@@ -165,7 +165,7 @@ export default class SettingsApp extends App {
       seg('Temperature', 'tempUnit', [{ value: 'c', label: '°C' }, { value: 'f', label: '°F' }], 'sun'),
       seg('Tyre pressure', 'pressureUnit', [{ value: 'psi', label: 'psi' }, { value: 'bar', label: 'bar' }, { value: 'kpa', label: 'kPa' }], 'tire')),
     section('Time & region', seg('Clock', 'clock24', [{ value: true, label: '24-hour' }, { value: false, label: '12-hour' }], 'clock'),
-      seg('Region', 'language', [{ value: 'en-ZA', label: 'ZA' }, { value: 'en-GB', label: 'UK' }, { value: 'en-US', label: 'US' }, { value: 'de-DE', label: 'DE' }], 'globe'),
+      seg('Region', 'language', [{ value: 'en-GB', label: 'UK' }, { value: 'en-US', label: 'US' }, { value: 'de-DE', label: 'DE' }], 'globe'),
       row({ icon: 'clock', title: 'Current time', trailing: `${S.time(new Date(), true)} · ${S.date()}` })));
   }
   p_access(S) {
