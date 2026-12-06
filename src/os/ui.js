@@ -1,0 +1,198 @@
+// Tiny DOM toolkit used by the shell and every app. Each component maps to a C++ widget class.
+import { glyph } from './glyphs.js';
+import { appIconSVG } from './appIcons.js';
+
+// Native append/prepend/replaceChildren stringify null → "null". Filter empty children so
+// conditional UI (cond ? el : null) works everywhere — mirrors the C++ widget tree's addChild(nullptr) no-op.
+for (const m of ['append', 'prepend', 'replaceChildren']) {
+  const orig = Element.prototype[m];
+  Element.prototype[m] = function (...nodes) { return orig.apply(this, nodes.filter((n) => n != null && n !== false)); };
+}
+
+const PROPS = new Set(['value', 'checked', 'disabled', 'selected', 'scrollTop', 'indeterminate']);
+
+export function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const k in props) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') { if (typeof v === 'string') el.style.cssText = v; else for (const s in v) { if (s.startsWith('--')) el.style.setProperty(s, v[s]); else el.style[s] = v[s]; } }
+    else if (k === 'html') el.innerHTML = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k === 'dataset') Object.assign(el.dataset, v);
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === 'ref') v(el);
+    else if (PROPS.has(k)) el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  add(el, kids);
+  return el;
+}
+function add(el, kids) {
+  for (const c of kids.flat(Infinity)) {
+    if (c == null || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+}
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+export const clear = (el) => { while (el.firstChild) el.firstChild.remove(); return el; };
+
+export function icon(name, size = 24, cls = '') { const s = h('span', { class: `ic ${cls}` }); s.innerHTML = glyph(name, size); return s; }
+export function appIcon(name, size = 96, cls = '') {
+  const s = h('span', { class: `app-ico ${cls}`, style: size ? { width: size + 'px', height: size + 'px' } : null });
+  s.innerHTML = appIconSVG(name);
+  return s;
+}
+
+export function button(label, opts = {}) {
+  const { variant = 'filled', icon: ic, onClick, small, cls = '', title, disabled } = opts;
+  const b = h('button', { class: `btn btn-${variant} ${small ? 'btn-sm' : ''} ${cls}`, title, disabled, onClick });
+  if (ic) b.append(icon(ic, small ? 18 : 22));
+  if (label) b.append(h('span', null, label));
+  return b;
+}
+export function iconButton(name, onClick, opts = {}) {
+  return h('button', { class: `icon-btn ${opts.cls || ''}`, title: opts.title || '', onClick, html: glyph(name, opts.size || 24) });
+}
+
+export function toggle(value, onChange) {
+  const el = h('button', { class: 'switch', role: 'switch', 'aria-checked': String(!!value) }, h('span', { class: 'knob' }));
+  el.value = !!value;
+  el.set = (v) => { el.value = !!v; el.setAttribute('aria-checked', String(el.value)); };
+  el.addEventListener('click', (e) => { e.stopPropagation(); el.set(!el.value); onChange?.(el.value); });
+  return el;
+}
+
+export function segmented(options, value, onChange, cls = '') {
+  const el = h('div', { class: `seg ${cls}` });
+  const btns = options.map((o) => {
+    const opt = typeof o === 'object' ? o : { value: o, label: o };
+    const b = h('button', { class: 'seg-btn', dataset: { v: String(opt.value) }, onClick: () => { set(opt.value); onChange?.(opt.value); } });
+    if (opt.icon) b.append(icon(opt.icon, 18));
+    if (opt.label) b.append(h('span', null, opt.label));
+    el.append(b); return [opt.value, b];
+  });
+  const set = (v) => { el.value = v; btns.forEach(([bv, b]) => b.classList.toggle('on', String(bv) === String(v))); };
+  set(value); el.set = set;
+  return el;
+}
+
+export function chips(options, value, onChange) {
+  const el = h('div', { class: 'chips' });
+  const items = options.map((o) => {
+    const opt = typeof o === 'object' ? o : { value: o, label: o };
+    const c = h('button', { class: 'chip', onClick: () => { set(opt.value); onChange?.(opt.value); } }, opt.icon ? icon(opt.icon, 16) : null, opt.label);
+    el.append(c); return [opt.value, c];
+  });
+  const set = (v) => { el.value = v; items.forEach(([iv, c]) => c.classList.toggle('on', iv === v)); };
+  set(value); el.set = set;
+  return el;
+}
+
+/** Labelled range slider. fmt(v) → display string. */
+export function slider({ label, min = 0, max = 100, step = 1, value = 0, unit = '', fmt, onInput, onChange, cls = '', hint }) {
+  const disp = h('span', { class: 'sl-val' });
+  const input = h('input', { type: 'range', min, max, step, value });
+  const paint = () => {
+    const v = +input.value, p = ((v - min) / (max - min)) * 100;
+    input.style.setProperty('--p', p + '%');
+    disp.textContent = fmt ? fmt(v) : `${+v.toFixed(4)}${unit}`;
+  };
+  input.addEventListener('input', () => { paint(); onInput?.(+input.value); });
+  input.addEventListener('change', () => onChange?.(+input.value));
+  paint();
+  const el = h('div', { class: `slider ${cls}` },
+    label != null ? h('div', { class: 'sl-head' }, h('span', { class: 'sl-label' }, label), disp) : null,
+    input, hint ? h('div', { class: 'sl-hint' }, hint) : null);
+  el.input = input;
+  el.set = (v) => { input.value = v; paint(); };
+  Object.defineProperty(el, 'value', { get: () => +input.value });
+  return el;
+}
+
+export function row({ icon: ic, appIconName, title, subtitle, trailing, onClick, cls = '' }) {
+  return h('div', { class: `row ${onClick ? 'clickable' : ''} ${cls}`, onClick },
+    ic ? h('div', { class: 'row-ic' }, icon(ic, 22)) : null,
+    appIconName ? appIcon(appIconName, 44, 'row-app') : null,
+    h('div', { class: 'row-main' }, h('div', { class: 'row-title' }, title), subtitle ? h('div', { class: 'row-sub' }, subtitle) : null),
+    trailing ? h('div', { class: 'row-trail' }, trailing) : null);
+}
+
+export function section(title, ...kids) {
+  return h('section', { class: 'sect' }, title ? h('h3', { class: 'sect-title' }, title) : null, h('div', { class: 'sect-body' }, ...kids));
+}
+
+export function avatar(name, size = 40, color) {
+  const hue = [...name].reduce((a, c) => a + c.charCodeAt(0) * 17, 0) % 360;
+  const initials = name.split(/[\s_]/).filter(Boolean).slice(0, 2).map((s) => s[0]).join('').toUpperCase();
+  return h('span', { class: 'avatar', style: { width: size + 'px', height: size + 'px', fontSize: size * 0.38 + 'px', background: color || `linear-gradient(135deg, hsl(${hue} 70% 55%), hsl(${(hue + 40) % 360} 75% 40%))` } }, initials);
+}
+
+/** Simple push/pop view stack with slide transitions (Android fragment back stack). */
+export class ViewStack {
+  constructor(root) { this.root = root; this.stack = []; root.classList.add('vstack'); }
+  get depth() { return this.stack.length; }
+  get top() { return this.stack[this.stack.length - 1]; }
+  push(view, meta = {}) {
+    const wrap = h('div', { class: 'vs-page' }, view);
+    const prev = this.top;
+    this.stack.push({ el: wrap, view, meta });
+    this.root.append(wrap);
+    if (prev) {
+      wrap.classList.add('enter');
+      requestAnimationFrame(() => requestAnimationFrame(() => { wrap.classList.remove('enter'); prev.el.classList.add('behind'); }));
+    }
+    meta.onShow?.();
+    return wrap;
+  }
+  pop() {
+    if (this.stack.length <= 1) return false;
+    const cur = this.stack.pop(), prev = this.top;
+    prev.el.classList.remove('behind');
+    cur.el.classList.add('leave');
+    cur.meta.onHide?.();
+    setTimeout(() => cur.el.remove(), 320);
+    prev.meta.onShow?.();
+    return true;
+  }
+  reset(view, meta) { this.stack.forEach((s) => s.el.remove()); this.stack = []; return this.push(view, meta); }
+}
+
+export function fmtNum(n) {
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + 'K';
+  return String(n);
+}
+export function timeAgo(ts) {
+  const s = Math.max(1, Math.round((Date.now() - ts) / 1000));
+  if (s < 60) return `${s}s`;
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  return `${Math.floor(s / 86400)}d`;
+}
+export function fmtDuration(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+export function fmtMs(ms) {
+  const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000), c = Math.floor((ms % 1000) / 10);
+  return `${m}:${String(s).padStart(2, '0')}.${String(c).padStart(2, '0')}`;
+}
+export function cssVar(name, el = document.documentElement) { return getComputedStyle(el).getPropertyValue(name).trim(); }
+
+/** Install Material-style ripple on any element with .rip/.btn/.row.clickable etc. */
+export function installRipple(root) {
+  root.addEventListener('pointerdown', (e) => {
+    const t = e.target.closest('.btn, .icon-btn, .row.clickable, .chip, .seg-btn, .rip, .tile, .nav-btn');
+    if (!t || t.disabled || document.documentElement.classList.contains('no-anim')) return;
+    const r = t.getBoundingClientRect(), k = r.width / t.offsetWidth || 1;
+    const d = Math.max(t.offsetWidth, t.offsetHeight) * 2.2;
+    const rip = h('span', { class: 'ripple', style: { width: d + 'px', height: d + 'px', left: (e.clientX - r.left) / k - d / 2 + 'px', top: (e.clientY - r.top) / k - d / 2 + 'px' } });
+    if (getComputedStyle(t).position === 'static') t.style.position = 'relative';
+    t.append(rip);
+    setTimeout(() => rip.remove(), 600);
+  });
+}

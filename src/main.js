@@ -1,0 +1,157 @@
+// Frontier OS boot sequence. Order matters: core → UI overlays → services → shell.
+import { OS } from './os/system.js';
+import { Settings, WALLPAPERS } from './os/settings.js';
+import { PackageManager } from './os/packages.js';
+import { Overlay } from './os/overlay.js';
+import { NotificationManager, Shade } from './os/notifications.js';
+import { WindowManager } from './os/wm.js';
+import { Launcher } from './os/launcher.js';
+import { StatusBar, NavBar } from './os/bars.js';
+import { installRipple, h, icon } from './os/ui.js';
+import { AudioService } from './services/audio.js';
+import { VehicleService } from './services/vehicle.js';
+import { MatchService } from './services/match.js';
+import { CommsService } from './services/comms.js';
+import { NavService } from './services/nav.js';
+import { FeedService } from './services/feed.js';
+import { Wallpaper } from './gfx/wallpaper.js';
+import { setRendererPreference, getGPU, gpuInfo } from './gfx/gpu.js';
+
+const $ = (id) => document.getElementById(id);
+const bootBar = document.querySelector('#boot .boot-bar i');
+const bootSub = document.querySelector('#boot .boot-sub');
+const step = (p, msg) => { bootBar.style.width = p + '%'; bootSub.textContent = msg; };
+
+function fitStage() {
+  const stage = $('stage');
+  const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  OS.scale = k;
+  stage.style.transform = `scale(${k})`;
+  stage.style.left = (window.innerWidth - 1920 * k) / 2 + 'px';
+  stage.style.top = (window.innerHeight - 1080 * k) / 2 + 'px';
+}
+
+async function boot() {
+  OS.stage = $('stage');
+  fitStage(); window.addEventListener('resize', fitStage);
+  const params = new URLSearchParams(location.search);
+  if (params.has('reset')) OS.storage.wipe();
+
+  step(10, 'Loading settings…');
+  OS.settings = new Settings();
+  const rp = params.get('gpu') === '0' ? 'canvas' : OS.settings.get('renderer');
+  setRendererPreference(rp === 'auto' ? null : rp);
+  OS.packages = new PackageManager();
+  OS.audio = new AudioService();
+
+  step(25, 'Starting system UI…');
+  OS.ui = new Overlay($('overlay'));
+  OS.notifications = new NotificationManager($('headsup'));
+
+  step(45, 'Starting vehicle services…');
+  OS.services.vehicle = new VehicleService();
+  OS.services.match = new MatchService();
+  OS.services.comms = new CommsService();
+  OS.services.nav = new NavService();
+  OS.services.feed = new FeedService();
+
+  step(65, 'Starting window manager…');
+  OS.wm = new WindowManager($('layer'), $('ov-ui'));
+  OS.shade = new Shade($('shade'));
+  step(75, 'Starting launcher…');
+  OS.launcher = new Launcher($('home'), $('drawer'));
+  OS.statusBar = new StatusBar($('statusbar'));
+  OS.navBar = new NavBar($('navbar'));
+
+  step(88, 'Initialising graphics…');
+  await getGPU();
+  const wp = new Wallpaper($('wallpaper'));
+  OS.wallpaper = wp;
+  const applyWall = () => {
+    const s = OS.settings, w = WALLPAPERS.find((x) => x.id === s.get('wallpaper')) || WALLPAPERS[0];
+    const day = s.get('theme') === 'day';
+    wp.configure({ mode: w.mode, accent: s.get('accent'), accent2: s.get('accent2'), bg: day ? '#c9ced8' : s.get('theme') === 'amoled' ? '#000000' : s.get('theme') === 'graphite' ? '#15171b' : '#05070a', dim: s.get('wallpaperDim'), live: s.get('liveWallpaper') });
+  };
+  OS.bus.on('settings', applyWall); applyWall();
+  OS.bus.on('launcher:visible', (v) => (v || OS.wm.mode === 'overview' ? wp.start() : wp.stop()));
+  wp.start();
+
+  installRipple(OS.stage);
+  installKeys();
+  installDevOverlays();
+  OS.bus.on('wm:changed', ({ mode }) => $('statusbar').classList.toggle('on-app', mode === 'app'));
+
+  step(100, 'Ready');
+  setTimeout(() => $('boot').classList.add('gone'), 250);
+  setTimeout(() => $('boot').remove(), 1000);
+  if (OS.settings.get('lockScreen') && !params.has('nolock')) showLock();
+  else welcome();
+  console.info(`[Frontier] booted · renderer ${gpuInfo.backend}`);
+}
+
+function welcome() {
+  if (OS.storage.get('welcomed', false)) return;
+  OS.storage.set('welcomed', true);
+  setTimeout(() => OS.notifications.post({ app: 'settings', title: 'Welcome to Frontier OS', text: 'Swipe up for all apps · pull down for quick settings · long-press icons to rearrange', action: { app: 'settings' } }), 1500);
+  setTimeout(() => OS.notifications.post({ app: 'store', title: '3 app updates available', text: 'Feed, Team Radio and Telemetry', action: { app: 'store', intent: { tab: 'updates' } } }), 7000);
+}
+
+function showLock() {
+  const s = OS.settings, T = OS.services.vehicle.telemetry;
+  const time = h('div', { class: 'lk-time' }), date = h('div', { class: 'lk-date' });
+  const notifs = h('div', { class: 'lk-notifs' });
+  const lock = h('div', { id: 'lock' },
+    h('div', { class: 'lk-brand' }, icon('car', 26), 'Frontier'),
+    time, date,
+    h('div', { class: 'lk-car' }, h('span', null, icon('bolt', 26), `${Math.round(T.charge)}%`), h('span', null, icon('route', 26), s.dist(T.range * 1000)), h('span', null, icon('sun', 26), s.temp(T.outsideTemp)), h('span', null, icon('drivetrain', 26), OS.services.vehicle.config.drivetrain.layout)),
+    notifs,
+    h('div', { class: 'lk-hint' }, h('span', { html: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg>' }), 'Swipe up or tap to unlock'));
+  OS.stage.append(lock);
+  const tick = () => { time.textContent = s.time().replace(/ (AM|PM)/, ''); date.textContent = s.date(); };
+  tick(); const t = setInterval(tick, 1000);
+  let y0 = null, done = false;
+  const unlock = () => {
+    if (done) return; done = true; clearInterval(t);
+    lock.style.transform = ''; lock.classList.add('gone'); OS.audio.uiSound('unlock');
+    setTimeout(() => lock.remove(), 600); welcome();
+  };
+  lock.addEventListener('pointerdown', (e) => { y0 = e.clientY; lock.style.transition = 'none'; });
+  lock.addEventListener('pointermove', (e) => { if (y0 == null) return; const dy = Math.min(0, (e.clientY - y0) / OS.scale); lock.style.transform = `translateY(${dy}px)`; lock.style.opacity = String(1 + dy / 700); });
+  lock.addEventListener('pointerup', (e) => {
+    if (y0 == null) return; const dy = (e.clientY - y0) / OS.scale; y0 = null; lock.style.transition = '';
+    if (dy < -160 || Math.abs(dy) < 8) unlock(); else { lock.style.transform = ''; lock.style.opacity = ''; }
+  });
+  OS.bus.on('notifications:changed', () => { if (done) return; notifs.replaceChildren(...OS.notifications.list.slice(0, 3).map((n) => h('div', { class: 'lk-notif' }, icon('bell', 22), h('b', null, n.title)))); });
+}
+
+function installKeys() {
+  window.addEventListener('keydown', (e) => {
+    if (e.target.matches?.('input, textarea')) { if (e.key === 'Escape') e.target.blur(); return; }
+    if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); OS.wm.back(); }
+    else if (e.key === 'Home' || (e.key === 'h' && e.altKey)) { OS.shade.close(); OS.launcher.closeDrawer(); OS.wm.home(); }
+    else if (e.key === 'F3' || (e.key === 'r' && e.altKey)) { OS.wm.toggleOverview(); }
+    else if (e.key === 'F2') OS.shade.toggle();
+    else if (e.key === ' ' && !e.repeat && !OS.wm.fg) { OS.services.comms.startTransmit(); }
+    else if (e.key === 'ArrowRight' && !OS.wm.fg) OS.launcher.goPage(OS.launcher.page + 1);
+    else if (e.key === 'ArrowLeft' && !OS.wm.fg) OS.launcher.goPage(OS.launcher.page - 1);
+  });
+  window.addEventListener('keyup', (e) => { if (e.key === ' ' && OS.services.comms.transmitting === 'ptt') OS.services.comms.stopTransmit(); });
+}
+
+function installDevOverlays() {
+  let fpsEl = null, raf = 0;
+  const fps = () => {
+    if (OS.settings.get('showFps')) {
+      if (!fpsEl) { fpsEl = h('div', { class: 'fps' }); OS.stage.append(fpsEl); let n = 0, t0 = performance.now(); const loop = (t) => { n++; if (t - t0 > 500) { fpsEl.textContent = `${Math.round(n * 1000 / (t - t0))} fps · ${gpuInfo.backend}`; n = 0; t0 = t; } raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop); }
+    } else if (fpsEl) { cancelAnimationFrame(raf); fpsEl.remove(); fpsEl = null; }
+  };
+  OS.bus.on('settings', fps); fps();
+  OS.stage.addEventListener('pointerdown', (e) => {
+    if (!OS.settings.get('showTouches')) return;
+    const r = OS.stage.getBoundingClientRect();
+    const d = h('div', { class: 'touch-dot', style: { left: (e.clientX - r.left) / OS.scale + 'px', top: (e.clientY - r.top) / OS.scale + 'px' } });
+    OS.stage.append(d); setTimeout(() => d.remove(), 350);
+  }, { capture: true });
+}
+
+boot().catch((e) => { console.error(e.stack || e); bootSub.textContent = 'Boot failed: ' + e.message; });

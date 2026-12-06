@@ -1,0 +1,145 @@
+// Notification manager + heads-up banners + notification shade with quick settings.
+import { OS } from './system.js';
+import { h, icon, appIcon, clear, timeAgo, slider } from './ui.js';
+
+let nid = 1;
+export class NotificationManager {
+  constructor(headsUpRoot) {
+    this.list = [];
+    this.hu = headsUpRoot;
+    this.muted = new Set(OS.storage.get('notif.muted', []));
+  }
+  post({ app, title, text, icon: ic, action, actions, silent, ongoing }) {
+    if (this.muted.has(app)) return null;
+    const n = { id: nid++, app, title, text, icon: ic || OS.packages.get(app)?.icon || 'settings', action, actions, ts: Date.now(), ongoing };
+    this.list.unshift(n);
+    if (this.list.length > 40) this.list.pop();
+    OS.bus.emit('notifications:changed', this.list);
+    if (!silent && !OS.settings.get('dnd') && OS.settings.get('headsUp')) this._headsUp(n);
+    if (!silent && !OS.settings.get('dnd')) OS.audio?.uiSound('notify');
+    return n.id;
+  }
+  dismiss(id) { this.list = this.list.filter((n) => n.id !== id); OS.bus.emit('notifications:changed', this.list); }
+  clearAll() { this.list = this.list.filter((n) => n.ongoing); OS.bus.emit('notifications:changed', this.list); }
+  setMuted(app, muted) { if (muted) this.muted.add(app); else this.muted.delete(app); OS.storage.set('notif.muted', [...this.muted]); }
+  activate(n) {
+    this.dismiss(n.id);
+    OS.shade?.close();
+    if (n.action?.app) OS.launch(n.action.app, n.action.intent || {});
+  }
+  _headsUp(n) {
+    const pkg = OS.packages.get(n.app);
+    const el = h('div', { class: 'heads-up' },
+      appIcon(n.icon, 56),
+      h('div', { class: 'hu-main' }, h('div', { class: 'hu-app' }, pkg?.name || n.app, ' · now'), h('div', { class: 'hu-title' }, n.title), n.text ? h('div', { class: 'hu-text' }, n.text) : null),
+      n.actions ? h('div', { class: 'hu-actions' }, ...n.actions.map((a) => h('button', { class: 'btn btn-tonal btn-sm', onClick: (e) => { e.stopPropagation(); dismiss(); this.dismiss(n.id); a.onClick?.(); } }, a.label))) : null);
+    const dismiss = () => { el.classList.remove('in'); setTimeout(() => el.remove(), 300); };
+    el.addEventListener('click', () => { dismiss(); this.activate(n); });
+    let y0 = null;
+    el.addEventListener('pointerdown', (e) => { y0 = e.clientY; });
+    el.addEventListener('pointermove', (e) => { if (y0 != null && e.clientY - y0 < -30) { y0 = null; dismiss(); } });
+    clear(this.hu).append(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+    setTimeout(dismiss, 5000);
+  }
+}
+
+export class Shade {
+  constructor(root) {
+    this.root = root;
+    this.open = false;
+    this.panel = h('div', { class: 'shade-panel' });
+    root.append(this.panel);
+    root.addEventListener('pointerdown', (e) => { if (e.target === root) this.close(); });
+    this._build();
+    OS.bus.on('notifications:changed', () => this._renderList());
+    OS.bus.on('settings', () => this._syncTiles());
+    setInterval(() => { if (this.open) this._renderHeader(); }, 1000);
+  }
+  _build() {
+    this.header = h('div', { class: 'shade-head' });
+    this.tilesEl = h('div', { class: 'qs-tiles' });
+    const T = (id, label, ic, key, onTap) => {
+      const tile = h('button', { class: 'tile', dataset: { key: key || '' } }, h('span', { class: 'tile-ic' }, icon(ic, 26)), h('span', { class: 'tile-text' }, h('span', { class: 'tile-label' }, label), h('span', { class: 'tile-state' })));
+      tile.addEventListener('click', () => { if (key) OS.settings.set(key, !OS.settings.get(key)); onTap?.(); this._syncTiles(); });
+      return tile;
+    };
+    this.tiles = [
+      T('wifi', 'Wi-Fi', 'wifi', 'wifi'), T('bt', 'Bluetooth', 'bluetooth', 'bluetooth'), T('dnd', 'Do not disturb', 'bellOff', 'dnd'),
+      T('comms', 'Comms mute', 'micOff', null, () => { const c = OS.services.comms; c.setSelfMute(!c.selfMuted); }),
+      T('night', 'Night light', 'moon', 'nightLight'), T('loc', 'Location', 'location', 'location'),
+      T('eco', 'Eco mode', 'leaf', 'ecoMode'), T('theme', 'Day theme', 'sun', null, () => OS.settings.set('theme', OS.settings.get('theme') === 'day' ? 'midnight' : 'day')),
+    ];
+    this.tilesEl.append(...this.tiles);
+    this.bright = slider({ label: null, min: 0.3, max: 1, step: 0.01, value: OS.settings.get('brightness'), onInput: (v) => OS.settings.set('brightness', v), cls: 'qs-bright' });
+    this.volume = slider({ label: null, min: 0, max: 1, step: 0.01, value: OS.audio?.master ?? 0.7, onInput: (v) => OS.audio?.setMaster(v), cls: 'qs-vol' });
+    this.listEl = h('div', { class: 'notif-list' });
+    this.panel.append(this.header,
+      this.tilesEl,
+      h('div', { class: 'qs-sliders' }, h('div', { class: 'qs-sl' }, icon('sun', 24), this.bright), h('div', { class: 'qs-sl' }, icon('volume', 24), this.volume)),
+      h('div', { class: 'notif-head' }, h('span', null, 'Notifications'), h('button', { class: 'btn btn-text btn-sm', onClick: () => OS.notifications.clearAll() }, 'Clear all')),
+      this.listEl,
+      h('div', { class: 'shade-grip' }));
+    this._renderHeader(); this._syncTiles(); this._renderList();
+    // drag up to close
+    let y0 = null;
+    this.panel.addEventListener('pointerdown', (e) => { if (e.target.closest('input,button,.notif')) return; y0 = e.clientY; });
+    window.addEventListener('pointermove', (e) => { if (y0 != null && (e.clientY - y0) / OS.scale < -80) { y0 = null; this.close(); } });
+    window.addEventListener('pointerup', () => { y0 = null; });
+  }
+  _renderHeader() {
+    const s = OS.settings;
+    clear(this.header).append(
+      h('div', { class: 'sh-time' }, s.time()),
+      h('div', { class: 'sh-date' }, s.date()),
+      h('div', { class: 'sh-spacer' }),
+      h('button', { class: 'icon-btn', title: 'Settings', onClick: () => { this.close(); OS.launch('settings'); }, html: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4L5.3 5.3"/></svg>' }));
+  }
+  _syncTiles() {
+    const s = OS.settings;
+    for (const t of this.tiles) {
+      const key = t.dataset.key;
+      let on;
+      if (key) on = !!s.get(key);
+      else if (t.textContent.includes('Comms')) on = !!OS.services.comms?.selfMuted;
+      else on = s.get('theme') === 'day';
+      t.classList.toggle('on', on);
+      t.querySelector('.tile-state').textContent = on ? 'On' : 'Off';
+    }
+    this.bright?.set(s.get('brightness'));
+  }
+  _renderList() {
+    const list = OS.notifications.list;
+    clear(this.listEl);
+    if (!list.length) { this.listEl.append(h('div', { class: 'notif-empty' }, 'No notifications')); return; }
+    for (const n of list) {
+      const pkg = OS.packages.get(n.app);
+      const el = h('div', { class: 'notif' },
+        appIcon(n.icon, 48),
+        h('div', { class: 'notif-main' }, h('div', { class: 'notif-app' }, `${pkg?.name || n.app} · ${timeAgo(n.ts)}`), h('div', { class: 'notif-title' }, n.title), n.text ? h('div', { class: 'notif-text' }, n.text) : null),
+        n.ongoing ? null : h('button', { class: 'icon-btn notif-x', onClick: (e) => { e.stopPropagation(); el.classList.add('swipe'); setTimeout(() => OS.notifications.dismiss(n.id), 200); } }, icon('close', 20)));
+      el.addEventListener('click', () => OS.notifications.activate(n));
+      // swipe sideways to dismiss
+      let x0 = null;
+      el.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+      el.addEventListener('pointermove', (e) => { if (x0 == null || n.ongoing) return; const dx = (e.clientX - x0) / OS.scale; el.style.transform = `translateX(${dx}px)`; el.style.opacity = String(1 - Math.abs(dx) / 400); if (Math.abs(dx) > 220) { x0 = null; OS.notifications.dismiss(n.id); } });
+      el.addEventListener('pointerup', () => { x0 = null; el.style.transform = ''; el.style.opacity = ''; });
+      this.listEl.append(el);
+    }
+  }
+  toggle() { this.open ? this.close() : this.show(); }
+  show() {
+    if (this.open) return;
+    this.open = true; this._renderHeader(); this._syncTiles(); this._renderList();
+    this.volume.set(OS.audio?.master ?? 0.7);
+    this.root.classList.add('open');
+    this._rmBack = OS.wm.pushBackHandler(() => { this._rmBack = null; this.close(); });
+    OS.bus.emit('shade', true);
+  }
+  close() {
+    if (!this.open) return;
+    this.open = false; this.root.classList.remove('open');
+    if (this._rmBack) { const f = this._rmBack; this._rmBack = null; f(); }
+    OS.bus.emit('shade', false);
+  }
+}
