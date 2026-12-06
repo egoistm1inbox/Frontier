@@ -19,6 +19,7 @@
 #include "Engine/NetworkingSpace/Policies/SessionLifecyclePolicy.h"
 #include "Engine/NetworkingSpace/Policies/TransportSelectionPolicy.h"
 #include "Engine/NetworkingSpace/RemoteDirectiveRouter.h"
+#include "Engine/NetworkingSpace/Transports/EpicIdentityDocumentDecoder.h"
 #include "Engine/NetworkingSpace/Transports/EpicOnlineTransport.h"
 #include "Engine/NetworkingSpace/Transports/LoopbackTransport.h"
 #include "Engine/NetworkingSpace/Transports/PhotonRealtimeTransport.h"
@@ -390,6 +391,52 @@ int main()
             FallbackOutcome.Resolution == SessionRegistrationResolution::LifecycleOnlyClientPolicySkip &&
             FallbackOutcome.UnregisteredMode,
             "Client-policy restriction code degrades cleanly to unregistered lifecycle-only session mode");
+
+        // EOS identity documents: tracked public identifiers + Git-ignored .secrets.toml client secret
+        const std::string IdentityToml =
+            "[EpicOnlineIdentity]\nProductName = 'Frontier'\nProductVersion = '1.0.0'\n"
+            "ProductIdentifier = 'a1b2c3d4e5f60718293a4b5c6d7e8f90'\nSandboxIdentifier = 'f00dfeedf00dfeedf00dfeedf00dfeed'\n"
+            "DeploymentIdentifier = '0123456789abcdef0123456789abcdef'\nClientIdentifier = 'xyza7891TestClientIdentifier'\n";
+        const std::string SecretToml = "[EpicOnlineSecrets]\nClientSecret = 'SuperSecretClientValue/42'\nEncryptionHexKey = ''\n";
+        EpicSessionCredentials DecodedIdentity{};
+        std::string IdentityDiagnostic{};
+        Board.Verify(
+            DecodeEpicIdentityText(IdentityToml, SecretToml, DecodedIdentity, IdentityDiagnostic) == EpicIdentityDocumentOutcome::Decoded &&
+            DecodedIdentity.ProductIdentifier == "a1b2c3d4e5f60718293a4b5c6d7e8f90" &&
+            DecodedIdentity.ClientIdentifier == "xyza7891TestClientIdentifier" &&
+            DecodedIdentity.ClientSecret == "SuperSecretClientValue/42" &&
+            IdentityDiagnostic.find("SuperSecretClientValue") == std::string::npos,
+            "EOS identity decoder reads public identifiers + local client secret with a secret-free diagnostic");
+
+        Board.Verify(
+            DecodeEpicIdentityText(IdentityToml + "ClientSecret = 'LeakedValue'\n", SecretToml, DecodedIdentity, IdentityDiagnostic) ==
+                EpicIdentityDocumentOutcome::SecretInIdentityDocument &&
+            IdentityDiagnostic.find("LeakedValue") == std::string::npos,
+            "EOS identity decoder refuses a client secret placed in the tracked public document");
+
+        Board.Verify(
+            DecodeEpicIdentityText("[EpicOnlineIdentity]\nProductIdentifier = 'abc'\n", SecretToml, DecodedIdentity, IdentityDiagnostic) ==
+                EpicIdentityDocumentOutcome::IdentifierMissing,
+            "EOS identity decoder rejects missing sandbox/deployment/client identifiers");
+
+        Board.Verify(
+            DecodeEpicIdentityText(IdentityToml, "[EpicOnlineSecrets]\nClientSecret = 'Value'\nEncryptionHexKey = 'xyz'\n",
+                                   DecodedIdentity, IdentityDiagnostic) == EpicIdentityDocumentOutcome::EncryptionKeyMalformed &&
+            DecodedIdentity.ClientSecret.empty(),
+            "EOS identity decoder rejects a malformed encryption key and scrubs the decoded secret");
+
+        Board.Verify(
+            DecodeEpicIdentityText(IdentityToml, "[EpicOnlineSecrets]\nClientSecret = 'Unterminated\n", DecodedIdentity, IdentityDiagnostic) ==
+                EpicIdentityDocumentOutcome::SecretDocumentMalformed &&
+            IdentityDiagnostic.find("Unterminated") == std::string::npos,
+            "EOS identity decoder reports secret TOML errors by line/column only");
+
+        EpicIdentityDocumentPaths TrackedSecretPaths = ResolveDefaultEpicIdentityDocumentPaths(FRONTIER_REPO_ROOT_DIR);
+        TrackedSecretPaths.SecretDocumentPath.replace_filename("EpicOnlineIdentity.local.toml");
+        Board.Verify(
+            DecodeEpicIdentityDocuments(TrackedSecretPaths, DecodedIdentity, IdentityDiagnostic) ==
+                EpicIdentityDocumentOutcome::SecretDocumentNameRejected,
+            "EOS identity decoder refuses secret documents whose name .gitignore would not exclude");
     }
 
     //--------------------------------------------------------------------------------------------------------------------

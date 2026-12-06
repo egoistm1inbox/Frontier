@@ -41,9 +41,11 @@ bool EpicOnlineTransport::ConfigureCredentials(const EpicSessionCredentials& Can
 }
 
 bool EpicOnlineTransport::InitializeSdk() noexcept { return false; }
+bool EpicOnlineTransport::BeginEpicPersistentLogin() noexcept { return false; }
 bool EpicOnlineTransport::BeginEpicAccountPortalLogin() noexcept { return false; }
+bool EpicOnlineTransport::InvalidatePersistentLogin() noexcept { return false; }
 bool EpicOnlineTransport::ResolveProductUserConsent([[maybe_unused]] bool CreateNewProductUser) noexcept { return false; }
-void EpicOnlineTransport::SignOut() noexcept { ChannelOpen = false; IdentityPhase = EpicIdentityPhase::Unconfigured; }
+void EpicOnlineTransport::SignOut() noexcept { ChannelOpen = false; LoginRoute = EpicLoginRoute::None; IdentityPhase = EpicIdentityPhase::Unconfigured; }
 std::string EpicOnlineTransport::CopyEpicIdentityJwt() const { return {}; }
 bool EpicOnlineTransport::RegisterPeer([[maybe_unused]] uint32_t EndpointIdentifier, [[maybe_unused]] std::string_view ProductId) { return false; }
 void EpicOnlineTransport::UnregisterPeer([[maybe_unused]] uint32_t EndpointIdentifier) noexcept {}

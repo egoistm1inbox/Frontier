@@ -185,9 +185,30 @@ bool NetworkingExtension::ConfigureEpicIdentity(const EpicSessionCredentials& Cr
     return EpicChannel.ConfigureCredentials(Credentials);
 }
 
+bool NetworkingExtension::BeginEpicPersistentLogin() noexcept
+{
+    return EpicChannel.BeginEpicPersistentLogin();
+}
+
 bool NetworkingExtension::BeginEpicAccountPortalLogin() noexcept
 {
     return EpicChannel.BeginEpicAccountPortalLogin();
+}
+
+void NetworkingExtension::SignOutEpicIdentity() noexcept
+{
+    if (ActiveCategory == TransportChannelCategory::EpicOnline)
+    {
+        FailedTransportBitmask |= DeriveTransportBit(TransportChannelCategory::EpicOnline);
+        (void)ActivatePreferredOrFallbackTransport();
+    }
+    EpicChannel.SignOut();
+}
+
+bool NetworkingExtension::InvalidateEpicPersistentLogin() noexcept
+{
+    SignOutEpicIdentity();
+    return EpicChannel.InvalidatePersistentLogin();
 }
 
 bool NetworkingExtension::ResolveEpicProductUserConsent(bool CreateNewProductUser) noexcept

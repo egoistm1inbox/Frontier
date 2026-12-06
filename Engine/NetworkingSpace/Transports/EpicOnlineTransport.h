@@ -42,6 +42,13 @@ enum class EpicIdentityPhase : uint8_t
     Failed,
 };
 
+enum class EpicLoginRoute : uint8_t
+{
+    None,
+    PersistentRefreshToken, // Desktop keychain refresh token written by a previous successful Account Portal login
+    AccountPortal,          // Epic Account Portal (EOS overlay on Windows) with explicit player credential entry
+};
+
 enum class EpicSessionPhase : uint8_t
 {
     None,
@@ -68,10 +75,13 @@ public:
 
     [[nodiscard]] bool ConfigureCredentials(const EpicSessionCredentials& Credentials);
     [[nodiscard]] bool InitializeSdk() noexcept;
-    [[nodiscard]] bool BeginEpicAccountPortalLogin() noexcept;
+    [[nodiscard]] bool BeginEpicPersistentLogin() noexcept;    // Refresh token first, Account Portal fallback
+    [[nodiscard]] bool BeginEpicAccountPortalLogin() noexcept; // Always shows the Account Portal
     [[nodiscard]] bool ResolveProductUserConsent(bool CreateNewProductUser) noexcept;
     void               SignOut() noexcept;
+    [[nodiscard]] bool InvalidatePersistentLogin() noexcept;   // Deletes the stored refresh token, then signs out
     [[nodiscard]] EpicIdentityPhase QueryIdentityPhase() const noexcept { return IdentityPhase; }
+    [[nodiscard]] EpicLoginRoute    QueryLoginRoute() const noexcept { return LoginRoute; }
     [[nodiscard]] std::string_view QueryProductUserIdentifier() const noexcept { return ProductUserIdentifier; }
     [[nodiscard]] std::string       CopyEpicIdentityJwt() const;
 
@@ -112,6 +122,7 @@ private:
     LoopbackPacketSwitch* SimulatedBridge = nullptr;
     uint32_t LocalEndpoint = 1u;
     EpicIdentityPhase IdentityPhase = EpicIdentityPhase::Unconfigured;
+    EpicLoginRoute LoginRoute = EpicLoginRoute::None;
     EpicSessionPhase SessionPhase = EpicSessionPhase::None;
     std::string ProductUserIdentifier{};
     std::string ActiveSessionName{};

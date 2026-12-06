@@ -1526,6 +1526,7 @@ set(FRONTIER_ENGINE_SOURCES
     Engine/NetworkingSpace/Policies/SessionLifecyclePolicy.cpp
     Engine/NetworkingSpace/Transports/LoopbackTransport.cpp
     Engine/NetworkingSpace/Transports/SocketTransport.cpp
+    Engine/NetworkingSpace/Transports/EpicIdentityDocumentDecoder.cpp
     Engine/Workspaces/Revision/ContentRegion.cpp
     Engine/Workspaces/Revision/NonLinearHistory.cpp
     Engine/Workspaces/Revision/OperationRecorder.cpp
@@ -1790,6 +1791,15 @@ if(NOT ANDROID AND FRONTIER_PROFILE STREQUAL "Editor")
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
         COMMENT "Generating & verifying zero-abbreviation Content/ .Space repository"
     )
+endif()
+
+# Console EOS sign-in (refresh token -> Account Portal fallback) driven by Configuration/EpicOnlineIdentity*.toml.
+# Builds in every desktop profile; without FRONTIER_ENABLE_EOS_SDK it exits with code 2 and a reconfigure hint.
+if(NOT ANDROID)
+    add_executable(FrontierEpicSignIn Engine/Tools/EpicSignInConsole.cpp)
+    target_compile_definitions(FrontierEpicSignIn PRIVATE "FRONTIER_REPO_ROOT_DIR=\"${CMAKE_SOURCE_DIR}\"")
+    target_link_libraries(FrontierEpicSignIn PRIVATE FrontierEngine)
+    frontier_stage_eos_runtime(FrontierEpicSignIn)
 endif()
 
 #------------------------------------------------------------------------------------------------------------------------

@@ -1,0 +1,17 @@
+# Frontier Epic Online Services identity (public identifiers only — tracked in Git)
+# Copy each value from the EOS Developer Portal: Product Settings -> SDK Download & Credentials.
+# 🔴 Never put ClientSecret or EncryptionHexKey here. They live in EpicOnlineIdentity.secrets.toml (Git-ignored);
+#    the decoder refuses to run if it finds a secret in this file.
+['.DocumentHeader']
+AuthoringWorkspace = 'Frontier.Configuration'
+ContainerSuffix = '.toml'
+DocumentTitle = 'EpicOnlineIdentity'
+SchemaVersion = 1
+
+[EpicOnlineIdentity]
+ProductName = 'Frontier'
+ProductVersion = '1.0.0'
+ProductIdentifier = ''      # Product ID
+SandboxIdentifier = ''      # Sandbox ID (e.g. the Dev sandbox while testing)
+DeploymentIdentifier = ''   # Deployment ID bound to that sandbox
+ClientIdentifier = ''       # Client ID of a client whose policy allows Auth + Connect + P2P + Sessions

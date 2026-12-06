@@ -1,7 +1,8 @@
 /*============================================================================================================================================
                                                            EPICONLINETRANSPORT.CPP
 ============================================================================================================================================*/
-// EOS SDK-backed Auth -> Connect identity, EOS P2P packets, and EOS Sessions host/search/join/leave operations.
+// EOS SDK-backed Auth -> Connect identity (persistent refresh token with Account Portal fallback), EOS P2P packets, and EOS Sessions
+// host/search/join/leave operations.
 
 #include "Engine/NetworkingSpace/Transports/EpicOnlineTransport.h"
 
@@ -14,7 +15,9 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <filesystem>
 #include <mutex>
+#include <system_error>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -70,6 +73,24 @@ std::string RedactedResult(const char* Operation, EOS_EResult Result)
 {
     return std::string("eos=") + Operation + "; result=" + EOS_EResult_ToString(Result);
 }
+
+// Connectivity failures must not pop the Account Portal: the stored refresh token may still be valid once the network returns.
+bool QueryTransientNetworkResult(EOS_EResult Result) noexcept
+{
+    return Result == EOS_EResult::EOS_NoConnection || Result == EOS_EResult::EOS_TimedOut;
+}
+
+// Per-user EOS working directory required by the overlay on Windows and by Title/Player Data Storage on every desktop platform.
+std::string ResolveEosWorkingDirectory()
+{
+    std::error_code Failure{};
+    std::filesystem::path Directory = std::filesystem::temp_directory_path(Failure);
+    if (Failure)
+        return {};
+    Directory /= "FrontierEOS";
+    std::filesystem::create_directories(Directory, Failure);
+    return Failure ? std::string{} : Directory.string();
+}
 }
 
 struct EpicOnlineTransport::SdkState
@@ -90,10 +111,64 @@ struct EpicOnlineTransport::SdkState
     EOS_HSessionDetails PendingSessionDetails = nullptr;
     bool SearchInProgress = false;
     EOS_NotificationId PeerRequestNotification = EOS_INVALID_NOTIFICATIONID;
+    EOS_NotificationId ConnectExpiryNotification = EOS_INVALID_NOTIFICATIONID;
+    EOS_NotificationId AuthStatusNotification = EOS_INVALID_NOTIFICATIONID;
     EOS_P2P_SocketId Socket{};
     std::unordered_map<uint32_t, EOS_ProductUserId> Peers{};
     std::string IdentityJwt{};
+    std::string WorkingDirectory{};
     bool OwnsGlobalRuntime = false;
+    bool ConnectRefreshInFlight = false;
+
+    void RemoveIdentityNotifications() noexcept
+    {
+        if (Connect != nullptr && ConnectExpiryNotification != EOS_INVALID_NOTIFICATIONID)
+            EOS_Connect_RemoveNotifyAuthExpiration(Connect, ConnectExpiryNotification);
+        if (Auth != nullptr && AuthStatusNotification != EOS_INVALID_NOTIFICATIONID)
+            EOS_Auth_RemoveNotifyLoginStatusChanged(Auth, AuthStatusNotification);
+        ConnectExpiryNotification = EOS_INVALID_NOTIFICATIONID;
+        AuthStatusNotification = EOS_INVALID_NOTIFICATIONID;
+    }
+
+    // Drops the local Epic account + product user while keeping the platform alive, so a later login needs no client secret.
+    void ReleaseIdentity(bool IssueRemoteLogout) noexcept
+    {
+        ReleaseSearch();
+        RemoveIdentityNotifications();
+        if (P2P != nullptr && PeerRequestNotification != EOS_INVALID_NOTIFICATIONID)
+        {
+            EOS_P2P_RemoveNotifyPeerConnectionRequest(P2P, PeerRequestNotification);
+            PeerRequestNotification = EOS_INVALID_NOTIFICATIONID;
+        }
+        if (IssueRemoteLogout && Connect != nullptr && ProductUser != nullptr)
+        {
+            EOS_Connect_LogoutOptions ConnectLogout{};
+            ConnectLogout.ApiVersion = EOS_CONNECT_LOGOUT_API_LATEST;
+            ConnectLogout.LocalUserId = ProductUser;
+            EOS_Connect_Logout(Connect, &ConnectLogout, nullptr, OnLogoutIgnored<EOS_Connect_LogoutCallbackInfo>);
+        }
+        if (IssueRemoteLogout && Auth != nullptr && EpicAccount != nullptr)
+        {
+            EOS_Auth_LogoutOptions AuthLogout{};
+            AuthLogout.ApiVersion = EOS_AUTH_LOGOUT_API_LATEST;
+            AuthLogout.LocalUserId = EpicAccount;
+            EOS_Auth_Logout(Auth, &AuthLogout, nullptr, OnLogoutIgnored<EOS_Auth_LogoutCallbackInfo>);
+        }
+        EpicAccount = nullptr;
+        ProductUser = nullptr;
+        PendingContinuanceToken = nullptr;
+        ConsentElapsedSeconds = 0.0;
+        ConnectRefreshInFlight = false;
+        Peers.clear();
+        if (!IdentityJwt.empty())
+        {
+            ZeroSensitiveBytes(std::span<char>(IdentityJwt.data(), IdentityJwt.size()));
+            IdentityJwt.clear();
+        }
+    }
+
+    template <typename LogoutCallbackInfo>
+    static void EOS_CALL OnLogoutIgnored([[maybe_unused]] const LogoutCallbackInfo* Info) {}
 
     void ReleaseSearch() noexcept
     {
@@ -112,12 +187,7 @@ struct EpicOnlineTransport::SdkState
 
     void ReleasePlatform() noexcept
     {
-        ReleaseSearch();
-        if (P2P != nullptr && PeerRequestNotification != EOS_INVALID_NOTIFICATIONID)
-        {
-            EOS_P2P_RemoveNotifyPeerConnectionRequest(P2P, PeerRequestNotification);
-            PeerRequestNotification = EOS_INVALID_NOTIFICATIONID;
-        }
+        ReleaseIdentity(false);
         if (Platform != nullptr)
         {
             EOS_Platform_Release(Platform);
@@ -127,15 +197,6 @@ struct EpicOnlineTransport::SdkState
         Connect = nullptr;
         P2P = nullptr;
         Sessions = nullptr;
-        EpicAccount = nullptr;
-        ProductUser = nullptr;
-        PendingContinuanceToken = nullptr;
-        Peers.clear();
-        if (!IdentityJwt.empty())
-        {
-            ZeroSensitiveBytes(std::span<char>(IdentityJwt.data(), IdentityJwt.size()));
-            IdentityJwt.clear();
-        }
         if (OwnsGlobalRuntime)
         {
             ReleaseEosRuntime();
@@ -150,42 +211,106 @@ struct EpicOnlineTransport::SdkState
         Owner->RedactedDiagnostic = RedactedResult(Operation, Result);
     }
 
+    void IssueAuthLogin(EpicLoginRoute Route) noexcept
+    {
+        EOS_Auth_Credentials AuthCredentials{};
+        AuthCredentials.ApiVersion = EOS_AUTH_CREDENTIALS_API_LATEST;
+        AuthCredentials.Id = nullptr;    // Desktop persistent auth reads the refresh token from the OS keychain
+        AuthCredentials.Token = nullptr;
+        AuthCredentials.Type = Route == EpicLoginRoute::PersistentRefreshToken
+            ? EOS_ELoginCredentialType::EOS_LCT_PersistentAuth
+            : EOS_ELoginCredentialType::EOS_LCT_AccountPortal;
+        EOS_Auth_LoginOptions Options{};
+        Options.ApiVersion = EOS_AUTH_LOGIN_API_LATEST;
+        Options.Credentials = &AuthCredentials;
+        Options.ScopeFlags = static_cast<EOS_EAuthScopeFlags>(ToEosScopeMask(Owner->Credentials.RequestedScopeMask));
+        Owner->LoginRoute = Route;
+        Owner->IdentityPhase = EpicIdentityPhase::AuthPending;
+        Owner->RedactedDiagnostic = Route == EpicLoginRoute::PersistentRefreshToken
+            ? "eos=persistent_login_pending"
+            : "eos=account_portal_login_pending";
+        EOS_Auth_Login(Auth, &Options, this, OnAuthLogin);
+    }
+
+    // Exchanges the current Epic ID token for an EOS Connect product user (initial login and hourly Connect refresh).
+    bool IssueConnectLogin() noexcept
+    {
+        if (Auth == nullptr || Connect == nullptr || EpicAccount == nullptr)
+            return false;
+        EOS_Auth_CopyIdTokenOptions CopyOptions{};
+        CopyOptions.ApiVersion = EOS_AUTH_COPYIDTOKEN_API_LATEST;
+        CopyOptions.AccountId = EpicAccount;
+        EOS_Auth_IdToken* IdToken = nullptr;
+        const EOS_EResult CopyResult = EOS_Auth_CopyIdToken(Auth, &CopyOptions, &IdToken);
+        if (CopyResult != EOS_EResult::EOS_Success || IdToken == nullptr || IdToken->JsonWebToken == nullptr)
+        {
+            if (IdToken != nullptr)
+                EOS_Auth_IdToken_Release(IdToken);
+            Fail("auth_identity_token_unavailable", CopyResult);
+            return false;
+        }
+        if (!IdentityJwt.empty())
+            ZeroSensitiveBytes(std::span<char>(IdentityJwt.data(), IdentityJwt.size()));
+        IdentityJwt.assign(IdToken->JsonWebToken);
+        EOS_Auth_IdToken_Release(IdToken);
+
+        EOS_Connect_Credentials ConnectCredentials{};
+        ConnectCredentials.ApiVersion = EOS_CONNECT_CREDENTIALS_API_LATEST;
+        ConnectCredentials.Type = EOS_EExternalCredentialType::EOS_ECT_EPIC_ID_TOKEN;
+        ConnectCredentials.Token = IdentityJwt.c_str();
+        EOS_Connect_LoginOptions LoginOptions{};
+        LoginOptions.ApiVersion = EOS_CONNECT_LOGIN_API_LATEST;
+        LoginOptions.Credentials = &ConnectCredentials;
+        EOS_Connect_Login(Connect, &LoginOptions, this, OnConnectLogin);
+        return true;
+    }
+
+    static void EOS_CALL OnDeletePersistentAuthThenPortal(const EOS_Auth_DeletePersistentAuthCallbackInfo* Info)
+    {
+        if (Info == nullptr || Info->ClientData == nullptr)
+            return;
+        auto& State = *static_cast<SdkState*>(Info->ClientData);
+        if (State.Auth != nullptr)
+            State.IssueAuthLogin(EpicLoginRoute::AccountPortal);
+    }
+
+    static void EOS_CALL OnDeletePersistentAuthIgnored([[maybe_unused]] const EOS_Auth_DeletePersistentAuthCallbackInfo* Info) {}
+
     static void EOS_CALL OnAuthLogin(const EOS_Auth_LoginCallbackInfo* Info)
     {
         if (Info == nullptr || Info->ClientData == nullptr)
             return;
         auto& State = *static_cast<SdkState*>(Info->ClientData);
         EpicOnlineTransport& Self = *State.Owner;
-        if (Info->ResultCode != EOS_EResult::EOS_Success || !EOS_EpicAccountId_IsValid(Info->SelectedAccountId))
+        if (Info->ResultCode != EOS_EResult::EOS_Success || !EOS_EpicAccountId_IsValid(Info->LocalUserId))
         {
-            State.Fail("auth_login_failed", Info->ResultCode);
+            if (Self.LoginRoute == EpicLoginRoute::PersistentRefreshToken)
+            {
+                if (QueryTransientNetworkResult(Info->ResultCode))
+                {
+                    State.Fail("persistent_login_offline", Info->ResultCode);
+                    return;
+                }
+                if (Info->ResultCode == EOS_EResult::EOS_NotFound)
+                {
+                    State.IssueAuthLogin(EpicLoginRoute::AccountPortal); // First run on this device: no stored token yet
+                    return;
+                }
+                // Stored token is stale, revoked, or bound to another sandbox/deployment: drop it, then ask the player.
+                EOS_Auth_DeletePersistentAuthOptions DeleteOptions{};
+                DeleteOptions.ApiVersion = EOS_AUTH_DELETEPERSISTENTAUTH_API_LATEST;
+                DeleteOptions.RefreshToken = nullptr;
+                Self.RedactedDiagnostic = RedactedResult("persistent_login_rejected_portal_fallback", Info->ResultCode);
+                EOS_Auth_DeletePersistentAuth(State.Auth, &DeleteOptions, &State, OnDeletePersistentAuthThenPortal);
+                return;
+            }
+            State.Fail(Info->ResultCode == EOS_EResult::EOS_Canceled ? "account_portal_cancelled" : "auth_login_failed", Info->ResultCode);
             return;
         }
-        State.EpicAccount = Info->SelectedAccountId;
-        EOS_Auth_CopyIdTokenOptions CopyOptions{};
-        CopyOptions.ApiVersion = EOS_AUTH_COPYIDTOKEN_API_LATEST;
-        CopyOptions.AccountId = State.EpicAccount;
-        EOS_Auth_IdToken* IdToken = nullptr;
-        const EOS_EResult CopyResult = EOS_Auth_CopyIdToken(State.Auth, &CopyOptions, &IdToken);
-        if (CopyResult != EOS_EResult::EOS_Success || IdToken == nullptr || IdToken->JsonWebToken == nullptr)
-        {
-            if (IdToken != nullptr)
-                EOS_Auth_IdToken_Release(IdToken);
-            State.Fail("auth_identity_token_unavailable", CopyResult);
-            return;
-        }
-        State.IdentityJwt.assign(IdToken->JsonWebToken);
-        EOS_Auth_IdToken_Release(IdToken);
-
-        EOS_Connect_Credentials Credentials{};
-        Credentials.ApiVersion = EOS_CONNECT_CREDENTIALS_API_LATEST;
-        Credentials.Type = EOS_EExternalCredentialType::EOS_ECT_EPIC_ID_TOKEN;
-        Credentials.Token = State.IdentityJwt.c_str();
-        EOS_Connect_LoginOptions LoginOptions{};
-        LoginOptions.ApiVersion = EOS_CONNECT_LOGIN_API_LATEST;
-        LoginOptions.Credentials = &Credentials;
+        State.EpicAccount = Info->LocalUserId;
         Self.IdentityPhase = EpicIdentityPhase::ConnectPending;
-        EOS_Connect_Login(State.Connect, &LoginOptions, &State, OnConnectLogin);
+        Self.RedactedDiagnostic = "eos=connect_login_pending";
+        (void)State.IssueConnectLogin();
     }
 
     static void EOS_CALL OnConnectLogin(const EOS_Connect_LoginCallbackInfo* Info)
@@ -194,6 +319,17 @@ struct EpicOnlineTransport::SdkState
             return;
         auto& State = *static_cast<SdkState*>(Info->ClientData);
         EpicOnlineTransport& Self = *State.Owner;
+        if (State.ConnectRefreshInFlight)
+        {
+            State.ConnectRefreshInFlight = false;
+            if (Info->ResultCode != EOS_EResult::EOS_Success || Info->LocalUserId != State.ProductUser)
+            {
+                State.Fail("connect_refresh_failed", Info->ResultCode);
+                return;
+            }
+            Self.RedactedDiagnostic = "eos=connect_refreshed; identity_token=redacted";
+            return;
+        }
         if (Info->ResultCode == EOS_EResult::EOS_InvalidUser && Info->ContinuanceToken != nullptr)
         {
             State.PendingContinuanceToken = Info->ContinuanceToken;
@@ -237,6 +373,44 @@ struct EpicOnlineTransport::SdkState
         Owner->IdentityPhase = EpicIdentityPhase::Authenticated;
         Owner->RedactedDiagnostic = "eos=authenticated; identity_token=redacted";
         PendingContinuanceToken = nullptr;
+
+        RemoveIdentityNotifications();
+        EOS_Connect_AddNotifyAuthExpirationOptions ExpiryOptions{};
+        ExpiryOptions.ApiVersion = EOS_CONNECT_ADDNOTIFYAUTHEXPIRATION_API_LATEST;
+        ConnectExpiryNotification = EOS_Connect_AddNotifyAuthExpiration(Connect, &ExpiryOptions, this, OnConnectAuthExpiration);
+        EOS_Auth_AddNotifyLoginStatusChangedOptions StatusOptions{};
+        StatusOptions.ApiVersion = EOS_AUTH_ADDNOTIFYLOGINSTATUSCHANGED_API_LATEST;
+        AuthStatusNotification = EOS_Auth_AddNotifyLoginStatusChanged(Auth, &StatusOptions, this, OnAuthLoginStatusChanged);
+    }
+
+    // EOS Connect tokens last about one hour; the SDK warns ~10 minutes early and expects a fresh Connect login with a new ID token.
+    static void EOS_CALL OnConnectAuthExpiration(const EOS_Connect_AuthExpirationCallbackInfo* Info)
+    {
+        if (Info == nullptr || Info->ClientData == nullptr)
+            return;
+        auto& State = *static_cast<SdkState*>(Info->ClientData);
+        if (Info->LocalUserId != State.ProductUser || State.ConnectRefreshInFlight ||
+            State.Owner->IdentityPhase != EpicIdentityPhase::Authenticated)
+            return;
+        State.ConnectRefreshInFlight = true;
+        if (!State.IssueConnectLogin())
+            State.ConnectRefreshInFlight = false;
+    }
+
+    static void EOS_CALL OnAuthLoginStatusChanged(const EOS_Auth_LoginStatusChangedCallbackInfo* Info)
+    {
+        if (Info == nullptr || Info->ClientData == nullptr)
+            return;
+        auto& State = *static_cast<SdkState*>(Info->ClientData);
+        if (Info->LocalUserId != State.EpicAccount || Info->CurrentStatus != EOS_ELoginStatus::EOS_LS_NotLoggedIn)
+            return;
+        EpicOnlineTransport& Self = *State.Owner;
+        Self.ChannelOpen = false;
+        State.ReleaseIdentity(false);
+        Self.ProductUserIdentifier.clear();
+        Self.LoginRoute = EpicLoginRoute::None;
+        Self.IdentityPhase = EpicIdentityPhase::PlatformReady;
+        Self.RedactedDiagnostic = "eos=epic_account_signed_out_externally";
     }
 
     static void EOS_CALL OnPeerConnectionRequest(const EOS_P2P_OnIncomingConnectionRequestInfo* Info)
@@ -317,15 +491,15 @@ struct EpicOnlineTransport::SdkState
         if (Info == nullptr || Info->ClientData == nullptr)
             return;
         auto& State = *static_cast<SdkState*>(Info->ClientData);
-        const std::string JoinedSessionName = Info->SessionName != nullptr ? Info->SessionName : "";
         State.ReleaseSearch();
         if (Info->ResultCode != EOS_EResult::EOS_Success)
         {
             State.Owner->SessionPhase = EpicSessionPhase::Failed;
+            State.Owner->ActiveSessionName.clear();
             State.Owner->RedactedDiagnostic = RedactedResult("session_join_failed", Info->ResultCode);
             return;
         }
-        State.Owner->ActiveSessionName = JoinedSessionName;
+        // EOS_Sessions_JoinSessionCallbackInfo carries no session name; ActiveSessionName was assigned when the join was issued.
         State.Owner->SessionPhase = EpicSessionPhase::Active;
         State.Owner->RedactedDiagnostic = "eos=session_joined";
     }
@@ -376,7 +550,8 @@ EpicOnlineTransport::EpicOnlineTransport() : Sdk(std::make_unique<SdkState>())
 EpicOnlineTransport::~EpicOnlineTransport() noexcept
 {
     CloseChannel();
-    SignOut();
+    if (Sdk)
+        Sdk->ReleasePlatform(); // Pending async logout callbacks would outlive SdkState, so tear down without remote logout
     ScrubSensitiveCredentials();
 }
 
@@ -384,7 +559,13 @@ bool EpicOnlineTransport::QuerySdkCompiled() noexcept { return true; }
 
 bool EpicOnlineTransport::ConfigureCredentials(const EpicSessionCredentials& Candidate)
 {
-    SignOut();
+    CloseChannel();
+    Sdk->ReleasePlatform(); // New identifiers may target another sandbox/deployment, so never reuse the old platform
+    ProductUserIdentifier.clear();
+    ActiveSessionName.clear();
+    SessionSearchResultCount = 0u;
+    SessionPhase = EpicSessionPhase::None;
+    LoginRoute = EpicLoginRoute::None;
     ScrubSensitiveCredentials();
     const auto IsAsciiCredential = [](const std::string& Value)
     {
@@ -434,6 +615,12 @@ bool EpicOnlineTransport::InitializeSdk() noexcept
     Options.ClientCredentials.ClientSecret = Credentials.ClientSecret.c_str();
     Options.bIsServer = EOS_FALSE;
     Options.EncryptionKey = Credentials.EncryptionHexKey.empty() ? nullptr : Credentials.EncryptionHexKey.c_str();
+    // Overlay stays enabled (Flags = 0): the Windows Account Portal renders inside the EOS overlay, which hooks Vulkan through the
+    // implicit layer registered by the Epic Online Services runtime installer.
+    Options.Flags = 0u;
+    Sdk->WorkingDirectory = ResolveEosWorkingDirectory();
+    Options.CacheDirectory = Sdk->WorkingDirectory.empty() ? nullptr : Sdk->WorkingDirectory.c_str();
+    Options.TickBudgetInMilliseconds = 0u;
     Sdk->Platform = EOS_Platform_Create(&Options);
     if (Sdk->Platform == nullptr)
     {
@@ -463,20 +650,23 @@ bool EpicOnlineTransport::InitializeSdk() noexcept
     return true;
 }
 
+bool EpicOnlineTransport::BeginEpicPersistentLogin() noexcept
+{
+    if (IdentityPhase == EpicIdentityPhase::AuthPending || IdentityPhase == EpicIdentityPhase::ConnectPending ||
+        IdentityPhase == EpicIdentityPhase::ProductUserConsentRequired || IdentityPhase == EpicIdentityPhase::Authenticated ||
+        !InitializeSdk())
+        return false;
+    Sdk->IssueAuthLogin(EpicLoginRoute::PersistentRefreshToken);
+    return true;
+}
+
 bool EpicOnlineTransport::BeginEpicAccountPortalLogin() noexcept
 {
-    if (!InitializeSdk() || IdentityPhase == EpicIdentityPhase::AuthPending || IdentityPhase == EpicIdentityPhase::ConnectPending)
+    if (IdentityPhase == EpicIdentityPhase::AuthPending || IdentityPhase == EpicIdentityPhase::ConnectPending ||
+        IdentityPhase == EpicIdentityPhase::ProductUserConsentRequired || IdentityPhase == EpicIdentityPhase::Authenticated ||
+        !InitializeSdk())
         return false;
-    EOS_Auth_Credentials AuthCredentials{};
-    AuthCredentials.ApiVersion = EOS_AUTH_CREDENTIALS_API_LATEST;
-    AuthCredentials.Type = EOS_ELoginCredentialType::EOS_LCT_AccountPortal;
-    EOS_Auth_LoginOptions Options{};
-    Options.ApiVersion = EOS_AUTH_LOGIN_API_LATEST;
-    Options.Credentials = &AuthCredentials;
-    Options.ScopeFlags = static_cast<EOS_EAuthScopeFlags>(ToEosScopeMask(Credentials.RequestedScopeMask));
-    IdentityPhase = EpicIdentityPhase::AuthPending;
-    RedactedDiagnostic = "eos=account_portal_login_pending";
-    EOS_Auth_Login(Sdk->Auth, &Options, Sdk.get(), SdkState::OnAuthLogin);
+    Sdk->IssueAuthLogin(EpicLoginRoute::AccountPortal);
     return true;
 }
 
@@ -506,13 +696,27 @@ void EpicOnlineTransport::SignOut() noexcept
 {
     CloseChannel();
     if (Sdk)
-        Sdk->ReleasePlatform();
+        Sdk->ReleaseIdentity(true); // Platform survives: the client secret was scrubbed after creation and is not needed again
     ProductUserIdentifier.clear();
     ActiveSessionName.clear();
     SessionSearchResultCount = 0u;
     SessionPhase = EpicSessionPhase::None;
-    CredentialsValid = !Credentials.ClientSecret.empty();
-    IdentityPhase = CredentialsValid ? EpicIdentityPhase::PlatformReady : EpicIdentityPhase::Unconfigured;
+    LoginRoute = EpicLoginRoute::None;
+    IdentityPhase = (Sdk && Sdk->Platform != nullptr) ? EpicIdentityPhase::PlatformReady : EpicIdentityPhase::Unconfigured;
+    RedactedDiagnostic = "eos=signed_out";
+}
+
+bool EpicOnlineTransport::InvalidatePersistentLogin() noexcept
+{
+    if (!Sdk || Sdk->Auth == nullptr)
+        return false;
+    EOS_Auth_DeletePersistentAuthOptions DeleteOptions{};
+    DeleteOptions.ApiVersion = EOS_AUTH_DELETEPERSISTENTAUTH_API_LATEST;
+    DeleteOptions.RefreshToken = nullptr; // Desktop: the SDK removes the keychain entry itself
+    EOS_Auth_DeletePersistentAuth(Sdk->Auth, &DeleteOptions, nullptr, SdkState::OnDeletePersistentAuthIgnored);
+    SignOut();
+    RedactedDiagnostic = "eos=signed_out; persistent_login_invalidated";
+    return true;
 }
 
 std::string EpicOnlineTransport::CopyEpicIdentityJwt() const
