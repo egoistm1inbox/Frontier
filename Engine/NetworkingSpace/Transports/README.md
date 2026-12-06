@@ -1,6 +1,6 @@
 # 🧩 `Engine/NetworkingSpace/Transports/`
 
-> **TL;DR**: Epic Online Services Auth/Connect identity, P2P datagrams, and Sessions fallback behind an opt-in SDK adapter, with an offline no-SDK stub. Photon remains an external adapter seam pending its SDK.
+> **TL;DR**: Epic Online Services Auth/Connect identity (stored refresh token with Account Portal fallback), P2P datagrams, and Sessions fallback behind an opt-in SDK adapter, configured from TOML identity documents, with an offline no-SDK stub. Photon remains an external adapter seam pending its SDK.
 
 ---
 
@@ -8,7 +8,9 @@
 
 | File | Purpose |
 | :--- | :--- |
-| `EpicOnlineTransport.cpp` | EOS SDK-backed Account Portal Auth, Connect product-user consent, P2P packet send/receive, and Sessions create/start/search/join/end/destroy operations; compiled only when `FRONTIER_ENABLE_EOS_SDK=ON` |
+| `EpicIdentityDocumentDecoder.cpp` | Decodes `Configuration/EpicOnlineIdentity.toml` + Git-ignored `EpicOnlineIdentity.secrets.toml`; rejects tracked secrets and non-`.secrets.toml` names; secret-free diagnostics |
+| `EpicIdentityDocumentDecoder.h` | `EpicIdentityDocumentPaths`, `EpicIdentityDocumentOutcome`, default path resolution, and text/file decoding entry points |
+| `EpicOnlineTransport.cpp` | EOS SDK-backed persistent-refresh-token login with Account Portal fallback, Connect expiry refresh, Connect product-user consent, P2P packet send/receive, and Sessions create/start/search/join/end/destroy operations; compiled only when `FRONTIER_ENABLE_EOS_SDK=ON` |
 | `EpicOnlineTransport.h` | SDK-neutral identity/session state API, credential inputs, explicit product-user consent, endpoint-to-ProductUserId mapping, and packet transport |
 | `EpicStubTransport.cpp` | Open-source no-SDK implementation; it reports cloud login/session APIs unavailable and supports only the explicit loopback test bridge |
 | `LoopbackTransport.cpp` | Deterministic SplitMix64 intra-application packet switch and zero-socket LoopbackTransport implementation |
@@ -23,7 +25,7 @@
 ## Namespaces & Primary Types
 
 - **Namespaces**: `Frontier::NetworkingSpace`
-- **Primary Types**: `EpicSessionCredentials`, `LoopbackImpairmentProfile`, `PhotonRoomConfiguration`, `IpSocketAddress`, `StatelessRelayRouteEntry`, `PacketDatagram`
+- **Primary Types**: `EpicSessionCredentials`, `EpicLoginRoute`, `EpicIdentityDocumentOutcome`, `EpicIdentityDocumentPaths`, `LoopbackImpairmentProfile`, `PhotonRoomConfiguration`, `IpSocketAddress`, `StatelessRelayRouteEntry`, `PacketDatagram`
 
 ## Usage
 
@@ -40,7 +42,9 @@ EpicSessionCredentials Instance {};
 
 - EOS is opt-in and proprietary. Keep the authorized SDK outside Git, then configure with `-DFRONTIER_ENABLE_EOS_SDK=ON -DFRONTIER_EOS_SDK_ROOT=<local EOS SDK root>`; the root must contain `Include/`, `Lib/`, and `Bin/` (platform-specific runtime names are checked by CMake).
 - Photon Realtime Core is also opt-in and proprietary. Keep the authorized package outside Git and configure with `-DFRONTIER_ENABLE_PHOTON_SDK=ON -DFRONTIER_PHOTON_SDK_ROOT=<package root containing RealtimeCore/>`; CMake resolves `RealtimeCore::Matchmaking` and links the selected platform variant. The 6.0.0-preview-347 package supplied in Drive has not been staged into this checkout, so this option cannot yet be configured or built here.
-- Configure `EpicSessionCredentials` from a secure runtime configuration source, then call `InitializeSdk()` and `BeginEpicAccountPortalLogin()`. Real SDK initialization requires both EOS client ID and client secret. The optional attached loopback bridge is a deterministic test-only seam; it never establishes an EOS identity or cloud session. `NetworkingExtension::Tick()` drives EOS callbacks even while another transport is selected.
+- Fill `Configuration/EpicOnlineIdentity.toml` (tracked identifiers) and create `Configuration/EpicOnlineIdentity.secrets.toml` from the `.secrets.example.toml` template (Git-ignored client secret). `DecodeEpicIdentityDocuments()` produces `EpicSessionCredentials`; `FrontierEpicSignIn` (`Engine/Tools/EpicSignInConsole.cpp`) runs the whole flow from a console.
+- Call `ConfigureCredentials()`, then `BeginEpicPersistentLogin()`: the stored refresh token comes first; `EOS_NotFound` opens the Account Portal; a stale token is deleted, then the portal opens; an offline failure does not open the portal. `BeginEpicAccountPortalLogin()` always shows the portal. `SignOut()` keeps the platform, so a later login needs no client secret; `InvalidatePersistentLogin()` removes the keychain token. Connect tokens are refreshed automatically on `EOS_Connect_AddNotifyAuthExpiration`. On Windows the Account Portal renders in the EOS overlay (install `EpicOnlineServicesInstaller.exe`).
+- Legacy direct path: configure `EpicSessionCredentials` from a secure runtime configuration source, then call `InitializeSdk()` and `BeginEpicAccountPortalLogin()`. Real SDK initialization requires both EOS client ID and client secret. The optional attached loopback bridge is a deterministic test-only seam; it never establishes an EOS identity or cloud session. `NetworkingExtension::Tick()` drives EOS callbacks even while another transport is selected.
 - The required profile/friends/presence/country scopes are always requested. A Connect `EOS_InvalidUser` response pauses at `ProductUserConsentRequired`; the caller must obtain an explicit user decision and invoke `ResolveProductUserConsent(true|false)` within the policy's 180-second window. There is no silent profile creation.
 - Once authenticated, register each remote endpoint's EOS Product User ID with `RegisterPeer()`, then activate routing. P2P accepts connection requests only from registered Product User IDs and enforces EOS's 1170-byte datagram limit.
 - Sessions support public host creation, start, bucket-filtered search, join-by-result, end, and destroy. Poll `QuerySessionPhase()` and `QuerySessionSearchResultCount()`; call `LeaveMatchSession()` and keep ticking until the phase returns to `None` before signing out or destroying the transport.
@@ -49,4 +53,5 @@ EpicSessionCredentials Instance {};
 ## Build & Verification
 
 - Built as part of `FrontierEngine` in root `CMakeLists.txt` (ISO C++20).
+- 2026-12-06: the SDK translation unit compiles and links (only `EOS_*` symbols unresolved) against the EOS 1.20.1 public headers. Its login state machine passes 27 / 27 checks against a scripted local EOS mock under ASan/UBSan (see `Documentation/Plans/EpicLoginConfigurationReport.md`). A live login against the EOS backend has not run.
 - The no-SDK stub translation unit was compiled in this workspace. The proprietary SDK-enabled build, CTest suites, and live EOS staging test were not run because the SDK binaries have not been staged locally and CMake is not installed in this workspace.
