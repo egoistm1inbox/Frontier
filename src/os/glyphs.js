@@ -1,5 +1,14 @@
 // Line-icon glyph set (24x24, stroke = currentColor). Paths only so they port to an SVG/vector raster in C++.
 export const GLYPHS = {
+  swapV: '<path d="M8 4v15M4.5 7.5L8 4l3.5 3.5"/><path d="M16 20V5M12.5 16.5L16 20l3.5-3.5"/>',
+  swapH: '<path d="M4 8h15M15.5 4.5L19 8l-3.5 3.5"/><path d="M20 16H5M8.5 12.5L5 16l3.5 3.5"/>',
+  chevDown: '<path d="M6.5 9.5l5.5 5.5 5.5-5.5"/>',
+  chevRight: '<path d="M9.5 6.5l5.5 5.5-5.5 5.5"/>',
+  wallet: '<path d="M4 7.5A2.5 2.5 0 016.5 5H17v3"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M15.5 13.5h1.5"/>',
+  arrowUpRight: '<path d="M7 17L17 7M9 7h8v8"/>',
+  arrowDownLeft: '<path d="M17 7L7 17M15 17H7V9"/>',
+  coins: '<ellipse cx="9" cy="7" rx="5.5" ry="2.5"/><path d="M3.5 7v4c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V7"/><path d="M9.5 16.4c.9.1 1.6.1 2.5.1"/><ellipse cx="15" cy="14" rx="5.5" ry="2.5"/><path d="M9.5 14v3.5c0 1.4 2.5 2.5 5.5 2.5s5.5-1.1 5.5-2.5V14"/>',
+  fingerprint: '<path d="M6.5 7.5A7 7 0 0118.8 11"/><path d="M5 12a7 7 0 01.4-2.3"/><path d="M8.5 18.5c1-1.8 1.5-3.9 1.5-6.5a2 2 0 014 0c0 1.6-.1 3-.4 4.3"/><path d="M12 12c0 3-.6 5.6-2 8"/><path d="M16.5 13.5c0 2.3-.4 4.4-1.2 6.2"/><path d="M7.4 15.8c.4-1.2.6-2.5.6-3.8a4 4 0 018 0"/>',
   book: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
   sparkle: '<path d="M12 3.5l1.9 5.2 5.2 1.9-5.2 1.9L12 17.7l-1.9-5.2-5.2-1.9 5.2-1.9z"/><path d="M18.5 16v4M16.5 18h4"/>',
   bag: '<path d="M5.5 8h13l-1 12h-11z"/><path d="M9 8V6.5a3 3 0 016 0V8"/>',

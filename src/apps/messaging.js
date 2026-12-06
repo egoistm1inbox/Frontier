@@ -14,7 +14,6 @@ const QUICK = ['👍', '❤️', '😂', '🔥', '🏁', '🏆', '⚡', '👏'];
 const REACT = ['❤️', '😂', '😮', '😢', '👍', '🔥'];
 const PICKER = ['😀', '😂', '😅', '😍', '😎', '🤔', '😮', '😢', '😡', '👍', '👎', '👏', '🙌', '🔥', '💯', '🏁', '🏆', '🚗', '🏎️', '⚡', '🛞', '🔧', '🎮', '❤️', '💙', '💚', '⭐', '🎉', '👀', '🙏', '💪', '☕'];
 const FILES = [['Canyon_quali_setup.fset', 'Suspension & gearbox setup · 4 KB'], ['Apex_Ring_hotlap.ghost', 'Ghost lap 1:28.442 · 220 KB'], ['Telemetry_lap12.csv', 'Telemetry export · 1.2 MB']];
-const cr = (n) => `${Math.round(n).toLocaleString('en-US')} CR`;
 
 export default class MessagingApp extends App {
   onCreate(intent) {
@@ -73,7 +72,7 @@ export default class MessagingApp extends App {
   preview(c) {
     const m = this.C.last(c); if (!m) return 'No messages yet';
     const who = m.from === 'me' ? 'You: ' : c.type === 'group' && m.from !== 'system' ? this.C.person(m.from).name.split(' ')[0] + ': ' : '';
-    const body = { photo: 'sent a photo', location: 'shared a location', livery: 'shared a livery', credits: 'sent credits', file: 'sent a file' }[m.kind] || m.text;
+    const body = { photo: 'sent a photo', location: 'shared a location', livery: 'shared a livery', credits: 'sent coins', file: 'sent a file' }[m.kind] || m.text;
     return who + body;
   }
   hl(text, q) {
@@ -218,7 +217,7 @@ export default class MessagingApp extends App {
       case 'like': return h('div', { class: 'mx-b like' }, m.text);
       case 'location': return card('location', m.text, 'Shared location');
       case 'livery': { const b = card('palette', m.text, 'Livery · tap to open Paint', 'livery'); b.querySelector('.mx-card-ic').style.background = m.color || '#3a3d42'; b.addEventListener('click', () => OS.launch('paint')); return b; }
-      case 'credits': return card('store', m.text, mine ? 'Sent from your balance' : 'Added to your balance', 'credits');
+      case 'credits': return card('coins', m.text, mine ? 'Sent from your wallet' : 'Added to your wallet', 'credits');
       case 'file': return card('folder', m.text, m.sub || 'File');
       default: return h('div', { class: 'mx-b' }, m.text);
     }
@@ -308,7 +307,7 @@ export default class MessagingApp extends App {
     OS.ui.menu(anchor, [
       { label: 'Share location', icon: 'location', onClick: () => this.C.send(c.id, 'Paddock · Gate 3, Canyon Circuit', 'location') },
       { label: 'Share my livery', icon: 'palette', onClick: () => { const pt = OS.services.vehicle.paint; this.C.send(c.id, `My livery · ${pt.body?.color?.toUpperCase() || ''} ${pt.body?.finish || ''}`.trim(), 'livery', { color: pt.body?.color }); } },
-      { label: 'Send credits', icon: 'store', onClick: () => this.sendCredits(c) },
+      { label: 'Send coins', icon: 'coins', onClick: () => this.sendCredits(c) },
       { label: 'Attach a file', icon: 'folder', onClick: () => this.attach(c) },
     ]);
   }
@@ -330,15 +329,9 @@ export default class MessagingApp extends App {
     o.addEventListener('click', (e) => { if (e.target === o) o.remove(); });
     this.root.append(o);
   }
-  async sendCredits(c) {
-    const M = OS.services.market;
-    const amt = h('input', { class: 'field', type: 'number', value: 100, min: 1 });
-    const v = await OS.ui.dialog({ title: `Send credits to ${this.C.title(c)}`, body: h('div', { class: 'mx-credits' }, h('small', null, `Balance ${cr(M.credits)}`), amt),
-      actions: [{ label: 'Cancel', value: null }, { label: 'Send', value: 'ok', variant: 'filled' }] });
-    if (v !== 'ok') return;
-    const n = Math.max(1, Math.round(+amt.value || 0));
-    if (!M.transfer?.(n, `Sent to ${this.C.title(c)}`)) { this.toast('Not enough credits'); return; }
-    this.C.send(c.id, cr(n), 'credits');
+  /** Coins are sent through Exchange (review + network fee); the transfer arrives here as a message. */
+  sendCredits(c) {
+    OS.launch('exchange', { tab: 'send', to: c.type === 'dm' ? c.members[0] : undefined });
   }
   newMessage() {
     const sel = new Set();

@@ -93,3 +93,5 @@
 .pt-num-plate.p-square i { border-radius: 12px; width: 64px; height: 50px; }
 .pt-num-plate.p-none i { background: none; border: 2px dashed var(--line2); }
 .pt-num-spots { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+.pt-cost { display: flex; align-items: center; gap: 8px; }
+.pt-pgm { display: inline-flex; flex: none; }

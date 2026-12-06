@@ -6,6 +6,8 @@ import { CarView } from '../gfx/carView.js';
 import { FINISHES, DEFAULT_PAINT } from '../gfx/carMesh.js';
 import { NUMBER_FONTS, NUMBER_SPOTS, NUMBER_PLATES } from '../gfx/decals.js';
 import { hexToRgb, rgbToHex, hsvToRgb, rgbToHsv, clamp } from '../gfx/math.js';
+import { needCoins } from './shared/coins.js';
+import { coinSvg, fmt } from '../services/wallet.js';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const ZONES = [
@@ -18,6 +20,10 @@ const ZONES = [
   { id: 'livery', label: 'Livery', icon: 'brush', view: 'top' },
   { id: 'number', label: 'Number', icon: 'hash', view: 'side' },
 ];
+// Respray cost in Pigment (PGM) per changed zone; premium finishes cost 1.5x. Zones that match a livery you
+// bought in the Marketplace are included.
+const PGM_COST = { body: 120, roof: 40, accent: 40, rims: 50, calipers: 20, glass: 15, livery: 80, number: 10 };
+const PREMIUM = new Set(['pearl', 'chrome', 'carbon']);
 const FIN_LABEL = { gloss: 'Gloss', metallic: 'Metallic', pearl: 'Pearl', satin: 'Satin', matte: 'Matte', chrome: 'Chrome', carbon: 'Carbon' };
 const SWATCHES = ['#f4f5f7', '#c9ced6', '#6b7079', '#1a1d22', '#08090b', '#ff2d46', '#b0121f', '#ff6a13', '#ffb000', '#ffe14a', '#c6f432', '#3cf5a6', '#0e8f5a', '#3fc8ff', '#1a7dff', '#1b2a6b', '#a46bff', '#ff5fc8', '#6b3b1f', '#c8a46b'];
 const LIVERIES = [
@@ -89,6 +95,7 @@ export default class PaintApp extends App {
     const viewer = h('div', { class: 'pt-viewer' }, this.canvas, h('div', { class: 'pt-vtop' }, this.studio, this.viewSeg), this.zoneTag, this.looksEl = h('div', { class: 'pt-looks' }));
     this._renderLooks();
     this.listen('market:changed', () => this._renderLooks());
+    this.listen('wallet:changed', () => this.applyBtn && this._foot());
     if (intent?.look) setTimeout(() => this.onIntent(intent), 300);
 
     this.zonesEl = h('div', { class: 'pt-zones' });
@@ -149,15 +156,34 @@ export default class PaintApp extends App {
     this.undoBtn.disabled = this.hi <= 0; this.redoBtn.disabled = this.hi >= this.hist.length - 1;
     const d = this._dirty(); this.applyBtn.disabled = !d; this.revertBtn.disabled = !d;
     const zones = ZONES.filter((z) => JSON.stringify(this.draft[z.id]) !== JSON.stringify(this.V.paint[z.id]));
-    this.costEl.textContent = d ? `${zones.length} zone${zones.length > 1 ? 's' : ''} changed · ${zones.map((z) => z.label).join(', ')}` : 'Paint matches your car';
+    const cost = this._cost(zones), have = OS.services.wallet?.balance('PGM') ?? 0;
+    clear(this.costEl).append(d ? h('span', { class: 'pt-pgm', html: coinSvg('PGM', 22) }) : null,
+      d ? `${cost ? fmt(cost, 0) + ' PGM' : 'Included'} · ${zones.length} zone${zones.length > 1 ? 's' : ''} · ${zones.map((z) => z.label).join(', ')}` : `Paint matches your car · ${fmt(have, 0)} PGM`);
+    this.costEl.title = d ? `Respray cost ${cost} Pigment · balance ${fmt(have, 2)} PGM` : '';
+    this.applyBtn.querySelector('span:last-child').textContent = d && cost ? `Apply · ${fmt(cost, 0)} PGM` : 'Apply paint';
     this.costEl.classList.toggle('dirty', d);
     this.zonesEl.querySelectorAll('.pt-zone').forEach((el) => el.classList.toggle('changed', zones.some((z) => z.id === el.dataset.z)));
   }
   _addRecent(c) { this.recent = [c, ...this.recent.filter((x) => x !== c)].slice(0, 10); this.storageSet('recent', this.recent); }
+  /** Pigment needed to respray the given changed zones. */
+  _cost(zones) {
+    const owned = OS.services.market?.ownedLiveries() || [];
+    return zones.reduce((sum, z) => {
+      const cur = this.draft[z.id];
+      if (owned.some((l) => l.paint[z.id] && JSON.stringify(l.paint[z.id]) === JSON.stringify(cur))) return sum;
+      return sum + Math.round((PGM_COST[z.id] || 20) * (PREMIUM.has(cur?.finish) ? 1.5 : 1));
+    }, 0);
+  }
   apply() {
+    const zones = ZONES.filter((z) => JSON.stringify(this.draft[z.id]) !== JSON.stringify(this.V.paint[z.id]));
+    const cost = this._cost(zones), W = OS.services.wallet;
+    if (cost && W) {
+      if (W.balance('PGM') < cost) { needCoins('PGM', cost - W.balance('PGM'), 'this respray'); return; }
+      W.spend('PGM', cost, 'Respray', zones.map((z) => z.label).join(', '));
+    }
     this.V.setPaint(clone(this.draft));
     Object.values(this.draft).forEach((z) => z?.color && this._addRecent(z.color));
-    OS.ui.toast('Paint applied to ' + this.V.config.name); OS.audio.uiSound('unlock');
+    OS.ui.toast(`Paint applied to ${this.V.config.name}${cost ? ` · ${cost} PGM` : ''}`); OS.audio.uiSound('unlock');
     this._foot();
   }
   randomize() {

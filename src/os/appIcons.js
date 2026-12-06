@@ -75,6 +75,10 @@ const ICONS = {
   messaging: () => base('#3478f6', '#4b8bff') + shadow(`<path d="M22 30 h38 a8 8 0 0 1 8 8 v18 a8 8 0 0 1 -8 8 h-22 l-11 9 v-9 h-5 a8 8 0 0 1 -8 -8 v-18 a8 8 0 0 1 8 -8 z" fill="#fff"/>`) +
     `<circle cx="32" cy="47" r="3.2" fill="#3478f6"/><circle cx="42" cy="47" r="3.2" fill="#3478f6"/><circle cx="52" cy="47" r="3.2" fill="#3478f6"/>` +
     shadow(`<path d="M72 46 h4 a7 7 0 0 1 7 7 v13 a7 7 0 0 1 -7 7 h-2 v7 l-9 -7 h-10 a7 7 0 0 1 -6 -3.5 h13 a10 10 0 0 0 10 -10 z" fill="#cfe0ff"/>`, 0.12),
+  // Exchange: two coins (pigment pink behind, white front with swap arrows) on Epiccoin violet
+  exchange: () => base('#6f5ff0', '#7d6ef7') + shadow(`<circle cx="62" cy="40" r="20" fill="#ff5ca8"/>`, 0.2) + `<path d="M62 30.5c3.6 4.6 6.2 8.2 6.2 11.6a6.2 6.2 0 0 1-12.4 0c0-3.4 2.6-7 6.2-11.6z" fill="#fff"/>` +
+    shadow(`<circle cx="42" cy="58" r="23" fill="#fff"/>`, 0.22) +
+    `<path d="M31 53h20M46 48l5 5-5 5" fill="none" stroke="#6f5ff0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M53 64H33M38 59l-5 5 5 5" fill="none" stroke="#ff5ca8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`,
   default: () => base('#6b7180', '#7d8392'),
 };
 

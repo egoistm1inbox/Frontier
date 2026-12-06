@@ -2,16 +2,17 @@
 // cluster engine via gfx/cluster/clusterGL.js) previewed live from vehicle telemetry, a demo sweep or idle;
 // switching designs plays the hex-seam transition material, "Use" plays the design's own start-up
 // calibration sweep. Display settings (drive-mode accent, start-up animation, brightness) are stored by the
-// clusters service. Designs are bought with Marketplace credits (design 01 is included).
+// clusters service. Designs are bought with Epiccoin (the Marketplace currency) (design 01 is included).
 // C++ port: CockpitActivity — ClusterRenderer slots + ClusterCatalogue + CockpitConfig.
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, clear, button, segmented, toggle, slider } from '../os/ui.js';
 import { CLUSTERS, PROFILES } from '../services/clusters.js';
+import { needCoins } from './shared/coins.js';
 import { ClusterGL, clusterReading } from '../gfx/cluster/clusterGL.js';
 
 const TRANSITION_S = 1.15;
-const cr = (n) => `${Math.round(n).toLocaleString('en-US')} CR`;
+const cr = (n) => `${Math.round(n).toLocaleString('en-US')} EPC`;
 const still = (i) => new URL(`../../assets/clusters/c${i}.jpg`, import.meta.url).href;
 const rpmLabel = (c) => `0–${c.rpm / 1000}K rpm`;
 
@@ -125,7 +126,7 @@ export default class CockpitApp extends App {
     const c = CLUSTERS[this.view], C = this.C, own = C.owns(this.view), inUse = C.theme === this.view;
     const cta = inUse ? button('Your cluster', { variant: 'outline', icon: 'check', disabled: true, cls: 'btn-block' })
       : own ? button('Use this cluster', { icon: 'gauge', cls: 'btn-block', onClick: () => this.use(this.view) })
-        : button(`Buy · ${cr(c.price)}`, { icon: 'store', cls: 'btn-block', disabled: !this.M.canAfford(c.id), onClick: () => this.buy(this.view) });
+        : button(`Buy · ${cr(c.price)}`, { icon: 'store', cls: 'btn-block', onClick: () => this.buy(this.view) });
     const spec = (k, v, cls = '') => h('div', { class: 'ck-spec' }, h('span', { class: 'kv-k' }, k), h('b', { class: cls }, v));
     const n = CLUSTERS.filter((_, i) => C.owns(i)).length;
     return h('div', { class: 'ck-about' },
@@ -134,7 +135,7 @@ export default class CockpitApp extends App {
       h('div', { class: 'ck-tags' }, ...c.tags.map((t) => h('span', null, t))),
       h('div', { class: 'ck-specs' }, spec('Tach', rpmLabel(c)), spec('Mood', c.vibe), spec('Price', own ? (c.price ? 'Owned' : 'Included') : cr(c.price), own ? 'ok' : '')),
       h('div', { class: 'ck-grow' }),
-      !own && !this.M.canAfford(c.id) ? h('div', { class: 'ck-warn' }, icon('info', 20), 'Not enough credits') : null,
+      !own && !this.M.canAfford(c.id) ? h('div', { class: 'ck-warn' }, icon('info', 20), 'Not enough Epiccoin') : null,
       cta,
       h('div', { class: 'ck-own' }, h('div', { class: 'ck-own-t' }, h('span', null, 'Collection'), h('b', null, `${n} / ${CLUSTERS.length}`)), h('div', { class: 'ck-own-bar' }, h('i', { style: { width: `${(n / CLUSTERS.length) * 100}%` } }))));
   }
@@ -158,7 +159,7 @@ export default class CockpitApp extends App {
 
   async buy(i) {
     const c = CLUSTERS[i];
-    if (!this.M.canAfford(c.id)) { OS.ui.toast('Not enough credits'); return; }
+    if (!this.M.canAfford(c.id)) { needCoins('EPC', c.price - this.M.credits, c.title); return; }
     const ok = await OS.ui.confirm(`Buy ${c.title}?`, `${cr(c.price)} will be taken from your balance of ${cr(this.M.credits)}.`, `Buy · ${cr(c.price)}`);
     if (!ok || !this.C.buy(i)) return;
     const use = await OS.ui.confirm(`${c.shortName} unlocked`, `Switch your instrument cluster to ${c.title} now?`, 'Use now');

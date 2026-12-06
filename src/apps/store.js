@@ -2,6 +2,7 @@
 // paid for with credits from the market service. Purchases are delivered for real: games download to the app
 // grid, magazines open in the Magazines app, themes re-skin the OS, liveries unlock in Paint.
 // Library holds everything you own plus app updates. No performance upgrades are sold here (that is Tune).
+import { needCoins } from './shared/coins.js';
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, appIcon, clear, ViewStack, button, fmtNum, segmented, avatar, timeAgo } from '../os/ui.js';
@@ -12,11 +13,11 @@ import { ICON_SHAPES, FONTS, WALLPAPERS, ACCENTS } from '../os/settings.js';
 import { PLAYERS } from '../services/people.js';
 import { magCover } from './shared/magcover.js';
 
-const REVIEW_TEXT = ['Exactly what I wanted for the waits between races.', 'Love the latest update, much snappier.', 'Great value for the credits.', 'Could use more content but solid overall.', 'Best purchase I have made on the platform.', 'Clean, quick and does exactly what it says.'];
+const REVIEW_TEXT = ['Exactly what I wanted for the waits between races.', 'Love the latest update, much snappier.', 'Great value for the Epiccoin.', 'Could use more content but solid overall.', 'Best purchase I have made on the platform.', 'Clean, quick and does exactly what it says.'];
 const WHATS_NEW = { radio: 'New Race Control channel, improved noise suppression and per-player volume.', telemetry: 'Tyre pressure brackets, heading tape and pitch/roll inclinometers.' };
 const TABS = [{ value: 'discover', label: 'Discover' }, { value: 'games', label: 'Games' }, { value: 'magazines', label: 'Magazines' }, { value: 'themes', label: 'Themes' }, { value: 'liveries', label: 'Liveries' }, { value: 'clusters', label: 'Clusters' }, { value: 'library', label: 'Library' }];
 const LEGACY_TAB = { parts: 'discover', apps: 'library', updates: 'library', owned: 'library' };
-const cr = (n) => `${Math.round(n).toLocaleString('en-US')} CR`;
+const cr = (n) => `${Math.round(n).toLocaleString('en-US')} EPC`;
 const clStill = (c) => new URL(`../../assets/clusters/c${c.index}.jpg`, import.meta.url).href;
 const thumb = (photoId) => new URL(`../../assets/gallery/t${photoId.slice(1)}.jpg`, import.meta.url).href;
 
@@ -51,7 +52,7 @@ export default class StoreApp extends App {
     useCss('store');
     this.M = OS.services.market;
     this.tab = 'discover';
-    this.creditsEl = h('div', { class: 'mk-credits' });
+    this.creditsEl = h('div', { class: 'mk-credits', title: 'Top up Epiccoin in Exchange', style: { cursor: 'pointer' }, onClick: () => OS.launch('exchange', { tab: 'buy', coin: 'EPC' }) });
     this.bar = appBar({ title: 'Marketplace', onBack: () => this.onBack(), actions: [this.creditsEl] });
     this.searchIn = h('input', { class: 'st-search', placeholder: 'Search games, magazines, themes, clusters', oninput: () => this._search(), onfocus: () => this._search() });
     this.tabs = segmented(TABS, this.tab, (v) => this.setTab(v), 'st-tabs');
@@ -96,7 +97,7 @@ export default class StoreApp extends App {
   async _buy(id) {
     const M = this.M, it = M.item(id), name = M.nameOf(id), kind = M.kind(id);
     if (it.price > 0) {
-      if (!M.canAfford(id)) { OS.ui.toast('Not enough credits'); return; }
+      if (!M.canAfford(id)) { needCoins('EPC', it.price - M.credits, name); return; }
       const ok = await OS.ui.confirm(`Buy ${name}?`, `${cr(it.price)} will be taken from your balance of ${cr(M.credits)}.`, `Buy · ${cr(it.price)}`);
       if (!ok) return;
     }
@@ -111,7 +112,7 @@ export default class StoreApp extends App {
     const opts = (o = {}) => ({ small: !big, ...o });
     if (!M.isOwned(id)) {
       const free = it.price === 0;
-      wrap.append(button(free ? 'Get' : big ? `Buy · ${cr(it.price)}` : cr(it.price), opts({ variant: free ? 'tonal' : 'filled', disabled: !free && !M.canAfford(id), onClick: stop(() => this._buy(id)) })));
+      wrap.append(button(free ? 'Get' : big ? `Buy · ${cr(it.price)}` : cr(it.price), opts({ variant: free ? 'tonal' : 'filled', onClick: stop(() => this._buy(id)) })));
       return wrap;
     }
     if (kind === 'game') {
