@@ -66,13 +66,12 @@ export class Settings {
     // v3 graphite/infographic redesign: move older installs onto the new defaults.
     if (this.v.ui !== 4) {
       Object.assign(this.v, { ui: 4, liveWallpaper: false, accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff', wallpaper: 'graphite', font: 'outfit', fontWeight: 400, iconSize: 116, iconShape: 'squircle' });
-    }
-    if (this.v.language === 'en-ZA') { this.v.language = 'en-GB';
       if (!THEMES.some((t) => t.id === this.v.theme)) this.v.theme = 'midnight';
       this._save();
     }
     if (!ACCENTS.some((a) => a.id === this.v.accentId)) Object.assign(this.v, { accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff' });
     if (!WALLPAPERS.some((w) => w.id === this.v.wallpaper)) this.v.wallpaper = 'graphite';
+    if (this.v.language === 'en-ZA') this.v.language = 'en-GB';
     this.apply();
   }
   get(k) { return this.v[k]; }
