@@ -91,20 +91,20 @@ export default class SettingsApp extends App {
       section('Brightness', h('div', { class: 'set-pad' }, slider({ label: 'Screen brightness', min: 0.3, max: 1, step: 0.01, value: S.get('brightness'), fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => this.set('brightness', v) })),
         this.sw('Night light', 'nightLight', 'Tint the screen amber to reduce glare at night', 'moon'),
         this.sw('Eco mode', 'ecoMode', 'Reduce animation and power usage', 'leaf')),
-      section('Home screen', this.sw('Live wallpaper', 'liveWallpaper', 'Animated GPU wallpaper', 'layers'),
+      section('Home screen', this.sw('Animate live wallpapers', 'liveWallpaper', 'Applies to Aurora and Deep space', 'layers'),
         h('div', { class: 'set-pad' }, slider({ label: 'Wallpaper brightness', min: 0.3, max: 1.4, step: 0.01, value: S.get('wallpaperDim'), fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => this.set('wallpaperDim', v) }))));
   }
   p_style(S) {
     const sw = h('div', { class: 'accent-grid' }, ...ACCENTS.map((a) => h('button', { class: `accent-sw ${S.get('accentId') === a.id ? 'on' : ''}`, title: a.name, onClick: () => { this.set({ accentId: a.id, accent: a.accent, accent2: a.accent2 }); this._refresh(); } },
       h('span', { class: 'as-dot', style: { background: `conic-gradient(${a.accent} 0 50%, ${a.accent2} 50% 100%)` } }), h('span', null, a.name))));
     const custom = h('input', { type: 'color', class: 'color-in', value: S.get('accent'), onchange: (e) => this.set({ accentId: 'custom', accent: e.target.value }) });
-    const walls = h('div', { class: 'wall-grid' }, ...WALLPAPERS.map((w) => h('button', { class: `wall-card w-${w.id} ${S.get('wallpaper') === w.id ? 'on' : ''}`, onClick: () => { this.set('wallpaper', w.id); this._refresh(); } }, h('div', { class: 'wc-prev' }), h('span', null, w.name))));
+    const walls = h('div', { class: 'wall-grid' }, ...WALLPAPERS.map((w) => h('button', { class: `wall-card w-${w.id} ${S.get('wallpaper') === w.id ? 'on' : ''}`, onClick: () => { this.set('wallpaper', w.id); this._refresh(); } }, h('div', { class: 'wc-prev', style: w.css ? { background: w.css } : null }), h('span', null, w.name))));
     const shapes = h('div', { class: 'shape-grid' }, ...ICON_SHAPES.map((s) => h('button', { class: `shape-card ${S.get('iconShape') === s.id ? 'on' : ''}`, onClick: () => { this.set('iconShape', s.id); this._refresh(); } }, (() => { const ic = appIcon('navigation', 72, 'sc-ico'); ic.style.borderRadius = s.radius; return ic; })(), h('span', null, s.name))));
     return this.page_(
       section('Accent colour', h('div', { class: 'set-pad' }, sw), row({ icon: 'brush', title: 'Custom accent', subtitle: 'Pick any colour', trailing: custom })),
       section('Wallpaper', h('div', { class: 'set-pad' }, walls)),
       section('Icon shape', h('div', { class: 'set-pad' }, shapes)),
-      section('Icons', h('div', { class: 'set-pad' }, slider({ label: 'Icon size', min: 72, max: 112, step: 2, value: S.get('iconSize'), unit: 'px', onInput: (v) => this.set('iconSize', v) })),
+      section('Icons', h('div', { class: 'set-pad' }, slider({ label: 'Icon size', min: 80, max: 132, step: 4, value: S.get('iconSize'), unit: 'px', onInput: (v) => this.set('iconSize', v) })),
         this.sw('Show app labels', 'iconLabels', null, 'text')));
   }
   p_fonts(S) {

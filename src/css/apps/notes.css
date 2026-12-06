@@ -2,7 +2,7 @@
 .no-left { width: 520px; flex: none; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .no-top { display: flex; gap: 10px; } .no-search { flex: 1; }
 .no-list { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
-.no-k { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--text3); font-weight: 600; padding: 8px 6px 0; }
+.no-k { font-size: 13px; color: var(--text3); font-weight: 600; padding: 8px 6px 0; }
 .no-card { text-align: left; padding: 16px 18px; border-radius: var(--r-md); background: var(--surface); border: 2px solid transparent; border-left: 6px solid var(--nc); display: flex; flex-direction: column; gap: 6px; }
 .no-card.on { border-color: rgba(var(--accent-rgb), .6); border-left-color: var(--nc); background: var(--surface2); }
 .no-card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .no-card-h b { font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .no-card-h .ic { color: var(--accent); }

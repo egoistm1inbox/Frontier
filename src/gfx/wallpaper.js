@@ -6,7 +6,7 @@ import { hexToRgb } from './math.js';
 export class Wallpaper {
   constructor(canvas) {
     this.canvas = canvas;
-    this.mode = 0; this.accent = '#ff7a1a'; this.accent2 = '#3fc8ff'; this.bg = '#05070a'; this.dim = 1;
+    this.mode = 0; this.accent = '#3e91ff'; this.accent2 = '#8cbcff'; this.bg = '#05070a'; this.dim = 1;
     this.running = false; this.live = true; this.t = Math.random() * 100;
     this.ready = this._init();
   }
@@ -32,7 +32,7 @@ export class Wallpaper {
     this._static = null;
     this.draw();
   }
-  start() { if (this.running) return; this.running = true; let last = performance.now(), acc = 0; const tick = (now) => { if (!this.running) return; const dt = (now - last) / 1000; last = now; acc += dt; if (this.live && acc > 1 / 30) { this.t += acc; acc = 0; this.draw(); } this._raf = requestAnimationFrame(tick); }; this._raf = requestAnimationFrame(tick); }
+  start() { if (this.running || this.plain) return; this.running = true; let last = performance.now(), acc = 0; const tick = (now) => { if (!this.running) return; const dt = (now - last) / 1000; last = now; acc += dt; if (this.live && acc > 1 / 30) { this.t += acc; acc = 0; this.draw(); } this._raf = requestAnimationFrame(tick); }; this._raf = requestAnimationFrame(tick); }
   stop() { this.running = false; cancelAnimationFrame(this._raf); }
   draw() {
     if (!this.backend) return;

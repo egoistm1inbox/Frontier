@@ -3,10 +3,10 @@ import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, clear, button, iconButton, timeAgo } from '../os/ui.js';
 
-const COLORS = ['none', '#ff7a1a', '#ff2d46', '#3cf5a6', '#3fa9ff', '#a46bff', '#ffd84a'];
+const COLORS = ['none', '#3e91ff', '#ff2d46', '#3cf5a6', '#3fa9ff', '#a46bff', '#ffd84a'];
 const uid = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const SEED = [
-  { id: 'n_seed1', title: 'Metro Circuit — race plan', body: 'T1: brake at the 100 board, late apex\nT4: early brake, rotate on throttle\nChicane: short-shift into 3rd\n\nTyres: start on sport, switch to semi if track temp > 35°C', color: '#ff7a1a', pinned: true, ts: Date.now() - 3600e3 * 5 },
+  { id: 'n_seed1', title: 'Metro Circuit — race plan', body: 'T1: brake at the 100 board, late apex\nT4: early brake, rotate on throttle\nChicane: short-shift into 3rd\n\nTyres: start on sport, switch to semi if track temp > 35°C', color: '#3e91ff', pinned: true, ts: Date.now() - 3600e3 * 5 },
   { id: 'n_seed2', title: 'Squad night checklist', body: '[x] Update car setup\n[x] Charge to 90%\n[ ] Test radio PTT\n[ ] Pick lobby map\n[ ] Snacks', color: '#3cf5a6', pinned: false, ts: Date.now() - 3600e3 * 26 },
   { id: 'n_seed3', title: 'Paint ideas', body: 'Pearl white + orange calipers (classic)\nMatte grey + red stripe\nLime body, black roof — "Toxic"', color: 'none', pinned: false, ts: Date.now() - 3600e3 * 72 },
 ];

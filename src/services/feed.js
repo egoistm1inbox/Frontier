@@ -16,7 +16,7 @@ const TEXTS = [
   'Who wants to run Team Battle? Need two more.',
 ];
 const COMMENTS = ['This is the way.', 'Saving this setup!', 'Clean 🔥', 'What tyre pressures?', 'Need a tutorial on this', 'GG!', 'Insane lap', 'That colour though', 'Running this tonight', 'Lol same', 'Respect.', 'Teach me your ways'];
-const PALETTES = [['#ff7a1a', '#ff2d46'], ['#3fc8ff', '#3cf5a6'], ['#a46bff', '#ff5fc8'], ['#e8a640', '#ff7a1a'], ['#3fa9ff', '#1a2b6b'], ['#c6f432', '#3cf5a6']];
+const PALETTES = [['#3e91ff', '#8f7cff'], ['#3fc8ff', '#34c77b'], ['#a46bff', '#ff5c8a'], ['#1fbfb8', '#3e91ff'], ['#3fa9ff', '#1a2b6b'], ['#c6f432', '#3cf5a6']];
 let pid = Date.now() % 1e9;
 
 export class FeedService {

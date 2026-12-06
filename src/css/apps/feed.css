@@ -2,15 +2,15 @@
 .fd-rail-sp { flex: 1; }
 .fd-newpost { margin: 10px; height: 64px; }
 .fd-main { flex: 1; min-width: 0; position: relative; }
-.fd-side { width: 440px; flex: none; padding: 24px; border-left: 1px solid var(--line); overflow: auto; display: flex; flex-direction: column; gap: 18px; background: var(--bg2); }
+.fd-side { width: 440px; flex: none; padding: 24px; overflow: auto; display: flex; flex-direction: column; gap: 18px; background: var(--bg2); }
 .fd-scroll { position: absolute; inset: 0; overflow: auto; }
 .fd-col { max-width: 880px; margin: 0 auto; padding: 24px 30px 60px; display: flex; flex-direction: column; gap: 18px; }
 .fd-pending { position: sticky; top: 16px; z-index: 5; margin: 0 auto; display: none; width: max-content; align-items: center; gap: 8px; height: 50px; padding: 0 24px; border-radius: 25px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 17px; box-shadow: var(--shadow); }
 .fd-pending.show { display: flex; animation: pillIn .3s var(--ease); }
-.fd-composer { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); cursor: pointer; }
+.fd-composer { display: flex; align-items: center; gap: 18px; padding: 18px 22px; border-radius: var(--r-lg); background: var(--surface); cursor: pointer; }
 .fd-comp-ph { flex: 1; font-size: 19px; color: var(--text3); }
 .fd-comp-acts { display: flex; gap: 14px; color: var(--accent); }
-.fd-post { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px 22px 10px; cursor: pointer; transition: border-color .15s; }
+.fd-post { background: var(--surface); border-radius: var(--r-lg); padding: 20px 22px 10px; cursor: pointer; transition: border-color .15s; }
 .fd-post:hover { border-color: var(--line2); }
 .fd-post.detail { cursor: default; }
 .fd-head { display: flex; align-items: center; gap: 14px; }
@@ -41,7 +41,7 @@
 .gc-d { font-weight: 700; } .gc-d.up { color: var(--ok); } .gc-d.down { color: var(--bad); }
 .fd-res-st { display: flex; flex-direction: column; gap: 4px; font-size: 15px; } .fd-res-st b { color: var(--accent); margin-right: 8px; }
 .fd-eventcard { border-radius: 20px; padding: 24px; display: flex; align-items: center; justify-content: space-between; color: #fff; font-size: 17px; }
-.fd-ev-k { font-size: 13px; font-weight: 800; letter-spacing: .14em; opacity: .8; } .fd-ev-t { font-size: 28px; font-weight: 800; }
+.fd-ev-k { font-size: 13px; font-weight: 800; opacity: .8; } .fd-ev-t { font-size: 28px; font-weight: 800; }
 .fd-ev-btn { background: #fff !important; color: #000 !important; }
 .fd-end { text-align: center; color: var(--text3); padding: 30px; font-size: 17px; }
 .fd-sug { display: flex; align-items: center; gap: 14px; padding: 8px 0; } .fd-sug-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; cursor: pointer; } .fd-sug-txt b { font-size: 17px; } .fd-sug-txt span { font-size: 14px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -53,7 +53,7 @@
 .fd-c { display: flex; gap: 12px; align-items: flex-start; } .fd-c-b { background: var(--surface); border-radius: 18px; padding: 12px 16px; font-size: 17px; display: flex; flex-direction: column; gap: 4px; } .fd-c.mine .fd-c-b { background: rgba(var(--accent-rgb), .12); }
 .fd-noc { padding: 10px 4px; font-size: 17px; }
 .fd-cin { display: flex; gap: 12px; align-items: center; position: sticky; bottom: 0; background: var(--bg); padding: 14px 0; }
-.fd-prof { background: var(--surface); border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line); }
+.fd-prof { background: var(--surface); border-radius: var(--r-lg); overflow: hidden; }
 .fd-prof-cover { height: 140px; background: linear-gradient(120deg, rgba(var(--accent-rgb), .7), rgba(var(--accent2-rgb), .5)), repeating-linear-gradient(115deg, rgba(255,255,255,.08) 0 2px, transparent 2px 24px); }
 .fd-prof-row { display: flex; align-items: flex-end; gap: 22px; padding: 0 26px; margin-top: -50px; }
 .fd-prof-row .avatar { border: 5px solid var(--surface); }

@@ -3,13 +3,13 @@ import { OS } from './system.js';
 import { hexToRgb } from '../gfx/math.js';
 
 export const ACCENTS = [
-  { id: 'ember', name: 'Ember', accent: '#ff7a1a', accent2: '#3fc8ff' },
-  { id: 'redline', name: 'Redline', accent: '#ff2d46', accent2: '#e8e8e8' },
-  { id: 'circuit', name: 'Circuit', accent: '#3cf5a6', accent2: '#3fc8ff' },
-  { id: 'glacier', name: 'Glacier', accent: '#3fa9ff', accent2: '#8fe9ff' },
-  { id: 'aurum', name: 'Aurum', accent: '#e8a640', accent2: '#ffd9a0' },
-  { id: 'ultra', name: 'Ultraviolet', accent: '#a46bff', accent2: '#ff5fc8' },
-  { id: 'lime', name: 'Lime', accent: '#c6f432', accent2: '#3cf5a6' },
+  { id: 'blue', name: 'One Blue', accent: '#3e91ff', accent2: '#8cbcff' },
+  { id: 'teal', name: 'Teal', accent: '#1fbfb8', accent2: '#8de8e2' },
+  { id: 'mint', name: 'Mint', accent: '#34c77b', accent2: '#9fe8c0' },
+  { id: 'lavender', name: 'Lavender', accent: '#8f7cff', accent2: '#c6bcff' },
+  { id: 'rose', name: 'Rose', accent: '#ff5c8a', accent2: '#ffb3c8' },
+  { id: 'crimson', name: 'Crimson', accent: '#ff4b55', accent2: '#ffaab0' },
+  { id: 'silver', name: 'Silver', accent: '#c7ccd6', accent2: '#ffffff' },
 ];
 export const FONTS = [
   { id: 'system', name: 'Frontier Sans', stack: `system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif` },
@@ -20,20 +20,23 @@ export const FONTS = [
   { id: 'serif', name: 'Serif', stack: `"Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif", serif` },
 ];
 export const THEMES = [
-  { id: 'midnight', name: 'Midnight' },
-  { id: 'amoled', name: 'AMOLED Black' },
-  { id: 'graphite', name: 'Graphite' },
-  { id: 'day', name: 'Day' },
+  { id: 'midnight', name: 'Dark' },
+  { id: 'graphite', name: 'Dim' },
+  { id: 'day', name: 'Light' },
 ];
+// `css` wallpapers are static and cheap (default); `mode` wallpapers are animated GPU shaders.
 export const WALLPAPERS = [
-  { id: 'topo', name: 'Topography', mode: 0 },
-  { id: 'aurora', name: 'Aurora', mode: 1 },
-  { id: 'grid', name: 'Horizon Grid', mode: 2 },
-  { id: 'carbon', name: 'Carbon', mode: 3 },
-  { id: 'stars', name: 'Deep Space', mode: 4 },
+  { id: 'nebula', name: 'Nebula', css: 'radial-gradient(ellipse 70% 80% at 92% 115%, rgba(62,145,255,.38), transparent 70%), radial-gradient(ellipse 55% 65% at 0% -10%, rgba(130,95,255,.24), transparent 70%), #000' },
+  { id: 'black', name: 'Black', css: '#000' },
+  { id: 'dusk', name: 'Dusk', css: 'linear-gradient(165deg, #0a0f1f 0%, #171633 50%, #2b1a3d 100%)' },
+  { id: 'ocean', name: 'Ocean', css: 'radial-gradient(ellipse 120% 90% at 50% 125%, #0f4166 0%, #071a2c 50%, #020509 100%)' },
+  { id: 'forest', name: 'Moss', css: 'radial-gradient(ellipse 110% 90% at 20% 120%, #10402e 0%, #06180f 55%, #010403 100%)' },
+  { id: 'slate', name: 'Slate', css: 'linear-gradient(180deg, #23252b 0%, #0d0e10 100%)' },
+  { id: 'aurora', name: 'Aurora (live)', mode: 1 },
+  { id: 'stars', name: 'Deep space (live)', mode: 4 },
 ];
 export const ICON_SHAPES = [
-  { id: 'squircle', name: 'Squircle', radius: '28%' },
+  { id: 'squircle', name: 'Squircle', radius: '30%' },
   { id: 'circle', name: 'Circle', radius: '50%' },
   { id: 'rounded', name: 'Rounded', radius: '16%' },
   { id: 'teardrop', name: 'Teardrop', radius: '50% 50% 50% 14%' },
@@ -41,10 +44,10 @@ export const ICON_SHAPES = [
 ];
 
 const DEFAULTS = {
-  theme: 'midnight', accentId: 'ember', accent: '#ff7a1a', accent2: '#3fc8ff',
+  theme: 'midnight', accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff',
   font: 'system', fontScale: 1, fontWeight: 400, boldText: false,
-  iconShape: 'squircle', iconSize: 92, iconLabels: true,
-  wallpaper: 'topo', wallpaperDim: 1, liveWallpaper: true,
+  iconShape: 'squircle', iconSize: 116, iconLabels: true,
+  wallpaper: 'nebula', wallpaperDim: 1, liveWallpaper: true,
   brightness: 1, nightLight: false,
   animations: 'full', animScale: 1,
   uiSounds: true, touchVolume: 0.5, headsUp: true, dnd: false,
@@ -52,12 +55,20 @@ const DEFAULTS = {
   wifi: true, bluetooth: true, location: true, ecoMode: false,
   highContrast: false, largeTouch: false, reduceTransparency: false,
   renderer: 'auto', showFps: false, layoutBounds: false, developer: false, showTouches: false,
-  driverName: 'Nomad', lockScreen: true,
+  driverName: 'Nomad', lockScreen: true, ui: 2,
 };
 
 export class Settings {
   constructor() {
     this.v = { ...DEFAULTS, ...OS.storage.get('settings', {}) };
+    // v2 design refresh: move old installs onto the new minimal defaults.
+    if (this.v.ui !== 2) {
+      Object.assign(this.v, { ui: 2, accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff', wallpaper: 'nebula', iconSize: 116, iconShape: 'squircle' });
+      if (!THEMES.some((t) => t.id === this.v.theme)) this.v.theme = 'midnight';
+      this._save();
+    }
+    if (!ACCENTS.some((a) => a.id === this.v.accentId)) Object.assign(this.v, { accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff' });
+    if (!WALLPAPERS.some((w) => w.id === this.v.wallpaper)) this.v.wallpaper = 'nebula';
     this.apply();
   }
   get(k) { return this.v[k]; }

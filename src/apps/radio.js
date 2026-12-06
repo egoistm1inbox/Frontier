@@ -6,9 +6,8 @@ import { h, icon, clear, button, iconButton, segmented, slider, toggle, avatar, 
 import { CHANNELS } from '../services/comms.js';
 
 const CALLOUTS = [
-  ['Car left', 'Car on your left!'], ['Car right', 'Car on your right!'], ['Clear', 'You’re clear.'], ['Box box', 'Box this lap.'],
-  ['Push', 'Push now, push!'], ['Hold', 'Hold position.'], ['Thanks', 'Thanks!'], ['Sorry', 'Sorry, my bad.'],
-  ['Ready', 'I’m ready.'], ['Regroup', 'Regroup at my position.'], ['Need help', 'I need help over here.'], ['GG', 'Good game everyone!'],
+  ['Car left', 'Car on your left!'], ['Car right', 'Car on your right!'], ['Clear', 'You’re clear.'],
+  ['Box box', 'Box this lap.'], ['Regroup', 'Regroup at my position.'], ['Thanks', 'Thanks!'],
 ];
 
 function waveBars(seed, n = 26, live = false) {
@@ -30,7 +29,7 @@ export default class RadioApp extends App {
     this.lcd = h('div', { class: 'rd-lcd' });
     this.roster = h('div', { class: 'rd-roster' });
     this.ring = h('div', { class: 'rd-ring' });
-    this.ptt = h('button', { class: 'rd-ptt' }, this.ring, h('div', { class: 'rd-ptt-in' }, icon('mic', 54), h('b', null, 'HOLD TO TALK'), h('span', null, 'or hold Space')));
+    this.ptt = h('button', { class: 'rd-ptt' }, this.ring, h('div', { class: 'rd-ptt-in' }, icon('mic', 54), h('b', null, 'Hold to talk')));
     const down = (e) => { e.preventDefault(); this.ptt.setPointerCapture?.(e.pointerId); this.C.startTransmit('ptt'); };
     const up = () => { if (this.C.transmitting === 'ptt') this.C.stopTransmit(); };
     this.ptt.addEventListener('pointerdown', down); this.ptt.addEventListener('pointerup', up); this.ptt.addEventListener('pointercancel', up);
@@ -61,17 +60,17 @@ export default class RadioApp extends App {
       const live = C.speaking && C.speaking.channel === ch.id;
       return h('button', { class: `rd-ch ${on ? 'on' : ''} ${live ? 'live' : ''}`, style: { '--cc': ch.color }, onClick: () => C.setChannel(ch.id) },
         h('div', { class: 'rd-ch-badge' }, ch.short),
-        h('div', { class: 'rd-ch-t' }, h('b', null, ch.name), h('span', null, `${ch.freq} · ${n} online`), h('span', { class: 'dim' }, ch.desc)),
+        h('div', { class: 'rd-ch-t' }, h('b', null, ch.name), h('span', null, `${n} online`)),
         ch.listenOnly ? icon('lock', 20, 'rd-ch-lock') : null,
         un && !on ? h('i', { class: 'rd-unread' }, un) : null);
-    }), h('div', { class: 'rd-chfoot' }, icon('shield', 20), 'Comms are end-to-end encrypted within your squad'));
+    }));
   }
   _lcd() {
-    const ch = this.C.channel;
+    const C = this.C, ch = C.channel, n = C.channelMembers().length + 1;
+    const st = C.transmitting ? ['tx', 'Transmitting'] : C.speaking ? ['rx', `${C.speaking.name} speaking`] : ['', 'Standby'];
     clear(this.lcd).append(
-      h('div', { class: 'rd-lcd-l' }, h('span', { class: 'rd-lcd-k' }, 'CH'), h('b', { style: { color: ch.color } }, ch.short)),
-      h('div', { class: 'rd-lcd-f' }, h('b', null, ch.freq), h('span', null, 'MHz')),
-      h('div', { class: 'rd-lcd-r' }, h('div', null, h('i', { class: `rd-led ${this.C.transmitting ? 'tx' : this.C.speaking ? 'rx' : ''}` }), this.C.transmitting ? 'TX' : this.C.speaking ? 'RX' : 'STBY'), h('div', null, icon('signal', 18), `${ch.name}`)));
+      h('div', { class: 'rd-lcd-main' }, h('b', null, ch.name), h('span', null, `${ch.freq} MHz · ${n} on channel`)),
+      h('div', { class: `rd-state ${st[0]}` }, h('i'), st[1]));
   }
   _roster() {
     const C = this.C, ms = C.channelMembers();
@@ -88,7 +87,7 @@ export default class RadioApp extends App {
     const C = this.C, ch = C.channel;
     this.ptt.classList.toggle('tx', !!C.transmitting);
     this.ptt.classList.toggle('disabled', !!ch.listenOnly || C.selfMuted);
-    this.ptt.querySelector('b').textContent = ch.listenOnly ? 'LISTEN ONLY' : C.selfMuted ? 'MIC MUTED' : C.transmitting ? 'TRANSMITTING' : C.settings.mode === 'ptt' ? 'HOLD TO TALK' : C.settings.mode === 'vox' ? 'VOICE ACTIVATED' : 'OPEN MIC';
+    this.ptt.querySelector('b').textContent = ch.listenOnly ? 'Listen only' : C.selfMuted ? 'Mic muted' : C.transmitting ? 'Transmitting' : C.settings.mode === 'ptt' ? 'Hold to talk' : C.settings.mode === 'vox' ? 'Voice activated' : 'Open mic';
     this.modeSeg.set(C.settings.mode);
     clear(this.muteBtn).append(icon(C.selfMuted ? 'micOff' : 'mic', 28), h('span', null, C.selfMuted ? 'Unmute' : 'Mute'));
     this.muteBtn.classList.toggle('on', C.selfMuted);

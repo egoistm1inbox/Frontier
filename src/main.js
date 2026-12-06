@@ -69,17 +69,27 @@ async function boot() {
   OS.wallpaper = wp;
   const applyWall = () => {
     const s = OS.settings, w = WALLPAPERS.find((x) => x.id === s.get('wallpaper')) || WALLPAPERS[0];
-    const day = s.get('theme') === 'day';
-    wp.configure({ mode: w.mode, accent: s.get('accent'), accent2: s.get('accent2'), bg: day ? '#c9ced8' : s.get('theme') === 'amoled' ? '#000000' : s.get('theme') === 'graphite' ? '#15171b' : '#05070a', dim: s.get('wallpaperDim'), live: s.get('liveWallpaper') });
+    const canvas = $('wallpaper');
+    if (w.css) {
+      // Static wallpaper: painted by CSS, GPU loop fully stopped.
+      wp.plain = true; wp.stop(); canvas.style.display = 'none';
+      OS.stage.style.setProperty('--wall', w.css);
+      OS.stage.style.setProperty('--wall-dim', String(Math.min(1, s.get('wallpaperDim'))));
+    } else {
+      wp.plain = false; canvas.style.display = '';
+      OS.stage.style.setProperty('--wall', '#000');
+      wp.configure({ mode: w.mode, accent: s.get('accent'), accent2: s.get('accent2'), bg: s.get('theme') === 'day' ? '#c9ced8' : '#000000', dim: s.get('wallpaperDim'), live: s.get('liveWallpaper') });
+      if (!OS.launcher.behind) wp.start();
+    }
   };
   OS.bus.on('settings', applyWall); applyWall();
-  OS.bus.on('launcher:visible', (v) => (v || OS.wm.mode === 'overview' ? wp.start() : wp.stop()));
-  wp.start();
+  OS.bus.on('launcher:visible', (v) => (!wp.plain && (v || OS.wm.mode === 'overview') ? wp.start() : wp.stop()));
+  if (!wp.plain) wp.start();
 
   installRipple(OS.stage);
   installKeys();
   installDevOverlays();
-  OS.bus.on('wm:changed', ({ mode }) => $('statusbar').classList.toggle('on-app', mode === 'app'));
+  OS.bus.on('wm:changed', ({ mode }) => { $('statusbar').classList.toggle('on-app', mode === 'app'); $('navbar').classList.toggle('on-app', mode === 'app'); });
 
   step(100, 'Ready');
   setTimeout(() => $('boot').classList.add('gone'), 250);

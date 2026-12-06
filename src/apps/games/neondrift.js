@@ -129,8 +129,8 @@ export class NeonDrift {
       const gp = this.ghostBest[gi]; if (gp) { g.globalAlpha = 0.35; this._car(g, gp[0], gp[1], gp[2], '#ffffff', false); g.globalAlpha = 1; }
     }
     // trail
-    if (this.trail.length > 1) { g.beginPath(); this.trail.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.strokeStyle = 'rgba(255,122,26,0.35)'; g.lineWidth = 10; g.stroke(); }
-    this._car(g, c.x, c.y, c.h, '#ff7a1a', true);
+    if (this.trail.length > 1) { g.beginPath(); this.trail.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.strokeStyle = 'rgba(62,145,255,0.35)'; g.lineWidth = 10; g.stroke(); }
+    this._car(g, c.x, c.y, c.h, '#3e91ff', true);
     g.restore();
     this._hud(g, W, H, sp);
   }
@@ -158,12 +158,12 @@ export class NeonDrift {
     if (this.drift) { g.textAlign = 'center'; g.font = '900 34px system-ui'; glow(g, '#ff2d6f', 20); g.fillStyle = '#ff2d6f'; g.fillText(`DRIFT ×${(1 + this.drift * 3).toFixed(1)}`, W / 2, H - 110); glow(g, 'transparent', 0); }
     if (this.offTrack && this.countdown <= 0) { g.textAlign = 'center'; g.font = '800 22px system-ui'; g.fillStyle = '#ffb020'; g.fillText('OFF TRACK', W / 2, 110); }
     if (this.msg) { g.textAlign = 'center'; g.font = '900 40px system-ui'; g.fillStyle = this.msg.good ? '#3cf5a6' : '#fff'; g.globalAlpha = Math.min(1, this.msg.t * 2); g.fillText(this.msg.text, W / 2, H * 0.22); g.globalAlpha = 1; }
-    if (this.countdown > 0) { g.textAlign = 'center'; g.textBaseline = 'middle'; const n = Math.ceil(this.countdown - 0.2); g.font = '900 140px system-ui'; glow(g, '#ff7a1a', 40); g.fillStyle = n > 0 ? '#ff7a1a' : '#3cf5a6'; g.fillText(n > 0 ? n : 'GO', W / 2, H / 2); glow(g, 'transparent', 0); }
+    if (this.countdown > 0) { g.textAlign = 'center'; g.textBaseline = 'middle'; const n = Math.ceil(this.countdown - 0.2); g.font = '900 140px system-ui'; glow(g, '#3e91ff', 40); g.fillStyle = n > 0 ? '#3e91ff' : '#3cf5a6'; g.fillText(n > 0 ? n : 'GO', W / 2, H / 2); glow(g, 'transparent', 0); }
     // minimap
     const [x0, y0, x1, y1] = this.bounds, mw = 220, mh = mw * (y1 - y0) / (x1 - x0), mx = W - mw - 24, my = 24, s = mw / (x1 - x0);
     g.fillStyle = 'rgba(10,12,18,0.7)'; g.fillRect(mx - 10, my - 10, mw + 20, mh + 20);
     g.beginPath(); this.track.forEach((p, i) => { const X = mx + (p[0] - x0) * s, Y = my + (p[1] - y0) * s; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.strokeStyle = 'rgba(63,200,255,0.7)'; g.lineWidth = 4; g.stroke();
-    g.fillStyle = '#ff7a1a'; g.beginPath(); g.arc(mx + (this.car.x - x0) * s, my + (this.car.y - y0) * s, 6, 0, 7); g.fill();
+    g.fillStyle = '#3e91ff'; g.beginPath(); g.arc(mx + (this.car.x - x0) * s, my + (this.car.y - y0) * s, 6, 0, 7); g.fill();
     g.textBaseline = 'alphabetic';
   }
 }

@@ -55,7 +55,7 @@ export class LaneRush {
     for (const c of this.cars) this._car(g, cx(c.lane), c.y, lw * 0.56, c.len, c.col, false);
     const py = H - 170;
     if (this.boost > 0) { g.fillStyle = 'rgba(60,245,166,0.15)'; g.beginPath(); g.arc(cx(0) + (cx(1) - cx(0)) * this.x, py, 110, 0, 7); g.fill(); }
-    this._car(g, cx(0) + (cx(1) - cx(0)) * this.x, py, lw * 0.58, 130, '#ff7a1a', true);
+    this._car(g, cx(0) + (cx(1) - cx(0)) * this.x, py, lw * 0.58, 130, '#3e91ff', true);
     g.setTransform(this.host.dpr, 0, 0, this.host.dpr, 0, 0);
     g.fillStyle = '#fff'; g.font = '800 46px system-ui'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(`${Math.round(this.dist)} m`, 30, 24);
     g.font = '600 18px system-ui'; g.fillStyle = 'rgba(255,255,255,0.6)'; g.fillText(`${Math.round(this.speed * (this.boost > 0 ? 1.5 : 1) * 0.25)} km/h  ·  ⚡ ${this.cells}`, 32, 80);
@@ -77,7 +77,7 @@ const LEVELS = [
   ['..SSSSSS..', '.RRRRRRRR.', 'OO.OOOO.OO', 'YYYYYYYYYY', '.GG.GG.GG.', 'BBBBBBBBBB'],
   ['S.S.S.S.S.', '.R.R.R.R.R', 'OOOOOOOOOO', 'Y.YYYYYY.Y', 'GGGSSSSGGG', 'BBBBBBBBBB', 'PPPPPPPPPP'],
 ];
-const BCOL = { R: '#ff2d46', O: '#ff7a1a', Y: '#ffd84a', G: '#3cf5a6', B: '#3fa9ff', P: '#a46bff', S: '#c9ced8' };
+const BCOL = { R: '#ff2d46', O: '#ff9f43', Y: '#ffd84a', G: '#3cf5a6', B: '#3fa9ff', P: '#a46bff', S: '#c9ced8' };
 export class BrickBreaker {
   static meta = { id: 'breaker', name: 'Brick Breaker', howto: 'Clear every brick. Silver bricks take two hits. Catch falling power-ups: W = wide paddle, M = multiball, S = slow ball.', keys: [['← → / drag', 'Move paddle'], ['Space / tap', 'Launch'], ['P', 'Pause']] };
   constructor(host) { this.host = host; }
@@ -140,9 +140,9 @@ export class BrickBreaker {
     }
     glow(g, 'transparent', 0);
     for (const p of this.parts) { g.globalAlpha = p.t / 0.6; g.fillStyle = p.col; g.fillRect(p.x - 3, p.y - 3, 6, 6); } g.globalAlpha = 1;
-    for (const d of this.drops) { g.fillStyle = { W: '#3fa9ff', M: '#ff7a1a', S: '#3cf5a6' }[d.k]; roundRect(g, d.x - 20, d.y - 12, 40, 24, 12); g.fill(); g.fillStyle = '#000'; g.font = '800 16px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(d.k, d.x, d.y + 1); }
+    for (const d of this.drops) { g.fillStyle = { W: '#3fa9ff', M: '#a46bff', S: '#3cf5a6' }[d.k]; roundRect(g, d.x - 20, d.y - 12, 40, 24, 12); g.fill(); g.fillStyle = '#000'; g.font = '800 16px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(d.k, d.x, d.y + 1); }
     const pw = this.pw * (this.wide > 0 ? 1.6 : 1), px = this.px ?? W / 2;
-    glow(g, '#ff7a1a', 24); g.fillStyle = '#ff7a1a'; roundRect(g, px - pw / 2, Lo.py, pw, 16, 8); g.fill();
+    glow(g, '#3e91ff', 24); g.fillStyle = '#3e91ff'; roundRect(g, px - pw / 2, Lo.py, pw, 16, 8); g.fill();
     glow(g, '#fff', 18); g.fillStyle = '#fff'; for (const b of this.balls) { g.beginPath(); g.arc(b.x, b.y, 9, 0, 7); g.fill(); }
     glow(g, 'transparent', 0);
     g.textBaseline = 'top'; g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '800 30px system-ui'; g.fillText(this.score, Lo.bx, 14);

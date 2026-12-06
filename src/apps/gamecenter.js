@@ -9,10 +9,10 @@ import { NeonDrift } from './games/neondrift.js';
 import { LaneRush, BrickBreaker, Tiles2048 } from './games/arcade.js';
 
 const GAMES = [
-  { id: 'neondrift', cls: NeonDrift, name: 'Neon Drift', sub: 'Time-trial racer · 3 laps', c1: '#ff2d6f', c2: '#3fc8ff', glyph: 'flag' },
-  { id: 'lanerush', cls: LaneRush, name: 'Lane Rush', sub: 'Endless traffic dodge', c1: '#ffb020', c2: '#ff5a2e', glyph: 'car' },
-  { id: 'breaker', cls: BrickBreaker, name: 'Brick Breaker', sub: 'Arcade classic · power-ups', c1: '#3fa9ff', c2: '#a46bff', glyph: 'grid' },
-  { id: 'tiles2048', cls: Tiles2048, name: '2048 Tiles', sub: 'Puzzle · requires 2048 app', c1: '#edc22e', c2: '#f59563', glyph: 'apps', requires: 'tiles2048' },
+  { id: 'neondrift', cls: NeonDrift, name: 'Neon Drift', sub: 'Time-trial racer · 3 laps', c1: '#ff5c8a', c2: '#8f7cff', glyph: 'flag' },
+  { id: 'lanerush', cls: LaneRush, name: 'Lane Rush', sub: 'Endless traffic dodge', c1: '#34c77b', c2: '#1fbfb8', glyph: 'car' },
+  { id: 'breaker', cls: BrickBreaker, name: 'Brick Breaker', sub: 'Arcade classic · power-ups', c1: '#3e91ff', c2: '#6f7bff', glyph: 'grid' },
+  { id: 'tiles2048', cls: Tiles2048, name: '2048 Tiles', sub: 'Puzzle · requires 2048 app', c1: '#7c6cff', c2: '#5b45d6', glyph: 'apps', requires: 'tiles2048' },
 ];
 const MAP_ART = { 'Desert Run': ['#e8a640', '#7a3b12'], 'Neon Docks': ['#a46bff', '#0b1a4a'], 'Highland Pass': ['#3cf5a6', '#123a2a'], 'Metro Circuit': ['#3fa9ff', '#10203a'], 'Coastal Sprint': ['#3fc8ff', '#0a3048'] };
 const TIERS = [[0, 'Bronze', '#c07a45'], [1300, 'Silver', '#c9ced8'], [1450, 'Gold', '#e8c040'], [1600, 'Platinum', '#5fe0d0'], [1800, 'Diamond', '#7fb0ff'], [2000, 'Apex', '#ff2d6f']];
@@ -87,7 +87,7 @@ export default class GameCenter extends App {
         button('Cancel search', { variant: 'tonal', icon: 'close', onClick: () => M.leave() })));
       this._updatePanel();
     } else if (s.phase === 'lobby' || s.phase === 'starting') {
-      const art = MAP_ART[s.map] || ['#ff7a1a', '#222'];
+      const art = MAP_ART[s.map] || ['#3e91ff', '#222'];
       this.ring = h('div', { class: 'gc-ring' });
       this.roster = h('div', { class: 'gc-roster' });
       this.readyBtn = h('div', { class: 'gc-ready' });

@@ -2,7 +2,7 @@
 import { OS } from '../os/system.js';
 
 export const ENGINES = {
-  v8: { id: 'v8', name: 'V8 Crossplane', desc: 'Deep, lumpy burble with a hard-edged bark at the top.', cyl: 8, idle: 780, redline: 7200, sub: 0.55, lope: 0.35, dist: 2.4, cutoff: 850, rough: 0.35, h2: 0.3, color: '#ff7a1a' },
+  v8: { id: 'v8', name: 'V8 Crossplane', desc: 'Deep, lumpy burble with a hard-edged bark at the top.', cyl: 8, idle: 780, redline: 7200, sub: 0.55, lope: 0.35, dist: 2.4, cutoff: 850, rough: 0.35, h2: 0.3, color: '#3e91ff' },
   v12: { id: 'v12', name: 'V12 Exotic', desc: 'Smooth, layered howl that screams past 8,000 rpm.', cyl: 12, idle: 1000, redline: 9200, sub: 0.12, lope: 0.04, dist: 1.4, cutoff: 1900, rough: 0.12, h2: 0.55, color: '#ff2d46' },
   flat6: { id: 'flat6', name: 'Flat-6 Boxer', desc: 'Metallic rasp, crisp throttle blips and a high-rev wail.', cyl: 6, idle: 900, redline: 9000, sub: 0.3, lope: 0.12, dist: 1.9, cutoff: 1400, rough: 0.22, h2: 0.45, color: '#e8a640' },
   i4t: { id: 'i4t', name: 'Inline-4 Turbo', desc: 'Buzzy four with spooling turbo whistle and blow-off.', cyl: 4, idle: 850, redline: 7600, sub: 0.08, lope: 0.06, dist: 2.8, cutoff: 1100, rough: 0.3, h2: 0.35, turbo: 1, color: '#3fa9ff' },

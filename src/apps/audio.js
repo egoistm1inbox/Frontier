@@ -26,20 +26,19 @@ export default class AudioApp extends App {
     // dyno
     this.tach = h('canvas', { class: 'au-tach' });
     this.scope = h('canvas', { class: 'au-scope' });
-    this.ignBtn = h('button', { class: 'au-ign', onClick: () => this.toggleEngine() }, h('span', { class: 'au-ign-k' }, 'ENGINE'), h('b', null, 'START'), h('span', { class: 'au-ign-k' }, 'STOP'));
-    this.revBtn = h('button', { class: 'au-rev' }, icon('fire', 34), h('b', null, 'Hold to rev'), h('span', null, 'or hold W / ↑'));
+    this.ignBtn = h('button', { class: 'au-ign', onClick: () => this.toggleEngine() }, icon('power', 40), h('b', null, 'Start'));
+    this.revBtn = h('button', { class: 'au-rev' }, icon('fire', 34), h('b', null, 'Hold to rev'));
     const down = (e) => { e.preventDefault(); this.revBtn.setPointerCapture?.(e.pointerId); this.hold = true; this.revBtn.classList.add('on'); if (!this.on) this.toggleEngine(); };
     const up = () => { this.hold = false; this.revBtn.classList.remove('on'); };
     this.revBtn.addEventListener('pointerdown', down); this.revBtn.addEventListener('pointerup', up); this.revBtn.addEventListener('pointercancel', up);
     this.modeSeg = segmented([{ value: 'rev', label: 'Free rev', icon: 'gauge' }, { value: 'cycle', label: 'Drive cycle', icon: 'route' }, { value: 'live', label: 'Live', icon: 'car' }], 'rev', (m) => this.setMode(m));
     this.thrSl = slider({ label: 'Throttle hold', min: 0, max: 100, step: 1, value: 0, fmt: (v) => v + '%', onInput: (v) => { this.fixedThrottle = v / 100; } });
     this.modeInfo = h('div', { class: 'au-modeinfo' });
-    this.readout = h('div', { class: 'au-readout' });
     const dyno = h('div', { class: 'au-dyno' },
-      h('div', { class: 'au-dyno-top' }, this.modeSeg, this.readout),
+      h('div', { class: 'au-dyno-top' }, this.modeSeg),
       h('div', { class: 'au-gauge' }, this.tach),
       this.scope,
-      h('div', { class: 'au-ctrls' }, this.ignBtn, this.revBtn, h('div', { class: 'au-ctrl-side' }, this.thrSl, this.modeInfo)));
+      h('div', { class: 'au-ctrls' }, this.ignBtn, this.revBtn, h('div', { class: 'au-ctrl-side' }, this.modeInfo)));
     // tuning
     this.tune = h('div', { class: 'au-tune' });
     this.root.append(this.bar, h('div', { class: 'au-body' }, this.list, dyno, this.tune));
@@ -68,12 +67,12 @@ export default class AudioApp extends App {
     this.synth?.destroy();
     this.synth = new EngineSynth(OS.audio, this.st.profile, { exhaust: this.st.exhaust, pops: this.st.pops, turbo: this.st.turbo, intake: this.st.intake, stage: this.st.stage });
     this.on = true; this.crank = this.E.electric ? 0 : 0.9; this.rpm = this.E.electric ? 0 : 150;
-    this.ignBtn.classList.add('on');
+    this.ignBtn.classList.add('on'); this.ignBtn.querySelector('b').textContent = 'Stop';
     if (this.E.electric) OS.audio.uiSound('unlock');
     if (this.mode === 'cycle') this._startCycle();
   }
   stopEngine(quiet) {
-    this.on = false; this.ignBtn.classList.remove('on');
+    this.on = false; this.ignBtn.classList.remove('on'); this.ignBtn.querySelector('b').textContent = 'Start';
     const s = this.synth; this.synth = null;
     if (s) { this.coast = { synth: s, rpm: this.rpm }; }
     this.cycle = null;
@@ -82,7 +81,6 @@ export default class AudioApp extends App {
   setMode(m) {
     this.mode = m; this.cycle = null; this.modeSeg.set(m);
     OS.services.vehicle.releaseDrive('audio');
-    this.thrSl.style.display = m === 'rev' ? '' : 'none';
     this.revBtn.disabled = m !== 'rev';
     if (m === 'cycle' && this.on) this._startCycle();
     if (m === 'live' && !this.on) this.startEngine();
@@ -164,7 +162,6 @@ export default class AudioApp extends App {
     }
     this._drawTach(gearTxt, speed);
     this._drawScope();
-    this.readout.innerHTML = `<div><b>${Math.round(this.rpm)}</b><span>rpm</span></div><div><b>${Math.round((this.throttleShown || 0) * 100)}%</b><span>throttle</span></div><div><b>${Math.round(this.peak)}</b><span>peak</span></div>`;
   }
   _size() {
     for (const c of [this.tach, this.scope]) { const r = c.getBoundingClientRect(), d = Math.min(2, (window.devicePixelRatio || 1)); if (r.width < 2) continue; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
@@ -174,7 +171,7 @@ export default class AudioApp extends App {
     const E = this.E, red = E.redline, max = Math.ceil(red * 1.12 / 1000) * 1000;
     const cx = W / 2, cy = H * 0.56, R = Math.min(W * 0.46, H * 0.5);
     const a0 = Math.PI * 0.78, a1 = Math.PI * 2.22, ang = (r) => a0 + (r / max) * (a1 - a0);
-    const acc = getComputedStyle(this.root).getPropertyValue('--accent').trim() || '#ff7a1a';
+    const acc = getComputedStyle(this.root).getPropertyValue('--accent').trim() || '#3e91ff';
     g.clearRect(0, 0, W, H);
     g.lineCap = 'round';
     g.lineWidth = R * 0.075; g.strokeStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.arc(cx, cy, R, a0, a1); g.stroke();
@@ -205,7 +202,7 @@ export default class AudioApp extends App {
     const c = this.scope, g = c.getContext('2d'), W = c.width, H = c.height; if (!W) return;
     g.clearRect(0, 0, W, H);
     const an = (this.synth || this.coast?.synth)?.analyser;
-    const acc = getComputedStyle(this.root).getPropertyValue('--accent').trim() || '#ff7a1a';
+    const acc = getComputedStyle(this.root).getPropertyValue('--accent').trim() || '#3e91ff';
     const bins = 96, bw = W / bins;
     if (!an) {
       g.fillStyle = 'rgba(255,255,255,.06)';
@@ -247,17 +244,13 @@ export default class AudioApp extends App {
     clear(this.tune).append(
       h('div', { class: 'card au-card' }, h('div', { class: 'card-title' }, 'Exhaust'),
         ev ? h('div', { class: 'cf-note' }, 'Electric drivetrains have no exhaust. Tune the motor sound below.') :
-          h('div', { class: 'au-exh' }, ...[['stock', 'Stock', 'Quiet, muffled'], ['sport', 'Sport', 'Valved, louder'], ['straight', 'Straight pipe', 'Raw and loud']].map(([v, l, s]) => h('button', { class: `au-exh-b ${this.st.exhaust === v ? 'on' : ''}`, onClick: () => { this._opt('exhaust', v); this._renderTune(); } }, h('div', { class: 'au-exh-ic', html: this._pipeSvg(v) }), h('b', null, l), h('span', null, s)))),
-        ev ? null : slider({ label: 'Crackle & pops', min: 0, max: 100, value: Math.round(this.st.pops * 100), fmt: (v) => (v ? v + '%' : 'Off'), onInput: (v) => this._opt('pops', v / 100), hint: 'Overrun burble when you lift off at high rpm' })),
+          h('div', { class: 'au-exh' }, ...[['stock', 'Stock', 'Quiet, muffled'], ['sport', 'Sport', 'Valved, louder'], ['straight', 'Straight pipe', 'Raw and loud']].map(([v, l, s]) => h('button', { class: `au-exh-b ${this.st.exhaust === v ? 'on' : ''}`, onClick: () => { this._opt('exhaust', v); this._renderTune(); } }, h('div', { class: 'au-exh-ic', html: this._pipeSvg(v) }), h('b', null, l)))),
+        ev ? null : slider({ label: 'Crackle & pops', min: 0, max: 100, value: Math.round(this.st.pops * 100), fmt: (v) => (v ? v + '%' : 'Off'), onInput: (v) => this._opt('pops', v / 100) })),
       h('div', { class: 'card au-card' }, h('div', { class: 'card-title' }, ev ? 'Motor' : 'Induction'),
         ev ? null : slider({ label: E.turbo ? 'Turbo whistle & blow-off' : 'Supercharger whine', min: 0, max: 100, value: Math.round(this.st.turbo * 100), fmt: (v) => v + '%', onInput: (v) => this._opt('turbo', v / 100) }),
         slider({ label: ev ? 'Inverter & gear whine' : 'Intake roar', min: 0, max: 100, value: Math.round(this.st.intake * 100), fmt: (v) => v + '%', onInput: (v) => this._opt('intake', v / 100) })),
-      h('div', { class: 'card au-card' }, h('div', { class: 'card-title' }, 'Listener'),
-        segmented([{ value: 'cabin', label: 'In cabin', icon: 'person' }, { value: 'exterior', label: 'Exterior', icon: 'ear' }], this.st.stage, (v) => { this._opt('stage', v); }, 'full'),
-        h('div', { class: 'cf-note' }, 'Exterior + Drive cycle gives a pass-by: the car sweeps from left to right.')),
-      h('div', { class: 'card au-card' }, h('div', { class: 'card-title' }, 'Active sound'),
-        h('div', { class: 'cf-line' }, h('div', null, h('div', { class: 'cf-line-t' }, 'Engine sound enhancement'), h('div', { class: 'cf-line-s' }, 'Pipe synthesized engine sound into the cabin while driving')), toggle(OS.storage.get('audio.ase', true), (v) => { OS.storage.set('audio.ase', v); OS.ui.toast(v ? 'Engine sound enhancement on' : 'Off'); })),
-        h('div', { class: 'cf-line' }, h('div', null, h('div', { class: 'cf-line-t' }, 'Engine volume'), h('div', { class: 'cf-line-s' }, 'Also in the system mixer')), h('div', { class: 'au-vol' }, slider({ min: 0, max: 100, value: Math.round(OS.audio.mix.engine * 100), onInput: (v) => OS.audio.setMix('engine', v / 100), fmt: (v) => v + '%' })))));
+      h('div', { class: 'card au-card' }, h('div', { class: 'card-title' }, 'Listen from'),
+        segmented([{ value: 'cabin', label: 'In cabin', icon: 'person' }, { value: 'exterior', label: 'Outside', icon: 'ear' }], this.st.stage, (v) => { this._opt('stage', v); }, 'full')));
   }
   _pipeSvg(v) {
     const n = v === 'stock' ? 1 : v === 'sport' ? 2 : 4;

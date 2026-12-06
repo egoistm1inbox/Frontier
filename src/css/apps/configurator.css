@@ -1,6 +1,6 @@
 .cf-body { flex: 1; display: flex; min-height: 0; }
 .cf-left { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 0 0 18px 24px; gap: 14px; }
-.cf-viewer { flex: 1; position: relative; border-radius: var(--r-xl); overflow: hidden; background: radial-gradient(ellipse at 50% 60%, #11151b, #06070a 70%); border: 1px solid var(--line); min-height: 0; }
+.cf-viewer { flex: 1; position: relative; border-radius: var(--r-xl); overflow: hidden; background: radial-gradient(ellipse at 50% 60%, #11151b, #06070a 70%); min-height: 0; }
 [data-theme="day"] .cf-viewer { background: radial-gradient(ellipse at 50% 60%, #f3f5f8, #d7dbe1 70%); }
 .cf-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
 .cf-canvas:active { cursor: grabbing; }
@@ -14,15 +14,15 @@
 .cf-lock { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 24px; background: var(--bad); color: #fff; font-weight: 700; font-size: 17px; }
 .cf-locked .cf-lock { display: flex; }
 .cf-stats { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; flex: none; }
-.cf-stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.cf-stat-h { display: flex; justify-content: space-between; font-size: 13px; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
+.cf-stat { background: var(--surface); border-radius: var(--r-md); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cf-stat-h { display: flex; justify-content: space-between; font-size: 13px; color: var(--text3); white-space: nowrap; }
 .cf-stat-h em { font-style: normal; font-weight: 700; letter-spacing: 0; } .cf-stat-h em.up { color: var(--ok); } .cf-stat-h em.down { color: var(--bad); }
 .cf-stat-v b { font-size: 26px; font-variant-numeric: tabular-nums; } .cf-stat-v small { font-size: 13px; color: var(--text3); margin-left: 4px; }
 .cf-stat-bar { position: relative; height: 6px; border-radius: 3px; background: var(--surface3); overflow: hidden; }
 .cf-stat-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; transition: width .25s var(--ease); }
 .cf-stat-bar i.base { background: var(--text3); opacity: .6; } .cf-stat-bar i.new { opacity: .9; height: 3px; top: 3px; } .cf-stat-bar i.new.up { background: var(--ok); } .cf-stat-bar i.new.down { background: var(--bad); }
 
-.cf-panel { width: 780px; flex: none; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--bg2); margin-left: 24px; }
+.cf-panel { width: 780px; flex: none; display: flex; flex-direction: column; background: var(--bg2); margin-left: 24px; }
 .cf-tabs { display: flex; gap: 4px; padding: 10px 12px 0; border-bottom: 1px solid var(--line); flex: none; overflow-x: auto; }
 .cf-tab { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px 14px; color: var(--text3); font-size: 15px; font-weight: 600; border-bottom: 3px solid transparent; min-width: 90px; }
 .cf-tab.on { color: var(--accent); border-color: var(--accent); }
@@ -65,7 +65,7 @@
 .cf-foot { display: flex; align-items: center; gap: 10px; padding: 16px 24px; border-top: 1px solid var(--line); flex: none; }
 .cf-changes { flex: 1; font-size: 17px; color: var(--text3); } .cf-changes.dirty { color: var(--accent2); font-weight: 600; }
 .cf-setups { display: flex; flex-direction: column; gap: 10px; }
-.cf-setups-k { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--text3); margin-top: 10px; font-weight: 600; }
+.cf-setups-k { font-size: 14px; color: var(--text3); margin-top: 10px; font-weight: 600; }
 .cf-setups-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .cf-preset { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px; border-radius: var(--r-md); background: var(--surface3); color: var(--accent); text-align: left; }
 .cf-preset b { font-size: 21px; color: var(--text); margin-top: 6px; } .cf-preset span { font-size: 14px; color: var(--text2); }

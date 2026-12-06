@@ -21,7 +21,7 @@ export class CarView {
     this.cam = { ...v };
     this.camT = { ...v };
     this.target = [0, 0.48, 0];
-    this.theme = { accent: '#3cf5a6', xray: '#3fc8ff', tire: '#ff7a1a', bg: '#060709' };
+    this.theme = { accent: '#3cf5a6', xray: '#3fc8ff', tire: '#8cbcff', bg: '#060709' };
     this.highlightMask = 0;
     this.tireHighlight = false;
     this.livery = { type: 'none', color: '#ffffff', width: 0.2, offset: 0 };

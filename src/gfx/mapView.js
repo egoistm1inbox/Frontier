@@ -1,7 +1,7 @@
 // Vector map renderer (Canvas2D) shared by Navigation app and the home-screen widget.
 import { fitCanvas } from './gpu.js';
 
-const POI_COL = { arena: '#ff7a1a', garage: '#3fc8ff', fuel: '#3cf5a6', food: '#ffb020', parking: '#3fa9ff', pit: '#ff2d46', shop: '#a46bff', home: '#ffffff', saved: '#ffd84a', street: '#9aa0a8', pin: '#ff2d46' };
+const POI_COL = { arena: '#8f7cff', garage: '#3fc8ff', fuel: '#3cf5a6', food: '#ff5c8a', parking: '#3fa9ff', pit: '#ff2d46', shop: '#a46bff', home: '#ffffff', saved: '#ffd84a', street: '#9aa0a8', pin: '#ff2d46' };
 const STYLES = {
   dark: { bg: '#0b0c0e', block: '#17191d', blockEdge: '#1e2126', park: '#0f1f17', water: '#0a1824', street: '#262a30', avenue: '#343941', highway: '#4b525d', casing: '#08090a', label: 'rgba(170,176,186,0.75)', halo: 'rgba(8,9,10,0.9)' },
   day: { bg: '#e8eaee', block: '#d5d8de', blockEdge: '#c9ccd3', park: '#cfe6d2', water: '#bcd6ef', street: '#ffffff', avenue: '#ffffff', highway: '#ffd98f', casing: '#b9bdc6', label: 'rgba(40,44,52,0.85)', halo: 'rgba(255,255,255,0.9)' },
@@ -16,7 +16,7 @@ export class MapView {
     this.follow = !!opts.follow;
     this.headingUp = false;
     this.style = 'dark';
-    this.accent = '#ff7a1a';
+    this.accent = '#3e91ff';
     this.preview = null; // route preview(s)
     this.selected = null; this.pin = null;
     this.handlers = {};

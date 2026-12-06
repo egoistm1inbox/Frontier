@@ -6,7 +6,7 @@
 @keyframes ltFlash { 0% { filter: brightness(2.2); } }
 .lt-face { position: absolute; inset: 22px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #1a1e25, #0b0c0f); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-shadow: inset 0 0 40px rgba(0,0,0,.6); }
 [data-theme="day"] .lt-face { background: radial-gradient(circle at 50% 35%, #fff, #e3e6ea); }
-.lt-lap { font-size: 18px; letter-spacing: .14em; color: var(--text3); font-weight: 600; }
+.lt-lap { font-size: 18px; color: var(--text3); font-weight: 600; }
 .lt-time { font-size: 112px; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .lt-delta { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; min-height: 38px; color: var(--text2); } .lt-delta.up { color: var(--ok); } .lt-delta.down { color: var(--bad); }
 .lt-ctrls { display: flex; gap: 24px; }
@@ -16,9 +16,9 @@
 .lt-hint { font-size: 15px; color: var(--text3); }
 .lt-side { width: 640px; flex: none; display: flex; flex-direction: column; gap: 12px; border-radius: var(--r-xl); background: var(--surface); padding: 20px; min-height: 0; }
 .lt-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.lt-stat { background: var(--surface2); border-radius: var(--r-md); padding: 12px 14px; display: flex; flex-direction: column; } .lt-stat span { font-size: 13px; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; } .lt-stat b { font-size: 24px; font-variant-numeric: tabular-nums; } .lt-stat.ok b { color: var(--ok); }
+.lt-stat { background: var(--surface2); border-radius: var(--r-md); padding: 12px 14px; display: flex; flex-direction: column; } .lt-stat span { font-size: 13px; color: var(--text3); } .lt-stat b { font-size: 24px; font-variant-numeric: tabular-nums; } .lt-stat.ok b { color: var(--ok); }
 .lt-list-h, .lt-row { display: grid; grid-template-columns: 70px 1fr 1fr 1fr; align-items: center; padding: 0 14px; }
-.lt-list-h { font-size: 13px; color: var(--text3); text-transform: uppercase; letter-spacing: .1em; padding-top: 8px; }
+.lt-list-h { font-size: 13px; color: var(--text3); padding-top: 8px; }
 .lt-list { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
 .lt-row { height: 58px; border-radius: 14px; font-size: 21px; background: var(--surface2); animation: ltIn .25s var(--ease); }
 @keyframes ltIn { from { transform: translateY(-8px); opacity: 0; } }

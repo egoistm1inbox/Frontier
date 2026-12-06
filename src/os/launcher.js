@@ -1,9 +1,10 @@
-// Launcher: home pages with widgets + icon grids, drag-to-rearrange, app drawer, page swiping.
+// Launcher: minimal One UI-style home — clock + a few large icons on page 1, extra icon pages,
+// a separate dock, long-press drag-to-rearrange (grid <-> dock), app drawer and page swiping.
 import { OS } from './system.js';
 import { h, icon, appIcon, clear } from './ui.js';
-import { ClockWidget, VehicleWidget, MatchWidget, CommsWidget, NavWidget, EngineWidget, GameWidget } from './widgets.js';
 
-const SLOTS = 12; // 4 x 3 per page
+const FIRST = 8, PAGE = 12, DOCK = 5; // page 1: 4x2 beside the clock; other pages: 6x2; dock: 5
+const DEFAULT_DOCK = ['navigation', 'radio', 'gamecenter', 'store', 'settings'];
 
 export class Launcher {
   constructor(root, drawerRoot) {
@@ -11,13 +12,11 @@ export class Launcher {
     this.page = 0;
     this.track = h('div', { class: 'home-track' });
     this.dots = h('div', { class: 'home-dots' });
-    root.append(this.track, this.dots);
-    this.layout = OS.storage.get('launcher.pages', null);
+    this.dockEl = h('div', { class: 'dock' });
+    root.append(this.track, this.dots, this.dockEl);
+    const st = OS.storage.get('launcher.v2', null);
+    this.layout = st?.pages || null; this.dock = st?.dock || null;
     this._normalize();
-    this.widgets = {
-      clock: new ClockWidget(), vehicle: new VehicleWidget(), match: new MatchWidget(), comms: new CommsWidget(),
-      nav: new NavWidget(), engine: new EngineWidget(), game: new GameWidget(),
-    };
     this.grids = [];
     this._buildPages();
     this._buildDrawer();
@@ -26,54 +25,70 @@ export class Launcher {
     OS.bus.on('packages:progress', (p) => this._progress(p));
     this.goPage(0, true);
   }
+  _size(pi) { return pi === 0 ? FIRST : PAGE; }
+  _list(pi) { return pi === -1 ? this.dock : this.layout[pi]; }
+  _save() { OS.storage.set('launcher.v2', { pages: this.layout, dock: this.dock }); }
   _normalize() {
     const installed = OS.packages.list().map((p) => p.id);
-    let pages = this.layout && this.layout.length ? this.layout.map((p) => p.slice(0, SLOTS)) : [[...installed.filter((id) => id !== 'telemetry').slice(0, SLOTS)], ['telemetry']];
-    pages = pages.map((p) => { const a = p.map((id) => (id && installed.includes(id) ? id : null)); while (a.length < SLOTS) a.push(null); return a; });
-    while (pages.length < 2) pages.push(Array(SLOTS).fill(null));
-    const placed = new Set(pages.flat().filter(Boolean));
+    const ok = (id) => (id && installed.includes(id) ? id : null);
+    let dock = (this.dock || DEFAULT_DOCK).map(ok);
+    while (dock.length < DOCK) dock.push(null);
+    dock = dock.slice(0, DOCK);
+    const inDock = new Set(dock.filter(Boolean));
+    let pages = this.layout && this.layout.length ? this.layout : [installed.filter((id) => !inDock.has(id)).slice(0, FIRST)];
+    pages = pages.map((p, pi) => { const a = p.slice(0, this._size(pi)).map((id) => (inDock.has(id) ? null : ok(id))); while (a.length < this._size(pi)) a.push(null); return a; });
+    const placed = new Set([...pages.flat(), ...dock].filter(Boolean));
     for (const id of installed) if (!placed.has(id)) {
       let done = false;
       for (const p of pages) { const i = p.indexOf(null); if (i >= 0) { p[i] = id; done = true; break; } }
-      if (!done) { const np = Array(SLOTS).fill(null); np[0] = id; pages.push(np); }
+      if (!done) { const np = Array(PAGE).fill(null); np[0] = id; pages.push(np); }
     }
-    this.layout = pages;
-    OS.storage.set('launcher.pages', pages);
+    // drop trailing empty pages (keep the first)
+    while (pages.length > 1 && pages[pages.length - 1].every((x) => !x)) pages.pop();
+    this.layout = pages; this.dock = dock;
+    this._save();
   }
   _buildPages() {
-    const W = this.widgets;
-    const mkGrid = (pi) => { const g = h('div', { class: 'icon-grid', dataset: { page: pi } }); this.grids[pi] = g; return g; };
-    const p0 = h('div', { class: 'home-page' },
-      h('div', { class: 'hp-col left' }, W.clock.el, W.vehicle.el),
-      mkGrid(0),
-      h('div', { class: 'hp-col right' }, W.match.el, W.comms.el));
-    const p1 = h('div', { class: 'home-page' },
-      h('div', { class: 'hp-col left wide' }, W.nav.el),
-      mkGrid(1),
-      h('div', { class: 'hp-col right' }, W.engine.el, W.game.el));
-    this.pages = [p0, p1];
-    for (let i = 2; i < this.layout.length; i++) this.pages.push(h('div', { class: 'home-page grid-only' }, mkGrid(i)));
+    this.clockTime = h('div', { class: 'hc-time' });
+    this.clockDate = h('div', { class: 'hc-date' });
+    this.clockMeta = h('div', { class: 'hc-meta' });
+    const search = h('button', { class: 'hc-search', onClick: () => this.openDrawer(true) }, icon('search', 28), h('span', null, 'Search'), h('i', { class: 'hc-search-mic' }, icon('mic', 26)));
+    const clock = h('div', { class: 'hp-clock' }, this.clockTime, this.clockDate, this.clockMeta, search);
+    clock.addEventListener('click', (e) => { if (!e.target.closest('.hc-search')) OS.shade.show(); });
+    this.grids = [h('div', { class: 'icon-grid g4', dataset: { page: 0 } })];
+    this.pages = [h('div', { class: 'home-page first' }, clock, this.grids[0])];
     this.track.append(...this.pages);
     this._renderGrids();
-    this._renderDots();
+    this._tickClock();
+    setInterval(() => this._tickClock(), 1000);
+    ['settings', 'vehicle:telemetry'].forEach((e) => OS.bus.on(e, () => this._tickClock(true)));
+  }
+  _tickClock(meta) {
+    const S = OS.settings, now = new Date();
+    const t = S.time(now); if (this.clockTime.textContent !== t) this.clockTime.textContent = t;
+    const d = S.date(now, { weekday: 'short', day: 'numeric', month: 'long' }); if (this.clockDate.textContent !== d) this.clockDate.textContent = d;
+    const v = OS.services.vehicle?.telemetry;
+    if (v && (meta || !this.clockMeta.childElementCount || now.getSeconds() % 10 === 0)) {
+      clear(this.clockMeta).append(h('span', null, icon('sun', 22), S.temp(v.outsideTemp)), h('span', null, icon('battery', 24), `${Math.round(v.charge)}% · ${S.dist(v.range * 1000)}`));
+    }
   }
   _renderDots() {
+    this.dots.style.display = this.pages.length > 1 ? '' : 'none';
     clear(this.dots).append(...this.pages.map((_, i) => h('button', { class: `dot ${i === this.page ? 'on' : ''}`, onClick: () => this.goPage(i) })));
   }
   _renderGrids() {
-    while (this.grids.length < this.layout.length) { const i = this.grids.length; const g = h('div', { class: 'icon-grid', dataset: { page: i } }); this.grids.push(g); const p = h('div', { class: 'home-page grid-only' }, g); this.pages.push(p); this.track.append(p); this._renderDots(); }
-    this.layout.forEach((ids, pi) => {
-      const g = this.grids[pi]; clear(g);
-      ids.forEach((id, si) => {
-        const slot = h('div', { class: 'slot', dataset: { page: pi, slot: si } });
-        if (id) slot.append(this._icon(id));
-        g.append(slot);
-      });
-    });
+    // grow / shrink extra pages to match layout
+    while (this.grids.length < this.layout.length) { const i = this.grids.length; const g = h('div', { class: 'icon-grid g6', dataset: { page: i } }); this.grids.push(g); const p = h('div', { class: 'home-page grid-only' }, g); this.pages.push(p); this.track.append(p); }
+    while (this.grids.length > this.layout.length) { this.grids.pop(); this.pages.pop().remove(); }
+    if (this.page >= this.pages.length) this.goPage(this.pages.length - 1, true);
+    this._renderDots();
+    const fill = (g, ids, pi) => { clear(g); ids.forEach((id, si) => { const slot = h('div', { class: 'slot', dataset: { page: pi, slot: si } }); if (id) slot.append(this._icon(id, pi === -1)); g.append(slot); }); };
+    this.layout.forEach((ids, pi) => fill(this.grids[pi], ids, pi));
+    fill(this.dockEl, this.dock, -1);
   }
-  _icon(id) {
+  _icon(id, docked) {
     const pkg = OS.packages.get(id);
-    const el = h('button', { class: 'lc-icon', dataset: { app: id } }, appIcon(pkg.icon, 0, 'lc-ico'), h('span', { class: 'lc-label' }, pkg.name));
+    const el = h('button', { class: `lc-icon ${docked ? 'docked' : ''}`, dataset: { app: id }, title: pkg.name }, appIcon(pkg.icon, 0, 'lc-ico'), docked ? null : h('span', { class: 'lc-label' }, pkg.name));
     if (OS.packages.hasUpdate(id)) el.append(h('span', { class: 'lc-badge' }));
     this._bindIcon(el, id);
     return el;
@@ -98,21 +113,16 @@ export class Launcher {
     const el = this.root.querySelector(`.lc-icon[data-app="${id}"] .app-ico`);
     if (!el) return null;
     const page = +el.closest('.slot')?.dataset.page;
-    return page === this.page ? el : null;
+    return page === -1 || page === this.page ? el : null;
   }
   goPage(i, instant) {
     this.page = Math.max(0, Math.min(this.pages.length - 1, i));
     this.track.classList.toggle('instant', !!instant);
     this.track.style.transform = `translateX(${-this.page * 1920}px)`;
     this._renderDots();
-    this._syncWidgets();
+    if (!instant) this._syncWidgets();
   }
-  _syncWidgets() {
-    const vis = !this.behind;
-    if (vis && this.page === 0) this.widgets.vehicle.start(); else this.widgets.vehicle.stop();
-    if (vis && this.page === 1) this.widgets.nav.start(); else this.widgets.nav.stop();
-    OS.bus.emit('launcher:visible', vis);
-  }
+  _syncWidgets() { OS.bus.emit('launcher:visible', !this.behind); }
   setBehind(b, overview) {
     this.behind = b;
     this.root.classList.toggle('behind', b && !overview);
@@ -153,7 +163,7 @@ export class Launcher {
     });
     el.addEventListener('pointerup', (e) => {
       clearTimeout(t);
-      if (dragging) { this._drop(id, e.clientX, e.clientY); ghost?.remove(); el.classList.remove('lifted', 'armed'); this.root.classList.remove('editing'); dragging = false; armed = false; start = null; return; }
+      if (dragging) { this._drop(id, e.clientX, e.clientY); this._normalize(); this._renderGrids(); ghost?.remove(); el.classList.remove('lifted', 'armed'); this.root.classList.remove('editing'); dragging = false; armed = false; start = null; return; }
       if (armed) { cancel(); start = null; this._menu(el, id); return; }
       if (start) { start = null; OS.audio.uiSound('tap'); if (!el.classList.contains('installing')) OS.launch(id, {}, el.querySelector('.app-ico')); }
     });
@@ -164,7 +174,7 @@ export class Launcher {
     const s = OS.stage.getBoundingClientRect(), x = (cx - s.left) / OS.scale;
     clearTimeout(this._edgeT);
     if (x < 60 && this.page > 0) this._edgeT = setTimeout(() => this.goPage(this.page - 1), 550);
-    else if (x > 1860 && this.page < this.pages.length - 1) this._edgeT = setTimeout(() => this.goPage(this.page + 1), 550);
+    else if (x > 1860) this._edgeT = setTimeout(() => { if (this.page === this.pages.length - 1) { this.layout.push(Array(PAGE).fill(null)); this._renderGrids(); } this.goPage(this.page + 1); }, 550);
   }
   _slotAt(cx, cy) {
     const els = document.elementsFromPoint(cx, cy);
@@ -179,12 +189,13 @@ export class Launcher {
     this.root.querySelectorAll('.slot.target').forEach((s) => s.classList.remove('target'));
     const slot = this._slotAt(cx, cy); if (!slot) return;
     const tp = +slot.dataset.page, ts = +slot.dataset.slot;
-    let fp = -1, fs = -1;
-    this.layout.forEach((p, pi) => { const i = p.indexOf(id); if (i >= 0) { fp = pi; fs = i; } });
-    if (fp < 0) return;
-    const other = this.layout[tp][ts];
-    this.layout[tp][ts] = id; this.layout[fp][fs] = other;
-    OS.storage.set('launcher.pages', this.layout);
+    let fp = null, fs = -1;
+    [-1, ...this.layout.keys()].forEach((pi) => { const i = this._list(pi).indexOf(id); if (i >= 0) { fp = pi; fs = i; } });
+    if (fp == null) return;
+    const other = this._list(tp)[ts];
+    this._list(tp)[ts] = id; this._list(fp)[fs] = other;
+    // dragging onto the last page edge creates a new page
+    this._save();
     this._renderGrids();
   }
   _menu(el, id) {
@@ -205,7 +216,7 @@ export class Launcher {
   _bindSwipe() {
     let x0 = null, y0 = 0, dx = 0, dy = 0, axis = null;
     this.root.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.lc-icon, button, input, .widget canvas, .widget')) { if (!e.target.closest('.home-page') || e.target.closest('button, input, .widget')) return; }
+      if (e.target.closest('button, input, .dock')) return;
       x0 = e.clientX; y0 = e.clientY; dx = dy = 0; axis = null;
     });
     window.addEventListener('pointermove', (e) => {
@@ -230,7 +241,7 @@ export class Launcher {
     this.drawerGrid = h('div', { class: 'drawer-grid' });
     this.drawerRoot.append(h('div', { class: 'drawer-panel' },
       h('div', { class: 'drawer-handle' }),
-      h('div', { class: 'drawer-top' }, icon('search', 24), this.search, h('button', { class: 'btn btn-text', onClick: () => { this.closeDrawer(); OS.launch('store'); } }, icon('store', 20), 'Get more apps')),
+      h('div', { class: 'drawer-top' }, icon('search', 26), this.search, h('button', { class: 'icon-btn', title: 'Get more apps', onClick: () => { this.closeDrawer(); OS.launch('store'); } }, icon('store', 24))),
       this.drawerGrid));
     this.drawerRoot.addEventListener('pointerdown', (e) => { if (e.target === this.drawerRoot) this.closeDrawer(); });
     let y0 = null;
@@ -252,10 +263,11 @@ export class Launcher {
     if (!apps.length) this.drawerGrid.append(h('div', { class: 'drawer-empty' }, `No apps match “${q}”`));
   }
   toggleDrawer() { this.drawerOpen ? this.closeDrawer() : this.openDrawer(); }
-  openDrawer() {
+  openDrawer(focus) {
     if (this.drawerOpen) return;
     if (OS.wm.fg) OS.wm.home();
     this.drawerOpen = true; this.drawerRoot.classList.add('open'); this.search.value = ''; this._renderDrawer();
+    if (focus) setTimeout(() => this.search.focus(), 200);
     this._rmBack = OS.wm.pushBackHandler(() => { this._rmBack = null; this.closeDrawer(); });
   }
   closeDrawer() {

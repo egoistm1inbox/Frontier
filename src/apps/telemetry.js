@@ -1,5 +1,5 @@
-// Telemetry: live vehicle data dashboard — cluster (speed/RPM bars), G-G diagram, pitch & roll inclinometer,
-// compass, four-corner tyre pressures/temps and powertrain traces. A Test drive mode exercises the simulation.
+// Telemetry: calm live dashboard — a large cluster (speed/RPM, gear, heading, charge), tyres, G-force and
+// pitch & roll. A Test drive mode exercises the vehicle simulation.
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, clear, button } from '../os/ui.js';
@@ -15,24 +15,20 @@ export default class TelemetryApp extends App {
     this.V = OS.services.vehicle;
     this.trail = []; this.hist = []; this.maxG = { lat: 0, acc: 0, brk: 0 }; this.drive = false;
     this.driveBtn = button('Test drive', { icon: 'play', onClick: () => this.toggleDrive() });
-    this.bar = appBar({ title: 'Telemetry', subtitle: this.V.config.name, onBack: () => OS.wm.back(), actions: [button('Reset peaks', { variant: 'text', icon: 'refresh', onClick: () => { this.maxG = { lat: 0, acc: 0, brk: 0 }; this.trail = []; } }), this.driveBtn] });
+    this.bar = appBar({ title: 'Telemetry', subtitle: this.V.config.name, onBack: () => OS.wm.back(), actions: [this.driveBtn] });
     this.bar.showBack(true);
-    this.cluster = h('canvas', { class: 'tm-cv' }); this.gg = h('canvas', { class: 'tm-cv' }); this.trace = h('canvas', { class: 'tm-cv' });
-    this.ggInfo = h('div', { class: 'tm-gginfo' });
+    this.cluster = h('canvas', { class: 'tm-cv' }); this.gg = h('canvas', { class: 'tm-cv' });
+    this.ggInfo = h('div', { class: 'tm-foot' });
     this.incl = h('div', { class: 'tm-incl' }, this.pitchEl = h('div', { class: 'tm-inc' }), this.rollEl = h('div', { class: 'tm-inc' }));
-    this.compass = h('div', { class: 'tm-compass' });
     this.tyres = h('div', { class: 'tm-tyres' });
-    this.power = h('div', { class: 'tm-power' });
     this.status = h('div', { class: 'tm-status' });
-    const card = (title, cls, ...k) => h('div', { class: `card tm-card ${cls}` }, h('div', { class: 'card-title' }, title), ...k);
+    const card = (title, cls, ...k) => h('div', { class: `card tm-card ${cls}` }, title ? h('div', { class: 'card-title' }, title) : null, ...k);
     this.root.append(this.bar, h('div', { class: 'tm-grid' },
-      card('Cluster', 'cluster', h('div', { class: 'tm-cvwrap' }, this.cluster), this.status),
-      card('G-G diagram', 'gg', h('div', { class: 'tm-cvwrap sq' }, this.gg), this.ggInfo),
-      card('Pitch & roll', 'incl', this.incl),
-      card('Compass', 'comp', this.compass),
+      card(null, 'cluster', h('div', { class: 'tm-cvwrap' }, this.cluster), this.status),
       card('Tyres', 'tyres', this.tyres),
-      card('Powertrain', 'power', this.power, h('div', { class: 'tm-cvwrap trace' }, this.trace))));
-    this.ro = new ResizeObserver(() => this._size()); [this.cluster, this.gg, this.trace].forEach((c) => this.ro.observe(c));
+      card('G-force', 'gg', h('div', { class: 'tm-cvwrap sq' }, this.gg), this.ggInfo),
+      card('Pitch & roll', 'incl', this.incl)));
+    this.ro = new ResizeObserver(() => this._size()); [this.cluster, this.gg].forEach((c) => this.ro.observe(c));
     this.listen('vehicle:telemetry', (T) => { this.trail.push([T.gLat, T.gLong]); if (this.trail.length > 90) this.trail.shift(); this.hist.push([T.speed, T.throttle, T.brake, T.rpm]); if (this.hist.length > 300) this.hist.shift(); this.maxG.lat = Math.max(this.maxG.lat, Math.abs(T.gLat)); this.maxG.acc = Math.max(this.maxG.acc, T.gLong); this.maxG.brk = Math.max(this.maxG.brk, -T.gLong); });
     this.loop((dt) => this._frame(dt));
     this.every(250, () => this._slow());
@@ -47,7 +43,7 @@ export default class TelemetryApp extends App {
     clear(this.driveBtn).append(icon(this.drive ? 'pause' : 'play', 22), h('span', null, this.drive ? 'Stop drive' : 'Test drive'));
     this.driveBtn.classList.toggle('btn-danger', this.drive);
   }
-  _size() { for (const c of [this.cluster, this.gg, this.trace]) { const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (r.width > 2) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); } } }
+  _size() { for (const c of [this.cluster, this.gg]) { const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (r.width > 2) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); } } }
   _frame(dt) {
     if (this.drive) { // scripted test loop: launch, cruise, corners, hard brake
       this.dt -= dt;
@@ -55,40 +51,21 @@ export default class TelemetryApp extends App {
       this.V.setDrive('telemetry', this.seg[0], this.seg[1]);
     }
     const T = this.V.telemetry;
-    this._drawCluster(T); this._drawGG(T); this._drawTrace();
+    this._drawCluster(T); this._drawGG(T);
     this.pitchEl.innerHTML = `<svg viewBox="-100 -60 200 110"><line x1="-95" y1="24" x2="95" y2="24" stroke="var(--line2)" stroke-dasharray="4 5"/><g transform="rotate(${(-T.pitch * 4).toFixed(2)})" style="color:var(--accent)">${SIDE_CAR}</g></svg><div class="tm-inc-v"><b>${T.pitch.toFixed(1)}°</b><span>Pitch</span></div>`;
     this.rollEl.innerHTML = `<svg viewBox="-100 -60 200 110"><line x1="-95" y1="26" x2="95" y2="26" stroke="var(--line2)" stroke-dasharray="4 5"/><g transform="rotate(${(T.roll * 4).toFixed(2)})" style="color:var(--accent2)">${FRONT_CAR}</g></svg><div class="tm-inc-v"><b>${T.roll.toFixed(1)}°</b><span>Roll</span></div>`;
-    const hd = ((T.heading + Math.PI / 2) * 180 / Math.PI + 360) % 360;
-    if (!this.compSvg) { this.compass.innerHTML = this._compassSvg(); this.compSvg = this.compass.querySelector('.tm-dial'); this.compTxt = this.compass.querySelector('.tm-hd'); }
-    this.compSvg.setAttribute('transform', `rotate(${-hd})`);
-    this.compTxt.innerHTML = `<b>${Math.round(hd)}°</b><span>${CARD[Math.round(hd / 45) % 8]}</span>`;
-  }
-  _compassSvg() {
-    let ticks = '';
-    for (let a = 0; a < 360; a += 5) { const major = a % 30 === 0, r1 = major ? 78 : 84; ticks += `<line x1="0" y1="${-r1}" x2="0" y2="-92" transform="rotate(${a})" stroke="${major ? 'var(--text2)' : 'var(--line2)'}" stroke-width="${major ? 2.5 : 1.2}"/>`; }
-    const lab = ['N', 'E', 'S', 'W'].map((c, i) => `<text x="0" y="-60" transform="rotate(${i * 90})" text-anchor="middle" dominant-baseline="middle" font-size="17" font-weight="800" fill="${c === 'N' ? 'var(--bad)' : 'var(--text)'}">${c}</text>`).join('');
-    return `<svg viewBox="-100 -100 200 200"><circle r="96" fill="none" stroke="var(--line)" stroke-width="2"/><g class="tm-dial">${ticks}${lab}</g><path d="M0 -99 L-7 -86 L7 -86 Z" fill="var(--accent)"/><path d="M0 -30 L12 18 L0 10 L-12 18 Z" fill="var(--accent)" opacity=".9"/></svg><div class="tm-hd"></div>`;
   }
   _slow() {
     const T = this.V.telemetry, S = OS.settings, c = this.V.config;
     const tc = (t) => (t > 95 ? 'hot' : t > 70 ? 'warm' : t < 40 ? 'cold' : 'ok');
-    const box = (i, l) => { const t = T.tires[i]; const target = i < 2 ? c.tires.pressFront : c.tires.pressRear; return h('div', { class: `tm-tb t${i} ${tc(t.temp)}` }, h('span', null, l), h('b', null, S.pressure(t.pressure, false)), h('small', null, S.pressureUnitLabel()), h('em', null, S.temp(t.temp)), h('i', { class: 'tm-tb-bar' }, h('u', { style: { width: clamp(t.pressure / (target * 1.15), 0, 1) * 100 + '%' } }))); };
-    clear(this.tyres).append(box(0, 'FL'), box(1, 'FR'), h('div', { class: 'tm-car', html: '<svg viewBox="0 0 100 200"><rect x="18" y="8" width="64" height="184" rx="28" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M26 58 L74 58 L68 86 L32 86Z" fill="currentColor" opacity=".25"/><path d="M30 140 L70 140 L74 160 L26 160Z" fill="currentColor" opacity=".2"/><rect x="6" y="34" width="12" height="34" rx="4" fill="currentColor"/><rect x="82" y="34" width="12" height="34" rx="4" fill="currentColor"/><rect x="6" y="132" width="12" height="34" rx="4" fill="currentColor"/><rect x="82" y="132" width="12" height="34" rx="4" fill="currentColor"/></svg>' }), box(2, 'RL'), box(3, 'RR'));
-    const bar = (l, v, col) => h('div', { class: 'tm-vbar' }, h('div', { class: 'tm-vbar-t' }, h('i', { style: { height: v * 100 + '%', background: col } })), h('span', null, l));
-    clear(this.power).append(
-      h('div', { class: 'tm-bars' }, bar('THR', T.throttle, 'var(--ok)'), bar('BRK', T.brake, 'var(--bad)')),
-      h('div', { class: 'tm-kv' },
-        h('div', null, h('span', null, 'Battery'), h('b', null, `${Math.round(T.charge)}%`), h('i', { class: 'tm-mini' }, h('u', { style: { width: T.charge + '%' } }))),
-        h('div', null, h('span', null, 'Range'), h('b', null, S.dist(T.range * 1000))),
-        h('div', null, h('span', null, 'Coolant'), h('b', { class: T.coolant > 100 ? 'bad' : '' }, S.temp(T.coolant))),
-        h('div', null, h('span', null, 'Outside'), h('b', null, S.temp(T.outsideTemp))),
-        h('div', null, h('span', null, 'Odometer'), h('b', null, S.dist(T.odometer * 1000).replace(/\.\d/, ''))),
-        h('div', null, h('span', null, 'Drive'), h('b', null, `${c.drivetrain.layout} · ${c.gearbox.type === 'manual' ? 'M' : 'A'}${c.gearbox.gears}`))));
-    const src = OS.services.nav.state.active ? 'Driving with Navigation' : this.drive ? 'Test drive running' : T.speed > 1 ? 'Coasting' : 'Parked';
-    this.status.innerHTML = `<span class="tm-dot ${T.speed > 1 ? 'on' : ''}"></span>${src}<em>${c.engine.map.toUpperCase()} · TC ${c.engine.tc} · ABS ${c.engine.abs}</em>`;
-    this.ggInfo.innerHTML = `<div><span>Lat</span><b>${this.maxG.lat.toFixed(2)}</b></div><div><span>Accel</span><b>${this.maxG.acc.toFixed(2)}</b></div><div><span>Brake</span><b>${this.maxG.brk.toFixed(2)}</b></div>`;
+    const box = (i, l) => { const t = T.tires[i]; return h('div', { class: `tm-tb t${i} ${tc(t.temp)}` }, h('span', null, l), h('b', null, S.pressure(t.pressure, false), h('small', null, ' ' + S.pressureUnitLabel())), h('em', null, S.temp(t.temp))); };
+    clear(this.tyres).append(box(0, 'Front left'), box(1, 'Front right'), h('div', { class: 'tm-car', html: '<svg viewBox="0 0 100 200"><rect x="18" y="8" width="64" height="184" rx="30" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M27 60 L73 60 L67 86 L33 86Z" fill="currentColor" opacity=".22"/><path d="M31 140 L69 140 L73 158 L27 158Z" fill="currentColor" opacity=".16"/><rect x="7" y="36" width="11" height="32" rx="5" fill="currentColor"/><rect x="82" y="36" width="11" height="32" rx="5" fill="currentColor"/><rect x="7" y="132" width="11" height="32" rx="5" fill="currentColor"/><rect x="82" y="132" width="11" height="32" rx="5" fill="currentColor"/></svg>' }), box(2, 'Rear left'), box(3, 'Rear right'));
+    const hd = Math.round((((T.heading + Math.PI / 2) * 180 / Math.PI) % 360 + 360) % 360);
+    const src = OS.services.nav.state.active ? 'Driving with Navigation' : this.drive ? 'Test drive' : T.speed > 1 ? 'Coasting' : 'Parked';
+    this.status.innerHTML = `<span class="tm-dot ${T.speed > 1 ? 'on' : ''}"></span><span>${src}</span><i></i><span>${hd}° ${CARD[Math.round(hd / 45) % 8]}</span><span>${Math.round(T.charge)}% · ${S.dist(T.range * 1000)}</span><span>${S.temp(T.outsideTemp)}</span><span class="tm-cfg">${c.drivetrain.layout} · ${c.gearbox.type === 'manual' ? 'Manual' : 'Auto'} ${c.gearbox.gears}</span>`;
+    this.ggInfo.textContent = `Peak  ${this.maxG.lat.toFixed(2)} lat · ${this.maxG.acc.toFixed(2)} accel · ${this.maxG.brk.toFixed(2)} brake`;
   }
-  _accent() { return getComputedStyle(this.root).getPropertyValue('--accent').trim() || '#ff7a1a'; }
+  _accent() { return getComputedStyle(this.root).getPropertyValue('--accent').trim() || '#3e91ff'; }
   _drawCluster(T) {
     const c = this.cluster, g = c.getContext('2d'), W = c.width, H = c.height; if (!W) return;
     const acc = this._accent(), red = this.V.config.engine.revLimit, maxV = 320, k = H / 300;
@@ -126,15 +103,5 @@ export default class TelemetryApp extends App {
     g.shadowColor = acc; g.shadowBlur = 16; g.fillStyle = acc; g.beginPath(); g.arc(x, y, 9 * W / 300, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
     g.fillStyle = '#fff'; g.font = `700 ${20 * W / 300}px Inter, sans-serif`; g.textAlign = 'center';
     g.fillText(`${Math.hypot(T.gLat, T.gLong).toFixed(2)} g`, cx, cy + R * 0.82);
-  }
-  _drawTrace() {
-    const c = this.trace, g = c.getContext('2d'), W = c.width, H = c.height; if (!W) return;
-    g.clearRect(0, 0, W, H);
-    const n = this.hist.length; if (n < 2) return;
-    const line = (fn, col, w) => { g.beginPath(); this.hist.forEach((p, i) => { const x = (i / 299) * W, y = H - fn(p) * (H - 6) - 3; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
-    g.fillStyle = 'rgba(60,245,166,.12)';
-    g.beginPath(); g.moveTo(0, H); this.hist.forEach((p, i) => g.lineTo((i / 299) * W, H - p[1] * (H - 6) - 3)); g.lineTo(((n - 1) / 299) * W, H); g.fill();
-    line((p) => p[2], 'rgba(255,45,70,.8)', 2);
-    line((p) => p[0] / 260, this._accent(), 3);
   }
 }

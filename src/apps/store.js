@@ -92,7 +92,6 @@ export default class StoreApp extends App {
       const featured = [CATALOG.find((p) => p.id === 'telemetry'), CATALOG.find((p) => p.id === 'tiles2048'), CATALOG.find((p) => p.id === 'configurator')];
       const hero = h('div', { class: 'st-hero-track' });
       featured.forEach((p, i) => hero.append(h('div', { class: `st-hero hero-${i}`, style: { '--c': p.color }, onClick: () => this.detail(p.id) },
-        h('div', { class: 'st-hero-art', html: this._art(p, i) }),
         h('div', { class: 'st-hero-txt' }, h('div', { class: 'st-hero-kicker' }, ['Editor’s choice', 'New game', 'Top rated'][i]), h('div', { class: 'st-hero-title' }, p.name), h('div', { class: 'st-hero-sub' }, p.tagline), h('div', { class: 'st-hero-row' }, appIcon(p.icon, 64), this._actionBtn(p))))));
       return h('div', { class: 'st-page' }, hero,
         this._shelf('Recommended for your vehicle', CATALOG.filter((p) => p.category === 'Vehicle' || p.id === 'laptimer'), () => { this.tabs.set('apps'); this.setTab('apps'); }),
@@ -124,7 +123,7 @@ export default class StoreApp extends App {
   }
   _art(p, seed) {
     // procedural "screenshot" art per app (SVG)
-    const c = p.color, a = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ff7a1a';
+    const c = p.color, a = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#3e91ff';
     const lines = Array.from({ length: 8 }, (_, i) => `<path d="M0 ${60 + i * 34} C 200 ${20 + i * 40 + seed * 10}, 400 ${120 + i * 26}, 800 ${40 + i * 38}" stroke="rgba(255,255,255,${0.05 + i * 0.012})" fill="none" stroke-width="2"/>`).join('');
     return `<svg viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g${p.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="#05070a"/></linearGradient></defs><rect width="800" height="360" fill="url(#g${p.id})"/>${lines}<circle cx="640" cy="120" r="140" fill="${a}" opacity=".14"/></svg>`;
   }

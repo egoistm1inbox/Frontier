@@ -1,5 +1,9 @@
 // Line-icon glyph set (24x24, stroke = currentColor). Paths only so they port to an SVG/vector raster in C++.
 export const GLYPHS = {
+  power: '<path d="M12 3.5v8"/><path d="M7 6.5a7.5 7.5 0 1 0 10 0"/>',
+  navRecents: '<path d="M7 6.5v11M12 6.5v11M17 6.5v11"/>',
+  navHome: '<rect x="6" y="6" width="12" height="12" rx="4"/>',
+  navBack: '<path d="M14.5 6l-6 6 6 6"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   forward: '<path d="M9 5l7 7-7 7"/>',
   home: '<circle cx="12" cy="12" r="7.5"/>',
