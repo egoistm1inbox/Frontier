@@ -12,7 +12,8 @@ export const ACCENTS = [
   { id: 'silver', name: 'Silver', accent: '#c7ccd6', accent2: '#ffffff' },
 ];
 export const FONTS = [
-  { id: 'system', name: 'Frontier Sans', stack: `system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif` },
+  { id: 'outfit', name: 'Frontier (Outfit)', stack: `"Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` },
+  { id: 'system', name: 'System Sans', stack: `system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif` },
   { id: 'rounded', name: 'Rounded', stack: `ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", "Quicksand", system-ui, sans-serif` },
   { id: 'condensed', name: 'Condensed', stack: `"Roboto Condensed", "Arial Narrow", "Helvetica Neue Condensed", "Barlow Condensed", system-ui, sans-serif` },
   { id: 'geometric', name: 'Geometric', stack: `"Futura", "Century Gothic", "Avenir Next", "Montserrat", "Poppins", system-ui, sans-serif` },
@@ -20,12 +21,14 @@ export const FONTS = [
   { id: 'serif', name: 'Serif', stack: `"Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif", serif` },
 ];
 export const THEMES = [
-  { id: 'midnight', name: 'Dark' },
-  { id: 'graphite', name: 'Dim' },
+  { id: 'midnight', name: 'Graphite' },
+  { id: 'graphite', name: 'Black' },
   { id: 'day', name: 'Light' },
 ];
 // `css` wallpapers are static and cheap (default); `mode` wallpapers are animated GPU shaders.
 export const WALLPAPERS = [
+  { id: 'graphite', name: 'Graphite', css: 'radial-gradient(ellipse 90% 75% at 50% 112%, #3a3b40 0%, #222326 42%, #121315 72%, #0b0b0c 100%)' },
+  { id: 'carbon', name: 'Carbon', css: 'radial-gradient(ellipse 80% 60% at 50% -10%, #26272b 0%, #0f1012 55%, #050506 100%)' },
   { id: 'nebula', name: 'Nebula', css: 'radial-gradient(ellipse 70% 80% at 92% 115%, rgba(62,145,255,.38), transparent 70%), radial-gradient(ellipse 55% 65% at 0% -10%, rgba(130,95,255,.24), transparent 70%), #000' },
   { id: 'black', name: 'Black', css: '#000' },
   { id: 'dusk', name: 'Dusk', css: 'linear-gradient(165deg, #0a0f1f 0%, #171633 50%, #2b1a3d 100%)' },
@@ -45,9 +48,9 @@ export const ICON_SHAPES = [
 
 const DEFAULTS = {
   theme: 'midnight', accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff',
-  font: 'system', fontScale: 1, fontWeight: 400, boldText: false,
+  font: 'outfit', fontScale: 1, fontWeight: 400, boldText: false,
   iconShape: 'squircle', iconSize: 116, iconLabels: true,
-  wallpaper: 'nebula', wallpaperDim: 1, liveWallpaper: true,
+  wallpaper: 'graphite', wallpaperDim: 1, liveWallpaper: true,
   brightness: 1, nightLight: false,
   animations: 'full', animScale: 1,
   uiSounds: true, touchVolume: 0.5, headsUp: true, dnd: false,
@@ -55,20 +58,21 @@ const DEFAULTS = {
   wifi: true, bluetooth: true, location: true, ecoMode: false,
   highContrast: false, largeTouch: false, reduceTransparency: false,
   renderer: 'auto', showFps: false, layoutBounds: false, developer: false, showTouches: false,
-  driverName: 'Nomad', lockScreen: true, ui: 2,
+  driverName: 'Nomad', lockScreen: true, ui: 3,
 };
 
 export class Settings {
   constructor() {
     this.v = { ...DEFAULTS, ...OS.storage.get('settings', {}) };
     // v2 design refresh: move old installs onto the new minimal defaults.
-    if (this.v.ui !== 2) {
-      Object.assign(this.v, { ui: 2, accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff', wallpaper: 'nebula', iconSize: 116, iconShape: 'squircle' });
+    // v3 graphite/infographic redesign: move older installs onto the new defaults.
+    if (this.v.ui !== 3) {
+      Object.assign(this.v, { ui: 3, accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff', wallpaper: 'graphite', font: 'outfit', fontWeight: 400, iconSize: 116, iconShape: 'squircle' });
       if (!THEMES.some((t) => t.id === this.v.theme)) this.v.theme = 'midnight';
       this._save();
     }
     if (!ACCENTS.some((a) => a.id === this.v.accentId)) Object.assign(this.v, { accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff' });
-    if (!WALLPAPERS.some((w) => w.id === this.v.wallpaper)) this.v.wallpaper = 'nebula';
+    if (!WALLPAPERS.some((w) => w.id === this.v.wallpaper)) this.v.wallpaper = 'graphite';
     this.apply();
   }
   get(k) { return this.v[k]; }

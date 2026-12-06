@@ -203,7 +203,7 @@ export default class GameCenter extends App {
         const locked = g.requires && !OS.packages.isInstalled(g.requires);
         const best = OS.storage.get(`games.best.${g.id}`, null), plays = OS.storage.get(`games.plays.${g.id}`, 0);
         return h('button', { class: `gc-game ${locked ? 'locked' : ''} ${last === g.id ? 'last' : ''}`, onClick: () => (locked ? OS.launch('store', { app: g.requires }) : this.play(g.id)) },
-          h('div', { class: 'gc-cover', style: { background: `linear-gradient(135deg, ${g.c1}, ${g.c2})` } }, h('div', { class: 'gc-cover-ic' }, icon(g.glyph, 90)), last === g.id ? h('span', { class: 'gc-tag' }, 'Last played') : null, locked ? h('span', { class: 'gc-tag lock' }, icon('download', 16), 'Get in Store') : null),
+          h('div', { class: 'gc-cover', style: { background: `radial-gradient(ellipse 60% 80% at 50% 110%, ${g.c1}38, transparent 70%), linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0))` } }, h('div', { class: 'gc-cover-ic', style: { color: g.c1 } }, icon(g.glyph, 76)), last === g.id ? h('span', { class: 'gc-tag' }, 'Last played') : null, locked ? h('span', { class: 'gc-tag lock' }, icon('download', 16), 'Get in Store') : null),
           h('div', { class: 'gc-game-info' }, h('div', null, h('b', null, g.name), h('span', null, g.sub)), h('div', { class: 'gc-best' }, h('span', null, 'Best'), h('b', null, fmtGame(g.id, best)), h('span', { class: 'dim' }, `${plays} plays`))));
       })));
   }

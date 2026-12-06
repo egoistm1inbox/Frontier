@@ -2,7 +2,7 @@
 .fd-rail-sp { flex: 1; }
 .fd-newpost { margin: 10px; height: 64px; }
 .fd-main { flex: 1; min-width: 0; position: relative; }
-.fd-side { width: 440px; flex: none; padding: 24px; overflow: auto; display: flex; flex-direction: column; gap: 18px; background: var(--bg2); }
+.fd-side { width: 440px; flex: none; padding: 24px; overflow: auto; display: flex; flex-direction: column; gap: 18px; background: transparent; }
 .fd-scroll { position: absolute; inset: 0; overflow: auto; }
 .fd-col { max-width: 880px; margin: 0 auto; padding: 24px 30px 60px; display: flex; flex-direction: column; gap: 18px; }
 .fd-pending { position: sticky; top: 16px; z-index: 5; margin: 0 auto; display: none; width: max-content; align-items: center; gap: 8px; height: 50px; padding: 0 24px; border-radius: 25px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 17px; box-shadow: var(--shadow); }

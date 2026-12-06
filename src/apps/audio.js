@@ -167,59 +167,59 @@ export default class AudioApp extends App {
     for (const c of [this.tach, this.scope]) { const r = c.getBoundingClientRect(), d = Math.min(2, (window.devicePixelRatio || 1)); if (r.width < 2) continue; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
   }
   _drawTach(gearTxt, speed) {
+    // Thin-line tachometer: fine outer ring, outside labels, a slim progress arc and a light centre numeral.
     const c = this.tach, g = c.getContext('2d'), W = c.width, H = c.height; if (!W) return;
     const E = this.E, red = E.redline, max = Math.ceil(red * 1.12 / 1000) * 1000;
-    const cx = W / 2, cy = H * 0.56, R = Math.min(W * 0.46, H * 0.5);
-    const a0 = Math.PI * 0.78, a1 = Math.PI * 2.22, ang = (r) => a0 + (r / max) * (a1 - a0);
+    const cx = W / 2, cy = H * 0.54, R = Math.min(W * 0.4, H * 0.4);
+    const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25, ang = (r) => a0 + (Math.min(r, max) / max) * (a1 - a0);
     const acc = getComputedStyle(this.root).getPropertyValue('--accent').trim() || '#3e91ff';
-    g.clearRect(0, 0, W, H);
-    g.lineCap = 'round';
-    g.lineWidth = R * 0.075; g.strokeStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.arc(cx, cy, R, a0, a1); g.stroke();
-    g.strokeStyle = 'rgba(255,45,70,.35)'; g.beginPath(); g.arc(cx, cy, R, ang(red), a1); g.stroke();
-    const grad = g.createLinearGradient(cx - R, 0, cx + R, 0); grad.addColorStop(0, acc); grad.addColorStop(1, this.rpm > red * 0.92 ? '#ff2d46' : acc);
-    g.strokeStyle = grad; g.shadowColor = acc; g.shadowBlur = R * 0.08;
-    if (this.rpm > 10) { g.beginPath(); g.arc(cx, cy, R, a0, ang(Math.min(this.rpm, max))); g.stroke(); }
-    g.shadowBlur = 0;
-    g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `600 ${R * 0.085}px Inter, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const F = '"Outfit", system-ui, sans-serif';
+    g.clearRect(0, 0, W, H); g.lineCap = 'butt';
+    // base ring + red zone
+    g.lineWidth = R * 0.012; g.strokeStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.arc(cx, cy, R, a0, a1); g.stroke();
+    g.lineWidth = R * 0.03; g.strokeStyle = 'rgba(255,59,78,.45)'; g.beginPath(); g.arc(cx, cy, R * 1.0, ang(red), a1); g.stroke();
+    // progress arc (thicker, inside the ring)
+    if (this.rpm > 10) { g.lineWidth = R * 0.05; g.strokeStyle = this.rpm > red * 0.92 ? '#ff3b4e' : acc; g.beginPath(); g.arc(cx, cy, R * 0.93, a0, ang(this.rpm)); g.stroke(); }
+    // ticks + outside labels
     const step = max > 12000 ? 2000 : 1000;
-    for (let r = 0; r <= max; r += step / 4) {
-      const a = ang(r), major = r % step === 0, r1 = R * (major ? 0.82 : 0.86), r2 = R * 0.9;
-      g.strokeStyle = r >= red ? 'rgba(255,45,70,.9)' : major ? 'rgba(255,255,255,.6)' : 'rgba(255,255,255,.22)'; g.lineWidth = major ? R * 0.016 : R * 0.008;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `300 ${R * 0.085}px ${F}`;
+    for (let r = 0; r <= max; r += step / 5) {
+      const a = ang(r), major = r % step === 0, r1 = R * 1.03, r2 = R * (major ? 1.1 : 1.06);
+      g.strokeStyle = r >= red ? 'rgba(255,59,78,.9)' : major ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.25)'; g.lineWidth = major ? R * 0.01 : R * 0.006;
       g.beginPath(); g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); g.stroke();
-      if (major) { g.fillStyle = r >= red ? '#ff2d46' : 'rgba(255,255,255,.7)'; g.fillText(String(r / 1000), cx + Math.cos(a) * R * 0.7, cy + Math.sin(a) * R * 0.7); }
+      if (major) { g.fillStyle = r >= red ? '#ff5a6a' : 'rgba(255,255,255,.6)'; g.fillText(String(r / 1000), cx + Math.cos(a) * R * 1.2, cy + Math.sin(a) * R * 1.2); }
     }
-    // needle
-    const a = ang(Math.min(this.rpm, max));
-    g.strokeStyle = '#fff'; g.lineWidth = R * 0.022; g.beginPath(); g.moveTo(cx - Math.cos(a) * R * 0.08, cy - Math.sin(a) * R * 0.08); g.lineTo(cx + Math.cos(a) * R * 0.8, cy + Math.sin(a) * R * 0.8); g.stroke();
-    g.fillStyle = '#15181d'; g.beginPath(); g.arc(cx, cy, R * 0.09, 0, Math.PI * 2); g.fill(); g.strokeStyle = acc; g.lineWidth = R * 0.015; g.stroke();
-    g.fillStyle = '#fff'; g.font = `700 ${R * 0.24}px Inter, system-ui, sans-serif`;
-    g.fillText(gearTxt || (this.on ? (E.electric ? 'D' : 'N') : '–'), cx, cy + R * 0.42);
-    g.fillStyle = 'rgba(255,255,255,.5)'; g.font = `500 ${R * 0.075}px Inter, system-ui, sans-serif`;
-    g.fillText(speed != null ? OS.settings.speed(speed) : 'x1000 rpm', cx, cy + R * 0.64);
-    if (this.rpm > red * 0.97 && this.on) { g.fillStyle = '#ff2d46'; g.font = `800 ${R * 0.08}px Inter, system-ui, sans-serif`; g.fillText('SHIFT', cx, cy - R * 0.35); }
+    // tip marker on the arc
+    const a = ang(this.rpm);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + Math.cos(a) * R * 0.93, cy + Math.sin(a) * R * 0.93, R * 0.03, 0, Math.PI * 2); g.fill();
+    // centre numeral
+    g.fillStyle = '#f3f3f5'; g.font = `200 ${R * 0.42}px ${F}`;
+    g.fillText(String(Math.round(this.rpm / 10) * 10), cx, cy - R * 0.06);
+    g.fillStyle = 'rgba(255,255,255,.4)'; g.font = `300 ${R * 0.08}px ${F}`;
+    g.fillText(speed != null ? OS.settings.speed(speed) : 'rpm', cx, cy + R * 0.22);
+    // gear chip
+    const gt = gearTxt || (this.on ? (E.electric ? 'D' : 'N') : '–'), bw = R * 0.26, bh = R * 0.2, by = cy + R * 0.4;
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.roundRect(cx - bw / 2, by - bh / 2, bw, bh, bh * 0.3); g.fill();
+    g.fillStyle = this.rpm > red * 0.97 && this.on ? '#ff3b4e' : '#8cbcff'; g.font = `500 ${R * 0.12}px ${F}`;
+    g.fillText(this.rpm > red * 0.97 && this.on ? 'SHIFT' : gt, cx, by + 1);
   }
   _drawScope() {
+    // Mirrored waveform bars around a centre line (entertainment-widget style).
     const c = this.scope, g = c.getContext('2d'), W = c.width, H = c.height; if (!W) return;
     g.clearRect(0, 0, W, H);
     const an = (this.synth || this.coast?.synth)?.analyser;
     const acc = getComputedStyle(this.root).getPropertyValue('--accent').trim() || '#3e91ff';
-    const bins = 96, bw = W / bins;
-    if (!an) {
-      g.fillStyle = 'rgba(255,255,255,.06)';
-      for (let i = 0; i < bins; i++) g.fillRect(i * bw + 1, H - 4, bw - 2, 3);
-      return;
-    }
-    const f = this._fbuf ||= new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(f);
+    const bins = 120, bw = W / bins, mid = H / 2;
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(0, mid - 0.5, W, 1);
+    const f = an ? (this._fbuf ||= new Uint8Array(an.frequencyBinCount)) : null; if (an) an.getByteFrequencyData(f);
     for (let i = 0; i < bins; i++) {
-      const idx = Math.floor(Math.pow(i / bins, 1.8) * f.length * 0.5), v = f[idx] / 255, bh = Math.max(3, v * H * 0.95);
-      g.fillStyle = i / bins > 0.75 ? '#ff2d46' : acc; g.globalAlpha = 0.35 + v * 0.65;
-      g.fillRect(i * bw + 1, H - bh, bw - 2, bh);
+      const t = i / bins, env = Math.sin(Math.PI * t) * 0.85 + 0.15;
+      const v = f ? f[Math.floor(Math.pow(Math.abs(t - 0.5) * 2, 1.6) * f.length * 0.45)] / 255 : 0;
+      const bh = Math.max(2, v * env * H * 0.46);
+      g.fillStyle = acc; g.globalAlpha = f ? 0.35 + v * 0.65 : 0.25;
+      g.fillRect(i * bw + bw * 0.3, mid - bh, Math.max(1, bw * 0.4), bh * 2);
     }
     g.globalAlpha = 1;
-    const tb = this._tbuf ||= new Uint8Array(an.fftSize); an.getByteTimeDomainData(tb);
-    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2; g.beginPath();
-    for (let i = 0; i < tb.length; i += 4) { const x = i / tb.length * W, y = H * 0.4 + (tb[i] - 128) / 128 * H * 0.35; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
-    g.stroke();
   }
 
   // ---- UI ----
@@ -259,10 +259,9 @@ export default class AudioApp extends App {
   _mixer() {
     const rows = [['engine', 'Engine', 'engine'], ['exhaust', 'Exhaust', 'fire'], ['intake', 'Intake', 'wave'], ['turbo', 'Turbo', 'bolt'], ['tires', 'Tyres', 'tire'], ['wind', 'Wind', 'leaf']];
     const body = h('div', { class: 'au-mixer' }, ...rows.map(([k, l, ic]) => {
-      const s = slider({ min: 0, max: 100, value: Math.round(OS.audio.mix[k] * 100), onInput: (v) => OS.audio.setMix(k, v / 100), fmt: (v) => v + '' });
-      s.input.setAttribute('orient', 'vertical');
+      const s = slider({ min: 0, max: 100, value: Math.round(OS.audio.mix[k] * 100), onInput: (v) => OS.audio.setMix(k, v / 100), fmt: (v) => v + '', vertical: true });
       return h('div', { class: 'au-mix-ch' }, icon(ic, 26), h('b', null, l), s);
-    }), h('div', { class: 'au-mix-ch master' }, icon('volume', 26), h('b', null, 'Master'), slider({ min: 0, max: 100, value: Math.round(OS.audio.master * 100), onInput: (v) => OS.audio.setMaster(v / 100), fmt: (v) => v + '' })));
+    }), h('div', { class: 'au-mix-ch master' }, icon('volume', 26), h('b', null, 'Master'), slider({ min: 0, max: 100, value: Math.round(OS.audio.master * 100), onInput: (v) => OS.audio.setMaster(v / 100), fmt: (v) => v + '', vertical: true })));
     OS.ui.sheet('Vehicle sound mixer', body);
   }
 }

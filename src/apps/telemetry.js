@@ -1,40 +1,79 @@
-// Telemetry: calm live dashboard — a large cluster (speed/RPM, gear, heading, charge), tyres, G-force and
-// pitch & roll. A Test drive mode exercises the vehicle simulation.
+// Telemetry: instrument-style live view built from the shared infographic kit.
+//  · Tyres — top-down chassis with bracketed pressures (centre-stack widget style)
+//  · Drive — speed, gear, throttle/brake arc and Audi-style speed / heading / RPM tick tapes
+//  · G-force — friction circle with trail;  · Pitch & roll — inclinometers with limit marks
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
-import { h, icon, clear, button } from '../os/ui.js';
-import { clamp } from '../gfx/math.js';
+import { h, icon, clear, button, numHtml } from '../os/ui.js';
+import { s, arcTicks, linearTape, headingTape, gPlot, inclinometer } from '../os/infographics.js';
 
 const CARD = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-const SIDE_CAR = '<path d="M-78 6 C-74 -6 -56 -10 -38 -12 L-18 -26 C-4 -32 26 -32 40 -24 L58 -12 C72 -10 79 -4 80 6 L80 12 L-78 12 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="-46" cy="12" r="11" fill="var(--bg2)" stroke="currentColor" stroke-width="3"/><circle cx="50" cy="12" r="11" fill="var(--bg2)" stroke="currentColor" stroke-width="3"/>';
-const FRONT_CAR = '<path d="M-46 18 L-46 -2 L-36 -10 L-26 -30 C-18 -36 18 -36 26 -30 L36 -10 L46 -2 L46 18 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><rect x="-50" y="12" width="14" height="14" rx="3" fill="currentColor"/><rect x="36" y="12" width="14" height="14" rx="3" fill="currentColor"/><path d="M-22 -26 L22 -26 L28 -12 L-28 -12 Z" fill="currentColor" opacity=".3"/>';
+const TOP_CAR = `<svg viewBox="0 0 220 420" class="tm-chassis">
+  <path d="M60 30 C70 12 150 12 160 30 L172 92 L176 330 C176 372 150 398 110 398 C70 398 44 372 44 330 L48 92 Z" fill="rgba(255,255,255,.035)" stroke="currentColor" stroke-width="2.2"/>
+  <path d="M66 120 C80 108 140 108 154 120 L148 170 L72 170 Z" fill="rgba(255,255,255,.1)" stroke="currentColor" stroke-width="1.4"/>
+  <path d="M74 286 L146 286 L152 318 C130 330 90 330 68 318 Z" fill="rgba(255,255,255,.07)" stroke="currentColor" stroke-width="1.4"/>
+  <path d="M72 170 L72 286 M148 170 L148 286 M110 40 L110 104" stroke="currentColor" stroke-width="1" opacity=".35"/>
+  <path d="M70 52 L150 52 M60 360 L160 360" stroke="currentColor" stroke-width="1" opacity=".3"/>
+</svg>`;
 
 export default class TelemetryApp extends App {
   onCreate() {
     useCss('telemetry');
     this.V = OS.services.vehicle;
-    this.trail = []; this.hist = []; this.maxG = { lat: 0, acc: 0, brk: 0 }; this.drive = false;
-    this.driveBtn = button('Test drive', { icon: 'play', onClick: () => this.toggleDrive() });
+    this.trail = []; this.maxG = { lat: 0, acc: 0, brk: 0 }; this.drive = false;
+    this.driveBtn = button('Test drive', { icon: 'play', variant: 'filled', onClick: () => this.toggleDrive() });
     this.bar = appBar({ title: 'Telemetry', subtitle: this.V.config.name, onBack: () => OS.wm.back(), actions: [this.driveBtn] });
     this.bar.showBack(true);
-    this.cluster = h('canvas', { class: 'tm-cv' }); this.gg = h('canvas', { class: 'tm-cv' });
-    this.ggInfo = h('div', { class: 'tm-foot' });
-    this.incl = h('div', { class: 'tm-incl' }, this.pitchEl = h('div', { class: 'tm-inc' }), this.rollEl = h('div', { class: 'tm-inc' }));
-    this.tyres = h('div', { class: 'tm-tyres' });
-    this.status = h('div', { class: 'tm-status' });
     const card = (title, cls, ...k) => h('div', { class: `card tm-card ${cls}` }, title ? h('div', { class: 'card-title' }, title) : null, ...k);
-    this.root.append(this.bar, h('div', { class: 'tm-grid' },
-      card(null, 'cluster', h('div', { class: 'tm-cvwrap' }, this.cluster), this.status),
-      card('Tyres', 'tyres', this.tyres),
-      card('G-force', 'gg', h('div', { class: 'tm-cvwrap sq' }, this.gg), this.ggInfo),
-      card('Pitch & roll', 'incl', this.incl)));
-    this.ro = new ResizeObserver(() => this._size()); [this.cluster, this.gg].forEach((c) => this.ro.observe(c));
-    this.listen('vehicle:telemetry', (T) => { this.trail.push([T.gLat, T.gLong]); if (this.trail.length > 90) this.trail.shift(); this.hist.push([T.speed, T.throttle, T.brake, T.rpm]); if (this.hist.length > 300) this.hist.shift(); this.maxG.lat = Math.max(this.maxG.lat, Math.abs(T.gLat)); this.maxG.acc = Math.max(this.maxG.acc, T.gLong); this.maxG.brk = Math.max(this.maxG.brk, -T.gLong); });
+
+    // tyres
+    this.tyreBoxes = [0, 1, 2, 3].map((i) => h('div', { class: `tm-tb t${i}` }));
+    this.tyreRects = [];
+    const wheels = h('div', { class: 'tm-wheels' });
+    [[44, 70], [176, 70], [44, 268], [176, 268]].forEach(([x, y], i) => { const r = h('i', { class: 'tm-wheel', style: { left: `${(x / 220) * 100}%`, top: `${(y / 420) * 100}%` } }); this.tyreRects[i] = r; wheels.append(r); });
+    this.tyreFoot = h('div', { class: 'tm-foot' });
+    const tyres = card('Tyres', 'tyres', h('div', { class: 'tm-tyrebox' }, h('div', { class: 'tm-car', html: TOP_CAR }, wheels), ...this.tyreBoxes), this.tyreFoot);
+
+    // drive cluster
+    this.speedEl = h('div', { class: 'big-num tm-speed' });
+    this.unitEl = h('div', { class: 'tm-unit' });
+    this.gearEl = h('div', { class: 'tm-gear' });
+    this.thrLbl = h('div', { class: 'tm-arc-l' }); this.brkLbl = h('div', { class: 'tm-arc-r' });
+    this.arc = this._pedalArc();
+    this.sTape = linearTape({ w: 430, min: 0, max: 300, minor: 10, major: 100, dir: -1, label: (v) => v });
+    this.hTape = headingTape({ w: 300, span: 50 });
+    const red = this.V.config.engine.revLimit || 7000, maxR = Math.ceil((red * 1.1) / 1000) * 1000;
+    this.rTape = linearTape({ w: 430, min: 0, max: maxR, minor: 250, major: 1000, label: (v) => v / 1000, redFrom: red });
+    this.sVal = h('div', { class: 'tm-tv' }); this.hVal = h('div', { class: 'tm-tv c' }); this.rVal = h('div', { class: 'tm-tv' });
+    this.status = h('div', { class: 'tm-status' });
+    const drive = card(null, 'drive',
+      h('div', { class: 'tm-dial' }, this.arc.el, this.thrLbl, this.brkLbl,
+        h('div', { class: 'tm-center' }, this.speedEl, this.unitEl, this.gearEl)),
+      h('div', { class: 'tm-tapes' },
+        h('div', { class: 'tm-tape' }, this.sTape.el, this.sVal),
+        h('div', { class: 'tm-tape mid' }, this.hVal, this.hTape.el),
+        h('div', { class: 'tm-tape' }, this.rVal, this.rTape.el)),
+      this.status);
+
+    // g-force
+    this.gp = gPlot({ size: 340 });
+    this.gVal = h('div', { class: 'big-num tm-gval' }); this.gPeak = h('div', { class: 'tm-foot' });
+    const gg = card('G-force', 'gg', h('div', { class: 'tm-gwrap' }, this.gp.el, h('div', { class: 'tm-gside' }, h('span', { class: 'kv-k' }, 'Combined'), this.gVal, this.gPeak)));
+
+    // pitch & roll
+    this.inP = inclinometer({ view: 'side', size: 240 }); this.inR = inclinometer({ view: 'rear', size: 240 });
+    this.pVal = h('div', { class: 'big-num tm-incv' }); this.rlVal = h('div', { class: 'big-num tm-incv' });
+    const incl = card('Pitch & roll', 'incl', h('div', { class: 'tm-incl' },
+      h('div', { class: 'tm-inc' }, this.inP.el, h('div', { class: 'tm-inc-row' }, h('span', { class: 'kv-k' }, 'Pitch'), this.pVal)),
+      h('div', { class: 'tm-inc' }, this.inR.el, h('div', { class: 'tm-inc-row' }, h('span', { class: 'kv-k' }, 'Roll'), this.rlVal))));
+
+    this.root.append(this.bar, h('div', { class: 'tm-grid' }, tyres, drive, gg, incl));
+    this.listen('vehicle:telemetry', (T) => { this.trail.push([T.gLat, T.gLong]); if (this.trail.length > 70) this.trail.shift(); this.maxG.lat = Math.max(this.maxG.lat, Math.abs(T.gLat)); this.maxG.acc = Math.max(this.maxG.acc, T.gLong); this.maxG.brk = Math.max(this.maxG.brk, -T.gLong); });
     this.loop((dt) => this._frame(dt));
     this.every(250, () => this._slow());
     this._slow();
   }
-  onDestroy() { this.ro?.disconnect(); if (this.drive) this.V.releaseDrive('telemetry'); }
+  onDestroy() { if (this.drive) this.V.releaseDrive('telemetry'); }
   toggleDrive() {
     if (OS.services.nav.state.active) { OS.ui.toast('Navigation is driving the vehicle'); return; }
     this.drive = !this.drive;
@@ -43,65 +82,65 @@ export default class TelemetryApp extends App {
     clear(this.driveBtn).append(icon(this.drive ? 'pause' : 'play', 22), h('span', null, this.drive ? 'Stop drive' : 'Test drive'));
     this.driveBtn.classList.toggle('btn-danger', this.drive);
   }
-  _size() { for (const c of [this.cluster, this.gg]) { const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (r.width > 2) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); } } }
+  // Top arc: throttle fills from the left (accent), brake from the right (red).
+  _pedalArc() {
+    const W = 760, H = 330, cx = W / 2, cy = 360, R = 320, a0 = 205, a1 = 335, n = 52;
+    const thr = s('path', { stroke: 'var(--accent)', 'stroke-width': 4 }), brk = s('path', { stroke: 'var(--bad)', 'stroke-width': 4 });
+    const rings = s('g');
+    for (const r of [250, 190, 130]) rings.append(s('path', { d: `M${cx - r} ${cy}A${r} ${r} 0 0 1 ${cx + r} ${cy}`, fill: 'none', stroke: 'var(--tick2)', 'stroke-width': 1.2, 'stroke-dasharray': r === 250 ? null : '3 7' }));
+    const el = s('svg', { class: 'ig tm-arc', viewBox: `0 0 ${W} ${H}` }, rings,
+      s('path', { d: arcTicks(cx, cy, R, a0, a1, n, 18), class: 'ig-tick2', 'stroke-width': 4 }), thr, brk);
+    let lt = -1, lb = -1;
+    return {
+      el,
+      set(t, b) {
+        const kt = Math.round(t * (n / 2)), kb = Math.round(b * (n / 2));
+        if (kt !== lt) { lt = kt; thr.setAttribute('d', kt ? arcTicks(cx, cy, R, a0, a0 + ((a1 - a0) * (kt - 1)) / n, kt - 1, 18) : ''); }
+        if (kb !== lb) { lb = kb; brk.setAttribute('d', kb ? arcTicks(cx, cy, R, a1 - ((a1 - a0) * (kb - 1)) / n, a1, kb - 1, 18) : ''); }
+      },
+    };
+  }
   _frame(dt) {
     if (this.drive) { // scripted test loop: launch, cruise, corners, hard brake
       this.dt -= dt;
       if (this.dt <= 0) { const segs = [[140, 0], [90, 0.35], [180, 0], [60, -0.5], [0, 0], [120, 0.2], [200, 0], [40, 0.6]]; this.si = ((this.si ?? -1) + 1) % segs.length; this.seg = segs[this.si]; this.dt = 3 + Math.random() * 2.5; }
       this.V.setDrive('telemetry', this.seg[0], this.seg[1]);
     }
-    const T = this.V.telemetry;
-    this._drawCluster(T); this._drawGG(T);
-    this.pitchEl.innerHTML = `<svg viewBox="-100 -60 200 110"><line x1="-95" y1="24" x2="95" y2="24" stroke="var(--line2)" stroke-dasharray="4 5"/><g transform="rotate(${(-T.pitch * 4).toFixed(2)})" style="color:var(--accent)">${SIDE_CAR}</g></svg><div class="tm-inc-v"><b>${T.pitch.toFixed(1)}°</b><span>Pitch</span></div>`;
-    this.rollEl.innerHTML = `<svg viewBox="-100 -60 200 110"><line x1="-95" y1="26" x2="95" y2="26" stroke="var(--line2)" stroke-dasharray="4 5"/><g transform="rotate(${(T.roll * 4).toFixed(2)})" style="color:var(--accent2)">${FRONT_CAR}</g></svg><div class="tm-inc-v"><b>${T.roll.toFixed(1)}°</b><span>Roll</span></div>`;
+    const T = this.V.telemetry, S = OS.settings;
+    const sp = S.speed(T.speed, false);
+    if (sp !== this._sp) { this._sp = sp; this.speedEl.textContent = sp; this.sVal.innerHTML = `<b>${String(sp).padStart(3, '0')}</b><span>${S.speedUnit()}</span>`; }
+    this.sTape.set(Math.min(300, T.speed));
+    const hd = (((T.heading + Math.PI / 2) * 180) / Math.PI % 360 + 360) % 360;
+    this.hTape.set(hd);
+    const hr = Math.round(hd) % 360; if (hr !== this._hd) { this._hd = hr; this.hVal.innerHTML = `<b>${hr}°</b><span>${CARD[Math.round(hr / 45) % 8]}</span>`; }
+    this.rTape.set(T.rpm);
+    const rp = Math.round(T.rpm / 10) * 10; if (rp !== this._rp) { this._rp = rp; this.rVal.innerHTML = `<b>${rp}</b><span>rpm</span>`; }
+    this.arc.set(T.throttle || 0, T.brake || 0);
+    const tp = Math.round((T.throttle || 0) * 100), bp = Math.round((T.brake || 0) * 100);
+    if (tp !== this._tp) { this._tp = tp; this.thrLbl.innerHTML = `Throttle <b>${tp}%</b>`; }
+    if (bp !== this._bp) { this._bp = bp; this.brkLbl.innerHTML = `Brake <b>${bp}%</b>`; }
+    const gear = T.gear ? String(T.gear) : T.speed > 0.5 ? 'D' : 'P';
+    if (gear !== this._gear) { this._gear = gear; this.gearEl.textContent = gear; }
+    this.gp.set(T.gLat, T.gLong, this.trail);
+    this.gVal.innerHTML = numHtml(Math.hypot(T.gLat, T.gLong), 2, 'g');
+    this.inP.set(T.pitch); this.inR.set(T.roll);
+    this.pVal.innerHTML = numHtml(T.pitch, 1, '°'); this.rlVal.innerHTML = numHtml(T.roll, 1, '°');
   }
   _slow() {
     const T = this.V.telemetry, S = OS.settings, c = this.V.config;
     const tc = (t) => (t > 95 ? 'hot' : t > 70 ? 'warm' : t < 40 ? 'cold' : 'ok');
-    const box = (i, l) => { const t = T.tires[i]; return h('div', { class: `tm-tb t${i} ${tc(t.temp)}` }, h('span', null, l), h('b', null, S.pressure(t.pressure, false), h('small', null, ' ' + S.pressureUnitLabel())), h('em', null, S.temp(t.temp))); };
-    clear(this.tyres).append(box(0, 'Front left'), box(1, 'Front right'), h('div', { class: 'tm-car', html: '<svg viewBox="0 0 100 200"><rect x="18" y="8" width="64" height="184" rx="30" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M27 60 L73 60 L67 86 L33 86Z" fill="currentColor" opacity=".22"/><path d="M31 140 L69 140 L73 158 L27 158Z" fill="currentColor" opacity=".16"/><rect x="7" y="36" width="11" height="32" rx="5" fill="currentColor"/><rect x="82" y="36" width="11" height="32" rx="5" fill="currentColor"/><rect x="7" y="132" width="11" height="32" rx="5" fill="currentColor"/><rect x="82" y="132" width="11" height="32" rx="5" fill="currentColor"/></svg>' }), box(2, 'Rear left'), box(3, 'Rear right'));
-    const hd = Math.round((((T.heading + Math.PI / 2) * 180 / Math.PI) % 360 + 360) % 360);
-    const src = OS.services.nav.state.active ? 'Driving with Navigation' : this.drive ? 'Test drive' : T.speed > 1 ? 'Coasting' : 'Parked';
-    this.status.innerHTML = `<span class="tm-dot ${T.speed > 1 ? 'on' : ''}"></span><span>${src}</span><i></i><span>${hd}° ${CARD[Math.round(hd / 45) % 8]}</span><span>${Math.round(T.charge)}% · ${S.dist(T.range * 1000)}</span><span>${S.temp(T.outsideTemp)}</span><span class="tm-cfg">${c.drivetrain.layout} · ${c.gearbox.type === 'manual' ? 'Manual' : 'Auto'} ${c.gearbox.gears}</span>`;
-    this.ggInfo.textContent = `Peak  ${this.maxG.lat.toFixed(2)} lat · ${this.maxG.acc.toFixed(2)} accel · ${this.maxG.brk.toFixed(2)} brake`;
-  }
-  _accent() { return getComputedStyle(this.root).getPropertyValue('--accent').trim() || '#3e91ff'; }
-  _drawCluster(T) {
-    const c = this.cluster, g = c.getContext('2d'), W = c.width, H = c.height; if (!W) return;
-    const acc = this._accent(), red = this.V.config.engine.revLimit, maxV = 320, k = H / 300;
-    g.clearRect(0, 0, W, H);
-    // speed bars (left) and rpm bars (right), Audi-style segmented ladders
-    const n = 34, bw = W * 0.3, x0 = W * 0.04, x1 = W * 0.96;
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1), y = H * 0.86 - t * H * 0.72, wv = bw * (0.35 + 0.65 * Math.pow(t, 0.7)), hh = H * 0.72 / n * 0.62;
-      const onS = T.speed / maxV >= t, onR = T.rpm / (red * 1.05) >= t, redZone = t * red * 1.05 > red * 0.9;
-      g.fillStyle = onS ? acc : 'rgba(255,255,255,.07)'; g.globalAlpha = onS ? 0.45 + t * 0.55 : 1;
-      g.fillRect(x0 + (bw - wv) * 0.15, y, wv, hh);
-      g.fillStyle = onR ? (redZone ? '#ff2d46' : acc) : redZone ? 'rgba(255,45,70,.18)' : 'rgba(255,255,255,.07)'; g.globalAlpha = onR ? 0.45 + t * 0.55 : 1;
-      g.fillRect(x1 - wv - (bw - wv) * 0.15, y, wv, hh);
-    }
-    g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#fff'; g.font = `200 ${118 * k}px Inter, system-ui, sans-serif`; g.fillText(String(OS.settings.speed(T.speed, false)), W / 2, H * 0.44);
-    g.fillStyle = 'rgba(255,255,255,.5)'; g.font = `500 ${18 * k}px Inter, system-ui, sans-serif`; g.fillText(OS.settings.speedUnit(), W / 2, H * 0.62);
-    g.fillStyle = acc; g.font = `800 ${40 * k}px Inter, system-ui, sans-serif`; g.fillText(T.gear ? String(T.gear) : (T.speed > 0.5 ? 'D' : 'P'), W / 2, H * 0.8);
-    g.fillStyle = 'rgba(255,255,255,.55)'; g.font = `600 ${15 * k}px Inter, system-ui, sans-serif`;
-    g.fillText(`${Math.round(T.rpm)} rpm`, x1 - bw * 0.5, H * 0.94); g.fillText(`${OS.settings.speed(T.speed)}`, x0 + bw * 0.5, H * 0.94);
-  }
-  _drawGG(T) {
-    const c = this.gg, g = c.getContext('2d'), W = c.width, H = c.height; if (!W) return;
-    const acc = this._accent(), cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.46, s = R / 1.5;
-    g.clearRect(0, 0, W, H);
-    g.strokeStyle = 'rgba(255,255,255,.1)'; g.lineWidth = 1.5;
-    for (const r of [0.5, 1, 1.5]) { g.beginPath(); g.arc(cx, cy, r * s, 0, Math.PI * 2); g.stroke(); }
-    g.beginPath(); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.35)'; g.font = `${12 * W / 300}px Inter, sans-serif`; g.textAlign = 'left';
-    g.fillText('0.5', cx + 0.5 * s + 3, cy - 4); g.fillText('1.0', cx + s + 3, cy - 4);
-    g.beginPath();
-    this.trail.forEach(([lat, lon], i) => { const x = cx + lat * s, y = cy - lon * s; if (i) g.lineTo(x, y); else g.moveTo(x, y); });
-    g.strokeStyle = acc; g.globalAlpha = 0.5; g.lineWidth = 2.5; g.stroke(); g.globalAlpha = 1;
-    const x = cx + clamp(T.gLat, -1.5, 1.5) * s, y = cy - clamp(T.gLong, -1.5, 1.5) * s;
-    g.shadowColor = acc; g.shadowBlur = 16; g.fillStyle = acc; g.beginPath(); g.arc(x, y, 9 * W / 300, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
-    g.fillStyle = '#fff'; g.font = `700 ${20 * W / 300}px Inter, sans-serif`; g.textAlign = 'center';
-    g.fillText(`${Math.hypot(T.gLat, T.gLong).toFixed(2)} g`, cx, cy + R * 0.82);
+    const names = ['Front left', 'Front right', 'Rear left', 'Rear right'];
+    let worst = 'ok';
+    T.tires.forEach((t, i) => {
+      const st = tc(t.temp); if (st === 'hot' || (st !== 'ok' && worst === 'ok')) worst = st;
+      const b = this.tyreBoxes[i]; b.className = `tm-tb t${i} ${st}`;
+      b.innerHTML = `<span class="kv-k">${names[i]}</span><div class="tm-brk"><em>[</em><span class="big-num">${numHtml(S.pressure(t.pressure, false), 0)}</span><em>]</em></div><div class="tm-tt"><small>${S.pressureUnitLabel()}</small> · ${S.temp(t.temp)}</div>`;
+      this.tyreRects[i].className = `tm-wheel ${st}`;
+    });
+    this.tyreFoot.innerHTML = `<span class="tm-dot ${worst}"></span>${worst === 'ok' ? 'All tyres in working window' : worst === 'cold' ? 'Tyres below working temperature' : worst === 'warm' ? 'Tyres warm' : 'Tyre overheating'}`;
+    this.unitEl.textContent = S.speedUnit();
+    const src = OS.services.nav.state.active ? 'Navigation drive' : this.drive ? 'Test drive' : T.speed > 1 ? 'Coasting' : 'Parked';
+    this.status.innerHTML = `<span><i class="tm-dot ${T.speed > 1 ? 'ok' : ''}"></i>${src}</span><span>${Math.round(T.charge)}% · ${S.dist(T.range * 1000)}</span><span>${S.temp(T.outsideTemp)}</span><span>${c.drivetrain.layout} · ${c.gearbox.type === 'manual' ? 'Manual' : 'Auto'} ${c.gearbox.gears}</span>`;
+    this.gPeak.innerHTML = `<span>Peak lateral ${this.maxG.lat.toFixed(2)}</span><span>Peak accel ${this.maxG.acc.toFixed(2)}</span><span>Peak brake ${this.maxG.brk.toFixed(2)}</span>`;
   }
 }

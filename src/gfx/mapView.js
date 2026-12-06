@@ -3,7 +3,7 @@ import { fitCanvas } from './gpu.js';
 
 const POI_COL = { arena: '#8f7cff', garage: '#3fc8ff', fuel: '#3cf5a6', food: '#ff5c8a', parking: '#3fa9ff', pit: '#ff2d46', shop: '#a46bff', home: '#ffffff', saved: '#ffd84a', street: '#9aa0a8', pin: '#ff2d46' };
 const STYLES = {
-  dark: { bg: '#0b0c0e', block: '#17191d', blockEdge: '#1e2126', park: '#0f1f17', water: '#0a1824', street: '#262a30', avenue: '#343941', highway: '#4b525d', casing: '#08090a', label: 'rgba(170,176,186,0.75)', halo: 'rgba(8,9,10,0.9)' },
+  dark: { bg: '#0a0a0b', block: '#151618', blockEdge: '#1c1d20', park: '#121314', water: '#060607', street: '#2a2b2f', avenue: '#3a3c41', highway: '#5a5d63', casing: '#08090a', label: 'rgba(170,176,186,0.75)', halo: 'rgba(8,9,10,0.9)' },
   day: { bg: '#e8eaee', block: '#d5d8de', blockEdge: '#c9ccd3', park: '#cfe6d2', water: '#bcd6ef', street: '#ffffff', avenue: '#ffffff', highway: '#ffd98f', casing: '#b9bdc6', label: 'rgba(40,44,52,0.85)', halo: 'rgba(255,255,255,0.9)' },
 };
 

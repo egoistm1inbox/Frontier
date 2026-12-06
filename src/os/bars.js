@@ -82,10 +82,10 @@ export class NavBar {
     this.volVal = h('span', { class: 'nb-vol-val' });
     this.volIc = h('button', { class: 'nav-btn sm', title: 'Mute', onClick: () => { OS.audio.toggleMute(); this._vol(); } });
     const vol = (d) => { OS.audio.setMaster(Math.max(0, Math.min(1, OS.audio.master + d))); this._vol(); OS.ui.volumeHud(OS.audio.master); };
-    this.rightEl.append(ptt, h('span', { class: 'nb-div' }),
+    this.rightEl.append(ptt, h('div', { class: 'nb-cap' },
       h('button', { class: 'nav-btn sm', title: 'Volume down', onClick: () => vol(-0.05), html: glyph('minus', 26) }),
       this.volIc, this.volVal,
-      h('button', { class: 'nav-btn sm', title: 'Volume up', onClick: () => vol(0.05), html: glyph('plus', 26) }));
+      h('button', { class: 'nav-btn sm', title: 'Volume up', onClick: () => vol(0.05), html: glyph('plus', 26) })));
     this._vol();
     OS.bus.on('audio:master', () => this._vol());
   }

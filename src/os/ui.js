@@ -92,23 +92,47 @@ export function chips(options, value, onChange) {
 }
 
 /** Labelled range slider. fmt(v) → display string. */
-export function slider({ label, min = 0, max = 100, step = 1, value = 0, unit = '', fmt, onInput, onChange, cls = '', hint }) {
+export function slider({ label, min = 0, max = 100, step = 1, value = 0, unit = '', fmt, onInput, onChange, cls = '', hint, vertical = false, ends }) {
+  // Raised fill block with a grip on an inset track; the native range input sits on top (invisible)
+  // so keyboard, touch and accessibility behave natively.
+  const f = (v) => (fmt ? fmt(v) : `${+(+v).toFixed(4)}${unit}`);
   const disp = h('span', { class: 'sl-val' });
   const input = h('input', { type: 'range', min, max, step, value });
+  const showEnds = ends ?? (label != null && !vertical);
+  const track = h('div', { class: 'sl-track' },
+    h('div', { class: 'sl-fill' }, h('i', { class: 'sl-grip' })),
+    showEnds ? h('span', { class: 'sl-end lo' }, f(min)) : null,
+    showEnds ? h('span', { class: 'sl-end hi' }, f(max)) : null,
+    input);
+  const el = h('div', { class: `slider ${label == null ? 'bare' : ''} ${vertical ? 'vertical' : ''} ${cls}` },
+    label != null ? h('div', { class: 'sl-head' }, h('span', { class: 'sl-label' }, label), disp) : null,
+    track, hint ? h('div', { class: 'sl-hint' }, hint) : null);
+  if (vertical && label == null) el.append(disp);
   const paint = () => {
-    const v = +input.value, p = ((v - min) / (max - min)) * 100;
-    input.style.setProperty('--p', p + '%');
-    disp.textContent = fmt ? fmt(v) : `${+v.toFixed(4)}${unit}`;
+    const v = +input.value, p = Math.max(0, Math.min(1, (v - min) / (max - min || 1)));
+    el.style.setProperty('--pf', p.toFixed(4)); el.classList.toggle('full-ish', p > 0.78);
+    input.style.setProperty('--p', p * 100 + '%');
+    disp.textContent = f(v);
   };
   input.addEventListener('input', () => { paint(); onInput?.(+input.value); });
   input.addEventListener('change', () => onChange?.(+input.value));
   paint();
-  const el = h('div', { class: `slider ${cls}` },
-    label != null ? h('div', { class: 'sl-head' }, h('span', { class: 'sl-label' }, label), disp) : null,
-    input, hint ? h('div', { class: 'sl-hint' }, hint) : null);
   el.input = input;
   el.set = (v) => { input.value = v; paint(); };
   Object.defineProperty(el, 'value', { get: () => +input.value });
+  return el;
+}
+
+/** Big light numeral with dimmed decimals and unit: 78<i>.3</i><small>%</small>. Returns HTML. */
+export function numHtml(v, dec = 0, unit = '') {
+  if (v == null || Number.isNaN(+v)) return `—${unit ? `<small>${unit}</small>` : ''}`;
+  const s = (+v).toFixed(dec), k = s.indexOf('.');
+  const int = k < 0 ? s : s.slice(0, k), frac = k < 0 ? '' : s.slice(k);
+  return `${int}${frac ? `<i>${frac}</i>` : ''}${unit ? `<small>${unit}</small>` : ''}`;
+}
+export function bigNum(v, dec = 0, unit = '', cls = '') {
+  const el = h('span', { class: `big-num ${cls}`, html: numHtml(v, dec, unit) });
+  el.set = (nv, nd = dec, nu = unit) => { el.innerHTML = numHtml(nv, nd, nu); };
   return el;
 }
 

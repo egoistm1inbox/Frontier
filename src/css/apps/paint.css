@@ -10,7 +10,7 @@
 .pt-looks { position: absolute; left: 18px; right: 18px; bottom: 18px; display: flex; gap: 10px; overflow-x: auto; }
 .pt-look { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 18px 0 8px; border-radius: 27px; background: rgba(10, 12, 16, .72); backdrop-filter: blur(12px); font-size: 16px; font-weight: 600; color: var(--text); flex: none; }
 .pt-look i { width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); }
-.pt-panel { width: 760px; flex: none; display: flex; flex-direction: column; background: var(--bg2); margin-left: 24px; }
+.pt-panel { width: 760px; flex: none; display: flex; flex-direction: column; background: transparent; margin-left: 24px; }
 .pt-zones { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 12px; border-bottom: 1px solid var(--line); }
 .pt-zone { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border-radius: var(--r-md); color: var(--text3); font-size: 13px; font-weight: 600; text-align: center; }
 .pt-zone.on { background: rgba(var(--accent-rgb), .12); color: var(--accent); }

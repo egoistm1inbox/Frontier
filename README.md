@@ -41,9 +41,29 @@ Keyboard: `Esc`/`Backspace` back · `Home` or `Alt+H` home · `F3` or `Alt+R` re
 | **Notes** | Pinned and colour-labelled notes, checklists, search, autosave, delete with undo, setup snapshots |
 | **Settings** | Network, display, style, fonts, sound, notifications, apps, units, accessibility, profile, system, and developer options |
 
-## Design
+## Design — v3 "Graphite"
 
-The UI follows Samsung One UI: true-black dark theme, soft tonal surfaces without hairline borders, large rounded cards, sentence-case headings, a single blue accent, and colourful squircle app icons. Controls are sized for touch at arm's length (stage is 1920×1080).
+The v3 restyle is based on modern instrument-cluster and dashboard references (Audi/Hummer centre stacks and glass data cards):
+
+- **Surfaces:** a graphite gradient background, translucent glass cards with a 1px edge, and large radii (14 / 20 / 30 / 38 px). There are three themes: Graphite (default), Black (OLED) and Light.
+- **Type:** [Outfit](https://github.com/Outfitio/Outfit-Fonts), bundled in `src/fonts/` under the SIL Open Font License (see `src/fonts/OFL-Outfit.txt`). Large values use thin numerals with a dimmed decimal and unit (`ui.bigNum`, `ui.numHtml`).
+- **Colour:** a monochrome base with a single blue accent (`#3e91ff`) used sparingly. White CTA pills mark primary actions, active chips and switches. Red is kept for limits and warnings.
+- **Cards:** each title has a short coloured bar. Card bodies hold delta chips, key/value lists and segmented tick bars.
+- **Sliders:** a dark rounded track with a filled pill thumb (`||` grip) and the min/max labels inside the track. Vertical sliders are used in the audio mixer.
+- **Infographics kit** (`src/os/infographics.js`): reusable SVG instruments. Each returns `{el, set}`, so the same calls can map onto a C++ widget layer later.
+  - Linear tick tapes with a red zone
+  - Compass/heading tape
+  - Arc gauge
+  - Pitch/roll inclinometers
+  - G-force plot with trail
+  - Dot plots with a reference line
+  - Segmented bars
+- **Telemetry** uses the full kit:
+  - Wire-frame top-view chassis with bracketed tyre PSI values
+  - Ticked throttle/brake arc around a big speed numeral
+  - Speed, heading and RPM tapes
+  - G-plot and inclinometers
+- **Touch:** controls are sized for touch at arm's length. The stage is 1920×1080.
 
 ## Layout
 

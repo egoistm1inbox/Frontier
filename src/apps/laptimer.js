@@ -2,6 +2,8 @@
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, clear, button, iconButton, timeAgo } from '../os/ui.js';
+import { dotPlot } from '../os/infographics.js';
+const dimFrac = (t) => { const k = t.lastIndexOf('.'); return k < 0 ? t : `${t.slice(0, k)}<i>${t.slice(k)}</i>`; };
 
 const fmt = (ms, plus) => { const neg = ms < 0; ms = Math.abs(ms); const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, c = Math.floor(ms / 10) % 100; return `${plus ? (neg ? '−' : '+') : neg ? '−' : ''}${m ? m + ':' + String(s).padStart(2, '0') : s}.${String(c).padStart(2, '0')}`; };
 
@@ -13,14 +15,14 @@ export default class LapTimerApp extends App {
     this.sessions = this.storageGet('sessions', []);
     this.bar = appBar({ title: 'Lap Timer', onBack: () => OS.wm.back(), actions: [button('Sessions', { variant: 'tonal', icon: 'clock', onClick: () => this._sessions() })] });
     this.bar.showBack(true);
-    this.timeEl = h('div', { class: 'lt-time' }); this.lapEl = h('div', { class: 'lt-lap' }); this.deltaEl = h('div', { class: 'lt-delta' });
+    this.timeEl = h('div', { class: 'lt-time big-num' }); this.lapEl = h('div', { class: 'lt-lap' }); this.deltaEl = h('div', { class: 'lt-delta' });
     this.ring = h('div', { class: 'lt-ring' });
     this.startBtn = h('button', { class: 'lt-btn start', onClick: () => this.toggle() });
     this.lapBtn = h('button', { class: 'lt-btn lap', onClick: () => (this.running ? this.lap() : this.reset()) });
-    this.list = h('div', { class: 'lt-list' }); this.stats = h('div', { class: 'lt-stats' });
+    this.list = h('div', { class: 'lt-list' }); this.stats = h('div', { class: 'lt-stats' }); this.trend = h('div', { class: 'lt-trend' });
     this.root.append(this.bar, h('div', { class: 'lt-body' },
       h('div', { class: 'lt-main' }, h('div', { class: 'lt-dial' }, this.ring, h('div', { class: 'lt-face' }, this.lapEl, this.timeEl, this.deltaEl)), h('div', { class: 'lt-ctrls' }, this.lapBtn, this.startBtn), h('div', { class: 'lt-hint dim' }, 'Space: start/stop · L: lap · R: reset')),
-      h('div', { class: 'lt-side' }, this.stats, h('div', { class: 'lt-list-h' }, h('span', null, 'Lap'), h('span', null, 'Time'), h('span', null, 'Δ best'), h('span', null, 'Total')), this.list)));
+      h('div', { class: 'lt-side' }, this.stats, this.trend, h('div', { class: 'lt-list-h' }, h('span', null, 'Lap'), h('span', null, 'Time'), h('span', null, 'Δ best'), h('span', null, 'Total')), this.list)));
     this._key = (e) => {
       if (!this.resumed || e.target.matches('input,textarea')) return;
       const k = e.key.toLowerCase();
@@ -63,13 +65,13 @@ export default class LapTimerApp extends App {
   }
   _tick() {
     const t = this.now(), cur = t - this.lapStart;
-    this.timeEl.textContent = fmt(cur);
-    this.lapEl.textContent = `LAP ${this.laps.length + 1} · TOTAL ${fmt(t)}`;
+    const ft = fmt(cur); if (ft !== this._ft) { this._ft = ft; this.timeEl.innerHTML = dimFrac(ft); }
+    this.lapEl.textContent = `Lap ${this.laps.length + 1} · Total ${fmt(t)}`;
     const best = this.laps.length ? Math.min(...this.laps) : null;
     if (best != null && this.running) { const d = cur - best; this.deltaEl.textContent = fmt(d, true); this.deltaEl.className = `lt-delta ${d > 0 ? 'down' : 'up'}`; }
     else { this.deltaEl.textContent = best != null ? `Best ${fmt(best)}` : ''; this.deltaEl.className = 'lt-delta'; }
     const p = best ? Math.min(1, cur / best) : (cur % 60000) / 60000;
-    this.ring.style.background = `conic-gradient(${best && cur > best ? 'var(--bad)' : 'var(--accent)'} ${p * 360}deg, var(--surface3) 0)`;
+    this.ring.style.background = `conic-gradient(${best && cur > best ? 'var(--bad)' : 'var(--accent)'} ${p * 360}deg, rgba(255,255,255,.08) 0)`;
   }
   _laps() {
     const L = this.laps, best = L.length ? Math.min(...L) : 0, worst = L.length > 1 ? Math.max(...L) : -1;
@@ -78,6 +80,7 @@ export default class LapTimerApp extends App {
     clear(this.list).append(...rows.map((r) => h('div', { class: `lt-row ${r.t === best ? 'best' : ''} ${r.t === worst ? 'worst' : ''}` }, h('b', null, r.i + 1), h('span', { class: 'mono' }, fmt(r.t)), h('span', { class: `mono ${r.t === best ? '' : 'down'}` }, r.t === best ? (L.length > 1 ? 'BEST' : '—') : fmt(r.t - best, true)), h('span', { class: 'mono dim' }, fmt(r.tot)))));
     if (!L.length) this.list.append(h('div', { class: 'empty lt-empty' }, icon('timer', 50), 'Press Lap each time you cross the line'));
     const avg = L.length ? L.reduce((a, b) => a + b, 0) / L.length : 0;
+    clear(this.trend).append(h('div', { class: 'card-title' }, 'Lap trend'), L.length > 1 ? dotPlot(L.slice(-14).map((x) => x / 1000), { w: 560, h: 110, ref: avg / 1000, invert: true }) : h('div', { class: 'lt-trend-e' }, 'Complete two laps to see the trend'));
     const cons = L.length > 1 ? Math.sqrt(L.reduce((a, b) => a + (b - avg) ** 2, 0) / L.length) : 0;
     clear(this.stats).append(...[['Best', best ? fmt(best) : '—', 'ok'], ['Average', avg ? fmt(avg) : '—', ''], ['Consistency', L.length > 1 ? '±' + fmt(cons) : '—', ''], ['Laps', String(L.length), '']].map(([k, v, c]) => h('div', { class: `lt-stat ${c}` }, h('span', null, k), h('b', null, v))));
   }
