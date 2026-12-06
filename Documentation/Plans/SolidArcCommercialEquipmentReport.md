@@ -90,3 +90,65 @@ All 12 `.solidarc` documents pass `SolidArcProductionEquipmentValidation` with `
 ![Lobby1Hero34](../../Exhibits/Images/AutoSpace/studio-lobby-Hero34-VulkanGi.png)
 
 ![NativeSpaceRoundTripProof](../../Exhibits/Images/AutoSpace/NativeSpaceResourceRoundTripProof.png)
+
+---
+
+## 🧰 5. Python StudioKit Prop Catalogue (`2026-12-05`)
+
+Alongside the 12 exact B-rep documents above, the pure-stdlib Python toolchain in `Automation/StudioKit`
+(authors feature-tree `.solidarc` documents directly, tessellates them, and validates every solid) now carries
+a 74-part prop catalogue in `Content/SolidArc/StudioKit/` + `Content/Geometry/StudioKit/` (`.glb`, previews,
+`StudioKitManifest.json`). Eight modular studio-production parts were added on 2026-12-05, each built to the
+same watertight/single-island standard and verified with `InspectKit` (0 assembly faults):
+
+| Part | Bodies | Triangles | Envelope (mm) | Mechanism |
+| :--- | ---: | ---: | :--- | :--- |
+| `EllipsoidalProfileSpot` | `92` | `46,356` | `807 x 738 x 2156` | Bored lamp barrel, reflector sealed in the rear bore, four-blade shutter on a hub, live lens-tube/beam-angle parameters, hanging yoke + C-clamp |
+| `StripSoftbox` | `200` | `46,734` | `997 x 1022 x 2183` | Lofted 30 x 120 cm skin over a six-rod cage, honeycomb grid, Bowens speedring, bored cable gland |
+| `CobMonolightFresnel` | `195` | `54,264` | `869 x 945 x 1922` | Lofted COB shell, taper-following vents, fan grille, Bowens ring, focusing Fresnel front tube with sealed rear lens |
+| `TwinHeadWorkLight` | `114` | `12,660` | `826 x 948 x 1728` | Twin 20 W heads on per-side pivot stubs, telescopic bored column, braced tripod |
+| `BallHeadTravelTripod` | `92` | `11,688` | `886 x 773 x 1484` | Four-stage legs butt-jointed in bored collars, ball head with pan base and quick-release plate |
+| `CameraSliderRail` | `79` | `7,268` | `944 x 347 x 358` | Twin rods over a telescoping inner rail, stepper motor hard on the rear face, wheeled carriage, three splayed stands |
+| `CStandGripArm` | `61` | `20,496` | `1591 x 895 x 2584` | Turtle base, three bored telescoping risers, GripHead with tilted jaw, knurled-pin grip arm, 5/8-inch baby pin |
+| `MirrorlessCameraBody` | `77` | `21,208` | `167 x 137 x 138` | Lofted shell and deep grip, EVF hump + hot shoe, tilting rear LCD, knurled dials, bored E-mount flange ring, compact prime, quick-release dovetail base |
+
+Full-catalogue gates (`BuildStudioKit.py` + `InspectKit.py`): **74 parts · 6,844 bodies · 1,609,836 triangles ·
+0 assembly faults**, every document passing the Sketcher decoder rules with every solid closed. The `.obj`/`.mtl`
+DCC exports are regenerable build outputs and are git-ignored. Pending follow-up: porting these eight parts into
+the C++ `SolidArcProductionEquipment` builder set (and the validation-exhibit contact sheet) so they join the
+12/12 B-rep suite above.
+
+### 5.1 Garage Equipment Addendum (`2026-12-05`, second batch)
+
+Eight garage/workshop props were added to the same Python catalogue, each dimensioned from manufacturer data
+and verified to the same 0-fault standard (`InspectKit`), bringing the catalogue to **82 parts · 7,405 bodies ·
+1,693,586 triangles**. A follow-up batch added two rectangular-frame carousels rotating about the horizontal
+X axis (chain-carrier vertical and single-shaft horizontal-axle patterns), taking the catalogue to **84 parts ·
+7,817 bodies · 1,750,014 triangles**, still 0 assembly faults across the full catalogue. A third batch rigged
+all three carousels for animation (`Spin` about the mast, `Spin` about the horizontal shaft, and a 14-link
+`CarouselRun` that walks the vertical carousel's carriers around the chain loop on lift/shift joint pairs) and
+added a two-post vehicle lift with a `LiftCycle` clip (arms swing out, carriages rise, lower, stow), taking the
+catalogue to **85 parts · 7,915 bodies · 1,759,286 triangles**. A fourth batch added an original circular
+rotator crane (twin-rail gantry, ring-gear slew, telescopic mast, roll yoke) with a 30 s `RotatorCycle`
+choreography — travel in, yaw 90°, lower, roll a full turn, raise, travel home — taking the catalogue to
+**86 parts · 8,081 bodies · 1,778,770 triangles**, still 0 assembly faults:
+
+| Part | Bodies | Triangles | Envelope (mm) | Mechanism |
+| :--- | ---: | ---: | :--- | :--- |
+| `CordlessDrill` | `28` | `7,872` | `270 x 62 x 196` | 18 V drill/driver on its battery pack, knurled torque collar, keyless chuck, live bit length |
+| `HydraulicFloorJack` | `45` | `5,090` | `667 x 260 x 497` | 2-tonne trolley jack, serrated saddle, chrome ram, arm angle from a live saddle-height parameter |
+| `JackStandPair` | `50` | `6,352` | `401 x 230 x 310` | Ratchet stands, serrated bars, toothed saddles, release levers |
+| `GasCylinderTrolley` | `53` | `9,472` | `783 x 808 x 1506` | Twin 50 L bottles (Ø229 mm × 1.45 m) chained to a dual cart, regulator with twin gauges, draped hose |
+| `RollingToolCabinet` | `110` | `13,772` | `1030 x 780 x 1072` | 36-inch roll cabinet, top drawer open on live slides, tools inside and laid out on the mat |
+| `Workbench` | `70` | `9,428` | `1800 x 751 x 1085` | 1.8 m bench, blue engineer's vice with live jaw opening, drawer bank, shelf stores |
+| `TyreCarouselRack` | `196` | `29,092` | `1560 x 1560 x 2378` | Rotating carousel, tyres upright on pegged tiers around a mast, live tier count |
+| `HighBayLight` | `9` | `2,672` | `364 x 364 x 1096` | Finned UFO pendant, opal diffuser, stem suspension, live drop |
+| `VerticalTyreCarousel` | `248` | `30,804` | `2740 x 1380 x 2890` | Rectangular portal frame, chain-driven carriers between top and bottom sprocket shafts (Vidir pattern), six three-tyre cradles, geared motor drive, animated `CarouselRun` loop |
+| `HorizontalAxleTyreCarousel` | `164` | `19,624` | `2356 x 2319 x 2710` | Rectangular portal frames, one horizontal X shaft, four diagonal cradle arms with pipe cradles and limiter bars, twelve tyres captive, animated `Spin` |
+| `TwoPostVehicleLift` | `98` | `9,272` | `3815 x 1779 x 3560` | Rotary-class symmetric two-post lift (SPO12 dimensions), travelling carriages, four two-stage swing arms, overhead beam, power unit; animated `LiftCycle` |
+| `CircularRotatorCrane` | `167` | `19,688` | `7260 x 2560 x 5680` | Original overhead body rotator: twin-rail gantry, trolley, ring-gear slew with drive pods and octagonal crown, telescopic mast, orange arch roll-yoke with sill grippers; animated `RotatorCycle` |
+| `WheelCarryFitRobot` | `139` | `23,292` | `2429 x 1725 x 1376` | Wheel-change AGV carrying its own spare: v1 mast, telescopic boom, three-jaw rim handler and indexing nut runner, plus a three-axis deck shuttle (forward rails, transverse slide, lift cradle) that presents the spare coaxially and seats it on the hub; animated `RemoveAndFitWheel` |
+
+Kernel note from this batch: cylinder/prism/block extrusions sweep from `Start` to `Height` (the `Height`
+argument is the end coordinate, not the length), so every builder here places frame origins at the start of
+each extrusion and leaves `Start` at zero — the authored `.solidarc` and the tessellation then agree exactly.

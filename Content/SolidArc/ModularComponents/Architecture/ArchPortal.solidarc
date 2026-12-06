@@ -1,938 +1,0 @@
-# Frontier Sectioned Document Container (Canonical PascalCase TOML Header)
-Description = 'Revolved analytical semicircular or segmental arch crown on twin piers with optional front architrave trim band (Lobby 4 gold arch)'
-Format = 'Sketcher'
-FormatVersion = 1
-Parameters = []
-Title = 'Arch Portal'
-
-['.DocumentHeader']
-AuthoringWorkspace = 'Frontier.SolidArc'
-BinaryAlignmentBytes = 64
-ContainerSuffix = '.Sketch'
-DocumentTitle = 'Arch Portal'
-SchemaVersion = 1
-StableIdentifier = '0193b5c0-7a1e-7000-8000-5011da4c0001'
-
-[Appearance]
-BodyMatcap = 'Studio'
-
-    [[Appearance.Bodies]]
-    Body = 'Extrude#4'
-    Matcap = 'Studio'
-
-    [[Appearance.Bodies]]
-    Body = 'Extrude#6'
-    Matcap = 'Studio'
-
-    [[Appearance.Bodies]]
-    Body = 'Revolve#2'
-    Matcap = 'Studio'
-
-    [[Appearance.Bodies]]
-    Body = 'Revolve#8'
-    Matcap = 'Studio'
-
-    [[Appearance.BodyColourChannels]]
-    Body = 'Extrude#4'
-    Channel = 'ArchBody'
-
-    [[Appearance.BodyColourChannels]]
-    Body = 'Extrude#6'
-    Channel = 'ArchBody'
-
-    [[Appearance.BodyColourChannels]]
-    Body = 'Revolve#2'
-    Channel = 'ArchBody'
-
-    [[Appearance.BodyColourChannels]]
-    Body = 'Revolve#8'
-    Channel = 'Trim'
-
-    [[Appearance.ColourChannels]]
-    Caption = 'Arch & Piers'
-    Emissive = 0.0
-    LinearRgb = [ 0.63828319311141968, 0.31854680180549622, 0.03310476616024971 ]
-    Metallic = 0.89999997615814209
-    Name = 'ArchBody'
-    Roughness = 0.2199999988079071
-
-    [[Appearance.ColourChannels]]
-    Caption = 'Architrave Trim'
-    Emissive = 0.0
-    LinearRgb = [ 0.95510464906692505, 0.67385947704315186, 0.17064492404460907 ]
-    Metallic = 0.94999998807907104
-    Name = 'Trim'
-    Roughness = 0.15999999642372131
-
-[ModularComponent]
-GeneratorId = 'Architectural.ArchPortal'
-PresetName = 'Arch Portal'
-SchemaVersion = 1
-
-    [[ModularComponent.Readings]]
-    Key = 'ArchForm'
-    Reading = 0.0
-
-    [[ModularComponent.Readings]]
-    Key = 'ArchThickness'
-    Reading = 0.29999999999999999
-
-    [[ModularComponent.Readings]]
-    Key = 'Depth'
-    Reading = 0.34999999999999998
-
-    [[ModularComponent.Readings]]
-    Key = 'OpeningHeight'
-    Reading = 2.3999999999999999
-
-    [[ModularComponent.Readings]]
-    Key = 'RiseHeight'
-    Reading = 1.1000000000000001
-
-    [[ModularComponent.Readings]]
-    Key = 'SpanWidth'
-    Reading = 3.6000000000000001
-
-    [[ModularComponent.Readings]]
-    Key = 'TrimEnabled'
-    Reading = 1.0
-
-    [[ModularComponent.Readings]]
-    Key = 'TrimWidth'
-    Reading = 0.059999999999999998
-
-[SolidArcCompiledSummary]
-AuditSampledPoints = 0
-BezierPatchCount = 0
-BodyCount = 4
-CompileMilliseconds = 10.654704000000001
-MeanAbsoluteErrorMeters = 0.0
-ParametricCurveCount = 72
-Percentile95ErrorMeters = 0.0
-Percentile99ErrorMeters = 0.0
-PolygonFaceCount = 352
-PseudoNormalEdgeCount = 144
-SignAgreementPercent = 100.0
-SurfacePrimitiveCount = 32
-
-[['.EmbeddedPillar']]
-EmbeddedFormat = 'Tier2Binary'
-PillarSuffix = '.GeometrySpace'
-SectionIdentifier = 'EmbeddedGeometrySpace'
-SummaryNotes = 'PolygonNetwork + analytical CAD normals + chart UVs + BVH4 + ClusterPyramid'
-
-[['.EmbeddedPillar']]
-EmbeddedFormat = 'Tier2Binary'
-PillarSuffix = '.Curve'
-SectionIdentifier = 'EmbeddedParametricCurves'
-SummaryNotes = '3D CAD B-rep & SpaceCurve analytic and rational Bezier curves'
-
-[['.SectionDirectory']]
-ByteLength = 42240
-ChecksumFnv1a64 = '0x606D35A487CDEE9B'
-RelativeAlignedOffset = 0
-SectionIdentifier = 'EmbeddedGeometrySpace'
-SubFormatTag = '.GeometrySpace'
-
-[['.SectionDirectory']]
-ByteLength = 5488
-ChecksumFnv1a64 = '0xC10181017CDB31D8'
-RelativeAlignedOffset = 42240
-SectionIdentifier = 'EmbeddedParametricCurves'
-SubFormatTag = '.Curve'
-
-[[Steps]]
-Caption = 'Polyline 001'
-Kind = 0
-KindLabel = 'Sketch'
-Label = 'Sketch#1'
-PlaneOrigin = [ 0.0, -0.17499999999999999, 2.4000000000000004 ]
-PlaneXAxis = [ -1.0, 0.0, 1.2246467991473532e-16 ]
-PlaneYAxis = [ 0.0, 1.0, 0.0 ]
-PlaneZAxis = [ -1.2246467991473532e-16, 0.0, -1.0 ]
-
-    [Steps.Elevation]
-    Literal = 0.0
-
-    [Steps.Sketch]
-    Constraints = []
-    Points = [ [ 1.5, 0.0 ], [ 1.8, 0.0 ], [ 1.8, 0.34999999999999998 ], [ 1.5, 0.34999999999999998 ] ]
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 1
-        Identifier = 1
-        Kind = 0
-        Radius = 1.0
-        Start = 0
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 2
-        Identifier = 2
-        Kind = 0
-        Radius = 1.0
-        Start = 1
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 3
-        Identifier = 3
-        Kind = 0
-        Radius = 1.0
-        Start = 2
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 0
-        Identifier = 4
-        Kind = 0
-        Radius = 1.0
-        Start = 3
-
-[[Steps]]
-AxisDirection = [ 0.0, 1.0 ]
-AxisIdentifier = -1
-AxisOrigin = [ 0.0, 0.0 ]
-Caption = 'ArchCrownRing'
-Combination = 0
-Kind = 2
-KindLabel = 'Revolve'
-Label = 'Revolve#2'
-Profile = 'Sketch#1'
-
-    [Steps.Angle]
-    Literal = 3.1415926535897936
-
-    [Steps.Extent]
-    Literal = 0.0
-
-[[Steps]]
-Caption = 'Centre Rect 001'
-Kind = 0
-KindLabel = 'Sketch'
-Label = 'Sketch#3'
-PlaneOrigin = [ -1.6499999999999999, 0.0, 0.0 ]
-PlaneXAxis = [ 1.0, 0.0, 0.0 ]
-PlaneYAxis = [ 0.0, 1.0, 0.0 ]
-PlaneZAxis = [ 0.0, 0.0, 1.0 ]
-
-    [Steps.Elevation]
-    Literal = 0.0
-
-    [Steps.Sketch]
-    Points = [
-        [ -0.15000000000000002, -0.17499999999999999 ],
-        [ 0.15000000000000002, -0.17499999999999999 ],
-        [ 0.15000000000000002, 0.17499999999999999 ],
-        [ -0.15000000000000002, 0.17499999999999999 ],
-        [ -0.14200000000000002, -0.17499999999999999 ],
-        [ -0.15000000000000002, -0.16699999999999998 ],
-        [ 0.14200000000000002, -0.17499999999999999 ],
-        [ 0.15000000000000002, -0.16699999999999998 ],
-        [ 0.15000000000000002, 0.16699999999999998 ],
-        [ 0.14200000000000002, 0.17499999999999999 ],
-        [ -0.14200000000000002, 0.17499999999999999 ],
-        [ -0.15000000000000002, 0.16699999999999998 ]
-    ]
-
-        [[Steps.Sketch.Constraints]]
-        First = 0
-        Kind = 2
-        Label = 'H1'
-        Second = -1
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 1
-        Kind = 3
-        Label = 'V1'
-        Second = -1
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 2
-        Kind = 2
-        Label = 'H2'
-        Second = -1
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 3
-        Kind = 3
-        Label = 'V2'
-        Second = -1
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 0
-        Kind = 14
-        Label = ''
-        Second = 0
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 0
-        Kind = 14
-        Label = ''
-        Second = 3
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 0
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 4
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Constraints]]
-        First = 0
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 5
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Constraints]]
-        First = 1
-        Kind = 14
-        Label = ''
-        Second = 0
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 1
-        Kind = 14
-        Label = ''
-        Second = 1
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 1
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 6
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Constraints]]
-        First = 1
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 7
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Constraints]]
-        First = 2
-        Kind = 14
-        Label = ''
-        Second = 1
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 2
-        Kind = 14
-        Label = ''
-        Second = 2
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 2
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 8
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Constraints]]
-        First = 2
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 9
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Constraints]]
-        First = 3
-        Kind = 14
-        Label = ''
-        Second = 2
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 3
-        Kind = 14
-        Label = ''
-        Second = 3
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 3
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 10
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Constraints]]
-        First = 3
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 11
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 6
-        Identifier = 1
-        Kind = 0
-        Radius = 1.0
-        Start = 4
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 8
-        Identifier = 2
-        Kind = 0
-        Radius = 1.0
-        Start = 7
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 10
-        Identifier = 3
-        Kind = 0
-        Radius = 1.0
-        Start = 9
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 5
-        Identifier = 4
-        Kind = 0
-        Radius = 1.0
-        Start = 11
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 5
-        Identifier = 5
-        Kind = 0
-        Radius = 1.0
-        Start = 4
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 7
-        Identifier = 6
-        Kind = 0
-        Radius = 1.0
-        Start = 6
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 9
-        Identifier = 7
-        Kind = 0
-        Radius = 1.0
-        Start = 8
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 11
-        Identifier = 8
-        Kind = 0
-        Radius = 1.0
-        Start = 10
-
-[[Steps]]
-AxisIdentifier = -1
-Caption = 'LeftPier'
-Combination = 4
-Kind = 1
-KindLabel = 'Extrude'
-Label = 'Extrude#4'
-Profile = 'Sketch#3'
-
-    [Steps.Angle]
-    Literal = 6.2831853071795862
-
-    [Steps.Extent]
-    Literal = 2.4019999999999997
-
-[[Steps]]
-Caption = 'Centre Rect 002'
-Kind = 0
-KindLabel = 'Sketch'
-Label = 'Sketch#5'
-PlaneOrigin = [ 1.6499999999999999, 0.0, 0.0 ]
-PlaneXAxis = [ 1.0, 0.0, 0.0 ]
-PlaneYAxis = [ 0.0, 1.0, 0.0 ]
-PlaneZAxis = [ 0.0, 0.0, 1.0 ]
-
-    [Steps.Elevation]
-    Literal = 0.0
-
-    [Steps.Sketch]
-    Points = [
-        [ -0.15000000000000002, -0.17499999999999999 ],
-        [ 0.15000000000000002, -0.17499999999999999 ],
-        [ 0.15000000000000002, 0.17499999999999999 ],
-        [ -0.15000000000000002, 0.17499999999999999 ],
-        [ -0.14200000000000002, -0.17499999999999999 ],
-        [ -0.15000000000000002, -0.16699999999999998 ],
-        [ 0.14200000000000002, -0.17499999999999999 ],
-        [ 0.15000000000000002, -0.16699999999999998 ],
-        [ 0.15000000000000002, 0.16699999999999998 ],
-        [ 0.14200000000000002, 0.17499999999999999 ],
-        [ -0.14200000000000002, 0.17499999999999999 ],
-        [ -0.15000000000000002, 0.16699999999999998 ]
-    ]
-
-        [[Steps.Sketch.Constraints]]
-        First = 0
-        Kind = 2
-        Label = 'H1'
-        Second = -1
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 1
-        Kind = 3
-        Label = 'V1'
-        Second = -1
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 2
-        Kind = 2
-        Label = 'H2'
-        Second = -1
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 3
-        Kind = 3
-        Label = 'V2'
-        Second = -1
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 0
-        Kind = 14
-        Label = ''
-        Second = 0
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 0
-        Kind = 14
-        Label = ''
-        Second = 3
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 0
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 4
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Constraints]]
-        First = 0
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 5
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Constraints]]
-        First = 1
-        Kind = 14
-        Label = ''
-        Second = 0
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 1
-        Kind = 14
-        Label = ''
-        Second = 1
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 1
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 6
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Constraints]]
-        First = 1
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 7
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Constraints]]
-        First = 2
-        Kind = 14
-        Label = ''
-        Second = 1
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 2
-        Kind = 14
-        Label = ''
-        Second = 2
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 2
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 8
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Constraints]]
-        First = 2
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 9
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Constraints]]
-        First = 3
-        Kind = 14
-        Label = ''
-        Second = 2
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 3
-        Kind = 14
-        Label = ''
-        Second = 3
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0
-
-        [[Steps.Sketch.Constraints]]
-        First = 3
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 10
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Constraints]]
-        First = 3
-        Kind = 4
-        Label = 'Chamfer'
-        Second = 11
-        SecondValue = 0.0
-        Third = -1
-        Value = 0.0080000000000000002
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 6
-        Identifier = 1
-        Kind = 0
-        Radius = 1.0
-        Start = 4
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 8
-        Identifier = 2
-        Kind = 0
-        Radius = 1.0
-        Start = 7
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 10
-        Identifier = 3
-        Kind = 0
-        Radius = 1.0
-        Start = 9
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 5
-        Identifier = 4
-        Kind = 0
-        Radius = 1.0
-        Start = 11
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 5
-        Identifier = 5
-        Kind = 0
-        Radius = 1.0
-        Start = 4
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 7
-        Identifier = 6
-        Kind = 0
-        Radius = 1.0
-        Start = 6
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 9
-        Identifier = 7
-        Kind = 0
-        Radius = 1.0
-        Start = 8
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 11
-        Identifier = 8
-        Kind = 0
-        Radius = 1.0
-        Start = 10
-
-[[Steps]]
-AxisIdentifier = -1
-Caption = 'RightPier'
-Combination = 4
-Kind = 1
-KindLabel = 'Extrude'
-Label = 'Extrude#6'
-Profile = 'Sketch#5'
-
-    [Steps.Angle]
-    Literal = 6.2831853071795862
-
-    [Steps.Extent]
-    Literal = 2.4019999999999997
-
-[[Steps]]
-Caption = 'Polyline 002'
-Kind = 0
-KindLabel = 'Sketch'
-Label = 'Sketch#7'
-PlaneOrigin = [ 0.0, -0.185, 2.4000000000000004 ]
-PlaneXAxis = [ -1.0, 0.0, 1.2246467991473532e-16 ]
-PlaneYAxis = [ 0.0, 1.0, 0.0 ]
-PlaneZAxis = [ -1.2246467991473532e-16, 0.0, -1.0 ]
-
-    [Steps.Elevation]
-    Literal = 0.0
-
-    [Steps.Sketch]
-    Constraints = []
-    Points = [ [ 1.4399999999999999, 0.0 ], [ 1.8600000000000001, 0.0 ], [ 1.8600000000000001, 0.12249999999999998 ], [ 1.4399999999999999, 0.12249999999999998 ] ]
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 1
-        Identifier = 1
-        Kind = 0
-        Radius = 1.0
-        Start = 0
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 2
-        Identifier = 2
-        Kind = 0
-        Radius = 1.0
-        Start = 1
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 3
-        Identifier = 3
-        Kind = 0
-        Radius = 1.0
-        Start = 2
-
-        [[Steps.Sketch.Curves]]
-        Centre = -1
-        Construction = false
-        End = 0
-        Identifier = 4
-        Kind = 0
-        Radius = 1.0
-        Start = 3
-
-[[Steps]]
-AxisDirection = [ 0.0, 1.0 ]
-AxisIdentifier = -1
-AxisOrigin = [ 0.0, 0.0 ]
-Caption = 'FrontArchitraveBand'
-Combination = 4
-Kind = 2
-KindLabel = 'Revolve'
-Label = 'Revolve#8'
-Profile = 'Sketch#7'
-
-    [Steps.Angle]
-    Literal = 3.1415926535897936
-
-    [Steps.Extent]
-    Literal = 0.0
-# === FRONTIER_BINARY_BOUNDARY ===
-                            # Frontier Two-Tier Hybrid .Space Container (Canonical PascalCase TOML Header)
-['.DocumentHeader']
-AuthoringWorkspace = 'Frontier.Geometry'
-BinaryAlignmentBytes = 64
-ContainerExtension = '.GeometrySpace'
-DocumentTitle = 'Revolve#2'
-SchemaVersion = 1
-
-[GeometryMetadata]
-ClustersIncluded = false
-CreaseAngleDegrees = 38.0
-DirectedEdgeCount = 1056
-FaceCount = 352
-PartSlotCount = 4
-PriorityLayers = []
-UDIMTiles = [ 1001 ]
-VertexCount = 184
-WideTreeIncluded = false
-
-[['.SectionDirectory']]
-ByteLength = 28296
-ChecksumFnv1a64 = '0xB95924E7F3C0F39C'
-RelativeAlignedOffset = 0
-SectionIdentifier = 'PolygonNetwork'
-SubFormatTag = '.PolygonNetwork'
-
-[['.SectionDirectory']]
-ByteLength = 12672
-ChecksumFnv1a64 = '0x65E4EC4B4F52E3C6'
-RelativeAlignedOffset = 28352
-SectionIdentifier = 'SmoothNormals'
-SubFormatTag = '.SmoothNormals'
-
-[[SurfaceSlots]]
-MaterialPath = ''
-PartGroupOrdinal = 0
-SlotTitle = 'Revolve#2'
-
-[[SurfaceSlots]]
-MaterialPath = ''
-PartGroupOrdinal = 1
-SlotTitle = 'Extrude#4'
-
-[[SurfaceSlots]]
-MaterialPath = ''
-PartGroupOrdinal = 2
-SlotTitle = 'Extrude#6'
-
-[[SurfaceSlots]]
-MaterialPath = ''
-PartGroupOrdinal = 3
-SlotTitle = 'Revolve#8'
-# === FRONTIER_BINARY_BOUNDARY ===
-                                 PGN1   ¸   `        c      b        À¿333¾š™@ffæ¿333¾š™@  À?333¾š™@ffæ?333¾š™@ffæ?333>š™@ffæ¿333>š™@  À?333>š™@  À¿333>š™@‡b±¿333¾nV>@¶Ã‡¿333¾u{]@Pó¿333¾ÝJr@sòô%333¾š™y@Pó?333¾ÝJr@¶Ã‡?333¾u{]@‡b±?333¾nV>@¢ÜÔ¿333¾e¯E@Ûê¢¿333¾k@-W0¿333¾õ‚@Þ÷&333¾ff†@-W0?333¾õ‚@Ûê¢?333¾k@¢ÜÔ?333¾e¯E@¢ÜÔ¿333>e¯E@Ûê¢¿333>k@-W0¿333>õ‚@Þ÷&333>ff†@-W0?333>õ‚@Ûê¢?333>k@¢ÜÔ?333>e¯E@‡b±¿333>nV>@¶Ã‡¿333>u{]@Pó¿333>ÝJr@sòô%333>š™y@Pó?333>ÝJr@¶Ã‡?333>u{]@‡b±?333>nV>@B`å¿333¾    %Á¿333¾    %Á¿333¾^º@B`å¿333¾^º@  À¿+¾      À¿+¾^º@  À¿+>      À¿+>^º@%Á¿333>    %Á¿333>^º@B`å¿333>    B`å¿333>^º@ffæ¿+>    ffæ¿+>^º@ffæ¿+¾    ffæ¿+¾^º@%Á¿333¾^º?%Á¿333¾^º™?%Á¿333¾—æ?B`å¿333¾^º?B`å¿333¾^º™?B`å¿333¾—æ?  À¿+¾^º?  À¿+¾^º™?  À¿+¾—æ?  À¿+>^º?  À¿+>^º™?  À¿+>—æ?%Á¿333>^º?%Á¿333>^º™?%Á¿333>—æ?B`å¿333>^º?B`å¿333>^º™?B`å¿333>—æ?ffæ¿+>^º?ffæ¿+>^º™?ffæ¿+>—æ?ffæ¿+¾^º?ffæ¿+¾^º™?ffæ¿+¾—æ?.$Í¿333¾~øL>.$Í¿333¾Öê@.$Í¿333¾~øÌ?.$Í¿333¾O€?  À¿»d½~øÌ>  À¿»d=Öê@  À¿»d=~øÌ?  À¿»d=O€?8BÙ¿333>~øL>8BÙ¿333>Öê@8BÙ¿333>~øÌ?8BÙ¿333>O€?ffæ¿»d=~øÌ>ffæ¿»d½Öê@ffæ¿»d½~øÌ?ffæ¿»d½O€?%Á?333¾    B`å?333¾    B`å?333¾^º@%Á?333¾^º@ffæ?+¾    ffæ?+¾^º@ffæ?+>    ffæ?+>^º@B`å?333>    B`å?333>^º@%Á?333>    %Á?333>^º@  À?+>      À?+>^º@  À?+¾      À?+¾^º@B`å?333¾^º?B`å?333¾^º™?B`å?333¾—æ?%Á?333¾^º?%Á?333¾^º™?%Á?333¾—æ?ffæ?+¾^º?ffæ?+¾^º™?ffæ?+¾—æ?ffæ?+>^º?ffæ?+>^º™?ffæ?+>—æ?B`å?333>^º?B`å?333>^º™?B`å?333>—æ?%Á?333>^º?%Á?333>^º™?%Á?333>—æ?  À?+>^º?  À?+>^º™?  À?+>—æ?  À?+¾^º?  À?+¾^º™?  À?+¾—æ?8BÙ?333¾~øL>8BÙ?333¾Öê@8BÙ?333¾~øÌ?8BÙ?333¾O€?ffæ?»d½~øÌ>ffæ?»d=Öê@ffæ?»d=~øÌ?ffæ?»d=O€?.$Í?333>~øL>.$Í?333>Öê@.$Í?333>~øÌ?.$Í?333>O€?  À?»d=~øÌ>  À?»d½Öê@  À?»d½~øÌ?  À?»d½O€?ìQ¸¿¤p=¾š™@{î¿¤p=¾š™@ìQ¸?¤p=¾š™@{î?¤p=¾š™@{î?  €½š™@{î¿  €½š™@ìQ¸?  €½š™@ìQ¸¿  €½š™@Jª¿¤p=¾<Þ<@|U‚¿¤p=¾XÄZ@Š¿¤p=¾§¾n@1&ë%¤p=¾Âu@Š?¤p=¾§¾n@|U‚?¤p=¾XÄZ@Jª?¤p=¾<Þ<@õÛ¿¤p=¾–'G@Y¨¿¤p=¾$Æm@ò76¿¤p=¾Êƒ@ÿÝ&¤p=¾ìQˆ@ò76?¤p=¾Êƒ@Y¨?¤p=¾$Æm@õÛ?¤p=¾–'G@õÛ¿  €½–'G@Y¨¿  €½$Æm@ò76¿  €½Êƒ@ÿÝ&  €½ìQˆ@ò76?  €½Êƒ@Y¨?  €½$Æm@õÛ?  €½–'G@Jª¿  €½<Þ<@|U‚¿  €½XÄZ@Š¿  €½§¾n@1&ë%  €½Âu@Š?  €½§¾n@|U‚?  €½XÄZ@Jª?  €½<Þ<@     š™™>Háú>q=J?š™?Âu>{.?R¸?
-   ÏÑ(?$E?    Åû0?^ƒl? 	   »lK?uÙ?     š™™>Háú>q=J?š™?Âu>{.?R¸?	   »lK?uÙ?    ¯Av?ïÃ>    Œb?<G£>     š™™>Háú>q=J?š™?Âu>{.?R¸?   Åû0?^ƒl?   z‚Z?ó5? 	   »lK?uÙ?      š™™>Háú>q=J?š™?Âu>{.?R¸?              å=ïÃ>    «ªª=L%     š™™>Háú>q=J?š™?Âu>{.?R¸?   «ªª=L%    å=ïÃ>    pŸë=<G£>     š™™>Háú>q=J?š™?Âu>{.?R¸?   å=ïÃ>   ö>ó5?    pŸë=<G£>      š™™>Háú>q=J?š™?Âu>{.?R¸?   pŸë=<G£>    ö>ó5?    MR>uÙ?     š™™>Háú>q=J?š™?Âu>{.?R¸?   ö>ó5?   už>^ƒl?    MR>uÙ?      š™™>Háú>q=J?š™?Âu>{.?R¸?   MR>uÙ?    už>^ƒl?    b\®>$E?     š™™>Háú>q=J?š™?Âu>{.?R¸?   už>^ƒl?      ?  €?    b\®>$E?      š™™>Háú>q=J?š™?Âu>{.?R¸?   b\®>$E?       ?  €?       ?UUU?     š™™>Háú>q=J?š™?Âu>{.?R¸?      ?  €?   Åû0?^ƒl?       ?UUU?      š™™>Háú>q=J?š™?Âu>{.?R¸?      ?UUU?    Åû0?^ƒl? 
-   ÏÑ(?$E?     š™™>Háú>q=J?š™?Âu>{.?R¸?   z‚Z?ó5?   ¯Av?ïÃ> 	   »lK?uÙ?      š™™>Háú>q=J?š™?Âu>{.?R¸?   Œb?<G£>    ¯Av?ïÃ>     «ªj?gg¹%     š™™>Háú>q=J?š™?Âu>{.?R¸?    «ªj?gg¹%    ¯Av?ïÃ>     €?Ð%}%     š™™>Háú>q=J?š™?Âu>{.?R¸?     `?         €?         €?  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?     `?          €?  €?     `?  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?     @?         `?          `?  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?     @?          `?  €?     @?  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?      ?         @?          @?  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?      ?          @?  €?      ?  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?      ?          ?           ?  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?      ?           ?  €?      ?  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?     À>          ?           ?  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?     À>           ?  €?     À>  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?     €>         À>          À>  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?     €>          À>  €?     €>  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?      >         €>          €>  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?      >          €>  €?      >  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?                 >           >  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?                  >  €?         €?     š™™>Háú>q=J?š™?Âu>{.?R¸?   å=ïÃ>       Á%% #   pŸë=<G£>      š™™>Háú>q=J?š™?Âu>{.?R¸?   už>^ƒl? "   MR>uÙ?!   b\®>$E?      š™™>Háú>q=J?š™?Âu>{.?R¸?   ö>ó5? #   pŸë=<G£>"   MR>uÙ?      š™™>Háú>q=J?š™?Âu>{.?R¸?   ö>ó5?   å=ïÃ> #   pŸë=<G£>      š™™>Háú>q=J?š™?Âu>{.?R¸?       Á%%   «ªª=    #   pŸë=<G£>      š™™>Háú>q=J?š™?Âu>{.?R¸?      ?  €?   už>^ƒl? !   b\®>$E?      š™™>Háú>q=J?š™?Âu>{.?R¸?   už>^ƒl?   ö>ó5? "   MR>uÙ?      š™™>Háú>q=J?š™?Âu>{.?R¸?      ?  €? !   b\®>$E?       ?UUU?      š™™>Háú>q=J?š™?Âu>{.?R¸?   Åû0?^ƒl?      ?  €?        ?UUU?      š™™>Háú>q=J?š™?Âu>{.?R¸?   Åû0?^ƒl?        ?UUU?   ÏÑ(?$E?      š™™>Háú>q=J?š™?Âu>{.?R¸?   Åû0?^ƒl?    ÏÑ(?$E?   »lK?uÙ?      š™™>Háú>q=J?š™?Âu>{.?R¸?   ¯Av?ïÃ>   z‚Z?ó5?    »lK?uÙ?      š™™>Háú>q=J?š™?Âu>{.?R¸?   ¯Av?ïÃ>    »lK?uÙ?   Œb?<G£>      š™™>Háú>q=J?š™?Âu>{.?R¸?   z‚Z?ó5?   Åû0?^ƒl?    »lK?uÙ?      š™™>Háú>q=J?š™?Âu>{.?R¸?     €?Ö€š%   ¯Av?ïÃ>    Œb?<G£>      š™™>Háú>q=J?š™?Âu>{.?R¸?     €?Ö€š%    Œb?<G£>   «ªj?zÐ'%     š™™>Háú>q=J?š™?Âu>{.?R¸?     €?  €?     €?     #     `?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?     €?         `?     #     `?  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?#     `?  €?      `?     "     @?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?     `?         @?     "     @?  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?"     @?  €?      @?     !      ?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?     @?          ?     !      ?  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?!      ?  €?       ?            ?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?      ?          ?            ?  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?       ?  €?       ?          À>  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?      ?    
-     À>          À>  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?     À>  €? 
-     À>          €>  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?
-     À>    	     €>          €>  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?     €>  €? 	     €>           >  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?	     €>          >           >  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?      >  €?       >              €?     š™™>Háú>q=J?š™?Âu>{.?R¸?      >                         €?      š™™>Háú>q=J?š™?Âu>{.?R¸?                 €?         €?  €?      š™™>Háú>q=J?š™?Âu>{.?R¸?                  €?  €?         €?     š™™>Háú>q=J?š™?Âu>{.?R¸?         €?     €?  €?                 š™™>Háú>q=J?š™?Âu>{.?R¸?     €?  €?     €?                    š™™>Háú>q=J?š™?Âu>{.?R¸?%     €?    4     €?  €> L   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?$           %     €?     L   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?&     €?  €?'         €? M   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?6     €?  @? 9         @? N   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?6     €?  @?&     €?  €? M   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?5     €?   ?6     €?  @? N   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?5     €?   ? 8          ? O   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?4     €?  €>5     €?   ? O   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?4     €?  €> 7         €> L   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?7         €>$            L   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?'         €?9         @? M   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?9         @? 6     €?  @? M   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?9         @?8          ? N   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?8          ? 5     €?   ? N   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?8          ?7         €> O   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?7         €> 4     €?  €> O   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?%           (     €?    :     €?  €>     š™™>Háú>q=J?š™?Âu>{.?R¸?%            :     €?  €> 4         €>    š™™>Háú>q=J?š™?Âu>{.?R¸?<     €?  @? &         €?6         @?     š™™>Háú>q=J?š™?Âu>{.?R¸?<     €?  @?)     €?  €?&         €?     š™™>Háú>q=J?š™?Âu>{.?R¸?;     €?   ? 6         @?5          ?     š™™>Háú>q=J?š™?Âu>{.?R¸?;     €?   ?<     €?  @? 6         @?     š™™>Háú>q=J?š™?Âu>{.?R¸?:     €?  €>;     €?   ? 5          ?     š™™>Háú>q=J?š™?Âu>{.?R¸?:     €?  €> 5          ?4         €>     š™™>Háú>q=J?š™?Âu>{.?R¸?=     €?  €> :         €> P   «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?:         €>(            P   «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?+     €?  €?)         €? Q   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸??     €?  @? <         @? R   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸??     €?  @?+     €?  €? Q   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?>     €?   ??     €?  @? R   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?>     €?   ? ;          ? S   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?=     €?  €>>     €?   ? S   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?*     €?    =     €?  €> P   «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?(           *     €?     P   «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?)         €?<         @? Q   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?<         @? ?     €?  @? Q   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?<         @?;          ? R   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?;          ? >     €?   ? R   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?;          ?:         €> S   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?:         €> =     €?  €> S   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?*           ,     €?    @     €?  €>     š™™>Háú>q=J?š™?Âu>{.?R¸?*            @     €?  €> =         €>    š™™>Háú>q=J?š™?Âu>{.?R¸?B     €?  @? +         €??         @?     š™™>Háú>q=J?š™?Âu>{.?R¸?B     €?  @?-     €?  €?+         €?     š™™>Háú>q=J?š™?Âu>{.?R¸?A     €?   ? ?         @?>          ?     š™™>Háú>q=J?š™?Âu>{.?R¸?A     €?   ?B     €?  @? ?         @?     š™™>Háú>q=J?š™?Âu>{.?R¸?@     €?  €>A     €?   ? >          ?     š™™>Háú>q=J?š™?Âu>{.?R¸?@     €?  €> >          ?=         €>     š™™>Háú>q=J?š™?Âu>{.?R¸?.     €?    C     €?  €> T   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?,           .     €?     T   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?/     €?  €?-         €? U   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?E     €?  @? B         @? V   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?E     €?  @?/     €?  €? U   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?D     €?   ?E     €?  @? V   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?D     €?   ? A          ? W   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?C     €?  €>D     €?   ? W   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?C     €?  €> @         €> T   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?@         €>,            T   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?-         €?B         @? U   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?B         @? E     €?  @? U   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?B         @?A          ? V   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?A          ? D     €?   ? V   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?A          ?@         €> W   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?@         €> C     €?  €> W   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?.           0     €?    F     €?  €>     š™™>Háú>q=J?š™?Âu>{.?R¸?.            F     €?  €> C      €  €>    š™™>Háú>q=J?š™?Âu>{.?R¸?H     €?  @? /      €  €?E      €  @?     š™™>Háú>q=J?š™?Âu>{.?R¸?H     €?  @?1     €?  €?/      €  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?G     €?   ? E      €  @?D      €   ?     š™™>Háú>q=J?š™?Âu>{.?R¸?G     €?   ?H     €?  @? E      €  @?     š™™>Háú>q=J?š™?Âu>{.?R¸?F     €?  €>G     €?   ? D      €   ?     š™™>Háú>q=J?š™?Âu>{.?R¸?F     €?  €> D      €   ?C      €  €>     š™™>Háú>q=J?š™?Âu>{.?R¸?I     €?  €> F         €> X   «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?F         €>0            X   «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?3     €?  €?1         €? Y   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?K     €?  @? H         @? Z   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?K     €?  @?3     €?  €? Y   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?J     €?   ?K     €?  @? Z   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?J     €?   ? G          ? [   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?I     €?  €>J     €?   ? [   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?2     €?    I     €?  €> X   «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?0           2     €?     X   «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?1         €?H         @? Y   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?H         @? K     €?  @? Y   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?H         @?G          ? Z   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?G          ? J     €?   ? Z   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?G          ?F         €> [   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?F         €> I     €?  €> [   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?2           $     €?    7     €?  €>     š™™>Háú>q=J?š™?Âu>{.?R¸?2            7     €?  €> I         €>    š™™>Háú>q=J?š™?Âu>{.?R¸?9     €?  @? 3         €?K         @?     š™™>Háú>q=J?š™?Âu>{.?R¸?9     €?  @?'     €?  €?3         €?     š™™>Háú>q=J?š™?Âu>{.?R¸?8     €?   ? K         @?J          ?     š™™>Háú>q=J?š™?Âu>{.?R¸?8     €?   ?9     €?  @? K         @?     š™™>Háú>q=J?š™?Âu>{.?R¸?7     €?  €>8     €?   ? J          ?     š™™>Háú>q=J?š™?Âu>{.?R¸?7     €?  €> J          ?I         €>     š™™>Háú>q=J?š™?Âu>{.?R¸?.   tÚ<  €?,   `,y?  €? 0       	&z?    š™™>Háú>q=J?š™?Âu>{.?R¸?,   `,y?  €?*     €?	&z? 0       	&z?     š™™>Háú>q=J?š™?Âu>{.?R¸?0       	&z? *     €?	&z? 2       ç>»<    š™™>Háú>q=J?š™?Âu>{.?R¸?*     €?	&z?(     €?ç>»< 2       ç>»<     š™™>Háú>q=J?š™?Âu>{.?R¸?2       ç>»< (     €?ç>»< $   tÚ<        š™™>Háú>q=J?š™?Âu>{.?R¸?(     €?ç>»<%   `,y?    $   tÚ<         š™™>Háú>q=J?š™?Âu>{.?R¸?'   tÚ<    &   `,y?    )     €?ç>»<     š™™>Háú>q=J?š™?Âu>{.?R¸?+     €?	&z?-   `,y?  €?/   tÚ<  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?+     €?	&z? /   tÚ<  €?1       	&z?     š™™>Háú>q=J?š™?Âu>{.?R¸?)     €?ç>»<+     €?	&z? 1       	&z?     š™™>Háú>q=J?š™?Âu>{.?R¸?)     €?ç>»< 1       	&z?3       ç>»<     š™™>Háú>q=J?š™?Âu>{.?R¸?'   tÚ<     )     €?ç>»< 3       ç>»<    š™™>Háú>q=J?š™?Âu>{.?R¸?]     €?    l     €?  €> „   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?\           ]     €?     „   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?^     €?  €?_         €? …   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?n     €?  @? q         @? †   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?n     €?  @?^     €?  €? …   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?m     €?   ?n     €?  @? †   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?m     €?   ? p          ? ‡   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?l     €?  €>m     €?   ? ‡   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?l     €?  €> o         €> „   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?o         €>\            „   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?_         €?q         @? …   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?q         @? n     €?  @? …   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?q         @?p          ? †   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?p          ? m     €?   ? †   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?p          ?o         €> ‡   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?o         €> l     €?  €> ‡   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?]           `     €?    r     €?  €>     š™™>Háú>q=J?š™?Âu>{.?R¸?]            r     €?  €> l         €>    š™™>Háú>q=J?š™?Âu>{.?R¸?t     €?  @? ^         €?n         @?     š™™>Háú>q=J?š™?Âu>{.?R¸?t     €?  @?a     €?  €?^         €?     š™™>Háú>q=J?š™?Âu>{.?R¸?s     €?   ? n         @?m          ?     š™™>Háú>q=J?š™?Âu>{.?R¸?s     €?   ?t     €?  @? n         @?     š™™>Háú>q=J?š™?Âu>{.?R¸?r     €?  €>s     €?   ? m          ?     š™™>Háú>q=J?š™?Âu>{.?R¸?r     €?  €> m          ?l         €>     š™™>Háú>q=J?š™?Âu>{.?R¸?u     €?  €> r         €> ˆ   «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?r         €>`            ˆ   «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?c     €?  €?a         €? ‰   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?w     €?  @? t         @? Š   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?w     €?  @?c     €?  €? ‰   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?v     €?   ?w     €?  @? Š   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?v     €?   ? s          ? ‹   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?u     €?  €>v     €?   ? ‹   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?b     €?    u     €?  €> ˆ   «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?`           b     €?     ˆ   «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?a         €?t         @? ‰   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?t         @? w     €?  @? ‰   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?t         @?s          ? Š   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?s          ? v     €?   ? Š   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?s          ?r         €> ‹   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?r         €> u     €?  €> ‹   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?b           d     €?    x     €?  €>     š™™>Háú>q=J?š™?Âu>{.?R¸?b            x     €?  €> u         €>    š™™>Háú>q=J?š™?Âu>{.?R¸?z     €?  @? c         €?w         @?     š™™>Háú>q=J?š™?Âu>{.?R¸?z     €?  @?e     €?  €?c         €?     š™™>Háú>q=J?š™?Âu>{.?R¸?y     €?   ? w         @?v          ?     š™™>Háú>q=J?š™?Âu>{.?R¸?y     €?   ?z     €?  @? w         @?     š™™>Háú>q=J?š™?Âu>{.?R¸?x     €?  €>y     €?   ? v          ?     š™™>Háú>q=J?š™?Âu>{.?R¸?x     €?  €> v          ?u         €>     š™™>Háú>q=J?š™?Âu>{.?R¸?f     €?    {     €?  €> Œ   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?d           f     €?     Œ   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?g     €?  €?e         €?    «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?}     €?  @? z         @? Ž   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?}     €?  @?g     €?  €?    «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?|     €?   ?}     €?  @? Ž   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?|     €?   ? y          ?    «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?{     €?  €>|     €?   ?    «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?{     €?  €> x         €> Œ   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?x         €>d            Œ   «ª*?«ªª=     š™™>Háú>q=J?š™?Âu>{.?R¸?e         €?z         @?    «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?z         @? }     €?  @?    «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?z         @?y          ? Ž   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?y          ? |     €?   ? Ž   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?y          ?x         €>    «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?x         €> {     €?  €>    «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?f           h     €?    ~     €?  €>     š™™>Háú>q=J?š™?Âu>{.?R¸?f            ~     €?  €> {      €  €>    š™™>Háú>q=J?š™?Âu>{.?R¸?€     €?  @? g      €  €?}      €  @?     š™™>Háú>q=J?š™?Âu>{.?R¸?€     €?  @?i     €?  €?g      €  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?     €?   ? }      €  @?|      €   ?     š™™>Háú>q=J?š™?Âu>{.?R¸?     €?   ?€     €?  @? }      €  @?     š™™>Háú>q=J?š™?Âu>{.?R¸?~     €?  €>     €?   ? |      €   ?     š™™>Háú>q=J?š™?Âu>{.?R¸?~     €?  €> |      €   ?{      €  €>     š™™>Háú>q=J?š™?Âu>{.?R¸?     €?  €> ~         €>    «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?~         €>h               «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?k     €?  €?i         €? ‘   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?ƒ     €?  @? €         @? ’   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?ƒ     €?  @?k     €?  €? ‘   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?‚     €?   ?ƒ     €?  @? ’   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?‚     €?   ?           ? “   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?     €?  €>‚     €?   ? “   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?j     €?         €?  €>    «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?h           j     €?        «ªª>«ª*>     š™™>Háú>q=J?š™?Âu>{.?R¸?i         €?€         @? ‘   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?€         @? ƒ     €?  @? ‘   «ª*?«ªj?     š™™>Háú>q=J?š™?Âu>{.?R¸?€         @?          ? ’   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?          ? ‚     €?   ? ’   «ª*?«ª*?     š™™>Háú>q=J?š™?Âu>{.?R¸?          ?~         €> “   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?~         €>      €?  €> “   «ª*?UUÕ>     š™™>Háú>q=J?š™?Âu>{.?R¸?j           \     €?    o     €?  €>     š™™>Háú>q=J?š™?Âu>{.?R¸?j            o     €?  €>          €>    š™™>Háú>q=J?š™?Âu>{.?R¸?q     €?  @? k         €?ƒ         @?     š™™>Háú>q=J?š™?Âu>{.?R¸?q     €?  @?_     €?  €?k         €?     š™™>Háú>q=J?š™?Âu>{.?R¸?p     €?   ? ƒ         @?‚          ?     š™™>Háú>q=J?š™?Âu>{.?R¸?p     €?   ?q     €?  @? ƒ         @?     š™™>Háú>q=J?š™?Âu>{.?R¸?o     €?  €>p     €?   ? ‚          ?     š™™>Háú>q=J?š™?Âu>{.?R¸?o     €?  €> ‚          ?         €>     š™™>Háú>q=J?š™?Âu>{.?R¸?f   tÚ<  €?d   `,y?  €? h       	&z?    š™™>Háú>q=J?š™?Âu>{.?R¸?d   `,y?  €?b     €?	&z? h       	&z?     š™™>Háú>q=J?š™?Âu>{.?R¸?h       	&z? b     €?	&z? j       ç>»<    š™™>Háú>q=J?š™?Âu>{.?R¸?b     €?	&z?`     €?ç>»< j       ç>»<     š™™>Háú>q=J?š™?Âu>{.?R¸?j       ç>»< `     €?ç>»< \   tÚ<        š™™>Háú>q=J?š™?Âu>{.?R¸?`     €?ç>»<]   `,y?    \   tÚ<         š™™>Háú>q=J?š™?Âu>{.?R¸?_   tÚ<    ^   `,y?    a     €?ç>»<     š™™>Háú>q=J?š™?Âu>{.?R¸?c     €?	&z?e   `,y?  €?g   tÚ<  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?c     €?	&z? g   tÚ<  €?i       	&z?     š™™>Háú>q=J?š™?Âu>{.?R¸?a     €?ç>»<c     €?	&z? i       	&z?     š™™>Háú>q=J?š™?Âu>{.?R¸?a     €?ç>»< i       	&z?k       ç>»<     š™™>Háú>q=J?š™?Âu>{.?R¸?_   tÚ<     a     €?ç>»< k       ç>»<    š™™>Háú>q=J?š™?Âu>{.?R¸?¦      ?  €?¥   Åû0?^ƒl? Ÿ      ?Œ1F?     š™™>Háú>q=J?š™?Âu>{.?R¸?   oF?Ý$? £   ¯Av?ïÃ> œ   ±[?×°—>    š™™>Háú>q=J?š™?Âu>{.?R¸?    •'´>b7? §   už>^ƒl? Ÿ      ?Œ1F?    š™™>Háú>q=J?š™?Âu>{.?R¸?Ÿ      ?Œ1F? ¥   Åû0?^ƒl? ž   6ì%?b7?    š™™>Háú>q=J?š™?Âu>{.?R¸?¡   E¶g>Ý$? ¨   ö>ó5?     •'´>b7?    š™™>Háú>q=J?š™?Âu>{.?R¸?©   å=ïÃ>¨   ö>ó5? ¡   E¶g>Ý$?     š™™>Háú>q=J?š™?Âu>{.?R¸?¢   <É>×°—> ©   å=ïÃ> ¡   E¶g>Ý$?    š™™>Háú>q=J?š™?Âu>{.?R¸?—           ©   å=ïÃ> –   Î9ç=]ÙL%    š™™>Háú>q=J?š™?Âu>{.?R¸?–   Î9ç=]ÙL% ©   å=ïÃ> ¢   <É>×°—>    š™™>Háú>q=J?š™?Âu>{.?R¸?¨   ö>ó5?§   už>^ƒl?     •'´>b7?     š™™>Háú>q=J?š™?Âu>{.?R¸?§   už>^ƒl?¦      ?  €? Ÿ      ?Œ1F?     š™™>Háú>q=J?š™?Âu>{.?R¸?¤   z‚Z?ó5?£   ¯Av?ïÃ>    oF?Ý$?     š™™>Háú>q=J?š™?Âu>{.?R¸?¥   Åû0?^ƒl?¤   z‚Z?ó5? ž   6ì%?b7?     š™™>Háú>q=J?š™?Âu>{.?R¸?ž   6ì%?b7? ¤   z‚Z?ó5?    oF?Ý$?    š™™>Háú>q=J?š™?Âu>{.?R¸?œ   ±[?×°—> £   ¯Av?ïÃ> ”   Æc?gg¹%    š™™>Háú>q=J?š™?Âu>{.?R¸?”   Æc?gg¹% £   ¯Av?ïÃ>•     €?·¿‚%    š™™>Háú>q=J?š™?Âu>{.?R¸?©     `?    —     €?    ˜     €?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?©     `?     ˜     €?  €?°     `?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?¨     @?    ©     `?     °     `?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?¨     @?     °     `?  €?¯     @?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?§      ?    ¨     @?     ¯     @?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?§      ?     ¯     @?  €?®      ?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?¦      ?    §      ?     ®      ?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?¦      ?     ®      ?  €?­      ?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?¥     À>    ¦      ?     ­      ?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?¥     À>     ­      ?  €?¬     À>  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?¤     €>    ¥     À>     ¬     À>  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?¤     €>     ¬     À>  €?«     €>  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?£      >    ¤     €>     «     €>  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?£      >     «     €>  €?ª      >  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?•           £      >     ª      >  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?•            ª      >  €?™         €?    š™™>Háú>q=J?š™?Âu>{.?R¸?¯   ö>ó5?°   å=ïÃ> ¶   E¶g>Ý$?     š™™>Háú>q=J?š™?Âu>{.?R¸?°   å=ïÃ> ·   <É>×°—>¶   E¶g>Ý$?     š™™>Háú>q=J?š™?Âu>{.?R¸?¯   ö>ó5? ¶   E¶g>Ý$?µ   •'´>b7?     š™™>Háú>q=J?š™?Âu>{.?R¸?°   å=ïÃ>˜           š   Î9ç=p‰ô$     š™™>Háú>q=J?š™?Âu>{.?R¸?¬   Åû0?^ƒl? ´      ?Œ1F?³   6ì%?b7?     š™™>Háú>q=J?š™?Âu>{.?R¸?°   å=ïÃ> š   Î9ç=p‰ô$·   <É>×°—>     š™™>Háú>q=J?š™?Âu>{.?R¸?®   už>^ƒl? µ   •'´>b7?´      ?Œ1F?     š™™>Háú>q=J?š™?Âu>{.?R¸?¬   Åû0?^ƒl?­      ?  €? ´      ?Œ1F?     š™™>Háú>q=J?š™?Âu>{.?R¸?«   z‚Z?ó5? ³   6ì%?b7?²   oF?Ý$?     š™™>Háú>q=J?š™?Âu>{.?R¸?®   už>^ƒl?¯   ö>ó5? µ   •'´>b7?     š™™>Háú>q=J?š™?Âu>{.?R¸?«   z‚Z?ó5?¬   Åû0?^ƒl? ³   6ì%?b7?     š™™>Háú>q=J?š™?Âu>{.?R¸?­      ?  €?®   už>^ƒl? ´      ?Œ1F?     š™™>Háú>q=J?š™?Âu>{.?R¸?ª   ¯Av?ïÃ> ²   oF?Ý$?±   ±[?×°—>     š™™>Háú>q=J?š™?Âu>{.?R¸?ª   ¯Av?ïÃ>«   z‚Z?ó5? ²   oF?Ý$?     š™™>Háú>q=J?š™?Âu>{.?R¸?ª   ¯Av?ïÃ> ±   ±[?×°—>›   Æc?Û&     š™™>Háú>q=J?š™?Âu>{.?R¸?™     €?8¬Ì%ª   ¯Av?ïÃ> ›   Æc?Û&    š™™>Háú>q=J?š™?Âu>{.?R¸?š     €?  €?–     €?     ·     `?  €?    š™™>Háú>q=J?š™?Âu>{.?R¸?–     €?    ¢     `?     ·     `?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?·     `?  €? ¢     `?     ¶     @?  €?    š™™>Háú>q=J?š™?Âu>{.?R¸?¢     `?    ¡     @?     ¶     @?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?¶     @?  €? ¡     @?     µ      ?  €?    š™™>Háú>q=J?š™?Âu>{.?R¸?¡     @?           ?     µ      ?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?µ      ?  €?        ?     ´      ?  €?    š™™>Háú>q=J?š™?Âu>{.?R¸?       ?    Ÿ      ?     ´      ?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?´      ?  €? Ÿ      ?     ³     À>  €?    š™™>Háú>q=J?š™?Âu>{.?R¸?Ÿ      ?    ž     À>     ³     À>  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?³     À>  €? ž     À>     ²     €>  €?    š™™>Háú>q=J?š™?Âu>{.?R¸?ž     À>         €>     ²     €>  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?²     €>  €?      €>     ±      >  €?    š™™>Háú>q=J?š™?Âu>{.?R¸?     €>    œ      >     ±      >  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?±      >  €? œ      >     ›         €?    š™™>Háú>q=J?š™?Âu>{.?R¸?œ      >    ”           ›         €?     š™™>Háú>q=J?š™?Âu>{.?R¸?”           •     €?    ™     €?  €?     š™™>Háú>q=J?š™?Âu>{.?R¸?”            ™     €?  €?›         €?    š™™>Háú>q=J?š™?Âu>{.?R¸?š         €?˜     €?  €? –               š™™>Háú>q=J?š™?Âu>{.?R¸?˜     €?  €?—     €?    –                                                                       €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €^ƒl?   €ïÃ>  €?   €      €?   €    ^ƒl?   €ïÃ>  €?   €    ^ƒl?   €ïÃ>ó5?   €ó5?^ƒl?   €ïÃ>^ƒl?   €ïÃ>ó5?   €ó5?^ƒl?   €ïÃ>ó5?   €ó5?ïÃ>   €^ƒl?ó5?   €ó5?ó5?   €ó5?ïÃ>   €^ƒl?ó5?   €ó5?ïÃ>   €^ƒl?gg9¥      €?ïÃ>   €^ƒl?ïÃ>   €^ƒl?gg9¥      €?ïÃ>   €^ƒl?gg9¥      €?ïÃ¾    ^ƒl?gg9¥      €?gg9¥      €?ïÃ¾    ^ƒl?gg9¥      €?ïÃ¾    ^ƒl?ó5¿    ó5?ïÃ¾    ^ƒl?ïÃ¾    ^ƒl?ó5¿    ó5?ïÃ¾    ^ƒl?ó5¿    ó5?^ƒl¿    ïÃ>ó5¿    ó5?ó5¿    ó5?^ƒl¿    ïÃ>ó5¿    ó5?^ƒl¿    ïÃ>  €¿        ^ƒl¿    ïÃ>^ƒl¿    ïÃ>  €¿        ^ƒl¿    ïÃ>  €¿              €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?      €¿       €  €¿       €^ƒl¿    ïÃ¾  €¿       €^ƒl¿    ïÃ¾^ƒl¿    ïÃ¾^ƒl¿    ïÃ¾^ƒl¿    ïÃ¾ó5¿    ó5¿^ƒl¿    ïÃ¾ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ïÃ¾    ^ƒl¿ó5¿    ó5¿ïÃ¾    ^ƒl¿ïÃ¾    ^ƒl¿ïÃ¾    ^ƒl¿ïÃ¾    ^ƒl¿gg9%   €  €¿ïÃ¾    ^ƒl¿gg9%   €  €¿gg9%   €  €¿gg9%   €  €¿gg9%   €  €¿ïÃ>   €^ƒl¿gg9%   €  €¿ïÃ>   €^ƒl¿ïÃ>   €^ƒl¿ïÃ>   €^ƒl¿ïÃ>   €^ƒl¿ó5?   €ó5¿ïÃ>   €^ƒl¿ó5?   €ó5¿ó5?   €ó5¿ó5?   €ó5¿ó5?   €ó5¿^ƒl?   €ïÃ¾ó5?   €ó5¿^ƒl?   €ïÃ¾^ƒl?   €ïÃ¾^ƒl?   €ïÃ¾^ƒl?   €ïÃ¾  €?   €   €^ƒl?   €ïÃ¾  €?   €   €  €?   €   €21¥      €¿21¥      €¿21¥      €¿21¥      €¿21¥      €¿21¥      €¿   ¦      €¿   ¦      €¿   ¦      €¿   ¦      €¿   ¦      €¿   ¦      €¿      €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿      €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?        ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?      €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿        ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿       €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?      €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿    ó5?ó5¿      €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?        ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €ó5?ó5?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €      €?   €ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?    ó5¿ó5?      €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿          €¿        ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿       €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €   €  €¿   €^ƒl?   €ïÃ>  €?       ¦  €?       ¦^ƒl?   €ïÃ>  €?       ¦^ƒl?   €ïÃ>ó5?   €ó5?^ƒl?   €ïÃ>^ƒl?   €ïÃ>ó5?   €ó5?^ƒl?   €ïÃ>ó5?   €ó5?ïÃ>   €^ƒl?ó5?   €ó5?ó5?   €ó5?ïÃ>   €^ƒl?ó5?   €ó5?ïÃ>   €^ƒl?&¦&   €  €?ïÃ>   €^ƒl?ïÃ>   €^ƒl?&¦&   €  €?ïÃ>   €^ƒl?&¦&   €  €?ïÃ¾    ^ƒl?&¦&   €  €?&¦&   €  €?ïÃ¾    ^ƒl?&¦&   €  €?ïÃ¾    ^ƒl?ó5¿    ó5?ïÃ¾    ^ƒl?ïÃ¾    ^ƒl?ó5¿    ó5?ïÃ¾    ^ƒl?ó5¿    ó5?^ƒl¿    ïÃ>ó5¿    ó5?ó5¿    ó5?^ƒl¿    ïÃ>ó5¿    ó5?^ƒl¿    ïÃ>  €¿    i¢‰%^ƒl¿    ïÃ>^ƒl¿    ïÃ>  €¿    i¢‰%^ƒl¿    ïÃ>  €¿    i¢‰%      €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?          €?      €¿       €  €¿       €^ƒl¿    ïÃ¾  €¿       €^ƒl¿    ïÃ¾^ƒl¿    ïÃ¾^ƒl¿    ïÃ¾^ƒl¿    ïÃ¾ó5¿    ó5¿^ƒl¿    ïÃ¾ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ó5¿    ó5¿ïÃ¾    ^ƒl¿ó5¿    ó5¿ïÃ¾    ^ƒl¿ïÃ¾    ^ƒl¿ïÃ¾    ^ƒl¿ïÃ¾    ^ƒl¿gg9%   €  €¿ïÃ¾    ^ƒl¿gg9%   €  €¿gg9%   €  €¿gg9%   €  €¿gg9%   €  €¿ïÃ>   €^ƒl¿gg9%   €  €¿ïÃ>   €^ƒl¿ïÃ>   €^ƒl¿ïÃ>   €^ƒl¿ïÃ>   €^ƒl¿ó5?   €ó5¿ïÃ>   €^ƒl¿ó5?   €ó5¿ó5?   €ó5¿ó5?   €ó5¿ó5?   €ó5¿^ƒl?   €ïÃ¾ó5?   €ó5¿^ƒl?   €ïÃ¾^ƒl?   €ïÃ¾^ƒl?   €ïÃ¾^ƒl?   €ïÃ¾  €?   €   €^ƒl?   €ïÃ¾  €?   €   €  €?   €   €21¥      €¿21¥      €¿21¥      €¿21¥      €¿21¥      €¿21¥      €¿   ¦      €¿   ¦      €¿   ¦      €¿   ¦      €¿   ¦      €¿   ¦      €¿CRV1   H                         À¿333¾š™@  €¿    21%      €?                š™™>ÛÉ?                       333¾š™@  €¿    21%21%   €  €?  À?  À?    ÛI@ÛÉ?                      À?333¾š™@  €?       ¦      €?                š™™>ÛÉ?                       333¾š™@  €¿    21%21%   €  €?ffæ?ffæ?    ÛI@ÛÉ?                    ffæ?333¾š™@      €?          €?                33³>ÛÉ?                       333>š™@  €¿    21%21%   €  €?ffæ?ffæ?    ÛI@ÛÉ?                    ffæ¿333¾š™@      €?          €?                33³>ÛÉ?                    ffæ?333>š™@  €¿       &      €?                š™™>ÛÉ?                       333>š™@  €¿    21%21%   €  €?  À?  À?    ÛI@ÛÉ?                    ffæ¿333>š™@  €?    21¥      €?                š™™>ÛÉ?                      À?333>š™@   €  €¿          €?                33³>ÛÉ?                      À¿333>š™@   €  €¿          €?                33³>ÛÉ?                   B`å¿333¾      €?              €?                sh‘>ÛÉ?                   %Á¿333¾              €?      €?                ^º@ÛI?                   B`å¿333¾^º@  €?              €?                sh‘>ÛÉ?                   B`å¿333¾              €?      €?                ^º@ÛI?                   %Á¿333¾    ó5?ó5?          €?                "]9<ÛÉ?                     À¿+¾              €?      €?                ^º@ÛI?                   %Á¿333¾^º@ó5?ó5?          €?                "]9<ÛÉ?                     À¿+¾          €?          €?                «>ÛÉ?                     À¿+>              €?      €?                ^º@ÛI?                     À¿+¾^º@      €?          €?                «>ÛÉ?                     À¿+>    ó5¿ó5?          €?                "]9<ÛÉ?                   %Á¿333>              €?      €?                ^º@ÛI?                     À¿+>^º@ó5¿ó5?          €?                "]9<ÛÉ?                   %Á¿333>      €¿              €?                sh‘>ÛÉ?                   B`å¿333>              €?      €?                ^º@ÛI?                   %Á¿333>^º@  €¿              €?                sh‘>ÛÉ?                   B`å¿333>    ó5¿ó5¿   €      €?                "]9<ÛÉ?                   ffæ¿+>              €?      €?                ^º@ÛI?                   B`å¿333>^º@ó5¿ó5¿   €      €?                "]9<ÛÉ?                   ffæ¿+>          €¿          €?                «>ÛÉ?                   ffæ¿+¾              €?      €?                ^º@ÛI?                   ffæ¿+>^º@      €¿          €?                «>ÛÉ?                   ffæ¿+¾    ó5?ó5¿          €?                "]9<ÛÉ?                   ffæ¿+¾^º@ó5?ó5¿          €?                "]9<ÛÉ?                   %Á?333¾      €?              €?                sh‘>ÛÉ?                   B`å?333¾              €?      €?                ^º@ÛI?                   %Á?333¾^º@  €?              €?                sh‘>ÛÉ?                   %Á?333¾              €?      €?                ^º@ÛI?                   B`å?333¾    ó5?ó5?          €?                "]9<ÛÉ?                   ffæ?+¾              €?      €?                ^º@ÛI?                   B`å?333¾^º@ó5?ó5?          €?                "]9<ÛÉ?                   ffæ?+¾          €?          €?                «>ÛÉ?                   ffæ?+>              €?      €?                ^º@ÛI?                   ffæ?+¾^º@      €?          €?                «>ÛÉ?                   ffæ?+>    ó5¿ó5?          €?                "]9<ÛÉ?                   B`å?333>              €?      €?                ^º@ÛI?                   ffæ?+>^º@ó5¿ó5?          €?                "]9<ÛÉ?                   B`å?333>      €¿              €?                sh‘>ÛÉ?                   %Á?333>              €?      €?                ^º@ÛI?                   B`å?333>^º@  €¿              €?                sh‘>ÛÉ?                   %Á?333>    ó5¿ó5¿   €      €?                "]9<ÛÉ?                     À?+>              €?      €?                ^º@ÛI?                   %Á?333>^º@ó5¿ó5¿   €      €?                "]9<ÛÉ?                     À?+>          €¿          €?                «>ÛÉ?                     À?+¾              €?      €?                ^º@ÛI?                     À?+>^º@      €¿          €?                «>ÛÉ?                     À?+¾    ó5?ó5¿          €?                "]9<ÛÉ?                     À?+¾^º@ó5?ó5¿          €?                "]9<ÛÉ?                   ìQ¸¿¤p=¾š™@  €¿    21%      €?                =
-×>ÛÉ?                      ¤p=¾š™@  €¿    21%21%   €  €?ìQ¸?ìQ¸?    ÛI@ÛÉ?                   ìQ¸?¤p=¾š™@  €?       ¦      €?                =
-×>ÛÉ?                      ¤p=¾š™@  €¿    21%21%   €  €?{î?{î?    ÛI@ÛÉ?                   {î?¤p=¾š™@      €?          €?                Háú=ÛÉ?                        €½š™@  €¿    21%21%   €  €?{î?{î?    ÛI@ÛÉ?                   {î¿¤p=¾š™@      €?          €?                Háú=ÛÉ?                   {î?  €½š™@  €¿       &      €?                =
-×>ÛÉ?                        €½š™@  €¿    21%21%   €  €?ìQ¸?ìQ¸?    ÛI@ÛÉ?                   {î¿  €½š™@  €?    21¥      €?                =
-×>ÛÉ?                   ìQ¸?  €½š™@   €  €¿          €?                Háú=ÛÉ?                   ìQ¸¿  €½š™@   €  €¿          €?                Háú=ÛÉ?                    

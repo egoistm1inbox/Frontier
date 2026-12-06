@@ -1,0 +1,383 @@
+/*==========================================================================================================================================
+                                                           VIEWER.CSS
+==========================================================================================================================================*/
+
+:root {
+  --Ink:        #e8ecf4;
+  --InkSoft:    #8d97ab;
+  --InkFaint:   #5d6679;
+  --Panel:      #14171d;
+  --PanelHigh:  #1b1f27;
+  --Line:       #272c36;
+  --Camera:     #6fb0ff;
+  --Lighting:   #ffc46b;
+  --Grip:       #7fd6a4;
+  --Fixtures:   #d39bff;
+  --Traffic:    #ff7a45;
+  --Cargo:      #5fd0d6;
+  --Robotics:   #ff79c0;
+  --Accent:     #6fb0ff;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #0b0d11;
+  color: var(--Ink);
+  font: 13px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+body { display: flex; }
+
+.Subtle { color: var(--InkSoft); }
+
+/*------------------------------------------------------------------------------------------------------------------- sidebar */
+
+#Sidebar {
+  width: 268px;
+  flex: 0 0 268px;
+  background: var(--Panel);
+  border-right: 1px solid var(--Line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#Sidebar header {
+  padding: 18px 18px 14px;
+  border-bottom: 1px solid var(--Line);
+}
+
+#Sidebar h1 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+#Sidebar header p { margin: 0; font-size: 11px; }
+
+#PartList {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 10px 18px;
+}
+
+#PartList .Group {
+  padding: 14px 8px 6px;
+  font-size: 10px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--InkFaint);
+}
+
+#PartList button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px 8px 14px;
+  margin-bottom: 2px;
+  background: none;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 5px;
+  color: var(--Ink);
+  font: inherit;
+  cursor: pointer;
+  transition: background .13s, border-color .13s;
+}
+
+#PartList button:hover { background: var(--PanelHigh); }
+
+#PartList button.Active {
+  background: var(--PanelHigh);
+  border-left-color: var(--Accent);
+}
+
+#PartList button.Camera.Active   { border-left-color: var(--Camera); }
+#PartList button.Lighting.Active { border-left-color: var(--Lighting); }
+#PartList button.Grip.Active     { border-left-color: var(--Grip); }
+#PartList button.Fixtures.Active { border-left-color: var(--Fixtures); }
+#PartList button.Traffic.Active  { border-left-color: var(--Traffic); }
+#PartList button.Cargo.Active    { border-left-color: var(--Cargo); }
+#PartList button.Robotics.Active { border-left-color: var(--Robotics); }
+
+#PartList .Name { display: block; font-weight: 520; }
+
+#PartList .Meta {
+  display: block;
+  font-size: 10.5px;
+  color: var(--InkFaint);
+  font-variant-numeric: tabular-nums;
+}
+
+#Sidebar footer {
+  padding: 12px 18px;
+  border-top: 1px solid var(--Line);
+  display: flex;
+  gap: 14px;
+  font-size: 10.5px;
+  color: var(--InkFaint);
+}
+
+.Legend { display: flex; align-items: center; gap: 5px; }
+
+.Swatch { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.Swatch.Camera   { background: var(--Camera); }
+.Swatch.Lighting { background: var(--Lighting); }
+.Swatch.Grip     { background: var(--Grip); }
+.Swatch.Fixtures { background: var(--Fixtures); }
+.Swatch.Traffic  { background: var(--Traffic); }
+.Swatch.Cargo    { background: var(--Cargo); }
+.Swatch.Robotics { background: var(--Robotics); }
+
+/*--------------------------------------------------------------------------------------------------------------------- stage */
+
+#Stage { position: relative; flex: 1; min-width: 0; }
+
+#Canvas { position: absolute; inset: 0; }
+#Canvas canvas { display: block; }
+
+#Toolbar {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  background: rgba(16, 19, 25, .82);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--Line);
+  border-radius: 9px;
+  z-index: 5;
+}
+
+#Toolbar button {
+  padding: 5px 11px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: var(--InkSoft);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+
+#Toolbar button:hover { background: #242933; color: var(--Ink); }
+#Toolbar button.Active { background: #2b3f5c; color: #cfe3ff; }
+
+#Toolbar .Divider { width: 1px; height: 18px; background: var(--Line); margin: 0 4px; }
+
+/*------------------------------------------------------------------------------------------------------------------ readout */
+
+#Readout {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  width: 310px;
+  max-height: calc(100% - 96px);
+  overflow-y: auto;
+  padding: 15px 16px;
+  background: rgba(16, 19, 25, .84);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--Line);
+  border-radius: 10px;
+  z-index: 4;
+}
+
+#Readout h2 { margin: 0 0 3px; font-size: 14px; font-weight: 620; }
+#Readout > p { margin: 0 0 11px; font-size: 11.5px; }
+
+#PartFacts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 0 0 11px;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+#PartFacts dt { color: var(--InkFaint); }
+#PartFacts dd { margin: 0; }
+
+#PartParameters { margin-bottom: 10px; }
+
+.Slider { margin-bottom: 9px; }
+
+.Slider .Row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  margin-bottom: 3px;
+}
+
+.Slider .Key { color: var(--InkSoft); }
+.Slider .Value { font-variant-numeric: tabular-nums; color: var(--Ink); }
+
+.Slider .Track {
+  position: relative;
+  height: 3px;
+  border-radius: 2px;
+  background: #272c36;
+}
+
+.Slider .Knob {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--Accent);
+}
+
+.Slider .Caption { font-size: 10.5px; color: var(--InkFaint); margin-top: 2px; }
+
+#PartNotes { margin: 0 0 10px; font-size: 11px; font-style: italic; }
+
+#PartDownloads { display: flex; gap: 6px; flex-wrap: wrap; }
+
+#PartDownloads a {
+  padding: 4px 9px;
+  border: 1px solid var(--Line);
+  border-radius: 6px;
+  color: var(--InkSoft);
+  font-size: 10.5px;
+  text-decoration: none;
+  letter-spacing: .04em;
+}
+
+#PartDownloads a:hover { border-color: var(--Accent); color: #cfe3ff; }
+
+/*-------------------------------------------------------------------------------------------------------- scale bar / status */
+
+#Scale {
+  position: absolute;
+  right: 18px;
+  bottom: 20px;
+  text-align: right;
+  z-index: 4;
+  color: var(--InkFaint);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+#ScaleBar {
+  display: block;
+  height: 5px;
+  border: 1px solid var(--InkFaint);
+  border-top: 0;
+  margin-bottom: 3px;
+  width: 80px;
+  margin-left: auto;
+}
+
+#Status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 9px 16px;
+  background: rgba(16, 19, 25, .9);
+  border: 1px solid var(--Line);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--InkSoft);
+  z-index: 6;
+  pointer-events: none;
+  transition: opacity .25s;
+}
+
+#Status.Hidden { opacity: 0; }
+
+#Hint {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  font-size: 10.5px;
+  color: var(--InkFaint);
+  z-index: 4;
+}
+
+@media (max-width: 880px) {
+  #Sidebar { width: 190px; flex-basis: 190px; }
+  #Readout { width: 240px; }
+  #Hint { display: none; }
+}
+
+/*------------------------------------------------------------------------------------------------------------------- motion */
+
+/* A rigged part has clips, and a clip is the only honest way to show that the joints in the manifest are
+   real: press one and the same bodies the GLB holds turn about the axes the document declares. */
+
+#Motion {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: 420px;
+  padding: 10px 13px 11px;
+  background: rgba(16, 19, 25, .84);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--Line);
+  border-radius: 10px;
+  z-index: 5;
+}
+
+#Motion.Hidden { display: none; }
+
+#MotionClips { display: flex; gap: 5px; align-items: center; margin-bottom: 9px; flex-wrap: wrap; }
+
+#MotionClips button {
+  padding: 4px 10px;
+  background: none;
+  border: 1px solid var(--Line);
+  border-radius: 6px;
+  color: var(--InkSoft);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background .12s, color .12s, border-color .12s;
+}
+
+#MotionClips button:hover { background: #242933; color: var(--Ink); }
+
+#MotionClips button.Active {
+  background: rgba(255, 121, 192, .16);
+  border-color: var(--Robotics);
+  color: #ffd3ec;
+}
+
+#MotionClips .Clock {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--InkFaint);
+  font-variant-numeric: tabular-nums;
+}
+
+#MotionBar {
+  position: relative;
+  height: 3px;
+  border-radius: 2px;
+  background: #272c36;
+  cursor: pointer;
+}
+
+#MotionFill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--Robotics);
+}
+
+#MotionNote { margin-top: 7px; font-size: 10.5px; font-style: italic; }
