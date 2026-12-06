@@ -1,6 +1,7 @@
 // Tiny DOM toolkit used by the shell and every app. Each component maps to a C++ widget class.
 import { glyph } from './glyphs.js';
 import { appIconSVG } from './appIcons.js';
+import { OS } from './system.js';
 
 // Native append/prepend/replaceChildren stringify null → "null". Filter empty children so
 // conditional UI (cond ? el : null) works everywhere — mirrors the C++ widget tree's addChild(nullptr) no-op.
@@ -129,12 +130,37 @@ export function slider({ label, min = 0, max = 100, step = 1, value = 0, unit = 
   box.addEventListener('blur', () => { if (linear) commit(); });
   input.addEventListener('input', () => { paint(); onInput?.(+input.value); });
   input.addEventListener('change', () => onChange?.(+input.value));
+  // while a finger is on this slider, external sync (live()) must not fight the drag
+  input.addEventListener('pointerdown', () => { el._dragging = true; });
+  for (const ev of ['pointerup', 'pointercancel', 'change', 'blur']) input.addEventListener(ev, () => { el._dragging = false; });
+  box.addEventListener('focus', () => { el._dragging = true; });
+  box.addEventListener('blur', () => { el._dragging = false; });
   paint();
   el.input = input;
   el.set = (v) => { input.value = v; paint(); };
   Object.defineProperty(el, 'value', { get: () => +input.value });
   return el;
 }
+
+/**
+ * Keep a control in sync with shared state: whenever one of `events` fires on the bus, `ctrl.set(get())` runs
+ * (skipped while the user is dragging/typing in this very control). Listeners drop themselves once the control
+ * has left the DOM, so pages can be rebuilt freely. Works with slider / toggle / segmented / chips.
+ *   live(slider({...}), 'settings:brightness', () => OS.settings.get('brightness'))
+ */
+export function live(ctrl, events, get) {
+  let seen = false; const offs = [];
+  const upd = () => {
+    if (ctrl.isConnected) seen = true; else if (seen) { offs.forEach((f) => f()); return; }
+    if (ctrl._dragging) return;
+    const v = get();
+    if (ctrl.value !== v) ctrl.set(v);
+  };
+  for (const e of [].concat(events)) offs.push(OS.bus.on(e, upd));
+  return ctrl;
+}
+/** Bind a control to a settings key in both directions' display (writes stay with the caller). */
+export const liveSetting = (ctrl, key) => live(ctrl, ['settings:' + key, 'settings:reset'], () => OS.settings.get(key));
 
 /** Big light numeral with dimmed decimals and unit: 78<i>.3</i><small>%</small>. Returns HTML. */
 export function numHtml(v, dec = 0, unit = '') {

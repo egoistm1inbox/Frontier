@@ -40,3 +40,6 @@
 .about-card { flex-direction: column; gap: 8px; padding: 50px; }
 .about-logo { font-size: 54px; font-weight: 200; }
 .danger-row .row-title { color: var(--bad); }
+.set-sub { font-size: 16px; color: var(--text3); margin: 4px 0 12px; }
+.wall-grid + .set-sub { margin-top: 22px; }
+.wall-photos .wc-prev { background: var(--surface2) center / cover no-repeat; }

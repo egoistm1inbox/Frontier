@@ -7,7 +7,7 @@ import { mat4, vec3, hexToRgb, smooth, clamp, lerp } from './math.js';
 export const PART = {
   BODY: 0, GLASS: 1, ROOF: 2, ACCENT: 3, TIRE: 4, RIM: 5, CALIPER: 6, HEADLIGHT: 7, TAILLIGHT: 8,
   ENGINE: 9, GEARBOX: 10, DRIVESHAFT: 11, DIFF: 12, AXLE: 13, SUSPENSION: 14, DISC: 15, WING: 16,
-  CHASSIS: 17, COOLING: 18, EXHAUST: 19, INTERIOR: 20, GROUND: 31,
+  CHASSIS: 17, COOLING: 18, EXHAUST: 19, INTERIOR: 20, DECAL: 21, GROUND: 31,
 };
 export const SYSTEMS = {
   overview: [],
@@ -392,6 +392,8 @@ export const DEFAULT_PAINT = {
   calipers: { color: '#ff6a13', finish: 'gloss' },
   glass: { color: '#0b1218', finish: 'gloss' },
   livery: { type: 'none', color: '#ff6a13', width: 0.18, offset: 0.0 },
+  // race number decals (see gfx/decals.js)
+  number: { on: false, value: '7', font: 'sans', color: '#0d0f12', plate: 'circle', plateColor: '#f4f5f7', spots: ['doors', 'hood'], size: 1 },
 };
 
 /**

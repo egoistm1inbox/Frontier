@@ -8,7 +8,8 @@ import { vec3 } from './math.js';
 // scene frame: +x = vehicle left, +y = up, +z = forward
 const VIEWS = {
   top: { p: (x, y, z) => [-x, -z, y], eye: [0, 1, 0], light: [-0.35, 1, 0.45] },
-  side: { p: (x, y, z) => [z, -y, x], eye: [1, 0, 0], light: [0.75, 0.75, 0.45] },
+  // seen from the vehicle's right (-x): nose to the right, not mirrored (decals read correctly)
+  side: { p: (x, y, z) => [z, -y, -x], eye: [-1, 0, 0], light: [-0.75, 0.75, 0.45] },
   rear: { p: (x, y, z) => [-x, -y, -z], eye: [0, 0, -1], light: [-0.45, 0.8, -0.75] },
   front: { p: (x, y, z) => [x, -y, z], eye: [0, 0, 1], light: [0.45, 0.8, 0.75] },
 };
@@ -59,7 +60,8 @@ export function renderLayer(proj, filter = (p) => p !== PART.GROUND, opts = {}) 
     if (facing < -0.1 && !opts.noCull) continue;
     tris.push([(P[a * 3 + 2] + P[b * 3 + 2] + P[c * 3 + 2]) / 3, a, b, c, nrm, facing, oa, part]);
   }
-  tris.sort((p, q) => p[0] - q[0]);
+  // decals are only millimetres proud of the paint: draw them last (facing ones only survive culling)
+  tris.sort((p, q) => (p[7] === PART.DECAL) - (q[7] === PART.DECAL) || p[0] - q[0]);
   const hl = vec3.norm(vec3.add(L, eye));
   ctx.globalAlpha = opts.alpha ?? 1;
   ctx.lineJoin = 'round';

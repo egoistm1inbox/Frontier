@@ -1,5 +1,5 @@
 // Marketplace: vehicle parts (buy → fit/remove, live effect on the car's stats), liveries (unlock in
-// Paint Shop) and apps (install / update / uninstall). Credits wallet lives in the market service.
+// Paint) and apps (install / update / uninstall). Credits wallet lives in the market service.
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, appIcon, clear, ViewStack, button, fmtNum, segmented, avatar, timeAgo, numHtml } from '../os/ui.js';
@@ -116,7 +116,7 @@ export default class StoreApp extends App {
     if (!M.canAfford(it.id)) { OS.ui.toast('Not enough credits'); return; }
     const ok = await OS.ui.confirm(`Buy ${it.name}?`, `${cr(it.price)} will be taken from your balance of ${cr(M.credits)}.`, `Buy · ${cr(it.price)}`);
     if (!ok) return;
-    if (M.buy(it.id)) OS.ui.toast(M.part(it.id) ? `${it.name} added to your garage` : `${it.name} is now in Paint Shop`);
+    if (M.buy(it.id)) OS.ui.toast(M.part(it.id) ? `${it.name} added to your garage` : `${it.name} is now in Paint`);
   }
   _partCard(p) {
     const s = slotOf(p.slot), M = this.M;
@@ -170,7 +170,7 @@ export default class StoreApp extends App {
   _liveryAction(l, big) {
     const M = this.M, stop = (fn) => (e) => { e.stopPropagation(); fn(); };
     if (!M.isOwned(l.id)) return button(big ? `Buy · ${cr(l.price)}` : 'Buy', { small: !big, disabled: !M.canAfford(l.id), onClick: stop(() => this._buy(l)) });
-    return button(big ? 'Apply in Paint Shop' : 'Apply', { small: !big, variant: 'tonal', onClick: stop(() => OS.launch('paint', { look: l.id })) });
+    return button(big ? 'Apply in Paint' : 'Apply', { small: !big, variant: 'tonal', onClick: stop(() => OS.launch('paint', { look: l.id })) });
   }
   _liveryCard(l) {
     return h('div', { class: 'mk-lcard rip', onClick: () => this.itemDetail(l.id) },
@@ -182,7 +182,7 @@ export default class StoreApp extends App {
     return h('div', { class: 'st-page mk-detail' },
       h('div', { class: 'mk-lhero', html: carSide(P, 760) }),
       h('div', { class: 'mk-d-head' }, h('div', { class: 'mk-d-info' }, h('span', { class: 'kv-k' }, 'Livery'), h('h1', null, l.name),
-        h('div', { class: 'st-d-actions' }, this._liveryAction(l, true), h('span', { class: 'muted' }, this.M.isOwned(l.id) ? 'Unlocked in Paint Shop' : `Balance ${cr(this.M.credits)}`)))),
+        h('div', { class: 'st-d-actions' }, this._liveryAction(l, true), h('span', { class: 'muted' }, this.M.isOwned(l.id) ? 'Unlocked in Paint' : `Balance ${cr(this.M.credits)}`)))),
       h('div', { class: 'card' }, h('div', { class: 'card-title' }, 'Colours'),
         h('div', { class: 'mk-sws' }, sw('Body', P.body), sw('Roof', P.roof), sw('Aero & trim', P.accent), sw('Rims', P.rims), sw('Calipers', P.calipers))));
   }
@@ -198,7 +198,7 @@ export default class StoreApp extends App {
       h('section', { class: 'st-shelf' }, h('div', { class: 'card-title plain' }, `Parts · ${parts.length}`),
         parts.length ? h('div', { class: 'mk-grid' }, ...parts.map((p) => this._partCard(p))) : h('div', { class: 'mk-empty' }, 'No parts yet. Upgrades you buy appear here and can be fitted or removed at any time.')),
       h('section', { class: 'st-shelf' }, h('div', { class: 'card-title plain' }, `Liveries · ${livs.length}`),
-        livs.length ? h('div', { class: 'mk-lgrid' }, ...livs.map((l) => this._liveryCard(l))) : h('div', { class: 'mk-empty' }, 'No liveries yet. Bought liveries unlock as looks in Paint Shop.')),
+        livs.length ? h('div', { class: 'mk-lgrid' }, ...livs.map((l) => this._liveryCard(l))) : h('div', { class: 'mk-empty' }, 'No liveries yet. Bought liveries unlock as looks in Paint.')),
       M.history.length ? h('section', { class: 'st-shelf' }, h('div', { class: 'card-title plain' }, 'Purchase history'),
         h('div', { class: 'mk-hist' }, ...M.history.map((x) => h('div', { class: 'mk-hist-r' }, h('span', null, x.name), h('span', { class: 'kv-k' }, timeAgo(x.ts)), h('b', null, `−${cr(x.price)}`))))) : null);
   }

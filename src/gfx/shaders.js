@@ -162,7 +162,7 @@ fn isHighlighted(part : u32) -> bool {
   return ((u.flags.x >> part) & 1u) == 1u;
 }
 fn isShell(part : u32) -> bool {
-  return part <= 3u || part == 7u || part == 8u || part == 16u;
+  return part <= 3u || part == 7u || part == 8u || part == 16u || part == 21u;
 }
 fn xrayColor(part : u32) -> vec3<f32> {
   if (isHighlighted(part)) { return u.accent.rgb * (0.75 + 0.25 * u.accent.w); }

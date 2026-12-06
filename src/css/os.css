@@ -321,7 +321,9 @@ textarea.field { height: auto; padding: 18px 22px; resize: none; line-height: 1.
 .hc-date { font-size: 32px; font-weight: 300; margin-top: 22px; opacity: .92; }
 .hc-meta { display: flex; justify-content: center; gap: 30px; margin-top: 14px; font-size: 22px; font-weight: 300; color: rgba(255,255,255,.6); }
 .hc-meta span { display: inline-flex; align-items: center; gap: 9px; }
-#home.grid-open .home-page, #home.grid-open .lc-icon { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 12px 8px; border-radius: 30px; width: 100%; transition: transform .18s var(--ease), background .15s; }
+#home.grid-open .home-page { opacity: 0; transform: scale(.94); }
+.home-page { transition: opacity calc(260ms * var(--anim)), transform calc(320ms * var(--anim)) var(--ease); }
+.lc-icon { touch-action: none; position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 12px 8px; border-radius: 30px; width: 100%; transition: transform .18s var(--ease), background .15s; }
 .lc-icon:active { transform: scale(.93); }
 .lc-icon .lc-ico { width: 132px; height: 132px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
 .lc-icon.armed { transform: scale(1.06); }
@@ -344,7 +346,7 @@ textarea.field { height: auto; padding: 18px 22px; resize: none; line-height: 1.
 .drawer-top { display: flex; align-items: center; gap: 14px; height: 64px; width: 460px; background: var(--surface); border: 1px solid var(--edge); border-radius: 32px; padding: 0 24px; color: var(--text3); }
 .drawer-search { flex: 1; background: none; border: 0; outline: none; font-size: 20px; font-weight: 300; color: var(--text); height: 100%; user-select: text; }
 .drawer-close { width: 64px; height: 64px; border-radius: 50%; background: var(--surface); border: 1px solid var(--edge); color: var(--text); }
-.drawer-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 48px 24px; overflow: auto; align-content: start; }
+.drawer-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 48px 24px; overflow: auto; align-content: start; }
 .drawer-grid.editing .lc-icon:not(.lifted) { background: var(--surface); }
 .drawer-empty { grid-column: 1 / -1; text-align: center; padding: 80px; color: rgba(255,255,255,.55); font-size: 22px; font-weight: 300; }
 
@@ -456,3 +458,10 @@ body.shade-open #headsup { display: none; }
 .cf-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .cf-line-t { font-size: 18px; font-weight: 400; } .cf-line-s { font-size: 15px; font-weight: 300; color: var(--text3); }
 .cf-note { font-size: 15px; font-weight: 300; color: var(--text3); line-height: 1.45; }
+
+/* photo wallpapers (Gallery): keep the clock legible without darkening the whole picture */
+#stage.photo-wall .hp-clock { text-shadow: 0 2px 24px rgba(0,0,0,.45); }
+#stage.photo-wall .hc-meta { color: rgba(255,255,255,.82); }
+#lock .lk-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; filter: brightness(.72); }
+#lock { isolation: isolate; }
+[data-theme="day"] .app-ico { box-shadow: 0 3px 10px rgba(0,0,0,.14); outline: 1px solid rgba(0,0,0,.07); outline-offset: -1px; }

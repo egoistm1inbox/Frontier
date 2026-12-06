@@ -111,6 +111,8 @@ export const GLYPHS = {
   feed: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   store: '<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 016 0v2"/>',
   image: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/>',
+  hash: '<path d="M9.5 4L8 20M16 4l-1.5 16M5 9h15M4 15h15"/>',
+  wallpaper: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 15.5l5-4.5 4 3.5 3-2.5 5 4"/><circle cx="15.5" cy="8.5" r="1.6"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
   sort: '<path d="M7 5v14M4 16l3 3 3-3M17 19V5M14 8l3-3 3 3"/>',

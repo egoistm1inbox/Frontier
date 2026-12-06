@@ -1,7 +1,7 @@
 // Settings: system preferences (display, style, fonts, sound, notifications, apps, units, accessibility, system, developer).
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
-import { h, icon, appIcon, clear, toggle, segmented, slider, row, section, ViewStack, button, avatar } from '../os/ui.js';
+import { h, icon, appIcon, clear, toggle, segmented, slider, row, section, ViewStack, button, avatar, live, liveSetting } from '../os/ui.js';
 import { ACCENTS, FONTS, THEMES, WALLPAPERS, ICON_SHAPES } from '../os/settings.js';
 import { gpuInfo } from '../gfx/gpu.js';
 import { glyph } from '../os/glyphs.js';
@@ -65,7 +65,7 @@ export default class SettingsApp extends App {
     top.el.replaceChildren(el); top.el.scrollTop = sc;
   }
   set(k, v) { this._busy = true; OS.settings.set(k, v); this._busy = false; }
-  sw(title, key, subtitle, ic) { return row({ icon: ic, title, subtitle, trailing: toggle(OS.settings.get(key), (v) => this.set(key, v)), onClick: (e) => e.currentTarget.querySelector('.switch')?.click() }); }
+  sw(title, key, subtitle, ic) { return row({ icon: ic, title, subtitle, trailing: liveSetting(toggle(OS.settings.get(key), (v) => this.set(key, v)), key), onClick: (e) => e.currentTarget.querySelector('.switch')?.click() }); }
   page_(...kids) { return h('div', { class: 'set-page' }, ...kids); }
 
   _build(id) {
@@ -88,23 +88,34 @@ export default class SettingsApp extends App {
       h('div', { class: 'tc-prev' }, h('i'), h('i'), h('i')), h('span', null, t.name))));
     return this.page_(
       section('Theme', h('div', { class: 'set-pad' }, themes)),
-      section('Brightness', h('div', { class: 'set-pad' }, slider({ label: 'Screen brightness', min: 0.3, max: 1, step: 0.01, value: S.get('brightness'), fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => this.set('brightness', v) })),
+      section('Brightness', h('div', { class: 'set-pad' }, liveSetting(slider({ label: 'Screen brightness', min: 0.3, max: 1, step: 0.01, value: S.get('brightness'), fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => this.set('brightness', v) }), 'brightness')),
         this.sw('Night light', 'nightLight', 'Tint the screen amber to reduce glare at night', 'moon'),
         this.sw('Eco mode', 'ecoMode', 'Reduce animation and power usage', 'leaf')),
       section('Home screen',
-        h('div', { class: 'set-pad' }, slider({ label: 'Wallpaper brightness', min: 0.3, max: 1.4, step: 0.01, value: S.get('wallpaperDim'), fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => this.set('wallpaperDim', v) }))));
+        h('div', { class: 'set-pad' }, liveSetting(slider({ label: 'Wallpaper brightness', min: 0.3, max: 1.4, step: 0.01, value: S.get('wallpaperDim'), fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => this.set('wallpaperDim', v) }), 'wallpaperDim'))));
   }
   p_style(S) {
     const sw = h('div', { class: 'accent-grid' }, ...ACCENTS.map((a) => h('button', { class: `accent-sw ${S.get('accentId') === a.id ? 'on' : ''}`, title: a.name, onClick: () => { this.set({ accentId: a.id, accent: a.accent, accent2: a.accent2 }); this._refresh(); } },
       h('span', { class: 'as-dot', style: { background: a.accent } }), h('span', null, a.name))));
     const custom = h('input', { type: 'color', class: 'color-in', value: S.get('accent'), onchange: (e) => this.set({ accentId: 'custom', accent: e.target.value }) });
-    const walls = h('div', { class: 'wall-grid' }, ...WALLPAPERS.map((w) => h('button', { class: `wall-card w-${w.id} ${S.get('wallpaper') === w.id ? 'on' : ''}`, onClick: () => { this.set('wallpaper', w.id); this._refresh(); } }, h('div', { class: 'wc-prev', style: w.css ? { background: w.css } : null }), h('span', null, w.name))));
-    const shapes = h('div', { class: 'shape-grid' }, ...ICON_SHAPES.map((s) => h('button', { class: `shape-card ${S.get('iconShape') === s.id ? 'on' : ''}`, onClick: () => { this.set('iconShape', s.id); this._refresh(); } }, (() => { const ic = appIcon('navigation', 72, 'sc-ico'); ic.style.borderRadius = s.radius; return ic; })(), h('span', null, s.name))));
+    const photo = S.get('wallpaperPhoto'), G = OS.services.gallery;
+    const walls = h('div', { class: 'wall-grid' }, ...WALLPAPERS.map((w) => h('button', { class: `wall-card w-${w.id} ${!photo && S.get('wallpaper') === w.id ? 'on' : ''}`, onClick: () => { this.set({ wallpaper: w.id, wallpaperPhoto: '' }); this._refresh(); } }, h('div', { class: 'wc-prev', style: w.css ? { background: w.css } : null }), h('span', null, w.name))));
+    // photo wallpapers from the Gallery (current photo first, then the built-in set)
+    const ids = [...new Set([photo, ...G.list('wallpapers').map((p) => p.id)].filter(Boolean))].slice(0, 8);
+    const photos = h('div', { class: 'wall-grid wall-photos' }, ...ids.map((id) => {
+      const p = G.get(id); if (!p) return null;
+      const prev = h('div', { class: 'wc-prev' }); G.url(id, true).then((u) => { if (u) prev.style.backgroundImage = `url("${u}")`; });
+      return h('button', { class: `wall-card ${photo === id ? 'on' : ''}`, onClick: () => { this.set('wallpaperPhoto', id); this._refresh(); } }, prev, h('span', null, p.title));
+    }));
+    const lock = S.get('lockPhoto');
+    const shapes = h('div', { class: 'shape-grid' }, ...ICON_SHAPES.map((s) => h('button', { class: `shape-card ${S.get('iconShape') === s.id ? 'on' : ''}`, onClick: () => { this.set('iconShape', s.id); this._refresh(); } }, (() => { const ic = appIcon('gallery', 72, 'sc-ico'); ic.style.borderRadius = s.radius; return ic; })(), h('span', null, s.name))));
     return this.page_(
       section('Accent colour', h('div', { class: 'set-pad' }, sw), row({ icon: 'brush', title: 'Custom accent', subtitle: 'Pick any colour', trailing: custom })),
-      section('Wallpaper', h('div', { class: 'set-pad' }, walls)),
+      section('Wallpaper', h('div', { class: 'set-pad' }, h('div', { class: 'set-sub' }, 'Photos'), photos, h('div', { class: 'set-sub' }, 'Solid colours'), walls),
+        row({ icon: 'image', title: 'Choose from Gallery', subtitle: photo ? `Home: ${G.get(photo)?.title || 'Photo'}` : 'Use any photo, imported picture or vehicle render', trailing: icon('forward', 22), onClick: () => OS.launch('gallery', { pick: 'wallpaper' }) }),
+        row({ icon: 'lock', title: 'Lock screen', subtitle: lock ? G.get(lock)?.title || 'Photo' : 'Same as home screen', trailing: lock ? button('Reset', { variant: 'text', small: true, onClick: (e) => { e.stopPropagation(); this.set('lockPhoto', ''); this._refresh(); } }) : null, onClick: () => OS.launch('gallery', { pick: 'wallpaper' }) })),
       section('Icon shape', h('div', { class: 'set-pad' }, shapes)),
-      section('Icons', h('div', { class: 'set-pad' }, slider({ label: 'Icon size', min: 80, max: 132, step: 4, value: S.get('iconSize'), unit: 'px', onInput: (v) => this.set('iconSize', v) })),
+      section('Icons', h('div', { class: 'set-pad' }, liveSetting(slider({ label: 'Icon size', min: 80, max: 132, step: 4, value: S.get('iconSize'), unit: 'px', onInput: (v) => this.set('iconSize', v) }), 'iconSize')),
         this.sw('Show app labels', 'iconLabels', null, 'text')));
   }
   p_fonts(S) {
@@ -112,15 +123,15 @@ export default class SettingsApp extends App {
     return this.page_(
       section('Preview', h('div', { class: 'set-pad' }, prev)),
       section('Typeface', ...FONTS.map((f) => row({ title: h('span', { style: { fontFamily: f.stack, fontSize: '23px' } }, f.name), subtitle: h('span', { style: { fontFamily: f.stack } }, 'Aa Bb Cc 123'), trailing: S.get('font') === f.id ? icon('check', 24) : null, onClick: () => { this.set('font', f.id); this._refresh(); } }))),
-      section('Size & weight', h('div', { class: 'set-pad' }, slider({ label: 'Font size', min: 0.85, max: 1.3, step: 0.05, value: S.get('fontScale'), fmt: (v) => Math.round(v * 100) + '%', onChange: (v) => this.set('fontScale', v) })),
-        h('div', { class: 'set-pad' }, h('div', { class: 'sl-head' }, h('span', null, 'Font weight')), segmented([{ value: 300, label: 'Light' }, { value: 400, label: 'Regular' }, { value: 500, label: 'Medium' }], S.get('fontWeight'), (v) => this.set('fontWeight', v))),
+      section('Size & weight', h('div', { class: 'set-pad' }, liveSetting(slider({ label: 'Font size', min: 0.85, max: 1.3, step: 0.05, value: S.get('fontScale'), fmt: (v) => Math.round(v * 100) + '%', onChange: (v) => this.set('fontScale', v) }), 'fontScale')),
+        h('div', { class: 'set-pad' }, h('div', { class: 'sl-head' }, h('span', null, 'Font weight')), liveSetting(segmented([{ value: 300, label: 'Light' }, { value: 400, label: 'Regular' }, { value: 500, label: 'Medium' }], S.get('fontWeight'), (v) => this.set('fontWeight', v)), 'fontWeight')),
         this.sw('Bold text', 'boldText', null, 'text')));
   }
   p_sound(S) {
     const A = OS.audio;
-    const mix = (k, label, ic) => h('div', { class: 'set-pad set-mix' }, icon(ic, 24), slider({ label, min: 0, max: 1, step: 0.01, value: A.mix[k], fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => A.setMix(k, v) }));
+    const mix = (k, label, ic) => h('div', { class: 'set-pad set-mix' }, icon(ic, 24), live(slider({ label, min: 0, max: 1, step: 0.01, value: A.mix[k], fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => A.setMix(k, v) }), 'audio:mix', () => A.mix[k]));
     return this.page_(
-      section('Volume', h('div', { class: 'set-pad set-mix' }, icon('volume', 24), slider({ label: 'Master volume', min: 0, max: 1, step: 0.01, value: A.master, fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => A.setMaster(v) })),
+      section('Volume', h('div', { class: 'set-pad set-mix' }, icon('volume', 24), live(slider({ label: 'Master volume', min: 0, max: 1, step: 0.01, value: A.master, fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => A.setMaster(v) }), 'audio:master', () => A.master)),
         mix('engine', 'Engine & exhaust', 'engine'), mix('comms', 'Team comms', 'headset'), mix('alerts', 'Alerts & notifications', 'bell'), mix('ui', 'System sounds', 'apps')),
       section('System sounds', this.sw('Touch sounds', 'uiSounds', 'Play a click on taps', 'wave'),
         row({ icon: 'bell', title: 'Test notification sound', onClick: () => A.uiSound('notify') }),
@@ -158,7 +169,7 @@ export default class SettingsApp extends App {
     this._syncBar();
   }
   p_units(S) {
-    const seg = (label, key, opts, ic) => row({ icon: ic, title: label, trailing: segmented(opts, S.get(key), (v) => this.set(key, v)) });
+    const seg = (label, key, opts, ic) => row({ icon: ic, title: label, trailing: liveSetting(segmented(opts, S.get(key), (v) => this.set(key, v)), key) });
     return this.page_(section('Units',
       seg('Speed', 'speedUnit', [{ value: 'kmh', label: 'km/h' }, { value: 'mph', label: 'mph' }], 'gauge'),
       seg('Distance', 'distUnit', [{ value: 'km', label: 'km' }, { value: 'mi', label: 'miles' }], 'route'),
@@ -172,7 +183,7 @@ export default class SettingsApp extends App {
     return this.page_(
       section('Vision', this.sw('High contrast text', 'highContrast', null, 'eye'), this.sw('Reduce transparency', 'reduceTransparency', 'Solid panels instead of blur', 'layers')),
       section('Interaction', this.sw('Large touch targets', 'largeTouch', 'Easier tapping while driving', 'target')),
-      section('Motion', row({ icon: 'refresh', title: 'Animations', trailing: segmented([{ value: 'full', label: 'Full' }, { value: 'reduced', label: 'Reduced' }, { value: 'off', label: 'Off' }], S.get('animations'), (v) => this.set('animations', v)) })));
+      section('Motion', row({ icon: 'refresh', title: 'Animations', trailing: liveSetting(segmented([{ value: 'full', label: 'Full' }, { value: 'reduced', label: 'Reduced' }, { value: 'off', label: 'Off' }], S.get('animations'), (v) => this.set('animations', v)), 'animations') })));
   }
   p_profile(S) {
     return this.page_(
@@ -197,9 +208,9 @@ export default class SettingsApp extends App {
   p_dev(S) {
     return this.page_(
       section('Developer options', this.sw('Developer mode', 'developer', null, 'code')),
-      section('Rendering', row({ icon: 'chip', title: 'Renderer', subtitle: 'Takes effect after restart', trailing: segmented([{ value: 'auto', label: 'Auto' }, { value: 'canvas', label: 'Canvas2D' }], S.get('renderer'), (v) => this.set('renderer', v)) }),
+      section('Rendering', row({ icon: 'chip', title: 'Renderer', subtitle: 'Takes effect after restart', trailing: liveSetting(segmented([{ value: 'auto', label: 'Auto' }, { value: 'canvas', label: 'Canvas2D' }], S.get('renderer'), (v) => this.set('renderer', v)), 'renderer') }),
         this.sw('Show FPS counter', 'showFps', null, 'gauge'), this.sw('Show layout bounds', 'layoutBounds', null, 'grid'), this.sw('Show touches', 'showTouches', null, 'target')),
-      section('Animation', h('div', { class: 'set-pad' }, slider({ label: 'Animation scale', min: 0.5, max: 3, step: 0.5, value: S.get('animScale'), fmt: (v) => v + '×', onChange: (v) => this.set('animScale', v) }))),
+      section('Animation', h('div', { class: 'set-pad' }, liveSetting(slider({ label: 'Animation scale', min: 0.5, max: 3, step: 0.5, value: S.get('animScale'), fmt: (v) => v + '×', onChange: (v) => this.set('animScale', v) }), 'animScale'))),
       section('Simulation', row({ icon: 'flag', title: 'Trigger matchmaking', subtitle: 'Start a ranked search', onClick: () => OS.services.match.find('ranked') }),
         row({ icon: 'bell', title: 'Post test notification', onClick: () => OS.notifications.post({ app: 'settings', title: 'Test notification', text: 'This is a test from developer options', action: { app: 'settings', intent: { page: 'dev' } } }) }),
         row({ icon: 'refresh', title: 'Restart system UI', onClick: () => location.reload() })));

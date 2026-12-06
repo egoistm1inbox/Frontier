@@ -10,7 +10,7 @@ export const VIEWS = {
   side: { yaw: Math.PI / 2, pitch: 0.03, dist: 8.6 },
   front: { yaw: 0.0001, pitch: 0.08, dist: 8.2 },
   rear: { yaw: Math.PI, pitch: 0.1, dist: 8.2 },
-  top: { yaw: 0.0001, pitch: 1.5, dist: 9.6 },
+  top: { yaw: Math.PI - 0.0001, pitch: 1.5, dist: 9.6 },   // nose up, like the Telemetry top view
 };
 
 export class CarView {
@@ -355,7 +355,7 @@ class CanvasBackend {
           const a = E[k], b = E[k + 1], part = V[a * STRIDE + 13];
           if (part === PART.GROUND) continue;
           const hl = ((s.highlightMask >>> part) & 1) === 1;
-          const shell = part <= 3 || part === 7 || part === 8 || part === 16;
+          const shell = part <= 3 || part === 7 || part === 8 || part === 16 || part === 21;
           const tire = (part === 4 || part === 5) && s.tireHighlight;
           const key = hl ? 'hl' : tire ? 'tire' : shell ? 'shell' : 'int';
           let path = groups.get(key); if (!path) { path = new Path2D(); groups.set(key, path); }
@@ -383,7 +383,8 @@ class CanvasBackend {
       if (vec3.dot(n, v) < -0.05) continue;
       tris.push([(za + zb + zc) / 3, a, b, c, n, v, [cx, cy, cz], oa]);
     }
-    tris.sort((p, q) => q[0] - p[0]);
+    // painter's order; decals sit millimetres above the paint, so draw them after everything they cover
+    tris.sort((p, q) => (SV[p[7] + 13] === PART.DECAL) - (SV[q[7] + 13] === PART.DECAL) || q[0] - p[0]);
     const lt = s.livery?.type || 'none', lcol = hexToRgb(s.livery?.color || '#fff');
     for (const [, a, b, c, n, v, ctr, oa] of tris) {
       let base = [SV[oa + 6], SV[oa + 7], SV[oa + 8]];

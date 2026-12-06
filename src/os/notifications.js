@@ -1,6 +1,6 @@
 // Notification manager + heads-up banners + notification shade with quick settings.
 import { OS } from './system.js';
-import { h, icon, appIcon, clear, timeAgo, slider } from './ui.js';
+import { h, icon, appIcon, clear, timeAgo, slider, live, liveSetting } from './ui.js';
 
 let nid = 1;
 export class NotificationManager {
@@ -55,6 +55,7 @@ export class Shade {
     this._build();
     OS.bus.on('notifications:changed', () => this._renderList());
     OS.bus.on('settings', () => this._syncTiles());
+    OS.bus.on('comms:update', () => this._syncTiles());
     setInterval(() => { if (this.open) this._renderHeader(); }, 1000);
   }
   _build() {
@@ -72,8 +73,8 @@ export class Shade {
       T('eco', 'Eco mode', 'leaf', 'ecoMode'), T('theme', 'Day theme', 'sun', null, () => OS.settings.set('theme', OS.settings.get('theme') === 'day' ? 'midnight' : 'day')),
     ];
     this.tilesEl.append(...this.tiles);
-    this.bright = slider({ label: null, min: 0.3, max: 1, step: 0.01, value: OS.settings.get('brightness'), onInput: (v) => OS.settings.set('brightness', v), cls: 'qs-bright' });
-    this.volume = slider({ label: null, min: 0, max: 1, step: 0.01, value: OS.audio?.master ?? 0.7, onInput: (v) => OS.audio?.setMaster(v), cls: 'qs-vol' });
+    this.bright = liveSetting(slider({ label: null, min: 0.3, max: 1, step: 0.01, value: OS.settings.get('brightness'), onInput: (v) => OS.settings.set('brightness', v), cls: 'qs-bright' }), 'brightness');
+    this.volume = live(slider({ label: null, min: 0, max: 1, step: 0.01, value: OS.audio?.master ?? 0.7, onInput: (v) => OS.audio?.setMaster(v), cls: 'qs-vol' }), 'audio:master', () => (OS.audio?.muted ? 0 : OS.audio?.master ?? 0.7));
     this.listEl = h('div', { class: 'notif-list' });
     this.vehEl = h('div', { class: 'sh-veh' });
     const sl = (ic, label, el) => h('div', { class: 'qs-sl' }, h('div', { class: 'qs-sl-h' }, icon(ic, 22), h('span', null, label)), el);

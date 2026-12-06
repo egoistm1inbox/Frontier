@@ -26,15 +26,16 @@ Keyboard: `Esc`/`Backspace` back · `Home` or `Alt+H` home · `F3` or `Alt+R` re
 
 ## Apps
 
-Only six apps are registered for now: Forge, Paint Shop, Telemetry, Team Radio, Marketplace and Settings.
+Seven apps are registered: Tune, Paint, Telemetry, Team Radio, Gallery, Marketplace and Settings.
 
 | App | What it does |
 |---|---|
-| **Forge** | The vehicle setup bench (formerly "Configurator"). Suspension, drivetrain, auto/manual gearbox with editable ratios, tyres, brakes, aero, engine. Live X-ray 3D view, computed performance stats, presets |
-| **Paint Shop** | Per-zone colour (body, roof, trim, rims, calipers, tint), finishes, liveries, undo/redo, a garage of saved designs, studio and night lighting. Liveries bought in the Marketplace appear as looks |
+| **Tune** | The vehicle setup bench (formerly "Configurator"). Suspension, drivetrain, auto/manual gearbox with editable ratios, tyres, brakes, aero, engine. Live X-ray 3D view, computed performance stats, presets |
+| **Paint** | Per-zone colour (body, roof, trim, rims, calipers, tint), finishes, liveries, **race numbers** (keypad entry, five typefaces, roundel/panel/no background, doors/bonnet/roof, size, number and background colours), undo/redo, a garage of saved designs, studio and night lighting. Liveries bought in the Marketplace appear as looks |
 | **Telemetry** | Top-view render of the real vehicle with temperature-tinted tyres and bracketed tyre pressures, speed numeral with a throttle/brake arc, speed, heading and RPM tapes, G-G plot, pitch and roll, test-drive mode |
+| **Gallery** | Albums (All, Favourites, Wallpapers, Garage, Imported), full-screen viewer with swipe and arrows, favourites, details, import from the device, vehicle renders, and **Set as wallpaper** with a live preview (home, lock or both) |
 | **Team Radio** | Voice comms between players: channels, roster, PTT/voice/open-mic, per-member volume and mute, quick callouts, mic test |
-| **Marketplace** | **Parts:** 12 upgrades across 8 slots, bought with credits. Fit or remove them at any time; one part per slot. The part page shows the exact effect on power, weight, 0–100, top speed, braking and handling. **Liveries:** 8 paint schemes that unlock in Paint Shop. **Apps:** install, update or uninstall. **Owned:** current build, owned items and purchase history |
+| **Marketplace** | **Parts:** 12 upgrades across 8 slots, bought with credits. Fit or remove them at any time; one part per slot. The part page shows the exact effect on power, weight, 0–100, top speed, braking and handling. **Liveries:** 8 paint schemes that unlock in Paint. **Apps:** install, update or uninstall. **Owned:** current build, owned items and purchase history |
 | **Settings** | Network, display, style, fonts, sound, notifications, apps, units, accessibility, profile, system, and developer options |
 
 The code for the retired apps (Feed, Navigation, Game Center, Vehicle Audio, Lap Timer, Calculator, Notes, 2048) is still in `src/apps/`. To bring one back, re-add its entry to `CATALOG` in `src/os/packages.js`.
@@ -45,19 +46,32 @@ Every car view uses the **Controlled Integrator** model taken from the Frontier 
 
 - **Loading:** `src/gfx/integratorMesh.js` decodes the FCT1 facet files at boot. Header: `'FCT1'`, vertex/facet counts, flags and bounds, followed by positions, facets, per-facet families and optional corner normals.
 - **Mapping:** it converts the authored frame (+X forward, +Y left, +Z up) to the scene frame. Facet families become paint zones: body, roof, glass, accent/trim, head and tail lights, chassis.
-- **Setup:** ride height and rake, track, camber and tyre width from the Forge setup are applied to the model. The rear wing is added when the setup has one.
+- **Setup:** ride height and rake, track, camber and tyre width from the Tune setup are applied to the model. The rear wing is added when the setup has one.
 - **Fallback:** `buildVehicle()` has the same contract as the old procedural `buildCar()` and falls back to it if the assets are missing. Data that does not depend on setup or paint is computed once, so a rebuild takes about 40 ms.
 - **Snapshot renderer:** `src/gfx/vehicleSnapshot.js` is a small software rasteriser on Canvas 2D. It draws flat-shaded, depth-sorted triangles in top/side/rear/front views and can re-render one layer at a time (for example, only the tyres) with a per-part tint. It produces:
   - the Telemetry top view (tyres tinted cold, ok, warm or hot);
   - the pitch and roll inclinometer images;
-  - the Forge ride-height profile (ride heights exaggerated ×3).
-- **3D views:** Forge and Paint Shop show the same model in the WebGPU/Canvas 3D view (`src/gfx/carView.js`).
+  - the Tune ride-height profile (ride heights exaggerated ×3);
+  - Gallery vehicle renders (1920×1080).
+- **Race numbers** (`src/gfx/decals.js`): numbers are real geometry. The digits are rasterised in the chosen font and merged into rectangles. Every vertex is dropped onto the body through a height grid ray-cast against the facet mesh, so the decal follows the door crease and the bonnet. They appear in every view: 3D, Canvas fallback, Telemetry and Gallery renders.
+- **3D views:** Tune and Paint show the same model in the WebGPU/Canvas 3D view (`src/gfx/carView.js`).
 
-## Design — v3.2 "Graphite"
+## Wallpapers and the Gallery
+
+`src/services/gallery.js` owns the photo library. Built-in photos are in `assets/gallery/` (1920×1080 plus 480×270 thumbnails). Imported photos and vehicle renders are downscaled, JPEG-encoded and stored in IndexedDB. Settings refer to wallpapers by photo id (`wallpaperPhoto`, `lockPhoto`), so Settings → Wallpaper & style and the Gallery always agree. Choosing a solid colour clears the photo, and deleting a photo that is in use falls back to the colour.
+
+## Controls stay in sync
+
+Every duplicated control reflects the shared state, wherever it was changed. `ui.live(ctrl, events, get)` re-reads the value on a bus event and skips the control while a finger is on it; `ui.liveSetting(ctrl, key)` binds to a settings key. Listeners drop themselves when the page is rebuilt. Examples:
+- Theme: the Day theme tile in the control centre and the theme cards in Settings. The status and nav bars follow over apps and the app grid.
+- Brightness, Wi-Fi, Bluetooth, Do not disturb, Night light, Eco mode, Location and units: the control centre and Settings.
+- Master volume: the nav bar ±, the control centre and Settings → Sound. Comms volume: Team Radio and Settings. Input mode: both Team Radio controls.
+
+## Design — v3.3 "Graphite"
 
 The v3 restyle is based on modern instrument-cluster and dashboard references (Audi/Hummer centre stacks and glass data cards):
 
-- **Surfaces:** flat solid colours only: no gradient backgrounds, no gradient avatars or icons, and no glows. Solid charcoal cards have a 1px edge and large radii (14 / 20 / 30 / 38 px). There are three themes: Graphite (default), Black (OLED) and Light. App icons are flat graphite tiles with white symbols.
+- **Surfaces:** flat solid colours only: no gradient backgrounds, no gradient avatars or icons, and no glows. Solid charcoal cards have a 1px edge and large radii (14 / 20 / 30 / 38 px). There are three themes: Graphite (default), Black (OLED) and Light. App icons are colourful and object-like (a setup dial, a paint brush, a gauge, a headset, petals, a bag, a gear). They are built from flat layered shapes with no gradients and are round by default (Settings → Icon shape).
 - **Type:** [Outfit](https://github.com/Outfitio/Outfit-Fonts), bundled in `src/fonts/` under the SIL Open Font License (see `src/fonts/OFL-Outfit.txt`). Large values use thin numerals with a dimmed decimal and unit (`ui.bigNum`, `ui.numHtml`).
 - **Colour:** a monochrome base with a single blue accent (`#3e91ff`) used sparingly. White CTA pills mark primary actions, active chips and switches. Red is kept for limits and warnings.
 - **Cards:** each title has a short coloured bar. Card bodies hold delta chips, key/value lists and segmented tick bars.

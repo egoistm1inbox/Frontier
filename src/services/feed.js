@@ -39,7 +39,7 @@ export class FeedService {
     mk(3, { type: 'text', author: PLAYERS[9].name, authorId: PLAYERS[9].id, text: TEXTS[7] });
     mk(4, { type: 'result', author: PLAYERS[2].name, authorId: PLAYERS[2].id, text: 'P1 in Ranked! 🏆', result: { position: 1, of: 12, map: 'Neon Docks', mode: 'Ranked Race', standings: [{ name: PLAYERS[2].name, pos: 1, time: 91.8 }, { name: PLAYERS[4].name, pos: 2, time: 92.4 }, { name: PLAYERS[11].name, pos: 3, time: 93.9 }] } });
     mk(5, { type: 'image', author: PLAYERS[7].name, authorId: PLAYERS[7].id, text: TEXTS[4], art: { seed: 3, palette: PALETTES[1], kind: 'garage' } });
-    mk(6, { type: 'patch', author: 'Frontier', official: true, title: 'Frontier OS 1.0 — Patch notes', text: '• New Configurator X-ray view\n• Paint Shop liveries\n• Team Radio voice activation\n• Game Center: play while you wait for your match' });
+    mk(6, { type: 'patch', author: 'Frontier', official: true, title: 'Frontier OS 1.0 — Patch notes', text: '• New Configurator X-ray view\n• Paint liveries\n• Team Radio voice activation\n• Game Center: play while you wait for your match' });
     mk(7, { type: 'text', author: PLAYERS[5].name, authorId: PLAYERS[5].id, text: TEXTS[8] });
     mk(8, { type: 'build', author: PLAYERS[6].name, authorId: PLAYERS[6].id, text: 'Drift spec. Locked diff, -4.5 front camber, all the angle.', build: deepMerge(DEFAULT_CONFIG, PRESETS[2].patch), buildName: 'Sideways Sunday' });
     return posts;

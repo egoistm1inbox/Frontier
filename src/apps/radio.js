@@ -2,7 +2,7 @@
 // per-member volume & mute and quick callouts.
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
-import { h, icon, clear, button, iconButton, segmented, slider, toggle, avatar, timeAgo, chips } from '../os/ui.js';
+import { h, icon, clear, button, iconButton, segmented, slider, toggle, avatar, timeAgo, chips, live } from '../os/ui.js';
 import { CHANNELS } from '../services/comms.js';
 
 const CALLOUTS = [
@@ -34,6 +34,7 @@ export default class RadioApp extends App {
     const up = () => { if (this.C.transmitting === 'ptt') this.C.stopTransmit(); };
     this.ptt.addEventListener('pointerdown', down); this.ptt.addEventListener('pointerup', up); this.ptt.addEventListener('pointercancel', up);
     this.modeSeg = segmented([{ value: 'ptt', label: 'Push-to-talk' }, { value: 'vox', label: 'Voice' }, { value: 'open', label: 'Open mic' }], this.C.settings.mode, (v) => this.C.setSetting('mode', v));
+    live(this.modeSeg, 'comms:update', () => this.C.settings.mode);
     this.muteBtn = h('button', { class: 'rd-tbtn', onClick: () => this.C.setSelfMute(!this.C.selfMuted) });
     this.deafBtn = h('button', { class: 'rd-tbtn', onClick: () => this.C.setDeafen(!this.C.deafened) });
     this.speakEl = h('div', { class: 'rd-speaking' });
@@ -125,7 +126,7 @@ export default class RadioApp extends App {
     const body = h('div', { class: 'rd-settings' },
       h('div', { class: 'rd-sgrid' },
         h('div', { class: 'card' }, h('div', { class: 'card-title' }, 'Microphone'),
-          line('Input mode', null, segmented([{ value: 'ptt', label: 'PTT' }, { value: 'vox', label: 'Voice' }, { value: 'open', label: 'Open' }], s.mode, (v) => C.setSetting('mode', v))),
+          line('Input mode', null, live(segmented([{ value: 'ptt', label: 'PTT' }, { value: 'vox', label: 'Voice' }, { value: 'open', label: 'Open' }], s.mode, (v) => C.setSetting('mode', v)), 'comms:update', () => C.settings.mode)),
           h('div', { class: 'rd-sline' }, h('div', { class: 'cf-line-t' }, 'Input level'), meter, C.stream ? null : button('Test microphone', { small: true, variant: 'tonal', icon: 'mic', onClick: async () => { if (await C.enableMic()) OS.ui.toast('Microphone active'); else OS.ui.toast(C.micError ? 'No microphone found' : 'Permission denied'); } })),
           slider({ label: 'Voice activation threshold', min: 2, max: 60, value: Math.round(s.vox * 100), fmt: (v) => v + '%', onInput: (v) => { C.setSetting('vox', v / 100); meter.lastChild.style.left = v + '%'; } }),
           slider({ label: 'Mic gain', min: 50, max: 200, value: Math.round(s.micGain * 100), fmt: (v) => v + '%', onChange: (v) => C.setSetting('micGain', v / 100) })),
@@ -134,7 +135,7 @@ export default class RadioApp extends App {
           line('Radio effect', 'Band-limited static bed on incoming voice', toggle(s.radioFx, (v) => C.setSetting('radioFx', v))),
           line('Squelch beeps', 'Roger beep at start and end of transmissions', toggle(s.beeps, (v) => C.setSetting('beeps', v))),
           line('Read transcripts aloud', 'Speak incoming messages with text-to-speech', toggle(s.readAloud, (v) => C.setSetting('readAloud', v))),
-          slider({ label: 'Comms volume', min: 0, max: 100, value: Math.round(OS.audio.mix.comms * 100), fmt: (v) => v + '%', onInput: (v) => OS.audio.setMix('comms', v / 100) }))));
+          live(slider({ label: 'Comms volume', min: 0, max: 100, value: Math.round(OS.audio.mix.comms * 100), fmt: (v) => v + '%', onInput: (v) => OS.audio.setMix('comms', v / 100) }), 'audio:mix', () => Math.round(OS.audio.mix.comms * 100)))));
     OS.ui.sheet('Radio settings', body);
     tick();
   }

@@ -1,9 +1,10 @@
-// Paint Shop: paint every zone of the car with real finishes, add liveries, keep an undo history and a garage of saved looks.
+// Paint: paint every zone of the car with real finishes, add liveries, keep an undo history and a garage of saved looks.
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, clear, button, iconButton, segmented, slider, timeAgo } from '../os/ui.js';
 import { CarView } from '../gfx/carView.js';
 import { FINISHES, DEFAULT_PAINT } from '../gfx/carMesh.js';
+import { NUMBER_FONTS, NUMBER_SPOTS, NUMBER_PLATES } from '../gfx/decals.js';
 import { hexToRgb, rgbToHex, hsvToRgb, rgbToHsv, clamp } from '../gfx/math.js';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -15,6 +16,7 @@ const ZONES = [
   { id: 'calipers', label: 'Calipers', icon: 'target', view: 'side' },
   { id: 'glass', label: 'Window tint', icon: 'eye', view: 'front' },
   { id: 'livery', label: 'Livery', icon: 'brush', view: 'top' },
+  { id: 'number', label: 'Number', icon: 'hash', view: 'side' },
 ];
 const FIN_LABEL = { gloss: 'Gloss', metallic: 'Metallic', pearl: 'Pearl', satin: 'Satin', matte: 'Matte', chrome: 'Chrome', carbon: 'Carbon' };
 const SWATCHES = ['#f4f5f7', '#c9ced6', '#6b7079', '#1a1d22', '#08090b', '#ff2d46', '#b0121f', '#ff6a13', '#ffb000', '#ffe14a', '#c6f432', '#3cf5a6', '#0e8f5a', '#3fc8ff', '#1a7dff', '#1b2a6b', '#a46bff', '#ff5fc8', '#6b3b1f', '#c8a46b'];
@@ -70,7 +72,7 @@ export default class PaintApp extends App {
 
     this.undoBtn = iconButton('undo', () => this.undo(), { title: 'Undo' });
     this.redoBtn = iconButton('redo', () => this.redo(), { title: 'Redo' });
-    this.bar = appBar({ title: 'Paint Shop', subtitle: this.V.config.name, onBack: () => OS.wm.back(), actions: [
+    this.bar = appBar({ title: 'Paint', subtitle: this.V.config.name, onBack: () => OS.wm.back(), actions: [
       this.undoBtn, this.redoBtn,
       iconButton('dice', () => this.randomize(), { title: 'Surprise me' }),
       button('Garage', { variant: 'tonal', icon: 'folder', onClick: () => this._garage() }),
@@ -106,7 +108,7 @@ export default class PaintApp extends App {
   onPause() { this.view.stop(); }
   onDestroy() { this.ro?.disconnect(); this.view.destroy(); }
   _looks() { return [...LOOKS, ...(OS.services.market?.ownedLiveries() || []).map((l) => ({ name: l.name, paint: l.paint, bought: true, id: l.id }))]; }
-  _applyLook(l) { this.commit(() => { this.draft = { ...clone(DEFAULT_PAINT), ...clone(l.paint) }; }, `Applied look “${l.name}”`); }
+  _applyLook(l) { this.commit(() => { this.draft = { ...clone(DEFAULT_PAINT), ...clone(l.paint), number: clone(l.paint.number || this.draft.number || DEFAULT_PAINT.number) }; }, `Applied look “${l.name}”`); }
   _renderLooks() {
     if (!this.looksEl) return;
     clear(this.looksEl).append(...this._looks().map((l) => h('button', { class: `pt-look ${l.bought ? 'bought' : ''}`, onClick: () => this._applyLook(l) },
@@ -180,7 +182,7 @@ export default class PaintApp extends App {
     this.view.setView(Z.view); this.viewSeg.set(Z.view);
     clear(this.zoneTag).append(icon(Z.icon, 22), h('span', null, Z.label));
     clear(this.zonesEl).append(...ZONES.map((x) => {
-      const col = x.id === 'livery' ? (this.draft.livery.type === 'none' ? 'transparent' : this.draft.livery.color) : this.draft[x.id].color;
+      const col = this._zoneCol(x.id);
       return h('button', { class: `pt-zone ${x.id === z ? 'on' : ''}`, dataset: { z: x.id }, onClick: () => this.setZone(x.id) }, h('i', { class: 'pt-zone-sw', style: { background: col } }), icon(x.icon, 22), h('span', null, x.label));
     }));
     this._renderEditor();
@@ -188,10 +190,43 @@ export default class PaintApp extends App {
   _renderEditor() {
     const sc = this.editor.scrollTop;
     clear(this.editor);
-    this.zonesEl.querySelectorAll('.pt-zone').forEach((el) => { const id = el.dataset.z; const sw = el.querySelector('.pt-zone-sw'); sw.style.background = id === 'livery' ? (this.draft.livery.type === 'none' ? 'transparent' : this.draft.livery.color) : this.draft[id].color; });
-    if (this.zone === 'livery') this._liveryEditor(); else this._zoneEditor();
+    this.zonesEl.querySelectorAll('.pt-zone').forEach((el) => { const id = el.dataset.z; const sw = el.querySelector('.pt-zone-sw'); sw.style.background = this._zoneCol(id); });
+    if (this.zone === 'livery') this._liveryEditor(); else if (this.zone === 'number') this._numberEditor(); else this._zoneEditor();
     this.editor.scrollTop = sc;
     this._foot();
+  }
+  _zoneCol(id) {
+    if (id === 'livery') return this.draft.livery.type === 'none' ? 'transparent' : this.draft.livery.color;
+    if (id === 'number') return this.draft.number?.on ? this.draft.number.plate === 'none' ? this.draft.number.color : this.draft.number.plateColor : 'transparent';
+    return this.draft[id].color;
+  }
+  _numberEditor() {
+    const N = (this.draft.number ||= clone(DEFAULT_PAINT.number));
+    const set = (fn, msg) => this.commit(() => { fn(N); }, msg);
+    const onSw = h('button', { class: 'switch', role: 'switch', 'aria-checked': String(!!N.on), onClick: () => set((n) => { n.on = !n.on; }) }, h('span', { class: 'knob' }));
+    const head = h('div', { class: 'card pt-card pt-num-head' },
+      h('div', { class: 'pt-num-top' }, h('div', null, h('div', { class: 'card-title' }, 'Race number'), h('div', { class: 'dim' }, N.on ? 'Shown on the car' : 'Off: turn on to add a number')), onSw),
+      h('div', { class: 'pt-num-row' },
+        h('div', { class: `pt-num-big f-${N.font} p-${N.plate}`, style: { '--nc': N.color, '--pc': N.plateColor } }, h('span', null, N.value || '–')),
+        h('div', { class: 'pt-keypad' }, ...['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map((k) => h('button', { class: `pt-key ${/\d/.test(k) ? '' : 'fn'}`, onClick: () => set((n) => {
+          const v = String(n.value || '');
+          if (k === 'C') n.value = '';
+          else if (k === '⌫') n.value = v.slice(0, -1);
+          else n.value = (v === '0' ? '' : v).length >= 3 ? v : (v === '0' ? '' : v) + k;
+          if (n.value) n.on = true;
+        }) }, k === '⌫' ? icon('backspace', 26) : k)))));
+    this.editor.append(head);
+    if (!N.on) return;
+    const fontRow = h('div', { class: 'pt-num-fonts' }, ...NUMBER_FONTS.map((f) => h('button', { class: `pt-num-font f-${f.id} ${N.font === f.id ? 'on' : ''}`, onClick: () => set((n) => { n.font = f.id; }) }, h('b', null, N.value || '7'), h('span', null, f.name))));
+    const plateRow = h('div', { class: 'pt-num-plates' }, ...NUMBER_PLATES.map((p) => h('button', { class: `pt-num-plate p-${p.id} ${N.plate === p.id ? 'on' : ''}`, onClick: () => set((n) => { n.plate = p.id; }) }, h('i'), h('span', null, p.name))));
+    const spots = h('div', { class: 'pt-num-spots' }, ...NUMBER_SPOTS.map((s) => h('button', { class: `chip ${N.spots.includes(s.id) ? 'on' : ''}`, onClick: () => set((n) => { n.spots = n.spots.includes(s.id) ? n.spots.filter((x) => x !== s.id) : [...n.spots, s.id]; }) }, s.name)));
+    const size = slider({ label: 'Size', min: 0.6, max: 1.2, step: 0.05, value: N.size, fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => this.live(() => { N.size = v; }), onChange: () => this.commit() });
+    this.editor.append(
+      h('div', { class: 'card pt-card' }, h('div', { class: 'card-title' }, 'Typeface'), fontRow),
+      h('div', { class: 'card pt-card' }, h('div', { class: 'card-title' }, 'Background'), plateRow),
+      h('div', { class: 'card pt-card' }, h('div', { class: 'card-title' }, 'Placement'), spots, size),
+      this._colorBlock(() => N.color, (c) => { N.color = c; }, 'Number colour'),
+      N.plate === 'none' ? null : this._colorBlock(() => N.plateColor, (c) => { N.plateColor = c; }, 'Background colour'));
   }
   _colorBlock(get, set, title = 'Colour') {
     const picker = colorPicker(get(), (c) => this.live(() => set(c)));
@@ -255,7 +290,11 @@ export default class PaintApp extends App {
   _more(anchor) {
     OS.ui.menu(anchor, [
       { label: 'Save look to garage', icon: 'save', onClick: () => this._saveLook() },
-      { label: 'Tune setup in Forge…', icon: 'drivetrain', onClick: () => OS.launch('configurator') },
+      { label: 'Save photo to Gallery', icon: 'camera', onClick: async () => {
+        try { const url = await this.view.snapshot('image/jpeg', 0.9); if (!url) throw new Error('no image'); await OS.services.gallery.saveRender(url, `${this.V.config.name} · paint`); OS.ui.toast('Photo saved to Gallery'); }
+        catch { OS.ui.toast('Could not save the photo'); }
+      } },
+      { label: 'Open Tune…', icon: 'drivetrain', onClick: () => OS.launch('configurator') },
       { label: 'More liveries…', icon: 'store', onClick: () => OS.launch('store', { tab: 'liveries' }) },
       '-',
       { label: 'Factory paint', icon: 'refresh', onClick: () => this.commit(() => { this.draft = clone(DEFAULT_PAINT); }, 'Factory paint loaded') },

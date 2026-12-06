@@ -1,6 +1,6 @@
 // Marketplace service: credits wallet, vehicle parts (fit/remove per slot) and liveries.
 // Fitted parts feed additive modifiers into the vehicle stats model (computeStats), so they stack
-// on top of whatever setup is tuned in Forge. Owned liveries appear as looks in Paint Shop.
+// on top of whatever setup in Tune. Owned liveries appear as looks in Paint.
 import { OS } from '../os/system.js';
 import { setPartMods } from './vehicle.js';
 
@@ -29,11 +29,11 @@ export const PARTS = [
   { id: 'ecu-s2', slot: 'ecu', name: 'Stage 2 ECU + downpipe', brand: 'Kestrel Tuning', price: 8900, mods: { power: 0.12, weight: -3 }, desc: 'Aggressive map paired with a high-flow downpipe. Sharper throttle response and a stronger top end.' },
   { id: 'intake-cf', slot: 'intake', name: 'Carbon intake plenum', brand: 'Vortec Works', price: 2600, mods: { power: 0.03, weight: -2 }, desc: 'Sealed carbon airbox with a smoother runner path. Cooler intake air under sustained load.' },
   { id: 'exh-ti', slot: 'exhaust', name: 'Titanium exhaust', brand: 'Arrowline', price: 5400, mods: { power: 0.04, weight: -11 }, desc: 'Full titanium cat-back system with valved rear silencers. Lighter and freer flowing than the stock steel unit.' },
-  { id: 'brk-6p', slot: 'brakes', name: '6-piston caliper kit', brand: 'Halden', price: 4200, mods: { brake: 0.06 }, desc: 'Forged monobloc calipers with larger pads for more consistent bite lap after lap.' },
+  { id: 'brk-6p', slot: 'brakes', name: '6-piston caliper kit', brand: 'Halden', price: 4200, mods: { brake: 0.06 }, desc: 'Monobloc calipers with larger pads for more consistent bite lap after lap.' },
   { id: 'brk-ccb', slot: 'brakes', name: 'Carbon-ceramic discs', brand: 'Halden', price: 11500, mods: { brake: 0.1, weight: -18 }, desc: 'Fade-resistant carbon-ceramic rotors that cut unsprung mass dramatically.' },
   { id: 'tyre-cup', slot: 'tyres', name: 'Cup 2R tyres', brand: 'Meridian', price: 3200, mods: { grip: 0.05 }, desc: 'Road-legal track tyre with a stiff sidewall. Needs a warm-up lap to reach full grip.' },
   { id: 'tyre-slick', slot: 'tyres', name: 'Race slicks', brand: 'Meridian', price: 5900, mods: { grip: 0.1 }, desc: 'Full slick compound for circuit use only. Maximum dry grip, poor in the wet.' },
-  { id: 'whl-forged', slot: 'wheels', name: 'Forged monoblock wheels', brand: 'Strata', price: 7800, mods: { weight: -16, grip: 0.01 }, desc: 'One-piece forged wheels, 2.1 kg lighter per corner than the cast originals.' },
+  { id: 'whl-forged', slot: 'wheels', name: 'Monoblock wheels', brand: 'Strata', price: 7800, mods: { weight: -16, grip: 0.01 }, desc: 'One-piece lightweight wheels, 2.1 kg lighter per corner than the cast originals.' },
   { id: 'aero-split', slot: 'aero', name: 'Carbon front splitter', brand: 'Aerolab', price: 2900, mods: { downforce: 0.06, weight: -1 }, desc: 'Extended splitter with sealed edges to balance a larger rear wing.' },
   { id: 'aero-swan', slot: 'aero', name: 'Swan-neck rear wing', brand: 'Aerolab', price: 6700, mods: { downforce: 0.14, weight: 4 }, desc: 'Top-mounted wing that keeps the underside clean for a big gain in rear downforce.' },
   { id: 'chs-lite', slot: 'chassis', name: 'Lightweight package', brand: 'Frontier Motorsport', price: 9500, mods: { weight: -42 }, desc: 'Carbon bonnet, polycarbonate rear glass, bucket seats and a lithium starter battery.' },
@@ -101,7 +101,7 @@ export class MarketService {
   }
   _applyMods(silent) {
     setPartMods(this.mods());
-    // re-emit the config so stats consumers (Forge, Telemetry) recompute
+    // re-emit the config so stats consumers (Tune, Telemetry) recompute
     const V = OS.services.vehicle;
     if (!silent && V) OS.bus.emit('vehicle:config', V.config);
   }

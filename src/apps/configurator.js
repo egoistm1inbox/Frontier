@@ -1,4 +1,4 @@
-// Forge (vehicle setup bench, formerly "Configurator"): stage a setup draft against the live car — suspension, drivetrain, gearbox, tyres, brakes, aero, engine.
+// Tune (vehicle setup bench, formerly "Configurator"): stage a setup draft against the live car — suspension, drivetrain, gearbox, tyres, brakes, aero, engine.
 // 3D / x-ray viewer highlights the system being tuned; tapping a part jumps to its section. Changes apply atomically.
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
@@ -50,7 +50,7 @@ export default class ConfiguratorApp extends App {
     this.tab = 'suspension';
     this.previewName = null;
 
-    this.bar = appBar({ title: 'Forge', subtitle: this.draft.name, onBack: () => OS.wm.back(), actions: [
+    this.bar = appBar({ title: 'Tune', subtitle: this.draft.name, onBack: () => OS.wm.back(), actions: [
       button('Setups', { variant: 'tonal', icon: 'layers', onClick: () => this._setups() }),
       iconButton('save', () => this._savePreset(), { title: 'Save setup' }),
       iconButton('more', (e) => this._more(e.currentTarget), { title: 'More' }),

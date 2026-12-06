@@ -47,8 +47,8 @@ export const ICON_SHAPES = [
 const DEFAULTS = {
   theme: 'midnight', accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff',
   font: 'outfit', fontScale: 1, fontWeight: 400, boldText: false,
-  iconShape: 'squircle', iconSize: 116, iconLabels: true,
-  wallpaper: 'graphite', wallpaperDim: 1, liveWallpaper: false,
+  iconShape: 'circle', iconSize: 116, iconLabels: true,
+  wallpaper: 'graphite', wallpaperPhoto: '', lockPhoto: '', wallpaperDim: 1, liveWallpaper: false,
   brightness: 1, nightLight: false,
   animations: 'full', animScale: 1,
   uiSounds: true, touchVolume: 0.5, headsUp: true, dnd: false,
@@ -56,7 +56,7 @@ const DEFAULTS = {
   wifi: true, bluetooth: true, location: true, ecoMode: false,
   highContrast: false, largeTouch: false, reduceTransparency: false,
   renderer: 'auto', showFps: false, layoutBounds: false, developer: false, showTouches: false,
-  driverName: 'Nomad', lockScreen: true, ui: 4,
+  driverName: 'Nomad', lockScreen: true, ui: 5,
 };
 
 export class Settings {
@@ -64,8 +64,9 @@ export class Settings {
     this.v = { ...DEFAULTS, ...OS.storage.get('settings', {}) };
     // v2 design refresh: move old installs onto the new minimal defaults.
     // v3 graphite/infographic redesign: move older installs onto the new defaults.
-    if (this.v.ui !== 4) {
-      Object.assign(this.v, { ui: 4, liveWallpaper: false, accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff', wallpaper: 'graphite', font: 'outfit', fontWeight: 400, iconSize: 116, iconShape: 'squircle' });
+    if (this.v.ui === 4) { this.v.ui = 5; this.v.iconShape = 'circle'; this._save(); } // v5: colourful round icons
+    if (this.v.ui !== 5) {
+      Object.assign(this.v, { ui: 5, liveWallpaper: false, accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff', wallpaper: 'graphite', font: 'outfit', fontWeight: 400, iconSize: 116, iconShape: 'circle' });
       if (!THEMES.some((t) => t.id === this.v.theme)) this.v.theme = 'midnight';
       this._save();
     }
@@ -82,7 +83,7 @@ export class Settings {
     OS.bus.emit('settings:' + k, val); OS.bus.emit('settings', { [k]: val });
   }
   _save() { OS.storage.set('settings', this.v); }
-  reset() { this.v = { ...DEFAULTS }; this._save(); this.apply(); OS.bus.emit('settings', { ...this.v }); }
+  reset() { this.v = { ...DEFAULTS }; this._save(); this.apply(); for (const k in this.v) OS.bus.emit('settings:' + k, this.v[k]); OS.bus.emit('settings:reset'); OS.bus.emit('settings', { ...this.v }); }
 
   apply() {
     const r = document.documentElement, v = this.v;

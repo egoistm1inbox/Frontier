@@ -8,6 +8,7 @@
 // u32 families[F], optional f32 cornerNormals[F*9]. Authored frame: +X forward, +Y left, +Z up (metres).
 import { MeshBuilder, PART, FINISHES, DEFAULT_PAINT, buildInternals, groundMesh, wingMesh, buildCar, cylinder, box, T, S, RX, RZ, mul } from './carMesh.js';
 import { mat4, vec3, hexToRgb } from './math.js';
+import { numberDecals } from './decals.js';
 
 const ASSET_BASE = new URL('../../assets/vehicle/', import.meta.url);
 const FILES = { body: 'ControlVehicleBody.facet', rim: 'ControlVehicleRim.facet', tyre: 'ControlVehicleTyre.facet' };
@@ -132,6 +133,9 @@ function prepared() {
   return PREP;
 }
 
+/** Scene-space body surface (before setup transforms) for decal placement. */
+export function bodySurface() { if (!DATA) return null; const { P } = prepared(); return { P, idx: DATA.body.idx, fam: DATA.body.fam, F: DATA.body.F }; }
+
 const finish = (zone) => { const f = FINISHES[zone.finish] || FINISHES.gloss; return { metallic: f.metallic, rough: f.rough, pearl: f.pearl, emissive: 0 }; };
 
 /**
@@ -193,6 +197,7 @@ export function buildVehicle(geo = {}, paint = DEFAULT_PAINT) {
   const be = bodyEdges;
   for (let i = 0; i < be.length; i += 2) shell.line(firstCorner[be[i]], firstCorner[be[i + 1]]);
   void base;
+  numberDecals(shell, bodySurface(), paint.number);
   shell.setMatrix(bodyM); wingMesh(shell, paint, g.wing ?? 0.4, g.wingEnabled ?? true);
 
   // --- wheels -----------------------------------------------------------------------------------------

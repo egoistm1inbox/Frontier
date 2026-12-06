@@ -1,26 +1,60 @@
-// Launcher icons (100x100): flat graphite tile with one simple white symbol (no gradients).
-// The icon *shape* (squircle / circle / …) is applied by CSS clipping on .app-ico.
-const TILE = '#232427';
-const bg = () => `<rect width="100" height="100" fill="${TILE}"/>`;
+// Launcher icons (100x100 SVG). Colourful, object-like symbols built from flat layered shapes (no gradients):
+// a coloured base, one lighter tonal disc for depth, and a crisp white or full-colour symbol on top.
+// The icon *shape* (circle by default, squircle …) is applied by CSS clipping on .app-ico.
 const W = '#fff';
+const disc = (c, r = 50) => `<circle cx="50" cy="50" r="${r}" fill="${c}"/>`;
+const base = (c, tone) => `<rect width="100" height="100" fill="${c}"/>${tone ? `<circle cx="50" cy="50" r="38" fill="${tone}"/>` : ''}`;
+const shadow = (d, o = 0.18) => `<g transform="translate(0 3)" opacity="${o}">${d.replace(/fill="[^"]*"/g, 'fill="#000"').replace(/stroke="[^"]*"/g, 'stroke="#000"')}</g>${d}`;
 
 const ICONS = {
-  feed: () => bg('#b06bff', '#7a3dff') + `<rect x="25" y="25" width="50" height="50" rx="14" fill="none" stroke="${W}" stroke-width="7"/><circle cx="50" cy="50" r="10" fill="none" stroke="${W}" stroke-width="7"/><circle cx="64" cy="35" r="3.6" fill="${W}"/>`,
-  navigation: () => bg('#4fb3ff', '#1a6dff') + `<path d="M50 22 L72 76 L50 64 L28 76 Z" fill="${W}" stroke="${W}" stroke-width="4" stroke-linejoin="round"/>`,
-  gamecenter: () => bg('#6f7bff', '#4a49e0') + `<path d="M30 38 h40 a14 14 0 0 1 13.6 17.4 l-3.4 13 a7.5 7.5 0 0 1 -12.6 3.4 L60 64 H40 l-7.6 7.8 a7.5 7.5 0 0 1 -12.6 -3.4 l-3.4 -13 A14 14 0 0 1 30 38 Z" fill="${W}"/><path d="M34 47v10M29 52h10" stroke="${TILE}" stroke-width="4.5" stroke-linecap="round"/><circle cx="63" cy="49" r="3.4" fill="${TILE}"/><circle cx="70" cy="56" r="3.4" fill="${TILE}"/>`,
-  store: () => bg('#ff6aa8', '#e8336f') + `<path d="M27 38 h46 l-3.5 34 a5 5 0 0 1 -5 4.5 H35.5 a5 5 0 0 1 -5 -4.5 Z" fill="${W}"/><path d="M39 40 v-6 a11 11 0 0 1 22 0 v6" fill="none" stroke="${W}" stroke-width="6" stroke-linecap="round"/><path d="M42 56 q8 8 16 0" fill="none" stroke="${TILE}" stroke-width="5" stroke-linecap="round"/>`,
-  configurator: () => bg('#2ec4c0', '#128c9e') + `<path d="M22 36h56M22 50h56M22 64h56" stroke="${W}" stroke-opacity=".45" stroke-width="5" stroke-linecap="round"/><circle cx="38" cy="36" r="8" fill="${W}"/><circle cx="63" cy="50" r="8" fill="${W}"/><circle cx="45" cy="64" r="8" fill="${W}"/>`,
-  paint: () => bg('#ff8fd0', '#9a5bff', '0 0 1 1') + `<path d="M60 22 l18 18 l-24 24 l-18 -18 Z" fill="${W}"/><path d="M36 46 l18 18 c-2 6 -7 9 -12 9 c-6 0 -9 4 -10 7 c-8 -3 -12 -10 -9 -17 c2 -6 8 -8 13 -17 Z" fill="${W}" fill-opacity=".85"/>`,
-  audio: () => bg('#ff6b6b', '#e0344b') + `${[[26, 14], [36, 30], [46, 46], [56, 26], [66, 38], [76, 18]].map(([x, hgt]) => `<rect x="${x - 3.5}" y="${50 - hgt / 2}" width="7" height="${hgt}" rx="3.5" fill="${W}"/>`).join('')}`,
-  radio: () => bg('#3fd88a', '#14a960') + `<path d="M28 58 v-8 a22 22 0 0 1 44 0 v8" fill="none" stroke="${W}" stroke-width="7" stroke-linecap="round"/><rect x="22" y="54" width="14" height="22" rx="7" fill="${W}"/><rect x="64" y="54" width="14" height="22" rx="7" fill="${W}"/><path d="M71 76 q0 6 -12 6 h-5" fill="none" stroke="${W}" stroke-width="4.5" stroke-linecap="round"/>`,
-  settings: () => bg('#8c929e', '#5d636e') + `<g transform="translate(50 50)">${Array.from({ length: 8 }, (_, i) => `<rect x="-6" y="-31" width="12" height="16" rx="4" fill="${W}" transform="rotate(${i * 45})"/>`).join('')}<circle r="21" fill="${W}"/><circle r="8.5" fill="${TILE}"/></g>`,
-  telemetry: () => bg('#3b4c6b', '#1e283c') + `<path d="M24 66 A28 28 0 1 1 76 66" fill="none" stroke="${W}" stroke-opacity=".3" stroke-width="7" stroke-linecap="round"/><path d="M24 66 A28 28 0 0 1 62 25" fill="none" stroke="${W}" stroke-width="7" stroke-linecap="round"/><path d="M50 58 L64 38" stroke="${W}" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="58" r="6" fill="${W}"/>`,
-  laptimer: () => bg('#ffd34d', '#f2ad00') + `<rect x="44" y="18" width="12" height="7" rx="3" fill="${W}"/><circle cx="50" cy="55" r="25" fill="none" stroke="${W}" stroke-width="7"/><path d="M50 55 V41" stroke="${W}" stroke-width="6" stroke-linecap="round"/><path d="M70 30 l5 -5" stroke="${W}" stroke-width="6" stroke-linecap="round"/>`,
-  calculator: () => bg('#5ad178', '#24a149') + `<path d="M28 34h16M36 26v16M56 34h16M28 66h16M56 62h16M56 70h16" stroke="${W}" stroke-width="6" stroke-linecap="round"/><path d="M30 58l12 12M42 58l-12 12" stroke="${W}" stroke-width="6" stroke-linecap="round"/>`,
-  notes: () => bg('#ffc94a', '#f5a524') + `<rect x="26" y="22" width="48" height="56" rx="10" fill="${W}"/><path d="M36 40h28M36 51h28M36 62h18" stroke="${TILE}" stroke-width="5" stroke-linecap="round"/>`,
-  tiles2048: () => bg('#7c6cff', '#5b45d6') + `<rect x="24" y="24" width="23" height="23" rx="6" fill="${W}"/><rect x="53" y="24" width="23" height="23" rx="6" fill="${W}" fill-opacity=".55"/><rect x="24" y="53" width="23" height="23" rx="6" fill="${W}" fill-opacity=".55"/><rect x="53" y="53" width="23" height="23" rx="6" fill="${W}"/>`,
-  default: () => bg('#666b75', '#41454d'),
+  // Tune: a setup dial (grey control knob with a lit LED scale)
+  configurator: () => {
+    const leds = Array.from({ length: 11 }, (_, i) => {
+      const a = (-215 + i * 25) * Math.PI / 180, on = i < 8;
+      return `<circle cx="${(50 + Math.cos(a) * 33).toFixed(2)}" cy="${(52 + Math.sin(a) * 33).toFixed(2)}" r="${on ? 2.6 : 2.2}" fill="${on ? '#3ddc84' : '#3a3c44'}"/>`;
+    }).join('');
+    return base('#8f8c9b') + disc('#a19eac', 41) + leds + `<circle cx="50" cy="55" r="19" fill="#6f6c7a" opacity=".55"/><circle cx="50" cy="52" r="18" fill="#eceaf1"/><circle cx="50" cy="52" r="11" fill="#d7d4de"/><rect x="47.5" y="31" width="5" height="16" rx="2.5" fill="#f7f6fa" transform="rotate(38 50 52)"/><rect x="48.5" y="33" width="3" height="11" rx="1.5" fill="#8f8c9b" transform="rotate(38 50 52)"/>`;
+  },
+  // Paint: a brush loaded with paint on a cream canvas
+  paint: () => base('#f3efe4') + `<path d="M16 66 A40 40 0 0 0 66 88" fill="none" stroke="#c9c3b4" stroke-width="2.5" stroke-linecap="round"/><circle cx="17" cy="66" r="3.4" fill="#f3efe4" stroke="#b7b1a2" stroke-width="2"/>` +
+    `<g transform="rotate(42 50 50)"><rect x="43" y="6" width="14" height="44" rx="7" fill="#f2b632"/><rect x="50" y="6" width="7" height="44" rx="3.5" fill="#d9981c"/><rect x="41" y="48" width="18" height="12" rx="2" fill="#c9ccd3"/><rect x="50" y="48" width="9" height="12" rx="1" fill="#a6aab3"/><path d="M41 60 h18 v8 c0 9 -4 16 -9 22 c-5 -6 -9 -13 -9 -22 Z" fill="#ff3b4e"/><path d="M50 60 h9 v8 c0 9 -4 16 -9 22 Z" fill="#d81f37"/></g>` +
+    `<circle cx="27" cy="77" r="5" fill="#3e91ff"/><circle cx="36" cy="86" r="3.6" fill="#ffd23f"/>`,
+  // Telemetry: an instrument gauge (bezel ring, dark face, colour scale, needle)
+  telemetry: () => {
+    const ticks = Array.from({ length: 13 }, (_, i) => {
+      const a = (-210 + i * 20) * Math.PI / 180, r1 = 31, r2 = i % 3 === 0 ? 24 : 27;
+      return `<line x1="${(50 + Math.cos(a) * r1).toFixed(2)}" y1="${(53 + Math.sin(a) * r1).toFixed(2)}" x2="${(50 + Math.cos(a) * r2).toFixed(2)}" y2="${(53 + Math.sin(a) * r2).toFixed(2)}" stroke="#e9ebf0" stroke-width="${i % 3 === 0 ? 2.6 : 1.6}" stroke-linecap="round"/>`;
+    }).join('');
+    const seg = (a0, a1, c) => { const p = (a) => [(50 + Math.cos(a * Math.PI / 180) * 36).toFixed(2), (53 + Math.sin(a * Math.PI / 180) * 36).toFixed(2)]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return `<path d="M${x0} ${y0} A36 36 0 0 1 ${x1} ${y1}" fill="none" stroke="${c}" stroke-width="4.5"/>`; };
+    return base('#e3e6eb') + disc('#a9aeb7', 46) + disc('#1b1d22', 42.5) + seg(-210, -90, '#3ddc84') + seg(-88, -10, '#ffd23f') + seg(-8, 30, '#ff3b4e') + ticks +
+      `<line x1="50" y1="53" x2="68" y2="32" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><line x1="61.5" y1="39.5" x2="68" y2="32" stroke="#ff3b4e" stroke-width="3.4" stroke-linecap="round"/><circle cx="50" cy="53" r="5.4" fill="#fff"/><circle cx="50" cy="53" r="2.2" fill="#1b1d22"/>` +
+      `<rect x="40" y="70" width="20" height="7" rx="3.5" fill="#2a2d34"/><rect x="43" y="72.3" width="9" height="2.4" rx="1.2" fill="#3ddc84"/>`;
+  },
+  // Team Radio: a headset on green
+  radio: () => base('#22c063', '#35d276') + shadow(`<path d="M28 58 v-8 a22 22 0 0 1 44 0 v8" fill="none" stroke="${W}" stroke-width="7" stroke-linecap="round"/><rect x="22" y="52" width="15" height="24" rx="7.5" fill="${W}"/><rect x="63" y="52" width="15" height="24" rx="7.5" fill="${W}"/><path d="M71 75 q0 7 -12 7 h-6" fill="none" stroke="${W}" stroke-width="4.5" stroke-linecap="round"/><circle cx="51" cy="82" r="4" fill="${W}"/>`),
+  // Marketplace: a shopping bag on raspberry
+  store: () => base('#ff3d6e', '#ff5a84') + shadow(`<path d="M27 38 h46 l-3.5 35 a5 5 0 0 1 -5 4.5 H35.5 a5 5 0 0 1 -5 -4.5 Z" fill="${W}"/><path d="M39 40 v-6 a11 11 0 0 1 22 0 v6" fill="none" stroke="${W}" stroke-width="6" stroke-linecap="round"/>`) + `<path d="M41 55 q9 9 18 0" fill="none" stroke="#ff3d6e" stroke-width="5" stroke-linecap="round"/>`,
+  // Settings: a machined gear
+  settings: () => base('#dfe2e7') + `<g transform="translate(50 52)" opacity=".16">${gear('#000')}</g><g transform="translate(50 50)">${gear('#8a909b')}<circle r="17" fill="#e9ebef"/><circle r="11" fill="#5f6570"/><circle r="5" fill="#dfe2e7"/></g>`,
+  // Gallery: overlapping petals (photos)
+  gallery: () => base('#f7f7f9') + `<g transform="translate(50 50)">${['#ff5a5f', '#ff7a45', '#ffa53d', '#ffcf3d', '#ffe066', '#ff8fa3', '#ff6f91', '#ff4d6d'].map((c, i) => `<rect x="-10" y="-34" width="20" height="30" rx="10" fill="${c}" opacity=".9" transform="rotate(${i * 45})"/>`).join('')}<circle r="6" fill="#fff" opacity=".9"/></g>`,
+
+  // retired apps (kept colourful so they still read well if re-enabled)
+  feed: () => base('#9b5cff', '#ab74ff') + `<rect x="25" y="25" width="50" height="50" rx="14" fill="none" stroke="${W}" stroke-width="7"/><circle cx="50" cy="50" r="10" fill="none" stroke="${W}" stroke-width="7"/><circle cx="64" cy="35" r="3.6" fill="${W}"/>`,
+  navigation: () => base('#2f86ff', '#4b98ff') + `<path d="M50 22 L72 76 L50 64 L28 76 Z" fill="${W}" stroke="${W}" stroke-width="4" stroke-linejoin="round"/>`,
+  gamecenter: () => base('#5b5ff0', '#7074ff') + `<path d="M30 38 h40 a14 14 0 0 1 13.6 17.4 l-3.4 13 a7.5 7.5 0 0 1 -12.6 3.4 L60 64 H40 l-7.6 7.8 a7.5 7.5 0 0 1 -12.6 -3.4 l-3.4 -13 A14 14 0 0 1 30 38 Z" fill="${W}"/><path d="M34 47v10M29 52h10" stroke="#5b5ff0" stroke-width="4.5" stroke-linecap="round"/><circle cx="63" cy="49" r="3.4" fill="#5b5ff0"/><circle cx="70" cy="56" r="3.4" fill="#5b5ff0"/>`,
+  audio: () => base('#ff4f5e', '#ff6b78') + `${[[26, 14], [36, 30], [46, 46], [56, 26], [66, 38], [76, 18]].map(([x, hgt]) => `<rect x="${x - 3.5}" y="${50 - hgt / 2}" width="7" height="${hgt}" rx="3.5" fill="${W}"/>`).join('')}`,
+  laptimer: () => base('#ffc21a', '#ffd04d') + `<rect x="44" y="18" width="12" height="7" rx="3" fill="${W}"/><circle cx="50" cy="55" r="25" fill="none" stroke="${W}" stroke-width="7"/><path d="M50 55 V41" stroke="${W}" stroke-width="6" stroke-linecap="round"/><path d="M70 30 l5 -5" stroke="${W}" stroke-width="6" stroke-linecap="round"/>`,
+  calculator: () => base('#eef0f3') + `<circle cx="35" cy="35" r="15" fill="#fff" stroke="#d6d9de" stroke-width="2"/><circle cx="65" cy="35" r="15" fill="#fff" stroke="#d6d9de" stroke-width="2"/><circle cx="35" cy="65" r="15" fill="#fff" stroke="#d6d9de" stroke-width="2"/><circle cx="65" cy="65" r="15" fill="#ff3b4e"/><path d="M29 35h12M35 29v12M59 35h12M30.5 60.5l9 9M39.5 60.5l-9 9" stroke="#33363d" stroke-width="3" stroke-linecap="round"/><path d="M59 62h12M59 68h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+  notes: () => base('#fff4c2') + `<rect x="24" y="20" width="52" height="60" rx="6" fill="#fff"/><rect x="24" y="20" width="52" height="12" rx="6" fill="#ffd23f"/><path d="M33 44h34M33 54h34M33 64h22" stroke="#c9ccd3" stroke-width="3.5" stroke-linecap="round"/>`,
+  tiles2048: () => base('#7c6cff', '#8e80ff') + `<rect x="24" y="24" width="23" height="23" rx="6" fill="${W}"/><rect x="53" y="24" width="23" height="23" rx="6" fill="${W}" fill-opacity=".55"/><rect x="24" y="53" width="23" height="23" rx="6" fill="${W}" fill-opacity=".55"/><rect x="53" y="53" width="23" height="23" rx="6" fill="${W}"/>`,
+  default: () => base('#6b7180', '#7d8392'),
 };
+
+function gear(c) {
+  const teeth = Array.from({ length: 8 }, (_, i) => `<rect x="-7" y="-36" width="14" height="18" rx="3.5" fill="${c}" transform="rotate(${i * 45})"/>`).join('');
+  return `${teeth}<circle r="25" fill="${c}"/>`;
+}
 
 export function appIconSVG(name) {
   const f = ICONS[name] || ICONS.default;

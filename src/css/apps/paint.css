@@ -65,3 +65,31 @@
 .pt-gitem { border-radius: var(--r-md); overflow: hidden; background: var(--surface3); cursor: pointer; }
 .pt-gitem img, .pt-gph { width: 100%; aspect-ratio: 16/10; object-fit: cover; display: block; }
 .pt-gmeta { display: flex; align-items: center; justify-content: space-between; padding: 10px 6px 10px 14px; } .pt-gmeta b { display: block; font-size: 17px; } .pt-gmeta span { font-size: 13px; color: var(--text3); }
+
+/* ---- race number ---- */
+.pt-num-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pt-num-top .card-title { margin-bottom: 4px; }
+.pt-num-row { display: grid; grid-template-columns: 220px 1fr; gap: 22px; margin-top: 18px; align-items: center; }
+.pt-num-big { height: 220px; border-radius: var(--r-lg); background: var(--surface2); display: flex; align-items: center; justify-content: center; }
+.pt-num-big span { min-width: 150px; height: 150px; padding: 0 18px; display: flex; align-items: center; justify-content: center; font-size: 92px; line-height: 1; font-weight: 800; color: var(--nc); background: var(--pc); border-radius: 50%; font-variant-numeric: tabular-nums; }
+.pt-num-big.p-square span { border-radius: 22px; height: 130px; }
+.pt-num-big.p-none span { background: none; font-size: 120px; }
+.f-sans b, .pt-num-big.f-sans span { font-family: Outfit, system-ui, sans-serif; font-weight: 800; }
+.f-condensed b, .pt-num-big.f-condensed span { font-family: Outfit, system-ui, sans-serif; font-weight: 800; transform: scaleX(.7); }
+.pt-num-big.f-condensed span { transform: none; letter-spacing: -.08em; }
+.f-italic b, .pt-num-big.f-italic span { font-family: Outfit, system-ui, sans-serif; font-weight: 800; font-style: italic; }
+.f-mono b, .pt-num-big.f-mono span { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 700; }
+.f-serif b, .pt-num-big.f-serif span { font-family: Georgia, "Times New Roman", serif; font-weight: 700; }
+.pt-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pt-key { height: 58px; border-radius: 16px; background: var(--surface2); border: 1px solid var(--edge); color: var(--text); font-size: 26px; font-weight: 400; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.pt-key.fn { color: var(--text2); font-size: 20px; }
+.pt-key:active { background: var(--surface3, var(--surface2)); transform: scale(.96); }
+.pt-num-fonts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.pt-num-font, .pt-num-plate { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 4px 12px; border-radius: var(--r-md); background: var(--surface2); border: 2px solid transparent; font-size: 14px; color: var(--text2); }
+.pt-num-font b { font-size: 44px; line-height: 1; color: var(--text); display: inline-block; }
+.pt-num-font.on, .pt-num-plate.on { border-color: var(--accent); color: var(--text); }
+.pt-num-plates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pt-num-plate i { width: 56px; height: 56px; border-radius: 50%; background: var(--text2); }
+.pt-num-plate.p-square i { border-radius: 12px; width: 64px; height: 50px; }
+.pt-num-plate.p-none i { background: none; border: 2px dashed var(--line2); }
+.pt-num-spots { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }

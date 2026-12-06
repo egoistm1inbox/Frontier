@@ -16,6 +16,7 @@ import { CommsService } from './services/comms.js';
 import { NavService } from './services/nav.js';
 import { FeedService } from './services/feed.js';
 import { MarketService } from './services/market.js';
+import { GalleryService } from './services/gallery.js';
 import { Wallpaper } from './gfx/wallpaper.js';
 import { setRendererPreference, getGPU, gpuInfo } from './gfx/gpu.js';
 
@@ -57,6 +58,7 @@ async function boot() {
   OS.services.nav = new NavService();
   OS.services.feed = new FeedService();
   OS.services.market = new MarketService();
+  OS.services.gallery = new GalleryService();
 
   step(65, 'Starting window manager…');
   OS.wm = new WindowManager($('layer'), $('ov-ui'));
@@ -73,11 +75,19 @@ async function boot() {
   const applyWall = () => {
     const s = OS.settings, w = WALLPAPERS.find((x) => x.id === s.get('wallpaper')) || WALLPAPERS[0];
     const canvas = $('wallpaper');
-    if (w.css) {
-      // Static wallpaper: painted by CSS, GPU loop fully stopped.
+    const photo = s.get('wallpaperPhoto');
+    if (photo || w.css) {
+      // Static wallpaper (solid colour or a Gallery photo): painted by CSS, GPU loop fully stopped.
       wp.plain = true; wp.stop(); canvas.style.display = 'none';
-      OS.stage.style.setProperty('--wall', w.css);
       OS.stage.style.setProperty('--wall-dim', String(Math.min(1, s.get('wallpaperDim'))));
+      const tok = (applyWall.tok = (applyWall.tok || 0) + 1);
+      if (!photo) { OS.stage.style.setProperty('--wall', w.css); OS.stage.classList.remove('photo-wall'); return; }
+      OS.services.gallery.url(photo).then((u) => {
+        if (tok !== applyWall.tok) return; // a newer change won
+        if (!u) { OS.stage.style.setProperty('--wall', w.css || '#141517'); OS.stage.classList.remove('photo-wall'); return; }
+        OS.stage.style.setProperty('--wall', `#000 url("${u}") center / cover no-repeat`);
+        OS.stage.classList.add('photo-wall');
+      });
     } else {
       wp.plain = false; canvas.style.display = '';
       OS.stage.style.setProperty('--wall', '#000');
@@ -85,14 +95,19 @@ async function boot() {
       if (!OS.launcher.behind) wp.start();
     }
   };
-  OS.bus.on('settings', applyWall); applyWall();
+  OS.bus.on('settings', (k) => { if (!k || 'wallpaper' in k || 'wallpaperPhoto' in k || 'wallpaperDim' in k || 'theme' in k || 'accent' in k || Object.keys(k).length > 3) applyWall(); }); applyWall();
+  OS.bus.on('gallery:changed', applyWall);
   OS.bus.on('launcher:visible', (v) => (!wp.plain && (v || OS.wm.mode === 'overview') ? wp.start() : wp.stop()));
   if (!wp.plain) wp.start();
 
   installRipple(OS.stage);
   installKeys();
   installDevOverlays();
-  OS.bus.on('wm:changed', ({ mode }) => { $('statusbar').classList.toggle('on-app', mode === 'app'); $('navbar').classList.toggle('on-app', mode === 'app'); });
+  // bars take the app/theme colours over apps and over the full-screen app grid; transparent over the wallpaper
+  let wmMode = 'home', gridOpen = false;
+  const syncBars = () => { const on = wmMode === 'app' || gridOpen; $('statusbar').classList.toggle('on-app', on); $('navbar').classList.toggle('on-app', on); };
+  OS.bus.on('wm:changed', ({ mode }) => { wmMode = mode; syncBars(); });
+  OS.bus.on('launcher:grid', (open) => { gridOpen = !!open; syncBars(); });
 
   step(100, 'Ready');
   setTimeout(() => $('boot').classList.add('gone'), 250);
@@ -119,6 +134,8 @@ function showLock() {
     h('div', { class: 'lk-car' }, h('span', null, icon('bolt', 26), `${Math.round(T.charge)}%`), h('span', null, icon('route', 26), s.dist(T.range * 1000)), h('span', null, icon('sun', 26), s.temp(T.outsideTemp)), h('span', null, icon('drivetrain', 26), OS.services.vehicle.config.drivetrain.layout)),
     notifs,
     h('div', { class: 'lk-hint' }, h('span', { html: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg>' }), 'Swipe up or tap to unlock'));
+  const lp = s.get('lockPhoto');
+  if (lp) OS.services.gallery.url(lp).then((u) => { if (u) lock.prepend(h('img', { class: 'lk-bg', src: u, alt: '' })); });
   OS.stage.append(lock);
   const tick = () => { time.textContent = s.time().replace(/ (AM|PM)/, ''); date.textContent = s.date(); };
   tick(); const t = setInterval(tick, 1000);
