@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontier HMI — Vehicle OS (HTML/WebGPU prototype)</title>
+<link rel="stylesheet" href="./src/hmi.css">
+</head>
+<body>
+<div id="display">
+  <div id="wallpaper" class="carbon"></div>
+  <div class="display-glare"></div>
+
+  <div id="statusbar">
+    <span class="brand"><span class="brand-mark">F</span><b>Frontier</b><span class="brand-os">OS</span></span>
+    <span class="sb-pill ok"><span class="dot"></span>Vehicle linked</span>
+    <span class="spacer"></span>
+    <span class="sb-pill" id="sb-lobby">Lobby 4/6</span>
+    <span class="sb-pill signal" aria-label="5G signal"><i></i><i></i><i></i><i></i><em>5G</em></span>
+    <span class="sb-pill">BT audio</span>
+    <span class="sb-pill batt"><span class="batt-body"><i id="sb-batt-fill"></i></span><b id="sb-batt">82%</b></span>
+    <span class="sb-clock"><b id="sb-clock">--:--</b></span>
+  </div>
+
+  <!-- HOME -->
+  <div id="home" class="screen">
+    <div id="home-hero">
+      <div class="hero-copy">
+        <div class="hero-eyebrow">Frontier OS · Centre Stack</div>
+        <h1 id="hero-title">Ready when you are.</h1>
+        <p id="hero-sub">Vehicle configured, lobby forming, route clear.</p>
+      </div>
+      <div class="hero-stats" id="hero-stats"></div>
+    </div>
+    <div id="widgets">
+      <div class="widget widget-vehicle" id="w-vehicle"></div>
+      <div class="widget" id="w-nav"></div>
+      <div class="widget" id="w-lobby"></div>
+    </div>
+    <div class="section-label">Applications</div>
+    <div id="icon-grid"></div>
+  </div>
+
+  <div id="dock"></div>
+
+  <!-- APP WINDOW -->
+  <div id="app-window" class="hidden">
+    <div id="app-header">
+      <button class="back" id="backBtn" aria-label="Back to Home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="app-heading">
+        <h2 id="app-title">App</h2>
+        <div class="sub" id="app-sub"></div>
+      </div>
+      <div style="flex:1"></div>
+      <span class="chip" id="app-chip">FRONTIER OS</span>
+    </div>
+    <div id="app-body"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div id="brightness-veil"></div>
+  <div id="homebar" title="Home"></div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
