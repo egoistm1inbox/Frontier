@@ -66,6 +66,8 @@ export class Settings {
     // v3 graphite/infographic redesign: move older installs onto the new defaults.
     if (this.v.ui !== 4) {
       Object.assign(this.v, { ui: 4, liveWallpaper: false, accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff', wallpaper: 'graphite', font: 'outfit', fontWeight: 400, iconSize: 116, iconShape: 'squircle' });
+    }
+    if (this.v.language === 'en-ZA') { this.v.language = 'en-GB';
       if (!THEMES.some((t) => t.id === this.v.theme)) this.v.theme = 'midnight';
       this._save();
     }
