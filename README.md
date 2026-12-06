@@ -5,7 +5,7 @@ An Android-style operating system for a vehicle head unit, written in plain HTML
 ## Run
 
 ```bash
-python3 -m http.server 8080
+python3 tools/serve.py        # http.server with caching disabled (port 8080)
 # open http://localhost:8080
 ```
 
