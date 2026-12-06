@@ -37,7 +37,11 @@
 .cf-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .cf-line-t { font-size: 18px; } .cf-line-s { font-size: 15px; color: var(--text3); }
 .cf-note { font-size: 15px; color: var(--text3); line-height: 1.45; }
-.cf-rake svg { width: 100%; height: 120px; display: block; }
+.cf-rake { position: relative; width: 600px; max-width: 100%; height: 150px; margin: 0 auto; }
+.cf-rake-cv { width: 600px; height: 150px; display: block; }
+.cf-rake-lab { position: absolute; inset: 0; pointer-events: none; }
+.cf-rake-lab span { position: absolute; top: 0; transform: translateX(-50%); font-size: 15px; color: var(--text2); }
+.cf-rake-ground { position: absolute; height: 0; border-top: 2px dashed var(--line2); }
 .cf-layouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .cf-layout { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 10px; border-radius: var(--r-md); background: var(--surface2); border: 2px solid transparent; }
 .cf-layout svg { width: 90px; height: 128px; }

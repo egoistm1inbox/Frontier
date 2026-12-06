@@ -16,6 +16,6 @@ export const PLAYERS = [
   { id: 'p14', name: 'Ines Duarte', level: 52, car: 'Lusitano', squad: false, country: 'PT' },
   { id: 'p15', name: 'BoxBoxBox', level: 41, car: 'Pit Viper', squad: false, country: 'AU' },
 ];
-export const ME = { id: 'me', name: 'You', level: 42, car: 'Frontier GT-R' };
+export const ME = { id: 'me', name: 'You', level: 42, car: 'Controlled Integrator' };
 export const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 export const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

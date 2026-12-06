@@ -1,20 +1,18 @@
 // Telemetry: instrument-style live view built from the shared infographic kit.
-//  · Tyres — top-down chassis with bracketed pressures (centre-stack widget style)
+//  · Tyres — top-down render of the vehicle (Controlled Integrator) with state-tinted tyres and bracketed pressures
 //  · Drive — speed, gear, throttle/brake arc and Audi-style speed / heading / RPM tick tapes
-//  · G-force — friction circle with trail;  · Pitch & roll — inclinometers with limit marks
+//  · G-force — friction circle with trail;  · Pitch & roll — side and rear renders of the vehicle on inclinometers
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, clear, button, numHtml } from '../os/ui.js';
 import { s, arcTicks, linearTape, headingTape, gPlot, inclinometer } from '../os/infographics.js';
+import { carGeo } from '../services/vehicle.js';
+import { buildVehicle, loadIntegrator } from '../gfx/integratorMesh.js';
+import { projectVehicle, renderLayer, snapshotVehicle } from '../gfx/vehicleSnapshot.js';
+import { PART } from '../gfx/carMesh.js';
 
 const CARD = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-const TOP_CAR = `<svg viewBox="0 0 220 420" class="tm-chassis">
-  <path d="M60 30 C70 12 150 12 160 30 L172 92 L176 330 C176 372 150 398 110 398 C70 398 44 372 44 330 L48 92 Z" fill="rgba(255,255,255,.035)" stroke="currentColor" stroke-width="2.2"/>
-  <path d="M66 120 C80 108 140 108 154 120 L148 170 L72 170 Z" fill="rgba(255,255,255,.1)" stroke="currentColor" stroke-width="1.4"/>
-  <path d="M74 286 L146 286 L152 318 C130 330 90 330 68 318 Z" fill="rgba(255,255,255,.07)" stroke="currentColor" stroke-width="1.4"/>
-  <path d="M72 170 L72 286 M148 170 L148 286 M110 40 L110 104" stroke="currentColor" stroke-width="1" opacity=".35"/>
-  <path d="M70 52 L150 52 M60 360 L160 360" stroke="currentColor" stroke-width="1" opacity=".3"/>
-</svg>`;
+const TYRE_TINT = { ok: [0.91, 0.91, 0.93], cold: [0.24, 0.57, 1.0], warm: [1.0, 0.82, 0.25], hot: [1.0, 0.23, 0.31] };
 
 export default class TelemetryApp extends App {
   onCreate() {
@@ -28,11 +26,9 @@ export default class TelemetryApp extends App {
 
     // tyres
     this.tyreBoxes = [0, 1, 2, 3].map((i) => h('div', { class: `tm-tb t${i}` }));
-    this.tyreRects = [];
-    const wheels = h('div', { class: 'tm-wheels' });
-    [[44, 70], [176, 70], [44, 268], [176, 268]].forEach(([x, y], i) => { const r = h('i', { class: 'tm-wheel', style: { left: `${(x / 220) * 100}%`, top: `${(y / 420) * 100}%` } }); this.tyreRects[i] = r; wheels.append(r); });
+    this.bodyCv = h('canvas', { class: 'tm-cv' }); this.tyreCv = h('canvas', { class: 'tm-cv' });
     this.tyreFoot = h('div', { class: 'tm-foot' });
-    const tyres = card('Tyres', 'tyres', h('div', { class: 'tm-tyrebox' }, h('div', { class: 'tm-car', html: TOP_CAR }, wheels), ...this.tyreBoxes), this.tyreFoot);
+    const tyres = card('Tyres', 'tyres', h('div', { class: 'tm-tyrebox' }, h('div', { class: 'tm-car' }, this.bodyCv, this.tyreCv), ...this.tyreBoxes), this.tyreFoot);
 
     // drive cluster
     this.speedEl = h('div', { class: 'big-num tm-speed' });
@@ -71,7 +67,28 @@ export default class TelemetryApp extends App {
     this.listen('vehicle:telemetry', (T) => { this.trail.push([T.gLat, T.gLong]); if (this.trail.length > 70) this.trail.shift(); this.maxG.lat = Math.max(this.maxG.lat, Math.abs(T.gLat)); this.maxG.acc = Math.max(this.maxG.acc, T.gLong); this.maxG.brk = Math.max(this.maxG.brk, -T.gLong); });
     this.loop((dt) => this._frame(dt));
     this.every(250, () => this._slow());
+    this.listen('vehicle:paint', () => this._renderCar());
+    this.listen('vehicle:config', () => this._renderCar());
+    loadIntegrator().then(() => this._renderCar());
     this._slow();
+  }
+  // Renders of the real vehicle: top view (body + separately tinted tyres) and side / rear for the inclinometers.
+  _renderCar() {
+    const mesh = buildVehicle(carGeo(this.V.config), this.V.paint);
+    this.top = projectVehicle(mesh, 'top', 220, 470, { pad: 0.03 });
+    renderLayer(this.top, (p) => p !== PART.GROUND && p !== PART.TIRE, { canvas: this.bodyCv });
+    this._tyreKey = null; this._tintTyres();
+    const side = snapshotVehicle(mesh, 'side', 360, 140, { pad: 0.02 }), rear = snapshotVehicle(mesh, 'rear', 240, 140, { pad: 0.02 });
+    this.inP.setImage(side.url, side.proj.box.h / side.proj.box.w);
+    this.inR.setImage(rear.url, rear.proj.box.h / rear.proj.box.w);
+  }
+  _tintTyres() {
+    if (!this.top || !this._tyreState) return;
+    const key = this._tyreState.join();
+    if (key === this._tyreKey) return;
+    this._tyreKey = key;
+    const st = this._tyreState;
+    renderLayer(this.top, (p) => p === PART.TIRE, { canvas: this.tyreCv, glow: true, tint: (p, x, z) => TYRE_TINT[st[(z > 0 ? 0 : 2) + (x > 0 ? 0 : 1)]] });
   }
   onDestroy() { if (this.drive) this.V.releaseDrive('telemetry'); }
   toggleDrive() {
@@ -131,11 +148,12 @@ export default class TelemetryApp extends App {
     const tc = (t) => (t > 95 ? 'hot' : t > 70 ? 'warm' : t < 40 ? 'cold' : 'ok');
     const names = ['Front left', 'Front right', 'Rear left', 'Rear right'];
     let worst = 'ok';
+    this._tyreState = T.tires.map((t) => tc(t.temp));
+    this._tintTyres();
     T.tires.forEach((t, i) => {
       const st = tc(t.temp); if (st === 'hot' || (st !== 'ok' && worst === 'ok')) worst = st;
       const b = this.tyreBoxes[i]; b.className = `tm-tb t${i} ${st}`;
       b.innerHTML = `<span class="kv-k">${names[i]}</span><div class="tm-brk"><em>[</em><span class="big-num">${numHtml(S.pressure(t.pressure, false), 0)}</span><em>]</em></div><div class="tm-tt"><small>${S.pressureUnitLabel()}</small> · ${S.temp(t.temp)}</div>`;
-      this.tyreRects[i].className = `tm-wheel ${st}`;
     });
     this.tyreFoot.innerHTML = `<span class="tm-dot ${worst}"></span>${worst === 'ok' ? 'All tyres in working window' : worst === 'cold' ? 'Tyres below working temperature' : worst === 'warm' ? 'Tyres warm' : 'Tyre overheating'}`;
     this.unitEl.textContent = S.speedUnit();

@@ -1,4 +1,5 @@
 // Frontier OS boot sequence. Order matters: core → UI overlays → services → shell.
+import { loadIntegrator } from './gfx/integratorMesh.js';
 import { OS } from './os/system.js';
 import { Settings, WALLPAPERS } from './os/settings.js';
 import { PackageManager } from './os/packages.js';
@@ -66,7 +67,7 @@ async function boot() {
   OS.navBar = new NavBar($('navbar'));
 
   step(88, 'Initialising graphics…');
-  await getGPU();
+  await Promise.all([getGPU(), loadIntegrator()]);
   const wp = new Wallpaper($('wallpaper'));
   OS.wallpaper = wp;
   const applyWall = () => {

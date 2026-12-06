@@ -145,7 +145,7 @@ export class Shade {
     clear(this.vehEl).append(
       item('Battery', Math.round(v.charge), '%'),
       item('Range', S.dist(v.range * 1000).split(' ')[0], S.dist(v.range * 1000).split(' ')[1]),
-      item('Cabin', S.temp(21).replace(/°.*/, ''), S.temp(21).replace(/^-?\d+/, '')),
+      item('Cabin', S.temp(Math.round(v.cabinTemp ?? 21)).replace(/°.*/, ''), S.temp(Math.round(v.cabinTemp ?? 21)).replace(/^-?\d+/, '')),
       item('Tyres', S.pressure(v.tires?.[0]?.pressure ?? 230, false), S.pressureUnitLabel()));
   }
   _renderList() {

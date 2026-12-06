@@ -34,7 +34,7 @@ const WHEELBASE = 2.62;
 const AXLE_F = WHEELBASE / 2, AXLE_R = -WHEELBASE / 2;
 const WHEEL_R = 0.345;
 
-class MeshBuilder {
+export class MeshBuilder {
   constructor() { this.data = []; this.idx = []; this.edges = []; this.n = 0; this.m = mat4.identity(); this.mirror = false; }
   setMatrix(m) { this.m = m; this.mirror = (m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5])) < 0; }
   vert(p, nrm, col, mat, part) {
@@ -47,6 +47,20 @@ class MeshBuilder {
     this.data.push(x, y, z, n[0], n[1], n[2], col[0], col[1], col[2], mat.metallic, mat.rough, mat.emissive || 0, mat.pearl || 0, part);
     return this.n++;
   }
+  /** Fast path: append `count` corners (pos3/nrm3 in typed arrays) as triangles under the current matrix. */
+  bulkTris(pos, nrm, count, col, mat, part) {
+    const m = this.m, d = this.data, base = this.n;
+    for (let i = 0; i < count; i++) {
+      const o = i * 3, px = pos[o], py = pos[o + 1], pz = pos[o + 2], nx0 = nrm[o], ny0 = nrm[o + 1], nz0 = nrm[o + 2];
+      const nx = m[0] * nx0 + m[4] * ny0 + m[8] * nz0, ny = m[1] * nx0 + m[5] * ny0 + m[9] * nz0, nz = m[2] * nx0 + m[6] * ny0 + m[10] * nz0;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      d.push(m[0] * px + m[4] * py + m[8] * pz + m[12], m[1] * px + m[5] * py + m[9] * pz + m[13], m[2] * px + m[6] * py + m[10] * pz + m[14],
+        nx / l, ny / l, nz / l, col[0], col[1], col[2], mat.metallic, mat.rough, mat.emissive || 0, mat.pearl || 0, part);
+    }
+    this.n += count;
+    for (let i = 0; i < count; i += 3) this.tri(base + i, base + i + 1, base + i + 2);
+    return base;
+  }
   tri(a, b, c) { if (this.mirror) this.idx.push(a, c, b); else this.idx.push(a, b, c); }
   quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
   line(a, b) { this.edges.push(a, b); }
@@ -56,15 +70,15 @@ class MeshBuilder {
 }
 
 // --- transforms -------------------------------------------------------------
-const T = (x, y, z) => { const m = mat4.identity(); m[12] = x; m[13] = y; m[14] = z; return m; };
-const S = (x, y, z) => { const m = mat4.identity(); m[0] = x; m[5] = y; m[10] = z; return m; };
-const RX = (a) => { const m = mat4.identity(), c = Math.cos(a), s = Math.sin(a); m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m; };
-const RY = (a) => { const m = mat4.identity(), c = Math.cos(a), s = Math.sin(a); m[0] = c; m[2] = -s; m[8] = s; m[10] = c; return m; };
-const RZ = (a) => { const m = mat4.identity(), c = Math.cos(a), s = Math.sin(a); m[0] = c; m[1] = s; m[4] = -s; m[5] = c; return m; };
-const mul = (...ms) => ms.reduce((a, b) => mat4.multiply(a, b));
+export const T = (x, y, z) => { const m = mat4.identity(); m[12] = x; m[13] = y; m[14] = z; return m; };
+export const S = (x, y, z) => { const m = mat4.identity(); m[0] = x; m[5] = y; m[10] = z; return m; };
+export const RX = (a) => { const m = mat4.identity(), c = Math.cos(a), s = Math.sin(a); m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m; };
+export const RY = (a) => { const m = mat4.identity(), c = Math.cos(a), s = Math.sin(a); m[0] = c; m[2] = -s; m[8] = s; m[10] = c; return m; };
+export const RZ = (a) => { const m = mat4.identity(), c = Math.cos(a), s = Math.sin(a); m[0] = c; m[1] = s; m[4] = -s; m[5] = c; return m; };
+export const mul = (...ms) => ms.reduce((a, b) => mat4.multiply(a, b));
 
 // --- primitives -------------------------------------------------------------
-function box(b, c, size, col, mat, part, rot = mat4.identity(), pre = mat4.identity()) {
+export function box(b, c, size, col, mat, part, rot = mat4.identity(), pre = mat4.identity()) {
   const saved = b.m; b.setMatrix(mul(saved, pre, T(c[0], c[1], c[2]), rot));
   const [hx, hy, hz] = [size[0] / 2, size[1] / 2, size[2] / 2];
   const faces = [
@@ -84,7 +98,7 @@ function box(b, c, size, col, mat, part, rot = mat4.identity(), pre = mat4.ident
 }
 
 // Cylinder along local X axis, centered at origin of the given local matrix.
-function cylinder(b, local, r, len, seg, col, mat, part, caps = true, meridianEvery = 4) {
+export function cylinder(b, local, r, len, seg, col, mat, part, caps = true, meridianEvery = 4) {
   const saved = b.m; b.setMatrix(mul(saved, local));
   const h = len / 2, ringA = [], ringB = [];
   for (let i = 0; i <= seg; i++) {
@@ -291,7 +305,7 @@ function buildWheel(b, local, opts, paint, side) {
   box(b, [-0.02, 0, 0], [0.08, 0.06, 0.15], calCol, calMat, PART.CALIPER, mul(RX(ca), T(0, 0, 0.17)), local);
 }
 
-function wingMesh(b, paint, level, enabled) {
+export function wingMesh(b, paint, level, enabled) {
   if (!enabled) return;
   const c = hexToRgb(paint.accent.color), f = FINISHES[paint.accent.finish] || FINISHES.carbon;
   const m = { metallic: f.metallic, rough: f.rough, pearl: f.pearl };
@@ -301,7 +315,7 @@ function wingMesh(b, paint, level, enabled) {
   for (const x of [-0.94, 0.94]) box(b, [x, y + 0.02, z], [0.02, 0.16, 0.38], c, m, PART.WING);
 }
 
-function buildInternals(b, opts) {
+export function buildInternals(b, opts) {
   const metal = [0.5, 0.52, 0.55], mm = { metallic: 0.8, rough: 0.4 };
   // chassis tub
   for (const x of [-0.58, 0.58]) box(b, [x, 0.24, 0], [0.08, 0.1, 3.6], metal, mm, PART.CHASSIS);
@@ -363,7 +377,7 @@ function buildInternals(b, opts) {
   tube(b, [-0.5, 0.32, AXLE_F + 0.12], [0.5, 0.32, AXLE_F + 0.12], 0.025, metal, mm, PART.SUSPENSION, 8);
 }
 
-function groundMesh(b) {
+export function groundMesh(b) {
   const m = { metallic: 0, rough: 1 }, c = [0, 0, 0], s = 9;
   const a = b.vert([-s, 0, -s], [0, 1, 0], c, m, PART.GROUND), bb = b.vert([s, 0, -s], [0, 1, 0], c, m, PART.GROUND);
   const cc = b.vert([s, 0, s], [0, 1, 0], c, m, PART.GROUND), d = b.vert([-s, 0, s], [0, 1, 0], c, m, PART.GROUND);
@@ -392,7 +406,7 @@ export function buildCar(geo = {}, paint = DEFAULT_PAINT) {
   groundMesh(shell);
   const rf = g.rideFront / 1000, rr = g.rideRear / 1000;
   const lift = (rf + rr) / 2, pitch = Math.atan2(rr - rf, WHEELBASE);
-  const bodyM = mul(T(0, lift, 0), RX(-pitch));
+  const bodyM = mul(T(0, lift, 0), RX(pitch)); // +pitch drops the nose (+z) when the rear sits higher
   shell.setMatrix(bodyM); buildBody(shell, paint);
   shell.setMatrix(bodyM); wingMesh(shell, paint, g.wing, g.wingEnabled);
   inner.setMatrix(bodyM); buildInternals(inner, g);

@@ -77,7 +77,7 @@ export default class SettingsApp extends App {
     return this.page_(
       section('Wireless', this.sw('Wi-Fi', 'wifi', S.get('wifi') ? 'Connected to Frontier-Pit-5G' : 'Off', 'wifi'),
         S.get('wifi') ? h('div', { class: 'set-nets' }, ...nets.map(([n, bars, lock], i) => row({ icon: 'wifi', title: n, subtitle: i === 0 ? 'Connected · 866 Mbps' : lock ? 'Secured' : 'Open', trailing: i === 0 ? icon('check', 22) : lock ? icon('lock', 20) : null, onClick: i ? async () => { const pw = lock ? await OS.ui.prompt(`Connect to ${n}`, '', 'Password') : ''; if (pw !== null) OS.ui.toast(`Connecting to ${n}…`); } : null }))) : null),
-      section('Bluetooth', this.sw('Bluetooth', 'bluetooth', S.get('bluetooth') ? 'Visible as “Frontier GT-R”' : 'Off', 'bluetooth'),
+      section('Bluetooth', this.sw('Bluetooth', 'bluetooth', S.get('bluetooth') ? 'Visible as “Controlled Integrator”' : 'Off', 'bluetooth'),
         S.get('bluetooth') ? row({ icon: 'headset', title: 'Team headset', subtitle: 'Connected · Comms audio', trailing: h('span', { class: 'set-batt' }, '86%') }) : null,
         S.get('bluetooth') ? row({ icon: 'phone', title: 'Driver phone', subtitle: 'Paired' }) : null),
       section('Location', this.sw('Use location', 'location', 'Navigation, proximity comms and nearby lobbies', 'location')),

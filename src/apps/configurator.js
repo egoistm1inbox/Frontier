@@ -5,6 +5,8 @@ import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, clear, button, iconButton, toggle, segmented, chips, slider, row } from '../os/ui.js';
 import { CarView } from '../gfx/carView.js';
 import { PART } from '../gfx/carMesh.js';
+import { buildVehicle } from '../gfx/integratorMesh.js';
+import { projectVehicle, renderLayer } from '../gfx/vehicleSnapshot.js';
 import { computeStats, carGeo, makeRatios, deepMerge, PRESETS } from '../services/vehicle.js';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -130,6 +132,7 @@ export default class ConfiguratorApp extends App {
     const ks = path.split('.'); let o = this.draft;
     while (ks.length > 1) o = o[ks.shift()];
     o[ks[0]] = v;
+    if (path.startsWith('suspension.ride')) this._rakeDraw?.();
     this._changed();
   }
   _changed() { this._update(); clearTimeout(this._rb); this._rb = setTimeout(() => this._rebuild(), 60); }
@@ -244,7 +247,7 @@ export default class ConfiguratorApp extends App {
     const s = this.draft.suspension, mm = (v) => `${v > 0 ? '+' : ''}${v} mm`, deg = (v) => `${v.toFixed(1)}°`;
     const rakeMm = s.rideRear - s.rideFront;
     return [
-      this._card('Ride height', h('div', { class: 'cf-rake', html: this._rakeSvg(s) }), h('div', { class: 'cf-note' }, `Rake ${rakeMm > 0 ? '+' : ''}${rakeMm} mm · ${s.rideFront < -10 ? 'Very low — avoid kerbs' : s.rideFront > 35 ? 'Raised — rough terrain ready' : 'Track-friendly'}`),
+      this._card('Ride height', this._rakeView(s), h('div', { class: 'cf-note' }, `Rake ${rakeMm > 0 ? '+' : ''}${rakeMm} mm · ${s.rideFront < -10 ? 'Very low — avoid kerbs' : s.rideFront > 35 ? 'Raised — rough terrain ready' : 'Track-friendly'}`),
         h('div', { class: 'cf-pair-g' }, this._sl('suspension.rideFront', 'Front', -40, 60, 1, mm), this._sl('suspension.rideRear', 'Rear', -40, 60, 1, mm))),
       this._card('Springs & dampers',
         this._pair('Spring rate', 'suspension.springFront', 'suspension.springRear', 60, 240, 5, (v) => `${v} N/mm`),
@@ -255,13 +258,23 @@ export default class ConfiguratorApp extends App {
         this._pair('Toe', 'suspension.toeFront', 'suspension.toeRear', -0.5, 0.5, 0.05, (v) => `${v > 0 ? '+' : ''}${v.toFixed(2)}°`, 'Positive = toe-in')),
     ];
   }
-  _rakeSvg(s) {
-    const f = 54 - s.rideFront * 0.35, r = 54 - s.rideRear * 0.35;
-    return `<svg viewBox="0 0 600 120"><line x1="0" y1="104" x2="600" y2="104" stroke="var(--line2)" stroke-width="2" stroke-dasharray="6 6"/>
-      <path d="M70 ${r} L120 ${r - 22} L250 ${(r + f) / 2 - 44} L380 ${(r + f) / 2 - 44} L470 ${f - 18} L540 ${f - 4} L545 ${f + 14} L60 ${r + 14} Z" fill="rgba(var(--accent-rgb),.12)" stroke="var(--accent)" stroke-width="2.5"/>
-      <circle cx="140" cy="84" r="20" fill="none" stroke="var(--text2)" stroke-width="4"/><circle cx="460" cy="84" r="20" fill="none" stroke="var(--text2)" stroke-width="4"/>
-      <line x1="140" y1="84" x2="140" y2="${r + 14}" stroke="var(--accent2)" stroke-width="3"/><line x1="460" y1="84" x2="460" y2="${f + 14}" stroke="var(--accent2)" stroke-width="3"/>
-      <text x="460" y="22" fill="var(--text2)" font-size="15" text-anchor="middle">F ${s.rideFront > 0 ? '+' : ''}${s.rideFront}</text><text x="140" y="22" fill="var(--text2)" font-size="15" text-anchor="middle">R ${s.rideRear > 0 ? '+' : ''}${s.rideRear}</text></svg>`;
+  // Side render of the real vehicle at the set ride heights (exaggerated ×3 so millimetres are visible).
+  _rakeView(s) {
+    const cv = h('canvas', { class: 'cf-rake-cv' }), lab = h('div', { class: 'cf-rake-lab' });
+    const el = h('div', { class: 'cf-rake' }, cv, lab);
+    const draw = () => {
+      const geo = { ...carGeo(this.draft), rideFront: this.draft.suspension.rideFront * 3, rideRear: this.draft.suspension.rideRear * 3 };
+      const mesh = buildVehicle(geo, this.V.paint);
+      if (!this._rakeFrame) this._rakeFrame = projectVehicle(buildVehicle({ ...geo, rideFront: 60 * 3, rideRear: 60 * 3 }, this.V.paint), 'side', 600, 150, { pad: 0.04 }).frame;
+      const proj = projectVehicle(mesh, 'side', 600, 150, { frame: this._rakeFrame });
+      renderLayer(proj, (p) => p !== PART.GROUND, { canvas: cv });
+      const d = this.draft.suspension, fmt = (v) => `${v > 0 ? '+' : ''}${v}`;
+      const [gx0] = proj.toPx(-3, 0), [gx1] = proj.toPx(3, 0), gy = proj.toPx(0, 0)[1];
+      lab.innerHTML = `<i class="cf-rake-ground" style="top:${gy}px;left:${gx0}px;width:${gx1 - gx0}px"></i><span style="left:${proj.toPx(-1.25, 0)[0]}px">R ${fmt(d.rideRear)}</span><span style="left:${proj.toPx(1.29, 0)[0]}px">F ${fmt(d.rideFront)}</span>`;
+    };
+    this._rakeDraw = () => { cancelAnimationFrame(this._rakeRaf); this._rakeRaf = requestAnimationFrame(draw); };
+    this._rakeDraw();
+    return el;
   }
   _drivetrain() {
     const d = this.draft.drivetrain;

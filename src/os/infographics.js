@@ -115,17 +115,27 @@ export function arcGauge({ size = 520, min = 0, max = 8, majors = 8, minors = 5,
 const SIDE = 'M-92 10 C-90 -2 -76 -6 -58 -8 L-34 -26 C-20 -33 22 -34 38 -27 L64 -10 C80 -8 90 -2 92 10 L92 16 L-92 16 Z';
 const REAR = 'M-54 22 L-54 -2 L-44 -10 L-32 -34 C-22 -40 22 -40 32 -34 L44 -10 L54 -2 L54 22 Z';
 /** Inclinometer (Audi style): side arcs with ticks + red limit marks, horizon, rotating car silhouette. */
-export function inclinometer({ view = 'side', size = 300, limit = 30 }) {
+export function inclinometer({ view = 'side', size = 300, limit = 30, image = null }) {
   const c = size / 2, R = size * 0.44;
-  const car = view === 'side'
+  // The vehicle is either a rendered image of the real model (setImage) or the line-art fallback.
+  const art = view === 'side'
     ? s('g', {}, s('path', { d: SIDE, fill: 'rgba(255,255,255,.04)', stroke: 'var(--text)', 'stroke-width': 2.4, 'stroke-linejoin': 'round' }),
       s('path', { d: 'M-30 -22 L30 -22 L46 -10 L-46 -10 Z', fill: 'rgba(255,255,255,.12)' }),
-      s('circle', { cx: -56, cy: 16, r: 14, fill: '#0f1012', stroke: 'var(--text)', 'stroke-width': 2.4 }), s('circle', { cx: 56, cy: 16, r: 14, fill: '#0f1012', stroke: 'var(--text)', 'stroke-width': 2.4 }),
-      s('path', { d: 'M0 -34 L0 -70', stroke: 'var(--text2)', 'stroke-width': 1.5 }))
+      s('circle', { cx: -56, cy: 16, r: 14, fill: '#0f1012', stroke: 'var(--text)', 'stroke-width': 2.4 }), s('circle', { cx: 56, cy: 16, r: 14, fill: '#0f1012', stroke: 'var(--text)', 'stroke-width': 2.4 }))
     : s('g', {}, s('path', { d: REAR, fill: 'rgba(255,255,255,.04)', stroke: 'var(--text)', 'stroke-width': 2.4, 'stroke-linejoin': 'round' }),
       s('path', { d: 'M-28 -30 L28 -30 L36 -12 L-36 -12 Z', fill: 'rgba(255,255,255,.12)' }),
-      s('rect', { x: -60, y: 14, width: 18, height: 16, rx: 3, fill: 'var(--text)' }), s('rect', { x: 42, y: 14, width: 18, height: 16, rx: 3, fill: 'var(--text)' }),
-      s('path', { d: 'M0 -38 L0 -72', stroke: 'var(--text2)', 'stroke-width': 1.5 }));
+      s('rect', { x: -60, y: 14, width: 18, height: 16, rx: 3, fill: 'var(--text)' }), s('rect', { x: 42, y: 14, width: 18, height: 16, rx: 3, fill: 'var(--text)' }));
+  const img = s('image', { preserveAspectRatio: 'xMidYMax meet' });
+  const mast = s('path', { d: view === 'side' ? 'M0 -34 L0 -70' : 'M0 -38 L0 -72', stroke: 'var(--text2)', 'stroke-width': 1.5 });
+  const car = s('g', {}, art, img, mast);
+  const setImage = (url, aspect = 0.4) => {
+    if (!url) { art.style.display = ''; img.removeAttribute('href'); return; }
+    const w = R * (view === 'side' ? 1.86 : 1.36), hh = w * aspect;
+    img.setAttribute('href', url); img.setAttribute('x', -w / 2); img.setAttribute('y', 34 - hh); img.setAttribute('width', w); img.setAttribute('height', hh);
+    mast.setAttribute('d', `M0 ${34 - hh - 2} L0 ${34 - hh - 34}`);
+    art.style.display = 'none';
+  };
+  if (image) setImage(image.url, image.aspect);
   const tilt = s('g', { transform: `translate(${c} ${c + 18})` }, s('path', { d: `M${-R} 34 H${R}`, stroke: 'var(--bad)', 'stroke-width': 1.6 }), car);
   const sideArcs = s('g');
   for (const sgn of [-1, 1]) {
@@ -139,7 +149,7 @@ export function inclinometer({ view = 'side', size = 300, limit = 30 }) {
   const mL = mk(180), mR = mk(0);
   const el = s('svg', { class: 'ig ig-incl', viewBox: `0 0 ${size} ${size}` }, sideArcs, s('path', { d: `M${c - R + 20} ${c + 52}H${c + R - 20}`, stroke: 'var(--tick2)', 'stroke-dasharray': '4 6' }), tilt, ind);
   return {
-    el,
+    el, setImage,
     set(deg) {
       const a = Math.max(-40, Math.min(40, deg * 2.5));
       tilt.setAttribute('transform', `translate(${c} ${c + 18}) rotate(${(view === 'side' ? -a : a).toFixed(2)})`);

@@ -10,7 +10,7 @@ export function makeRatios(gears, first = 3.36, top = 0.68) {
 }
 
 export const DEFAULT_CONFIG = {
-  name: 'Frontier GT-R',
+  name: 'Controlled Integrator',
   suspension: { rideFront: 0, rideRear: 5, springFront: 120, springRear: 110, bump: 6, rebound: 7, arbFront: 6, arbRear: 4, camberFront: -2.2, camberRear: -1.6, toeFront: 0.0, toeRear: 0.15 },
   drivetrain: { layout: 'AWD', split: 35, diff: 'lsd', preload: 60, accelLock: 45, decelLock: 25 },
   gearbox: { type: 'auto', gears: 7, ratios: makeRatios(7), finalDrive: 3.42, shiftMode: 'sport', launch: true, paddles: true },
@@ -83,6 +83,7 @@ export function carGeo(c) {
 export class VehicleService {
   constructor() {
     this.config = deepMerge(DEFAULT_CONFIG, OS.storage.get('vehicle.config', {}));
+    if (this.config.name === 'Frontier GT-R') this.config.name = DEFAULT_CONFIG.name; // the vehicle is now the Controlled Integrator model
     this.paint = deepMerge(DEFAULT_PAINT, OS.storage.get('vehicle.paint', {}));
     this.presets = OS.storage.get('vehicle.presets', []);
     this.garage = OS.storage.get('vehicle.garage', []);

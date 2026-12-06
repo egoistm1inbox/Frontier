@@ -65,8 +65,11 @@ export class NavBar {
     this.rightEl = h('div', { class: 'nb-right' });
     root.append(this.leftEl, this.centerEl, this.rightEl);
     const btn = (name, label, fn) => { const b = h('button', { class: `nav-btn nb-${name}`, title: label, 'aria-label': label, html: glyph(name, 34) }); b.addEventListener('click', () => { OS.audio?.uiSound('tap'); fn(); }); return b; };
-    // One UI order: Recents · Home · Back
+    // App grid · Recents · Home · Back
+    this.appsBtn = btn('apps', 'App grid', () => { OS.shade.close(); OS.launcher.toggleDrawer(); });
+    OS.bus.on('launcher:grid', (open) => this.appsBtn.classList.toggle('on', open));
     this.centerEl.append(
+      this.appsBtn,
       btn('navRecents', 'Recent apps', () => { OS.shade.close(); OS.wm.toggleOverview(); }),
       btn('navHome', 'Home', () => { OS.shade.close(); OS.launcher.closeDrawer(); OS.wm.home(); OS.launcher.goPage(0); }),
       btn('navBack', 'Back', () => OS.wm.back()));

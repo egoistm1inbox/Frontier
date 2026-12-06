@@ -1,7 +1,8 @@
 // CarView: interactive vehicle viewport. WebGPU backend with a Canvas2D software fallback.
 import { getGPU, fitCanvas } from './gpu.js';
 import { CAR_WGSL } from './shaders.js';
-import { buildCar, PART, SYSTEMS, STRIDE } from './carMesh.js';
+import { PART, SYSTEMS, STRIDE } from './carMesh.js';
+import { buildVehicle, loadIntegrator, integratorReady } from './integratorMesh.js';
 import { mat4, vec3, hexToRgb, clamp } from './math.js';
 
 export const VIEWS = {
@@ -51,7 +52,8 @@ export class CarView {
 
   setCar(geo, paint) {
     this.geo = geo; this.paint = paint;
-    this.mesh = buildCar(geo, paint);
+    this.mesh = buildVehicle(geo, paint);
+    if (!integratorReady()) loadIntegrator().then((ok) => { if (ok && this.geo === geo && this.paint === paint) this.setCar(geo, paint); });
     if (paint && paint.livery) this.livery = paint.livery;
     if (this.backend) this.backend.setMesh(this.mesh);
     this.dirty = true;
