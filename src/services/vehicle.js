@@ -36,14 +36,18 @@ export function deepMerge(a, b) {
   return o;
 }
 
+// Fitted Marketplace parts: additive modifiers on top of the tunable setup (set by the market service).
+let PART_MODS = { power: 0, weight: 0, grip: 0, brake: 0, downforce: 0 };
+export function setPartMods(m) { PART_MODS = { power: 0, weight: 0, grip: 0, brake: 0, downforce: 0, ...m }; }
+
 export function computeStats(c) {
-  const s = c.suspension, d = c.drivetrain, g = c.gearbox, t = c.tires, b = c.brakes, a = c.aero, e = c.engine;
-  const powerKw = 560 * MAP[e.map] * (1 + (e.boost - 1.2) * 0.4) * (e.revLimit / 8200) ** 0.3;
-  const weight = 1460 + (a.wing ? 9 : 0) + (d.layout === 'AWD' ? 35 : 0) + (g.type === 'manual' ? -12 : 0);
+  const s = c.suspension, d = c.drivetrain, g = c.gearbox, t = c.tires, b = c.brakes, a = c.aero, e = c.engine, P = PART_MODS;
+  const powerKw = 560 * MAP[e.map] * (1 + (e.boost - 1.2) * 0.4) * (e.revLimit / 8200) ** 0.3 * (1 + P.power);
+  const weight = 1460 + (a.wing ? 9 : 0) + (d.layout === 'AWD' ? 35 : 0) + (g.type === 'manual' ? -12 : 0) + P.weight;
   const avgW = (t.widthFront + t.widthRear) / 2;
   const pressF = (p) => 1 - Math.abs(p - 215) / 520;
-  const downforce = (a.front * 0.6 + (a.wing ? a.rear : 0) * 0.9) / 100; // 0..1.5
-  let grip = COMPOUND[t.compound] * ((pressF(t.pressFront) + pressF(t.pressRear)) / 2) * (1 + (avgW - 285) / 900);
+  const downforce = (a.front * 0.6 + (a.wing ? a.rear : 0) * 0.9) / 100 + P.downforce; // 0..1.5
+  let grip = COMPOUND[t.compound] * ((pressF(t.pressFront) + pressF(t.pressRear)) / 2) * (1 + (avgW - 285) / 900) * (1 + P.grip);
   const camberOpt = 1 - (Math.abs(s.camberFront + 2.6) + Math.abs(s.camberRear + 1.8)) / 14;
   grip *= camberOpt;
   const cda = 0.6 + downforce * 0.22;
@@ -56,7 +60,7 @@ export function computeStats(c) {
   const accel = Math.max(2.1, (0.5 * weight * 27.78 ** 2) / (powerKw * 1000 * 0.62 * Math.min(1, traction)) + shiftLoss * (g.gears > 6 ? 1 : 1.4) + (g.launch ? 0 : 0.25) + (e.tc === 0 ? 0.3 : 0));
   const mu = grip * (1 + downforce * 0.18);
   const biasPen = 1 - Math.abs(b.bias - 58) / 80;
-  const braking = (27.78 ** 2) / (2 * mu * 9.81 * 1.05 * biasPen * (b.discs === 'carbon' ? 1.04 : 1) * (0.85 + b.pressure / 600));
+  const braking = (27.78 ** 2) / (2 * mu * 9.81 * 1.05 * biasPen * (b.discs === 'carbon' ? 1.04 : 1) * (0.85 + b.pressure / 600) * (1 + P.brake));
   const stiff = (s.springFront + s.springRear) / 2;
   const low = 1 - (s.rideFront + s.rideRear) / 2 / 120;
   const balance = 1 - Math.abs((s.arbFront - s.arbRear) - 1.5) / 12;

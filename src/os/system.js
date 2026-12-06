@@ -28,8 +28,8 @@ export const storage = {
 
 export const OS = {
   name: 'Frontier OS',
-  version: '3.0 · Graphite',
-  build: 'FRT3.261206.graphite',
+  version: '3.1 · Graphite',
+  build: 'FRT31.261206.graphite',
   bus: new EventBus(),
   storage,
   // assigned during boot (main.js)

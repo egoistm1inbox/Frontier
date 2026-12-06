@@ -1,4 +1,4 @@
-// Car Configurator: stage a setup draft against the live car — suspension, drivetrain, gearbox, tyres, brakes, aero, engine.
+// Forge (vehicle setup bench, formerly "Configurator"): stage a setup draft against the live car — suspension, drivetrain, gearbox, tyres, brakes, aero, engine.
 // 3D / x-ray viewer highlights the system being tuned; tapping a part jumps to its section. Changes apply atomically.
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
@@ -48,7 +48,7 @@ export default class ConfiguratorApp extends App {
     this.tab = 'suspension';
     this.previewName = null;
 
-    this.bar = appBar({ title: 'Configurator', subtitle: this.draft.name, onBack: () => OS.wm.back(), actions: [
+    this.bar = appBar({ title: 'Forge', subtitle: this.draft.name, onBack: () => OS.wm.back(), actions: [
       button('Setups', { variant: 'tonal', icon: 'layers', onClick: () => this._setups() }),
       iconButton('save', () => this._savePreset(), { title: 'Save setup' }),
       iconButton('more', (e) => this._more(e.currentTarget), { title: 'More' }),
@@ -173,8 +173,7 @@ export default class ConfiguratorApp extends App {
   _more(anchor) {
     OS.ui.menu(anchor, [
       { label: 'Rename car', icon: 'edit', onClick: async () => { const n = await OS.ui.prompt('Car name', this.V.config.name); if (n) { this.draft.name = n.slice(0, 28); this.V.setConfig({ ...clone(this.V.config), name: this.draft.name }); this.bar.setTitle('Configurator', this.draft.name); } } },
-      { label: 'Share build to Feed', icon: 'share', onClick: () => { OS.services.feed.publish({ type: 'build', text: `My ${this.draft.drivetrain.layout} setup — try it out.`, build: clone(this.draft), buildName: this.previewName || this.draft.name }); OS.ui.toast('Shared to Feed'); } },
-      { label: 'Engine sound…', icon: 'wave', onClick: () => OS.launch('audio') },
+      { label: 'Parts in Marketplace…', icon: 'store', onClick: () => OS.launch('store', { tab: 'parts' }) },
       { label: 'Paint shop…', icon: 'palette', onClick: () => OS.launch('paint') },
       '-',
       { label: 'Reset to factory', icon: 'refresh', danger: true, onClick: async () => { if (await OS.ui.confirm('Reset to factory setup?', 'All sliders return to their defaults. Apply afterwards to keep it.', 'Reset', true)) { const { DEFAULT_CONFIG } = await import('../services/vehicle.js'); this.draft = { ...clone(DEFAULT_CONFIG), name: this.draft.name }; this.previewName = 'Factory'; this._render(); this._changed(); } } },
@@ -354,7 +353,7 @@ export default class ConfiguratorApp extends App {
       this._card('Driver assists',
         this._sl('engine.tc', 'Traction control', 0, 10, 1, (v) => (v ? `Level ${v}` : 'Off')),
         this._line('Stability control', segmented([{ value: 'on', label: 'On' }, { value: 'sport', label: 'Sport' }, { value: 'off', label: 'Off' }], e.esc, (v) => this.set('engine.esc', v)))),
-      this._card('Sound', row({ icon: 'wave', title: 'Engine & exhaust sound', subtitle: `Profile · ${(OS.storage.get('app.audio.state', {}).profile || e.profile || 'v8').toUpperCase()}`, onClick: () => OS.launch('audio'), trailing: icon('forward', 22) })),
+      this._card('Fitted parts', row({ icon: 'store', title: 'Upgrades from Marketplace', subtitle: `${Object.keys(OS.services.market?.fitted || {}).length} parts fitted · they add on top of this setup`, onClick: () => OS.launch('store', { tab: 'owned' }), trailing: icon('forward', 22) })),
     ];
   }
 }

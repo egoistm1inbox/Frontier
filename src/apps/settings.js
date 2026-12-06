@@ -91,12 +91,12 @@ export default class SettingsApp extends App {
       section('Brightness', h('div', { class: 'set-pad' }, slider({ label: 'Screen brightness', min: 0.3, max: 1, step: 0.01, value: S.get('brightness'), fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => this.set('brightness', v) })),
         this.sw('Night light', 'nightLight', 'Tint the screen amber to reduce glare at night', 'moon'),
         this.sw('Eco mode', 'ecoMode', 'Reduce animation and power usage', 'leaf')),
-      section('Home screen', this.sw('Animate live wallpapers', 'liveWallpaper', 'Applies to Aurora and Deep space', 'layers'),
+      section('Home screen',
         h('div', { class: 'set-pad' }, slider({ label: 'Wallpaper brightness', min: 0.3, max: 1.4, step: 0.01, value: S.get('wallpaperDim'), fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => this.set('wallpaperDim', v) }))));
   }
   p_style(S) {
     const sw = h('div', { class: 'accent-grid' }, ...ACCENTS.map((a) => h('button', { class: `accent-sw ${S.get('accentId') === a.id ? 'on' : ''}`, title: a.name, onClick: () => { this.set({ accentId: a.id, accent: a.accent, accent2: a.accent2 }); this._refresh(); } },
-      h('span', { class: 'as-dot', style: { background: `conic-gradient(${a.accent} 0 50%, ${a.accent2} 50% 100%)` } }), h('span', null, a.name))));
+      h('span', { class: 'as-dot', style: { background: a.accent } }), h('span', null, a.name))));
     const custom = h('input', { type: 'color', class: 'color-in', value: S.get('accent'), onchange: (e) => this.set({ accentId: 'custom', accent: e.target.value }) });
     const walls = h('div', { class: 'wall-grid' }, ...WALLPAPERS.map((w) => h('button', { class: `wall-card w-${w.id} ${S.get('wallpaper') === w.id ? 'on' : ''}`, onClick: () => { this.set('wallpaper', w.id); this._refresh(); } }, h('div', { class: 'wc-prev', style: w.css ? { background: w.css } : null }), h('span', null, w.name))));
     const shapes = h('div', { class: 'shape-grid' }, ...ICON_SHAPES.map((s) => h('button', { class: `shape-card ${S.get('iconShape') === s.id ? 'on' : ''}`, onClick: () => { this.set('iconShape', s.id); this._refresh(); } }, (() => { const ic = appIcon('navigation', 72, 'sc-ico'); ic.style.borderRadius = s.radius; return ic; })(), h('span', null, s.name))));
@@ -124,8 +124,7 @@ export default class SettingsApp extends App {
         mix('engine', 'Engine & exhaust', 'engine'), mix('comms', 'Team comms', 'headset'), mix('alerts', 'Alerts & notifications', 'bell'), mix('ui', 'System sounds', 'apps')),
       section('System sounds', this.sw('Touch sounds', 'uiSounds', 'Play a click on taps', 'wave'),
         row({ icon: 'bell', title: 'Test notification sound', onClick: () => A.uiSound('notify') }),
-        row({ icon: 'flag', title: 'Test match alert', onClick: () => A.uiSound('match') })),
-      section('', row({ icon: 'engine', title: 'Vehicle sound design', subtitle: 'Engine character, exhaust, turbo — opens Vehicle Audio', trailing: icon('forward', 22), onClick: () => OS.launch('audio') })));
+        row({ icon: 'flag', title: 'Test match alert', onClick: () => A.uiSound('match') })));
   }
   p_notifications(S) {
     return this.page_(
@@ -177,7 +176,7 @@ export default class SettingsApp extends App {
   }
   p_profile(S) {
     return this.page_(
-      h('div', { class: 'profile-card' }, avatar(S.get('driverName'), 110, 'linear-gradient(135deg, var(--accent), var(--accent2))'), h('div', null, h('h2', null, S.get('driverName')), h('div', { class: 'muted' }, `Level 42 · SR ${OS.services.match.state.rating}`), h('div', { class: 'dim' }, OS.services.vehicle.config.name))),
+      h('div', { class: 'profile-card' }, avatar(S.get('driverName'), 110, 'var(--accent)'), h('div', null, h('h2', null, S.get('driverName')), h('div', { class: 'muted' }, `Level 42 · SR ${OS.services.match.state.rating}`), h('div', { class: 'dim' }, OS.services.vehicle.config.name))),
       section('Profile', row({ icon: 'edit', title: 'Driver name', subtitle: S.get('driverName'), trailing: icon('forward', 22), onClick: async () => { const n = await OS.ui.prompt('Driver name', S.get('driverName')); if (n && n.trim()) this.set('driverName', n.trim().slice(0, 20)); this._refresh(); } })),
       section('Security', this.sw('Lock screen on start', 'lockScreen', 'Show the lock screen when the vehicle starts', 'lock')));
   }

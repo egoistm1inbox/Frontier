@@ -10,11 +10,12 @@ export class StatusBar {
     this.pill = h('div', { class: 'sb-pill' });
     this.right = h('div', { class: 'sb-right' });
     root.append(this.left, this.pill, this.right);
-    root.addEventListener('click', (e) => { if (!e.target.closest('.sb-pill')) OS.shade.toggle(); });
-    let y0 = null;
-    root.addEventListener('pointerdown', (e) => { y0 = e.clientY; });
-    window.addEventListener('pointermove', (e) => { if (y0 != null && (e.clientY - y0) / OS.scale > 40) { y0 = null; OS.shade.show(); } });
-    window.addEventListener('pointerup', () => { y0 = null; });
+    // Tap toggles the control centre; dragging pulls it down with the finger.
+    let y0 = null, dy = 0, dragged = false;
+    root.addEventListener('click', (e) => { if (dragged) { dragged = false; return; } if (!e.target.closest('.sb-pill')) OS.shade.toggle(); });
+    root.addEventListener('pointerdown', (e) => { if (e.target.closest('.sb-pill')) return; y0 = e.clientY; dy = 0; dragged = false; });
+    window.addEventListener('pointermove', (e) => { if (y0 == null) return; dy = (e.clientY - y0) / OS.scale; if (dy > 8) { dragged = true; OS.shade.drag(dy); } });
+    window.addEventListener('pointerup', () => { if (y0 == null) return; y0 = null; if (dragged) OS.shade.release(dy); setTimeout(() => { dragged = false; }, 0); });
     this.pill.addEventListener('click', () => this._pillTap?.());
     const r = () => this.render();
     ['settings', 'notifications:changed', 'match:update', 'nav:update', 'comms:update', 'vehicle:telemetry'].forEach((e) => OS.bus.on(e, r));
@@ -30,12 +31,12 @@ export class StatusBar {
     if (nav?.active && nav.next) {
       this.pill.classList.add('show', 'nav');
       this.pill.append(h('span', { class: 'pill-ic', html: glyph(nav.next.icon, 22) }), h('b', null, s.dist(nav.next.dist)), h('span', null, nav.next.street));
-      this._pillTap = () => OS.launch('navigation');
+      this._pillTap = () => OS.packages.get('navigation') && OS.launch('navigation');
     } else if (match && match.phase !== 'idle') {
       this.pill.classList.add('show', 'match', match.phase);
       const txt = { searching: `Searching · ${fmtDuration(match.searchTime)}`, lobby: `Lobby ${match.players}/${match.maxPlayers} · ${fmtDuration(match.countdown)}`, starting: `Match starting · ${Math.ceil(match.countdown)}`, live: `LIVE · ${match.map} · ${fmtDuration(match.elapsed)}`, results: `Results · P${match.result?.position}` }[match.phase] || match.phase;
       this.pill.append(h('span', { class: 'pill-dot' }), h('span', null, txt));
-      this._pillTap = () => OS.launch('gamecenter');
+      this._pillTap = () => OS.packages.get('gamecenter') && OS.launch('gamecenter');
     }
     if (comms?.speaking) {
       this.pill.classList.add('show');
@@ -69,7 +70,6 @@ export class NavBar {
       btn('navRecents', 'Recent apps', () => { OS.shade.close(); OS.wm.toggleOverview(); }),
       btn('navHome', 'Home', () => { OS.shade.close(); OS.launcher.closeDrawer(); OS.wm.home(); OS.launcher.goPage(0); }),
       btn('navBack', 'Back', () => OS.wm.back()));
-    this.leftEl.append(h('button', { class: 'nav-btn sm', title: 'All apps', onClick: () => OS.launcher.toggleDrawer(), html: glyph('apps', 30) }));
     this._buildRight();
   }
   renderLeft() {}

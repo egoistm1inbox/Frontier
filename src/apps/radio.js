@@ -1,5 +1,5 @@
 // Team Radio: player-to-player voice comms. Channels, push-to-talk / voice activation / open mic,
-// per-member volume & mute, quick callouts and a full transmission log with transcripts.
+// per-member volume & mute and quick callouts.
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, clear, button, iconButton, segmented, slider, toggle, avatar, timeAgo, chips } from '../os/ui.js';
@@ -39,20 +39,17 @@ export default class RadioApp extends App {
     this.speakEl = h('div', { class: 'rd-speaking' });
     const center = h('div', { class: 'rd-center' }, this.lcd, this.speakEl, this.roster,
       h('div', { class: 'rd-console' }, h('div', { class: 'rd-console-side' }, this.muteBtn, this.deafBtn), this.ptt, h('div', { class: 'rd-console-side right' }, this.modeSeg, h('div', { class: 'rd-micmeter' }, h('span', null, 'MIC'), h('div', { class: 'rd-mm' }, this.mmFill = h('i')), this.voxMark = h('em')))));
-    this.logFilter = segmented([{ value: 'channel', label: 'This channel' }, { value: 'all', label: 'All' }], 'channel', (v) => { this.filter = v; this._log(); });
-    this.logEl = h('div', { class: 'rd-log' });
     this.callEl = h('div', { class: 'rd-calls' }, ...CALLOUTS.map(([l, t]) => h('button', { class: 'rd-call', onClick: () => { this.C.quickCall(t); } }, l)));
-    const right = h('div', { class: 'rd-right' }, h('div', { class: 'rd-rhead' }, h('h3', null, 'Transmissions'), this.logFilter), this.logEl, h('div', { class: 'rd-k' }, 'Quick callouts'), this.callEl);
-    this.root.append(this.bar, h('div', { class: 'rd-body' }, this.chList, center, right));
+    center.append(h('div', { class: 'rd-callbar' }, h('span', { class: 'rd-k' }, 'Quick callouts'), this.callEl));
+    this.root.append(this.bar, h('div', { class: 'rd-body' }, this.chList, center));
     this.listen('comms:update', () => this._render());
-    this.every(15000, () => this._log());
     this.loop(() => this._meter());
     this._render();
   }
   onResume() { this.C.unread[this.C.channelId] = 0; this._channels(); }
   onPause() { if (this.C.transmitting === 'ptt') this.C.stopTransmit(); }
 
-  _render() { this._channels(); this._lcd(); this._roster(); this._console(); this._log(); }
+  _render() { this._channels(); this._lcd(); this._roster(); this._console(); }
   _channels() {
     const C = this.C;
     clear(this.chList).append(h('div', { class: 'rd-k' }, 'Channels'), ...CHANNELS.map((ch) => {
@@ -74,7 +71,7 @@ export default class RadioApp extends App {
   }
   _roster() {
     const C = this.C, ms = C.channelMembers();
-    const me = h('div', { class: `rd-mem me ${C.transmitting ? 'speaking' : ''} ${C.selfMuted ? 'muted' : ''}` }, h('div', { class: 'rd-av' }, avatar(OS.settings.get('driverName'), 84, 'linear-gradient(135deg,var(--accent),var(--accent2))'), C.selfMuted ? h('i', { class: 'rd-mute-ic' }, icon('micOff', 18)) : null), h('b', null, 'You'), h('span', null, C.settings.mode === 'ptt' ? 'Push-to-talk' : C.settings.mode === 'vox' ? 'Voice activated' : 'Open mic'));
+    const me = h('div', { class: `rd-mem me ${C.transmitting ? 'speaking' : ''} ${C.selfMuted ? 'muted' : ''}` }, h('div', { class: 'rd-av' }, avatar(OS.settings.get('driverName'), 84, 'var(--accent)'), C.selfMuted ? h('i', { class: 'rd-mute-ic' }, icon('micOff', 18)) : null), h('b', null, 'You'), h('span', null, C.settings.mode === 'ptt' ? 'Push-to-talk' : C.settings.mode === 'vox' ? 'Voice activated' : 'Open mic'));
     clear(this.roster).append(me, ...ms.map((m) => {
       const sp = C.speaking?.id === m.id;
       return h('button', { class: `rd-mem ${sp ? 'speaking' : ''} ${m.muted ? 'muted' : ''}`, onClick: () => this._member(m) },
@@ -105,20 +102,6 @@ export default class RadioApp extends App {
     this.mmFill.style.width = Math.round(lvl * 100) + '%';
     this.ring.style.transform = `scale(${1 + (C.transmitting ? lvl * 0.18 : 0)})`;
   }
-  _log() {
-    const C = this.C;
-    const items = C.log.filter((e) => this.filter === 'all' || e.channel === C.channelId).slice(-40).reverse();
-    clear(this.logEl).append(...items.map((e) => {
-      const ch = CHANNELS.find((c) => c.id === e.channel);
-      return h('div', { class: `rd-entry ${e.self ? 'self' : ''}` },
-        e.self ? avatar(OS.settings.get('driverName'), 44, 'var(--accent)') : avatar(e.from, 44),
-        h('div', { class: 'rd-e-main' },
-          h('div', { class: 'rd-e-h' }, h('b', null, e.from), this.filter === 'all' ? h('span', { class: 'rd-e-ch', style: { color: ch?.color } }, ch?.short) : null, h('span', { class: 'dim' }, timeAgo(e.ts))),
-          h('div', { class: 'rd-e-b' }, waveBars(e.id, 22), h('span', { class: 'rd-e-d' }, `${e.dur.toFixed(1)}s`), e.text ? iconButton('play', () => this._replay(e), { title: 'Replay', size: 20 }) : null),
-          e.text ? h('div', { class: 'rd-e-t' }, e.quick ? icon('bolt', 14) : null, `“${e.text}”`) : h('div', { class: 'rd-e-t dim' }, 'Voice message · no transcript')));
-    }));
-    if (!items.length) this.logEl.append(h('div', { class: 'empty' }, icon('radio', 50), 'No transmissions yet'));
-  }
   _replay(e) {
     if (!('speechSynthesis' in window)) { OS.ui.toast('Playback unavailable'); return; }
     speechSynthesis.cancel();
@@ -131,7 +114,6 @@ export default class RadioApp extends App {
       slider({ label: 'Voice volume', min: 0, max: 200, value: Math.round(m.volume * 100), fmt: (v) => v + '%', onChange: (v) => this.C.setMemberVolume(m.id, v / 100) }),
       h('div', { class: 'rd-macts' },
         button(m.muted ? 'Unmute' : 'Mute for me', { variant: m.muted ? 'filled' : 'tonal', icon: m.muted ? 'volume' : 'volumeOff', onClick: () => { this.C.toggleMemberMute(m.id); close(); } }),
-        button('View profile', { variant: 'tonal', icon: 'person', onClick: () => { close(); OS.launch('feed'); setTimeout(() => OS.wm.foreground?.profile?.(m.id), 400); } }),
         button('Invite to lobby', { variant: 'outline', icon: 'controller', onClick: () => { close(); OS.ui.toast(`Invite sent to ${m.name}`); } })));
     const close = OS.ui.sheet(null, body);
   }

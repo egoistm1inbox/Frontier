@@ -1,48 +1,71 @@
-// Store: browse, search, install/update/uninstall apps; detail pages with screenshots and reviews.
+// Marketplace: vehicle parts (buy → fit/remove, live effect on the car's stats), liveries (unlock in
+// Paint Shop) and apps (install / update / uninstall). Credits wallet lives in the market service.
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
-import { h, icon, appIcon, clear, ViewStack, button, fmtNum, segmented, avatar, timeAgo } from '../os/ui.js';
+import { h, icon, appIcon, clear, ViewStack, button, fmtNum, segmented, avatar, timeAgo, numHtml } from '../os/ui.js';
 import { CATALOG } from '../os/packages.js';
-import { PLAYERS, pick } from '../services/people.js';
+import { PARTS, LIVERIES, SLOTS, CATEGORIES } from '../services/market.js';
+import { computeStats, setPartMods } from '../services/vehicle.js';
+import { PLAYERS } from '../services/people.js';
 
-const REVIEW_TEXT = ['Essential on every drive. Smooth and fast.', 'Love the latest update, much snappier.', 'Works great with the squad, no complaints.', 'Could use more customisation but solid overall.', 'Best app on the platform honestly.', 'Crashed once after an update, fixed now.', 'Clean UI, easy to use with gloves on.', 'Exactly what I needed for race nights.'];
-const WHATS_NEW = { feed: 'Build cards now show performance stats. Faster image loading.', radio: 'New Race Control channel, improved noise suppression and per-player volume.', telemetry: 'New G-G diagram trail and tyre temperature heatmap.' };
+const REVIEW_TEXT = ['Essential on every drive. Smooth and fast.', 'Love the latest update, much snappier.', 'Works great with the squad, no complaints.', 'Could use more customisation but solid overall.', 'Best app on the platform honestly.', 'Clean, quick and does exactly what it says.'];
+const WHATS_NEW = { radio: 'New Race Control channel, improved noise suppression and per-player volume.', telemetry: 'Tyre pressure brackets, heading tape and pitch/roll inclinometers.' };
+const MOD_LABEL = { power: ['power', (v) => `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)}%`], weight: ['kg', (v) => `${v > 0 ? '+' : '−'}${Math.abs(v)}`], grip: ['grip', (v) => `+${Math.round(v * 100)}%`], brake: ['braking', (v) => `+${Math.round(v * 100)}%`], downforce: ['downforce', (v) => `+${Math.round(v * 100)}`] };
+const cr = (n) => `${Math.round(n).toLocaleString('en-US')} CR`;
+const slotOf = (id) => SLOTS.find((s) => s.id === id);
+
+/** Flat side-view car in a livery's colours (no gradients). */
+function carSide(p, w = 360) {
+  const stripe = p.livery?.type === 'twin' ? `<rect x="40" y="70" width="282" height="${Math.max(4, p.livery.width * 60)}" fill="${p.livery.color}"/>`
+    : p.livery?.type === 'side' ? `<rect x="58" y="${88 - (p.livery.offset || 0) * 40}" width="250" height="${Math.max(3, p.livery.width * 60)}" fill="${p.livery.color}"/>` : '';
+  return `<svg viewBox="0 0 360 140" width="${w}" xmlns="http://www.w3.org/2000/svg">
+    <path d="M22 98 Q20 80 40 74 L104 64 Q132 40 170 36 L226 36 Q256 38 282 62 L326 70 Q342 74 342 92 L340 104 L22 104 Z" fill="${p.body.color}"/>
+    <path d="M118 64 Q142 44 172 42 L222 42 Q246 44 266 64 Z" fill="${p.roof.color}"/>
+    <path d="M128 62 Q148 48 172 47 L196 47 L196 62 Z M202 47 L222 47 Q240 49 254 62 L202 62 Z" fill="#0d0e10" opacity=".85"/>
+    ${stripe}
+    <rect x="22" y="100" width="320" height="6" fill="${p.accent.color}"/>
+    ${[88, 274].map((x) => `<circle cx="${x}" cy="104" r="25" fill="#0b0b0c"/><circle cx="${x}" cy="104" r="15" fill="${p.rims.color}"/><circle cx="${x}" cy="104" r="5" fill="#0b0b0c"/><rect x="${x - 12}" y="${92}" width="6" height="9" rx="2" fill="${p.calipers.color}"/>`).join('')}
+  </svg>`;
+}
 
 export default class StoreApp extends App {
   onCreate(intent) {
     useCss('store');
-    this.tab = 'home';
-    this.bar = appBar({ title: 'Store', onBack: () => this.onBack(), actions: [] });
-    this.searchIn = h('input', { class: 'st-search', placeholder: 'Search apps & games', oninput: () => this._search() , onfocus: () => this._search() });
-    this.tabs = segmented([{ value: 'home', label: 'For you' }, { value: 'games', label: 'Games' }, { value: 'apps', label: 'Apps' }, { value: 'updates', label: 'Updates' }, { value: 'library', label: 'Library' }], this.tab, (v) => this.setTab(v), 'st-tabs');
-    this.bar.querySelector('.appbar-titles').after(h('div', { class: 'st-searchbox' }, icon('search', 24), this.searchIn), this.tabs);
+    this.M = OS.services.market; this.V = OS.services.vehicle;
+    this.tab = 'parts'; this.cat = 'all';
+    this.creditsEl = h('div', { class: 'mk-credits' });
+    this.bar = appBar({ title: 'Marketplace', onBack: () => this.onBack(), actions: [this.creditsEl] });
+    this.searchIn = h('input', { class: 'st-search', placeholder: 'Search parts, liveries and apps', oninput: () => this._search(), onfocus: () => this._search() });
+    this.tabs = segmented([{ value: 'parts', label: 'Parts' }, { value: 'liveries', label: 'Liveries' }, { value: 'apps', label: 'Apps' }, { value: 'owned', label: 'Owned' }], this.tab, (v) => this.setTab(v), 'st-tabs');
+    this.bar.querySelector('.appbar-titles').after(h('div', { class: 'st-searchbox' }, icon('search', 22), this.searchIn), this.tabs);
     this.stackRoot = h('div', { class: 'st-main' });
     this.stack = new ViewStack(this.stackRoot);
     this.root.append(this.bar, this.stackRoot);
     this.reviews = this.storageGet('reviews', {});
     this.listen('packages:progress', (p) => this._progress(p));
     this.listen('packages:changed', () => this._rerender());
+    this.listen('market:changed', () => { this._credits(); this._rerender(); });
+    this._credits();
     this.onIntent(intent);
-    if (!this.stack.depth) this.setTab('home');
+    if (!this.stack.depth) this.setTab(this.tab);
   }
   onIntent(intent) {
     if (intent?.tab) { this.tabs.set(intent.tab); this.setTab(intent.tab); }
     if (intent?.app) this.detail(intent.app);
+    if (intent?.item) this.itemDetail(intent.item);
   }
   onBack() {
     if (this.searchIn.value) { this.searchIn.value = ''; this.searchIn.blur(); this.setTab(this.tab); return true; }
     if (this.stack.depth > 1) { this.stack.pop(); this._sync(); return true; }
-    if (this.tab !== 'home') { this.tabs.set('home'); this.setTab('home'); return true; }
+    if (this.tab !== 'parts') { this.tabs.set('parts'); this.setTab('parts'); return true; }
     return false;
   }
+  _credits() { this.creditsEl.innerHTML = ''; this.creditsEl.append(h('span', { class: 'kv-k' }, 'Balance'), h('b', null, cr(this.M.credits))); }
   _sync() { this.bar.showBack(this.stack.depth > 1); }
   setTab(t) { this.tab = t; this.stack.reset(this._tabView(t), { tab: t }); this._sync(); }
+  _viewFor(meta) { return meta.app ? this._detailView(meta.app) : meta.item ? this._itemView(meta.item) : meta.search != null ? this._searchView(meta.search) : this._tabView(meta.tab); }
   _rerender() {
-    // refresh every visible page (buttons/state changed)
-    for (const s of this.stack.stack) {
-      const v = s.meta.app ? this._detailView(s.meta.app) : s.meta.search != null ? this._searchView(s.meta.search) : this._tabView(s.meta.tab);
-      const sc = s.el.scrollTop; s.el.replaceChildren(v); s.el.scrollTop = sc;
-    }
+    for (const s of this.stack.stack) { const sc = s.el.scrollTop; s.el.replaceChildren(this._viewFor(s.meta)); s.el.scrollTop = sc; }
   }
   _search() {
     const q = this.searchIn.value.trim();
@@ -51,12 +74,136 @@ export default class StoreApp extends App {
     else { this.stack.push(this._searchView(q), { search: q }); this._sync(); }
   }
   _searchView(q) {
-    const res = CATALOG.filter((p) => (p.name + p.category + p.tagline + p.dev).toLowerCase().includes(q.toLowerCase()));
+    const t = q.toLowerCase();
+    const parts = PARTS.filter((p) => (p.name + p.brand + slotOf(p.slot).name).toLowerCase().includes(t));
+    const livs = LIVERIES.filter((l) => l.name.toLowerCase().includes(t));
+    const apps = CATALOG.filter((p) => (p.name + p.category + p.tagline + p.dev).toLowerCase().includes(t));
+    const none = !parts.length && !livs.length && !apps.length;
     return h('div', { class: 'st-page' }, h('h2', { class: 'st-h' }, `Results for “${q}”`),
-      res.length ? h('div', { class: 'st-list' }, ...res.map((p) => this._row(p))) : h('div', { class: 'empty' }, icon('search', 56), `No apps match “${q}”`));
+      none ? h('div', { class: 'empty' }, icon('search', 56), `Nothing matches “${q}”`) : null,
+      parts.length ? h('section', { class: 'st-shelf' }, h('div', { class: 'card-title plain' }, 'Parts'), h('div', { class: 'mk-grid' }, ...parts.map((p) => this._partCard(p)))) : null,
+      livs.length ? h('section', { class: 'st-shelf' }, h('div', { class: 'card-title plain' }, 'Liveries'), h('div', { class: 'mk-lgrid' }, ...livs.map((l) => this._liveryCard(l)))) : null,
+      apps.length ? h('section', { class: 'st-shelf' }, h('div', { class: 'card-title plain' }, 'Apps'), h('div', { class: 'st-list' }, ...apps.map((p) => this._row(p)))) : null);
   }
 
-  // ---- install button with live progress ------------------------------------
+  // ---- parts -------------------------------------------------------------------
+  _statsWith(mods) {
+    const cur = this.M.mods();
+    setPartMods(mods); const s = computeStats(this.V.config); setPartMods(cur);
+    return s;
+  }
+  _modsIf(part, on) {
+    const m = { power: 0, weight: 0, grip: 0, brake: 0, downforce: 0 };
+    const fitted = { ...this.M.fitted };
+    if (on) fitted[part.slot] = part.id; else if (fitted[part.slot] === part.id) delete fitted[part.slot];
+    for (const id of Object.values(fitted)) { const p = this.M.part(id); for (const k in p.mods) m[k] += p.mods[k]; }
+    return m;
+  }
+  _modChips(p) {
+    return h('div', { class: 'mk-mods' }, ...Object.entries(p.mods).map(([k, v]) => {
+      const good = k === 'weight' ? v < 0 : v > 0;
+      return h('span', { class: `delta ${good ? 'ok' : 'bad'}` }, `${MOD_LABEL[k][1](v)} ${MOD_LABEL[k][0]}`);
+    }));
+  }
+  _partAction(p, big) {
+    const M = this.M, stop = (fn) => (e) => { e.stopPropagation(); fn(); };
+    if (!M.isOwned(p.id)) return button(big ? `Buy · ${cr(p.price)}` : 'Buy', { small: !big, disabled: !M.canAfford(p.id), onClick: stop(() => this._buy(p)) });
+    if (M.isFitted(p.id)) return button(big ? 'Remove from car' : 'Fitted', { small: !big, variant: big ? 'outline' : 'tonal', icon: big ? null : 'check', onClick: stop(() => { M.remove(p.id); OS.ui.toast(`${p.name} removed`); }) });
+    return button(big ? 'Fit to car' : 'Fit', { small: !big, variant: 'filled', onClick: stop(() => { M.fit(p.id); OS.ui.toast(`${p.name} fitted`); }) });
+  }
+  async _buy(it) {
+    const M = this.M;
+    if (!M.canAfford(it.id)) { OS.ui.toast('Not enough credits'); return; }
+    const ok = await OS.ui.confirm(`Buy ${it.name}?`, `${cr(it.price)} will be taken from your balance of ${cr(M.credits)}.`, `Buy · ${cr(it.price)}`);
+    if (!ok) return;
+    if (M.buy(it.id)) OS.ui.toast(M.part(it.id) ? `${it.name} added to your garage` : `${it.name} is now in Paint Shop`);
+  }
+  _partCard(p) {
+    const s = slotOf(p.slot), M = this.M;
+    return h('div', { class: `mk-card rip ${M.isFitted(p.id) ? 'fitted' : ''}`, onClick: () => this.itemDetail(p.id) },
+      h('div', { class: 'mk-card-top' }, h('span', { class: 'mk-ic' }, icon(s.glyph, 28)), h('span', { class: 'kv-k' }, s.name), M.isOwned(p.id) ? h('span', { class: 'mk-own' }, M.isFitted(p.id) ? 'Fitted' : 'Owned') : null),
+      h('div', { class: 'mk-name' }, p.name), h('div', { class: 'mk-brand' }, p.brand),
+      this._modChips(p),
+      h('div', { class: 'mk-foot' }, h('span', { class: 'mk-price' }, M.isOwned(p.id) ? '' : cr(p.price)), this._partAction(p)));
+  }
+  _buildSummary() {
+    const st = computeStats(this.V.config), n = Object.keys(this.M.fitted).length;
+    const kv = (k, html) => h('div', { class: 'mk-sum-i' }, h('span', { class: 'kv-k' }, k), h('b', { class: 'big-num', html }));
+    return h('div', { class: 'mk-sum card' },
+      h('div', { class: 'card-title' }, `${this.V.config.name} · current build`),
+      h('div', { class: 'mk-sum-row' },
+        kv('Power', numHtml(Math.round(st.powerHp), 0, 'hp')), kv('Weight', numHtml(Math.round(st.weight), 0, 'kg')),
+        kv('0–100', numHtml(st.accel, 2, 's')), kv('Top speed', numHtml(Math.round(st.topSpeed), 0, 'km/h')),
+        kv('Parts fitted', numHtml(n, 0, `/${SLOTS.length}`))));
+  }
+  _partsView() {
+    const cat = CATEGORIES.find((c) => c.id === this.cat) || CATEGORIES[0];
+    const list = PARTS.filter((p) => !cat.slots || cat.slots.includes(p.slot));
+    const chipRow = h('div', { class: 'chips' }, ...CATEGORIES.map((c) => h('button', { class: `chip ${c.id === this.cat ? 'on' : ''}`, onClick: () => { this.cat = c.id; this._rerender(); } }, c.label)));
+    return h('div', { class: 'st-page' }, this._buildSummary(), chipRow, h('div', { class: 'mk-grid' }, ...list.map((p) => this._partCard(p))));
+  }
+  itemDetail(id) { if (!this.M.item(id)) return; this.stack.push(this._itemView(id), { item: id }); this._sync(); }
+  _itemView(id) {
+    const M = this.M, p = M.part(id);
+    if (!p) return this._liveryView(M.livery(id));
+    const s = slotOf(p.slot), cur = this._statsWith(M.mods()), nxt = this._statsWith(this._modsIf(p, !M.isFitted(p.id)));
+    const fitted = M.isFitted(p.id), other = M.fitted[p.slot] && !fitted ? M.part(M.fitted[p.slot]) : null;
+    const rows = [['Power', 'powerHp', 0, 'hp', 1], ['Weight', 'weight', 0, 'kg', -1], ['0–100 km/h', 'accel', 2, 's', -1], ['Top speed', 'topSpeed', 0, 'km/h', 1], ['Braking 100–0', 'braking', 1, 'm', -1], ['Handling', 'handling', 0, '', 1]];
+    const [a, b] = fitted ? [nxt, cur] : [cur, nxt]; // always show "without → with"
+    return h('div', { class: 'st-page mk-detail' },
+      h('div', { class: 'mk-d-head' }, h('span', { class: 'mk-ic big' }, icon(s.glyph, 64)),
+        h('div', { class: 'mk-d-info' }, h('span', { class: 'kv-k' }, `${s.name} · ${p.brand}`), h('h1', null, p.name), this._modChips(p),
+          h('div', { class: 'st-d-actions' }, this._partAction(p, true), M.isOwned(p.id) ? h('span', { class: 'muted' }, fitted ? 'Fitted to your car' : 'In your garage') : h('span', { class: 'muted' }, `Balance ${cr(M.credits)}`)),
+          other ? h('div', { class: 'mk-note' }, icon('info', 18), `Replaces ${other.name}, which stays in your garage`) : null)),
+      h('div', { class: 'mk-d-cols' },
+        h('div', { class: 'card' }, h('div', { class: 'card-title' }, 'About'), h('p', { class: 'st-desc' }, p.desc)),
+        h('div', { class: 'card' }, h('div', { class: 'card-title' }, 'Effect on your car'),
+          h('div', { class: 'mk-eff' }, h('span', { class: 'kv-k' }), h('span', { class: 'kv-k' }, 'Without'), h('span', { class: 'kv-k' }, 'With part'), h('span', { class: 'kv-k' }, 'Change'),
+            ...rows.flatMap(([k, key, d, u, dir]) => {
+              const dv = b[key] - a[key], good = dv * dir > 0, zero = Math.abs(dv) < Math.pow(10, -d) / 2;
+              return [h('span', { class: 'mk-eff-k' }, k), h('span', { html: numHtml(a[key], d, u) }), h('span', { html: numHtml(b[key], d, u) }),
+                h('span', { class: `delta ${zero ? 'flat' : good ? 'ok' : 'bad'}` }, zero ? '—' : `${dv > 0 ? '+' : '−'}${Math.abs(dv).toFixed(d)}`)];
+            })))));
+  }
+
+  // ---- liveries ----------------------------------------------------------------
+  _liveryAction(l, big) {
+    const M = this.M, stop = (fn) => (e) => { e.stopPropagation(); fn(); };
+    if (!M.isOwned(l.id)) return button(big ? `Buy · ${cr(l.price)}` : 'Buy', { small: !big, disabled: !M.canAfford(l.id), onClick: stop(() => this._buy(l)) });
+    return button(big ? 'Apply in Paint Shop' : 'Apply', { small: !big, variant: 'tonal', onClick: stop(() => OS.launch('paint', { look: l.id })) });
+  }
+  _liveryCard(l) {
+    return h('div', { class: 'mk-lcard rip', onClick: () => this.itemDetail(l.id) },
+      h('div', { class: 'mk-lart', html: carSide(l.paint, 300) }),
+      h('div', { class: 'mk-lrow' }, h('div', null, h('div', { class: 'mk-name' }, l.name), h('div', { class: 'mk-brand' }, this.M.isOwned(l.id) ? 'Owned' : cr(l.price))), this._liveryAction(l)));
+  }
+  _liveryView(l) {
+    const P = l.paint, sw = (k, z) => h('div', { class: 'mk-sw' }, h('i', { style: { background: z.color } }), h('span', { class: 'kv-k' }, k), h('b', null, `${z.color.toUpperCase()} · ${z.finish}`));
+    return h('div', { class: 'st-page mk-detail' },
+      h('div', { class: 'mk-lhero', html: carSide(P, 760) }),
+      h('div', { class: 'mk-d-head' }, h('div', { class: 'mk-d-info' }, h('span', { class: 'kv-k' }, 'Livery'), h('h1', null, l.name),
+        h('div', { class: 'st-d-actions' }, this._liveryAction(l, true), h('span', { class: 'muted' }, this.M.isOwned(l.id) ? 'Unlocked in Paint Shop' : `Balance ${cr(this.M.credits)}`)))),
+      h('div', { class: 'card' }, h('div', { class: 'card-title' }, 'Colours'),
+        h('div', { class: 'mk-sws' }, sw('Body', P.body), sw('Roof', P.roof), sw('Aero & trim', P.accent), sw('Rims', P.rims), sw('Calipers', P.calipers))));
+  }
+  _liveriesView() {
+    return h('div', { class: 'st-page' }, h('div', { class: 'mk-lgrid' }, ...LIVERIES.map((l) => this._liveryCard(l))));
+  }
+
+  // ---- owned -------------------------------------------------------------------
+  _ownedView() {
+    const M = this.M, parts = PARTS.filter((p) => M.isOwned(p.id)), livs = M.ownedLiveries();
+    return h('div', { class: 'st-page' },
+      this._buildSummary(),
+      h('section', { class: 'st-shelf' }, h('div', { class: 'card-title plain' }, `Parts · ${parts.length}`),
+        parts.length ? h('div', { class: 'mk-grid' }, ...parts.map((p) => this._partCard(p))) : h('div', { class: 'mk-empty' }, 'No parts yet. Upgrades you buy appear here and can be fitted or removed at any time.')),
+      h('section', { class: 'st-shelf' }, h('div', { class: 'card-title plain' }, `Liveries · ${livs.length}`),
+        livs.length ? h('div', { class: 'mk-lgrid' }, ...livs.map((l) => this._liveryCard(l))) : h('div', { class: 'mk-empty' }, 'No liveries yet. Bought liveries unlock as looks in Paint Shop.')),
+      M.history.length ? h('section', { class: 'st-shelf' }, h('div', { class: 'card-title plain' }, 'Purchase history'),
+        h('div', { class: 'mk-hist' }, ...M.history.map((x) => h('div', { class: 'mk-hist-r' }, h('span', null, x.name), h('span', { class: 'kv-k' }, timeAgo(x.ts)), h('b', null, `−${cr(x.price)}`))))) : null);
+  }
+
+  // ---- apps --------------------------------------------------------------------
   _actionBtn(p, big) {
     const P = OS.packages, job = P.jobs.get(p.id);
     const wrap = h('div', { class: `st-act ${big ? 'big' : ''}`, dataset: { app: p.id } });
@@ -76,65 +223,22 @@ export default class StoreApp extends App {
   _stars(r, size = 18) { return h('span', { class: 'st-stars' }, ...[1, 2, 3, 4, 5].map((i) => icon(i <= Math.round(r) ? 'starFill' : 'star', size))); }
   _row(p) {
     return h('div', { class: 'st-row rip', onClick: () => this.detail(p.id) },
-      appIcon(p.icon, 84),
-      h('div', { class: 'st-row-main' }, h('div', { class: 'st-row-title' }, p.name), h('div', { class: 'st-row-sub' }, `${p.category} · ${p.dev}`), h('div', { class: 'st-row-meta' }, h('span', null, p.rating.toFixed(1), icon('starFill', 14)), h('span', null, `${p.size} MB`), h('span', null, p.downloads))),
+      appIcon(p.icon, 76),
+      h('div', { class: 'st-row-main' }, h('div', { class: 'st-row-title' }, p.name), h('div', { class: 'st-row-sub' }, `${p.category} · ${p.dev}`), h('div', { class: 'st-row-meta' }, h('span', null, p.rating.toFixed(1), icon('starFill', 14)), h('span', null, `${p.size} MB`), OS.packages.hasUpdate(p.id) ? h('span', { class: 'st-upd-tag' }, 'Update') : null)),
       this._actionBtn(p));
   }
-  _card(p) {
-    return h('div', { class: 'st-card rip', onClick: () => this.detail(p.id) }, appIcon(p.icon, 128), h('div', { class: 'st-card-title' }, p.name), h('div', { class: 'st-card-sub' }, h('span', null, p.rating.toFixed(1)), icon('starFill', 14), h('span', null, `· ${p.size} MB`)));
-  }
-  _shelf(title, items, more) {
-    return h('section', { class: 'st-shelf' }, h('div', { class: 'st-shelf-head' }, h('h2', { class: 'st-h' }, title), more ? button('See all', { variant: 'text', small: true, onClick: more }) : null), h('div', { class: 'st-cards' }, ...items.map((p) => this._card(p))));
+  _appsView() {
+    const P = OS.packages, ups = P.updates();
+    return h('div', { class: 'st-page' },
+      h('div', { class: 'st-upd-head card' }, h('div', null, h('div', { class: 'card-title' }, ups.length ? `${ups.length} update${ups.length > 1 ? 's' : ''} available` : 'All apps up to date'), h('div', { class: 'muted' }, ups.length ? `${ups.reduce((a, p) => a + Math.round(p.size * 0.4), 0)} MB total` : 'Frontier OS checks for updates automatically')),
+        ups.length ? button('Update all', { icon: 'download', onClick: () => ups.forEach((p) => P.update(p.id)) }) : button('Check now', { variant: 'tonal', icon: 'refresh', onClick: () => OS.ui.toast('All apps are up to date') })),
+      h('div', { class: 'st-list' }, ...CATALOG.map((p) => this._row(p))));
   }
   _tabView(t) {
-    const P = OS.packages;
-    if (t === 'home') {
-      const featured = [CATALOG.find((p) => p.id === 'telemetry'), CATALOG.find((p) => p.id === 'tiles2048'), CATALOG.find((p) => p.id === 'configurator')];
-      const hero = h('div', { class: 'st-hero-track' });
-      featured.forEach((p, i) => hero.append(h('div', { class: `st-hero hero-${i}`, style: { '--c': p.color }, onClick: () => this.detail(p.id) },
-        h('div', { class: 'st-hero-txt' }, h('div', { class: 'st-hero-kicker' }, ['Editor’s choice', 'New game', 'Top rated'][i]), h('div', { class: 'st-hero-title' }, p.name), h('div', { class: 'st-hero-sub' }, p.tagline), h('div', { class: 'st-hero-row' }, appIcon(p.icon, 64), this._actionBtn(p))))));
-      return h('div', { class: 'st-page' }, hero,
-        this._shelf('Recommended for your vehicle', CATALOG.filter((p) => p.category === 'Vehicle' || p.id === 'laptimer'), () => { this.tabs.set('apps'); this.setTab('apps'); }),
-        this._shelf('Play in the waiting room', CATALOG.filter((p) => p.type === 'game' || p.id === 'gamecenter'), () => { this.tabs.set('games'); this.setTab('games'); }),
-        this._shelf('Essentials', CATALOG.filter((p) => ['calculator', 'notes', 'radio', 'navigation', 'feed'].includes(p.id))),
-        h('section', { class: 'st-shelf' }, h('h2', { class: 'st-h' }, 'Top charts'), h('div', { class: 'st-chart' }, ...[...CATALOG].sort((a, b) => b.reviews - a.reviews).slice(0, 8).map((p, i) => h('div', { class: 'st-chart-item' }, h('span', { class: 'st-rank' }, i + 1), this._row(p))))));
-    }
-    if (t === 'games') {
-      const games = CATALOG.filter((p) => p.type === 'game' || p.category === 'Games');
-      return h('div', { class: 'st-page' }, h('div', { class: 'st-banner games' }, h('div', null, h('div', { class: 'st-hero-kicker' }, 'Game Center'), h('div', { class: 'st-hero-title' }, 'Never wait bored again'), h('div', { class: 'st-hero-sub' }, 'Games installed here appear inside the matchmaking lobby.')), icon('controller', 120)), h('div', { class: 'st-list' }, ...games.map((p) => this._row(p))));
-    }
-    if (t === 'apps') {
-      const cats = [...new Set(CATALOG.filter((p) => p.type !== 'game').map((p) => p.category))];
-      return h('div', { class: 'st-page' }, ...cats.map((c) => h('section', { class: 'st-shelf' }, h('h2', { class: 'st-h' }, c), h('div', { class: 'st-list' }, ...CATALOG.filter((p) => p.category === c && p.type !== 'game').map((p) => this._row(p))))));
-    }
-    if (t === 'updates') {
-      const ups = P.updates();
-      return h('div', { class: 'st-page' },
-        h('div', { class: 'st-upd-head' }, h('div', null, h('h2', { class: 'st-h' }, ups.length ? `${ups.length} updates available` : 'All apps up to date'), h('div', { class: 'muted' }, ups.length ? `${ups.reduce((a, p) => a + Math.round(p.size * 0.4), 0)} MB total` : 'Last checked just now')),
-          ups.length ? button('Update all', { icon: 'download', onClick: () => ups.forEach((p) => P.update(p.id)) }) : button('Check for updates', { variant: 'tonal', icon: 'refresh', onClick: () => OS.ui.toast('All apps are up to date') })),
-        ups.length ? h('div', { class: 'st-list' }, ...ups.map((p) => h('div', { class: 'st-upd' }, this._row(p), h('div', { class: 'st-upd-notes' }, h('b', null, `What’s new · v${P.updatesAvailable[p.id]}`), h('div', null, WHATS_NEW[p.id] || 'Bug fixes and performance improvements.'))))) : h('div', { class: 'empty' }, icon('check', 64), 'Everything is up to date'));
-    }
-    if (t === 'library') {
-      const inst = P.list(), not = CATALOG.filter((p) => !P.isInstalled(p.id));
-      return h('div', { class: 'st-page' },
-        h('h2', { class: 'st-h' }, `Installed · ${inst.length}`), h('div', { class: 'st-list' }, ...inst.map((p) => this._row(p))),
-        not.length ? h('h2', { class: 'st-h', style: { marginTop: '30px' } }, 'Not installed') : null, h('div', { class: 'st-list' }, ...not.map((p) => this._row(p))));
-    }
-  }
-  _art(p, seed) {
-    // procedural "screenshot" art per app (SVG)
-    const c = p.color, a = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#3e91ff';
-    const lines = Array.from({ length: 8 }, (_, i) => `<path d="M0 ${60 + i * 34} C 200 ${20 + i * 40 + seed * 10}, 400 ${120 + i * 26}, 800 ${40 + i * 38}" stroke="rgba(255,255,255,${0.05 + i * 0.012})" fill="none" stroke-width="2"/>`).join('');
-    return `<svg viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g${p.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="#05070a"/></linearGradient></defs><rect width="800" height="360" fill="url(#g${p.id})"/>${lines}<circle cx="640" cy="120" r="140" fill="${a}" opacity=".14"/></svg>`;
-  }
-  _shots(p) {
-    const items = [0, 1, 2, 3].map((i) => {
-      const k = (p.id.length * 7 + i * 13) % 5;
-      const bars = Array.from({ length: 10 }, (_, j) => `<rect x="${40 + j * 52}" y="${300 - (40 + ((j * 37 + k * 11) % 160))}" width="34" height="${40 + ((j * 37 + k * 11) % 160)}" rx="6" fill="${j % 3 ? 'rgba(255,255,255,.18)' : p.color}"/>`).join('');
-      const ui = i % 2 ? bars : `<circle cx="300" cy="180" r="${90 + k * 8}" fill="none" stroke="${p.color}" stroke-width="16" stroke-dasharray="${300 + k * 60} 900" transform="rotate(-90 300 180)"/><text x="300" y="196" fill="#fff" font-size="54" font-family="sans-serif" text-anchor="middle" font-weight="700">${[128, 7200, 'P1', '4.2'][i]}</text>`;
-      return `<svg viewBox="0 0 600 340"><rect width="600" height="340" rx="22" fill="#0d1015"/><rect x="0" y="0" width="600" height="46" fill="rgba(255,255,255,.04)"/><circle cx="26" cy="23" r="9" fill="${p.color}"/><rect x="48" y="16" width="${120 + k * 20}" height="14" rx="7" fill="rgba(255,255,255,.25)"/>${ui}<rect x="440" y="80" width="130" height="16" rx="8" fill="rgba(255,255,255,.12)"/><rect x="440" y="110" width="90" height="16" rx="8" fill="rgba(255,255,255,.08)"/></svg>`;
-    });
-    return h('div', { class: 'st-shots' }, ...items.map((svg) => h('div', { class: 'st-shot', html: svg })));
+    if (t === 'liveries') return this._liveriesView();
+    if (t === 'apps') return this._appsView();
+    if (t === 'owned') return this._ownedView();
+    return this._partsView();
   }
   detail(id) {
     const p = CATALOG.find((x) => x.id === id); if (!p) return;
@@ -144,29 +248,23 @@ export default class StoreApp extends App {
     const p = CATALOG.find((x) => x.id === id), P = OS.packages;
     const my = this.reviews[id];
     const reviews = [];
-    for (let i = 0; i < 4; i++) { const u = PLAYERS[(id.length * 3 + i * 5) % PLAYERS.length]; reviews.push({ name: u.name, rating: [5, 4, 5, 3][i], text: REVIEW_TEXT[(id.length + i * 3) % REVIEW_TEXT.length], ts: Date.now() - (i + 1) * 86400000 * (2 + i) }); }
-    const dist = [0.68, 0.18, 0.07, 0.03, 0.04];
-    const rateRow = h('div', { class: 'st-rate' }, ...[1, 2, 3, 4, 5].map((n) => h('button', { class: `st-rate-star ${my && n <= my.rating ? 'on' : ''}`, onClick: () => this._writeReview(id, n), html: '' }, icon(my && n <= my.rating ? 'starFill' : 'star', 40))));
+    for (let i = 0; i < 4; i++) { const u = PLAYERS[(id.length * 3 + i * 5) % PLAYERS.length]; reviews.push({ name: u.name, rating: [5, 4, 5, 3][i], text: REVIEW_TEXT[(id.length + i * 3) % REVIEW_TEXT.length], ts: Date.now() - (i + 1) * 86400000 * (i + 2) }); }
+    const rateRow = h('div', { class: 'st-rate' }, ...[1, 2, 3, 4, 5].map((n) => h('button', { class: `st-rate-star ${my && n <= my.rating ? 'on' : ''}`, onClick: () => this._writeReview(id, n) }, icon(my && n <= my.rating ? 'starFill' : 'star', 30))));
     return h('div', { class: 'st-page st-detail' },
-      h('div', { class: 'st-d-head' }, appIcon(p.icon, 160),
+      h('div', { class: 'st-d-head' }, appIcon(p.icon, 140),
         h('div', { class: 'st-d-info' }, h('h1', null, p.name), h('div', { class: 'st-d-dev' }, p.dev), h('div', { class: 'st-d-tag' }, p.tagline),
-          h('div', { class: 'st-d-actions' }, this._actionBtn(p, true), P.isInstalled(id) && !p.system ? button('Uninstall', { variant: 'outline', onClick: async () => { if (await OS.ui.confirm(`Uninstall ${p.name}?`, 'The app and its data will be removed.', 'Uninstall', true)) P.uninstall(id); } }) : null))),
+          h('div', { class: 'st-d-actions' }, this._actionBtn(p, true), P.isInstalled(id) && !p.system ? button('Uninstall', { variant: 'outline', onClick: async () => { if (await OS.ui.confirm(`Uninstall ${p.name}?`, 'The app and its data will be removed.', 'Uninstall', true)) { P.uninstall(id); OS.ui.toast(`${p.name} uninstalled`); } } }) : null))),
       h('div', { class: 'st-d-stats' },
         h('div', null, h('b', null, p.rating.toFixed(1), icon('starFill', 18)), h('span', null, `${fmtNum(p.reviews)} reviews`)),
         h('div', null, h('b', null, p.downloads), h('span', null, 'Downloads')),
         h('div', null, h('b', null, `${p.size} MB`), h('span', null, 'Size')),
         h('div', null, h('b', null, P.isInstalled(id) ? P.version(id) : (P.updatesAvailable[id] || p.version)), h('span', null, 'Version')),
         h('div', null, h('b', null, p.category), h('span', null, 'Category'))),
-      this._shots(p),
-      h('section', { class: 'st-sec' }, h('h2', { class: 'st-h' }, 'About this app'), h('p', { class: 'st-desc' }, p.desc)),
-      P.hasUpdate(id) ? h('section', { class: 'st-sec' }, h('h2', { class: 'st-h' }, 'What’s new'), h('p', { class: 'st-desc' }, WHATS_NEW[id] || 'Bug fixes and performance improvements.')) : null,
-      h('section', { class: 'st-sec' }, h('h2', { class: 'st-h' }, 'Ratings and reviews'),
-        h('div', { class: 'st-ratings' }, h('div', { class: 'st-big-rating' }, h('b', null, p.rating.toFixed(1)), this._stars(p.rating, 22), h('span', null, fmtNum(p.reviews))),
-          h('div', { class: 'st-dist' }, ...dist.map((d, i) => h('div', { class: 'st-dist-row' }, h('span', null, 5 - i), h('div', { class: 'st-dist-bar' }, h('i', { style: { width: d * 100 + '%' } })))))),
+      h('section', { class: 'st-sec' }, h('div', { class: 'card-title plain' }, 'About this app'), h('p', { class: 'st-desc' }, p.desc)),
+      P.hasUpdate(id) ? h('section', { class: 'st-sec' }, h('div', { class: 'card-title plain' }, 'What’s new'), h('p', { class: 'st-desc' }, WHATS_NEW[id] || 'Bug fixes and performance improvements.')) : null,
+      h('section', { class: 'st-sec' }, h('div', { class: 'card-title plain' }, 'Ratings and reviews'),
         P.isInstalled(id) ? h('div', { class: 'st-myrate' }, h('div', null, h('b', null, my ? 'Your review' : 'Rate this app'), h('div', { class: 'muted' }, my ? my.text || 'No comment' : 'Tell others what you think')), rateRow) : null,
-        h('div', { class: 'st-reviews' }, ...reviews.map((r) => h('div', { class: 'st-review' }, h('div', { class: 'st-rv-head' }, avatar(r.name, 44), h('b', null, r.name), this._stars(r.rating, 16), h('span', { class: 'dim' }, timeAgo(r.ts))), h('p', null, r.text))))),
-      h('section', { class: 'st-sec' }, h('h2', { class: 'st-h' }, 'App info'),
-        h('div', { class: 'st-info-grid' }, ...[['Developer', p.dev], ['Permissions', { radio: 'Microphone', navigation: 'Location', feed: 'Network' }[id] || 'None'], ['Requires', 'Frontier OS 1.0+'], ['Content rating', 'Everyone']].map(([k, v]) => h('div', null, h('span', null, k), h('b', null, v))))));
+        h('div', { class: 'st-reviews' }, ...reviews.map((r) => h('div', { class: 'st-review' }, h('div', { class: 'st-rv-head' }, avatar(r.name, 40), h('b', null, r.name), this._stars(r.rating, 16), h('span', { class: 'dim' }, timeAgo(r.ts))), h('p', null, r.text))))));
   }
   async _writeReview(id, rating) {
     const text = await OS.ui.prompt(`Rate ${rating} star${rating > 1 ? 's' : ''}`, this.reviews[id]?.text || '', 'Write a short review (optional)');

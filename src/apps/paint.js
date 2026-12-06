@@ -59,8 +59,9 @@ function colorPicker(initial, onInput) {
 }
 
 export default class PaintApp extends App {
-  onCreate() {
+  onCreate(intent) {
     useCss('paint');
+    this._intent = intent;
     this.V = OS.services.vehicle;
     this.draft = clone(this.V.paint);
     this.zone = 'body';
@@ -83,7 +84,10 @@ export default class PaintApp extends App {
     this.studio = segmented([{ value: 'studio', label: 'Studio', icon: 'sun' }, { value: 'night', label: 'Night', icon: 'moon' }], 'studio', (v) => this._env(v));
     this.zoneTag = h('div', { class: 'pt-zonetag' });
     this.costEl = h('div', { class: 'pt-cost' });
-    const viewer = h('div', { class: 'pt-viewer' }, this.canvas, h('div', { class: 'pt-vtop' }, this.studio, this.viewSeg), this.zoneTag, h('div', { class: 'pt-looks' }, ...LOOKS.map((l) => h('button', { class: 'pt-look', onClick: () => this.commit(() => { this.draft = { ...clone(DEFAULT_PAINT), ...clone(l.paint) }; }, `Applied look “${l.name}”`) }, h('i', { style: { background: `linear-gradient(135deg, ${l.paint.body.color} 55%, ${l.paint.livery.type !== 'none' ? l.paint.livery.color : l.paint.calipers.color} 55%)` } }), l.name))));
+    const viewer = h('div', { class: 'pt-viewer' }, this.canvas, h('div', { class: 'pt-vtop' }, this.studio, this.viewSeg), this.zoneTag, this.looksEl = h('div', { class: 'pt-looks' }));
+    this._renderLooks();
+    this.listen('market:changed', () => this._renderLooks());
+    if (intent?.look) setTimeout(() => this.onIntent(intent), 300);
 
     this.zonesEl = h('div', { class: 'pt-zones' });
     this.editor = h('div', { class: 'pt-editor' });
@@ -101,6 +105,18 @@ export default class PaintApp extends App {
   onResume() { this.view.start(); }
   onPause() { this.view.stop(); }
   onDestroy() { this.ro?.disconnect(); this.view.destroy(); }
+  _looks() { return [...LOOKS, ...(OS.services.market?.ownedLiveries() || []).map((l) => ({ name: l.name, paint: l.paint, bought: true, id: l.id }))]; }
+  _applyLook(l) { this.commit(() => { this.draft = { ...clone(DEFAULT_PAINT), ...clone(l.paint) }; }, `Applied look “${l.name}”`); }
+  _renderLooks() {
+    if (!this.looksEl) return;
+    clear(this.looksEl).append(...this._looks().map((l) => h('button', { class: `pt-look ${l.bought ? 'bought' : ''}`, onClick: () => this._applyLook(l) },
+      h('i', { style: { background: l.paint.body.color, borderColor: l.paint.livery.type !== 'none' ? l.paint.livery.color : l.paint.calipers.color } }), l.name)),
+      h('button', { class: 'pt-look more', onClick: () => OS.launch('store', { tab: 'liveries' }) }, icon('plus', 20), 'More'));
+  }
+  onIntent(intent) {
+    const id = intent?.look; if (!id) return;
+    const l = this._looks().find((x) => x.id === id); if (l) setTimeout(() => this._applyLook(l), 60);
+  }
   onBack() {
     if (!this._dirty() || this._leaving) return false;
     OS.ui.dialog({ title: 'Leave the paint booth?', message: 'Your new paint hasn’t been applied to the car yet.', actions: [{ label: 'Cancel', value: 'c' }, { label: 'Discard', value: 'd', variant: 'text' }, { label: 'Apply', value: 'a', variant: 'filled' }] }).then((v) => {
@@ -229,7 +245,7 @@ export default class PaintApp extends App {
       const G = this.V.garage;
       clear(wrap).append(h('div', { class: 'pt-garage-top' }, h('span', { class: 'muted' }, `${G.length} saved look${G.length === 1 ? '' : 's'}`), button('Save current look', { icon: 'save', onClick: async () => { close(); await this._saveLook(); } })),
         G.length ? h('div', { class: 'pt-garage-grid' }, ...G.map((g, i) => h('div', { class: 'pt-gitem', onClick: () => { close(); this.commit(() => { this.draft = { ...clone(DEFAULT_PAINT), ...clone(g.paint) }; }, `Loaded “${g.name}”`); } },
-          g.thumb ? h('img', { src: g.thumb, alt: '' }) : h('div', { class: 'pt-gph', style: { background: `linear-gradient(135deg, ${g.paint.body.color}, ${g.paint.calipers.color})` } }),
+          g.thumb ? h('img', { src: g.thumb, alt: '' }) : h('div', { class: 'pt-gph', style: { background: g.paint.body.color } }),
           h('div', { class: 'pt-gmeta' }, h('div', null, h('b', null, g.name), h('span', null, `${FIN_LABEL[g.paint.body.finish] || ''} · ${timeAgo(g.ts)}`)),
             iconButton('trash', async (e) => { e.stopPropagation(); if (await OS.ui.confirm(`Delete “${g.name}”?`, 'This look will be removed from your garage.', 'Delete', true)) { this.V.deleteGarage(i); render(); } }))))) : h('div', { class: 'empty' }, icon('folder', 56), 'Your garage is empty', h('span', { class: 'dim' }, 'Save looks to switch between them in one tap')));
     };
@@ -239,8 +255,8 @@ export default class PaintApp extends App {
   _more(anchor) {
     OS.ui.menu(anchor, [
       { label: 'Save look to garage', icon: 'save', onClick: () => this._saveLook() },
-      { label: 'Share to Feed', icon: 'share', onClick: () => { OS.services.feed.publish({ type: 'image', text: 'Fresh out of the paint shop 🎨', art: { seed: Math.floor(Math.random() * 99), palette: [this.draft.calipers.color, this.draft.livery.color], kind: ['garage', 'sunset', 'neon'][Math.floor(Math.random() * 3)] }, paint: clone(this.draft) }); OS.ui.toast('Shared to Feed'); } },
-      { label: 'Tune setup…', icon: 'drivetrain', onClick: () => OS.launch('configurator') },
+      { label: 'Tune setup in Forge…', icon: 'drivetrain', onClick: () => OS.launch('configurator') },
+      { label: 'More liveries…', icon: 'store', onClick: () => OS.launch('store', { tab: 'liveries' }) },
       '-',
       { label: 'Factory paint', icon: 'refresh', onClick: () => this.commit(() => { this.draft = clone(DEFAULT_PAINT); }, 'Factory paint loaded') },
     ], { alignRight: true });

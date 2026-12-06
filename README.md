@@ -16,40 +16,38 @@ Keyboard: `Esc`/`Backspace` back · `Home` or `Alt+H` home · `F3` or `Alt+R` re
 ## System
 
 - **Window manager:** app lifecycle (create / resume / pause / destroy), back stack, and a recents overview of live app cards with swipe-up-to-close and Clear all.
-- **Launcher (One UI style):** a plain wallpaper with a large clock, date, temperature/range and a search pill on the first page; no widgets. Icon pages (4×2 beside the clock, then 6×2), a label-free 5-icon dock, long-press drag-to-rearrange between grid and dock (drag past the last page to add one), and an app drawer with search. The layout is stored under `launcher.v2`.
-- **Status bar and nav bar:** time on the left; notification dots, Bluetooth, Wi-Fi, signal and battery on the right. The nav bar uses the One UI order (Recents · Home · Back), with the app drawer on the left and PTT and volume on the right.
-- **Notifications:** pull-down shade with quick settings, heads-up banners, notifications with tap and button actions, and do-not-disturb.
-- **Packages:** install, update and uninstall through the Store, per-app permissions (mic / location / camera), and an app-info page.
-- **Settings service:** themes (Dark / Dim / Light), accent colours (One Blue by default), fonts and text size, units, language and accessibility, all applied live through CSS variables.
-- **Wallpapers:** static CSS gradients (Nebula, Black, Dusk, Ocean, Moss, Slate) that use no GPU, and two live WebGPU wallpapers (Aurora, Deep space).
+- **Launcher:** a plain solid-colour wallpaper with a large centred clock, the date and temperature/range, and one labelled dock that holds the vehicle's six apps. There is no icon grid and no widgets. Long-press an icon to drag-reorder the dock. Swipe up for the app drawer. The layout is stored under `launcher.v3`.
+- **Status bar and nav bar:** time on the left; notification dots, Bluetooth, Wi-Fi, signal and battery on the right. The nav bar has Recents · Home · Back in the centre, with PTT and volume on the right.
+- **Control centre:** dragging down from the status bar pulls a full-screen panel down with your finger (or tap the status bar). It holds quick-setting tiles, brightness and volume sliders, a vehicle summary (battery, range, cabin, tyres) and the notification list. Drag it up, press Back or press Home to close it.
+- **Notifications:** heads-up banners, notifications with tap and button actions, and do-not-disturb. Notifications from apps that aren't on the vehicle are dropped.
+- **Packages:** install, update and uninstall through the Marketplace, per-app permissions (mic / location / camera), and an app-info page.
+- **Settings service:** themes (Graphite / Black / Light), accent colours, fonts and text size, units, language and accessibility, all applied live through CSS variables.
+- **Wallpapers:** flat solid colours only (Graphite, Carbon, Black, Slate, Ash, Navy, Olive, Oxblood).
 
 ## Apps
 
+Only six apps are registered for now: Forge, Paint Shop, Telemetry, Team Radio, Marketplace and Settings.
+
 | App | What it does |
 |---|---|
-| **Feed** | Social feed: posts, likes, comments, profiles, follow, compose, sharing builds and match results |
-| **Navigation** | Vector city map, search and categories, A* routing with three alternatives, turn-by-turn guidance with a heading-up follow camera, speed limits, simulated driving, saved and recent places, dropped pins |
-| **Game Center** | Matchmaking lobby (modes, queue, ready check, squad) with playable games while you wait: Neon Drift, Lane Rush, Brick Breaker, 2048. Also leaderboards and history |
-| **Store** | Browse, search, details, reviews, install/update with progress, and a library |
-| **Configurator** | Suspension, drivetrain, auto/manual gearbox with editable ratios, tyres, brakes, aero, engine. Live X-ray 3D view, computed performance stats, presets |
-| **Paint Shop** | Per-zone colour (body, roof, trim, rims, calipers, tint), seven finishes, liveries, undo/redo, garage of saved designs, studio and night lighting |
-| **Vehicle Audio** | Synthesised engine and exhaust sound (V8, V12, flat-6, I4 turbo, rotary, EV) with free rev, a drive-cycle pass-by, exhaust/turbo/intake options, cabin vs exterior, and a mixer |
-| **Team Radio** | Voice comms between players: channels, roster, PTT/voice/open-mic, per-member volume and mute, transmission log, six quick callouts, mic test |
-| **Telemetry** | Speed/RPM cluster with a status line, tyre pressures and temperatures, G-G diagram, pitch and roll, test-drive mode |
-| **Lap Timer** | Laps, delta to best, consistency, saved sessions |
-| **Calculator** | Expression parser (no eval), history, memory, and a gear-speed tool that uses the car's real ratios |
-| **Notes** | Pinned and colour-labelled notes, checklists, search, autosave, delete with undo, setup snapshots |
+| **Forge** | The vehicle setup bench (formerly "Configurator"). Suspension, drivetrain, auto/manual gearbox with editable ratios, tyres, brakes, aero, engine. Live X-ray 3D view, computed performance stats, presets |
+| **Paint Shop** | Per-zone colour (body, roof, trim, rims, calipers, tint), finishes, liveries, undo/redo, a garage of saved designs, studio and night lighting. Liveries bought in the Marketplace appear as looks |
+| **Telemetry** | Wire-frame chassis with bracketed tyre pressures, speed numeral with a throttle/brake arc, speed, heading and RPM tapes, G-G plot, pitch and roll, test-drive mode |
+| **Team Radio** | Voice comms between players: channels, roster, PTT/voice/open-mic, per-member volume and mute, quick callouts, mic test |
+| **Marketplace** | **Parts:** 12 upgrades across 8 slots, bought with credits. Fit or remove them at any time; one part per slot. The part page shows the exact effect on power, weight, 0–100, top speed, braking and handling. **Liveries:** 8 paint schemes that unlock in Paint Shop. **Apps:** install, update or uninstall. **Owned:** current build, owned items and purchase history |
 | **Settings** | Network, display, style, fonts, sound, notifications, apps, units, accessibility, profile, system, and developer options |
 
-## Design — v3 "Graphite"
+The code for the retired apps (Feed, Navigation, Game Center, Vehicle Audio, Lap Timer, Calculator, Notes, 2048) is still in `src/apps/`. To bring one back, re-add its entry to `CATALOG` in `src/os/packages.js`.
+
+## Design — v3.1 "Graphite"
 
 The v3 restyle is based on modern instrument-cluster and dashboard references (Audi/Hummer centre stacks and glass data cards):
 
-- **Surfaces:** a graphite gradient background, translucent glass cards with a 1px edge, and large radii (14 / 20 / 30 / 38 px). There are three themes: Graphite (default), Black (OLED) and Light.
+- **Surfaces:** flat solid colours only: no gradient backgrounds, no gradient avatars or icons, and no glows. Solid charcoal cards have a 1px edge and large radii (14 / 20 / 30 / 38 px). There are three themes: Graphite (default), Black (OLED) and Light. App icons are flat graphite tiles with white symbols.
 - **Type:** [Outfit](https://github.com/Outfitio/Outfit-Fonts), bundled in `src/fonts/` under the SIL Open Font License (see `src/fonts/OFL-Outfit.txt`). Large values use thin numerals with a dimmed decimal and unit (`ui.bigNum`, `ui.numHtml`).
 - **Colour:** a monochrome base with a single blue accent (`#3e91ff`) used sparingly. White CTA pills mark primary actions, active chips and switches. Red is kept for limits and warnings.
 - **Cards:** each title has a short coloured bar. Card bodies hold delta chips, key/value lists and segmented tick bars.
-- **Sliders:** a dark rounded track with a filled pill thumb (`||` grip) and the min/max labels inside the track. Vertical sliders are used in the audio mixer.
+- **Sliders:** field style. A value box (editable when the scale is linear) and a unit box sit next to a pill track with a lighter fill and a round white thumb. Colours come from the theme (`--sl-track`, `--sl-fill`, `--sl-thumb`, `--sl-box`, `--sl-unit`). Unlabelled sliders, as in the control centre, show the track only.
 - **Infographics kit** (`src/os/infographics.js`): reusable SVG instruments. Each returns `{el, set}`, so the same calls can map onto a C++ widget layer later.
   - Linear tick tapes with a red zone
   - Compass/heading tape

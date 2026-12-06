@@ -92,28 +92,41 @@ export function chips(options, value, onChange) {
 }
 
 /** Labelled range slider. fmt(v) → display string. */
-export function slider({ label, min = 0, max = 100, step = 1, value = 0, unit = '', fmt, onInput, onChange, cls = '', hint, vertical = false, ends }) {
-  // Raised fill block with a grip on an inset track; the native range input sits on top (invisible)
-  // so keyboard, touch and accessibility behave natively.
-  const f = (v) => (fmt ? fmt(v) : `${+(+v).toFixed(4)}${unit}`);
-  const disp = h('span', { class: 'sl-val' });
-  const input = h('input', { type: 'range', min, max, step, value });
-  const showEnds = ends ?? (label != null && !vertical);
-  const track = h('div', { class: 'sl-track' },
-    h('div', { class: 'sl-fill' }, h('i', { class: 'sl-grip' })),
-    showEnds ? h('span', { class: 'sl-end lo' }, f(min)) : null,
-    showEnds ? h('span', { class: 'sl-end hi' }, f(max)) : null,
-    input);
-  const el = h('div', { class: `slider ${label == null ? 'bare' : ''} ${vertical ? 'vertical' : ''} ${cls}` },
-    label != null ? h('div', { class: 'sl-head' }, h('span', { class: 'sl-label' }, label), disp) : null,
-    track, hint ? h('div', { class: 'sl-hint' }, hint) : null);
-  if (vertical && label == null) el.append(disp);
+export function slider({ label, min = 0, max = 100, step = 1, value = 0, unit = '', fmt, onInput, onChange, cls = '', hint, vertical = false }) {
+  // Field-style slider: [ value | unit ]  (====●      ) — pill track, lighter fill, round thumb.
+  // The native range input sits invisibly over the track so touch, keyboard and a11y stay native.
+  // The value box is an editable field whenever the formatter is linear (typed value maps back).
+  const f = (v) => (fmt ? String(fmt(v)) : `${+(+v).toFixed(4)}${unit}`);
+  const split = (str) => { const m = /^([+\-−]?\d[\d.,]*)\s*(.*)$/.exec(str); return m ? [m[1], m[2]] : [str, '']; };
+  const unitTxt = unit || split(f(max))[1] || split(f(min))[1];
+  const pMin = parseFloat(split(f(min))[0].replace('−', '-')), pMax = parseFloat(split(f(max))[0].replace('−', '-'));
+  const k = max !== 0 ? pMax / max : 1; // display = value * k  (e.g. 0..1 shown as 0..100 %)
+  const linear = Number.isFinite(pMin) && Number.isFinite(pMax) && Math.abs(pMin - min * k) < Math.abs(k * step) + 1e-9;
+  const input = h('input', { type: 'range', min, max, step, value, 'aria-label': label || 'Value' });
+  const track = h('div', { class: 'sl-track' }, h('div', { class: 'sl-fill' }, h('i', { class: 'sl-thumb' })), input);
+  const box = h('input', { class: 'sl-box', type: 'text', inputmode: 'decimal', readOnly: !linear, tabindex: linear ? null : '-1', 'aria-label': (label || 'Value') + ' value' });
+  const unitEl = unitTxt ? h('span', { class: 'sl-unit' }, unitTxt) : null;
+  const withField = label != null && !vertical;
+  const el = h('div', { class: `slider ${withField ? '' : 'bare'} ${vertical ? 'vertical' : ''} ${cls}` },
+    label != null ? h('div', { class: 'sl-head' }, h('span', { class: 'sl-label' }, label)) : null,
+    withField ? h('div', { class: 'sl-row' }, h('div', { class: 'sl-field' }, box, unitEl), track) : track,
+    hint ? h('div', { class: 'sl-hint' }, hint) : null);
+  if (!linear) box.readOnly = true;
   const paint = () => {
     const v = +input.value, p = Math.max(0, Math.min(1, (v - min) / (max - min || 1)));
-    el.style.setProperty('--pf', p.toFixed(4)); el.classList.toggle('full-ish', p > 0.78);
-    input.style.setProperty('--p', p * 100 + '%');
-    disp.textContent = f(v);
+    el.style.setProperty('--pf', p.toFixed(4));
+    if (document.activeElement !== box) box.value = split(f(v))[0].replace(/^(\D+)$/, '$1');
+    if (vertical) el.dataset.val = f(v);
   };
+  const commit = () => {
+    const n = parseFloat(box.value.replace('−', '-').replace(',', '.'));
+    if (!Number.isFinite(n)) { paint(); return; }
+    const raw = Math.max(min, Math.min(max, Math.round((n / k - min) / step) * step + min));
+    input.value = raw; paint(); onInput?.(+input.value); onChange?.(+input.value);
+  };
+  box.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') box.blur(); if (e.key === 'Escape') { paint(); box.blur(); } });
+  box.addEventListener('focus', () => { if (linear) box.select(); });
+  box.addEventListener('blur', () => { if (linear) commit(); });
   input.addEventListener('input', () => { paint(); onInput?.(+input.value); });
   input.addEventListener('change', () => onChange?.(+input.value));
   paint();
@@ -151,7 +164,7 @@ export function section(title, ...kids) {
 export function avatar(name, size = 40, color) {
   const hue = [...name].reduce((a, c) => a + c.charCodeAt(0) * 17, 0) % 360;
   const initials = name.split(/[\s_]/).filter(Boolean).slice(0, 2).map((s) => s[0]).join('').toUpperCase();
-  return h('span', { class: 'avatar', style: { width: size + 'px', height: size + 'px', fontSize: size * 0.38 + 'px', background: color || `linear-gradient(135deg, hsl(${hue} 70% 55%), hsl(${(hue + 40) % 360} 75% 40%))` } }, initials);
+  return h('span', { class: 'avatar', style: { width: size + 'px', height: size + 'px', fontSize: size * 0.38 + 'px', background: color || `hsl(${hue} 28% 34%)` } }, initials);
 }
 
 /** Simple push/pop view stack with slide transitions (Android fragment back stack). */

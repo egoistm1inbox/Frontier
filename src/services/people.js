@@ -1,14 +1,14 @@
 // Shared simulated player roster (would come from the backend in production).
 export const PLAYERS = [
   { id: 'p1', name: 'Vex_Kowalski', level: 48, car: 'Raptor RS', squad: true, country: 'PL' },
-  { id: 'p2', name: 'Thandi.M', level: 61, car: 'Stratos E', squad: true, country: 'ZA' },
+  { id: 'p2', name: 'Mara_V', level: 61, car: 'Stratos E', squad: true, country: 'SE' },
   { id: 'p3', name: 'NightOwl', level: 33, car: 'Hakone GT', squad: true, country: 'JP' },
-  { id: 'p4', name: 'Kofi Asante', level: 27, car: 'Mamba V12', squad: true, country: 'GH' },
+  { id: 'p4', name: 'Jonas Weber', level: 27, car: 'Mamba V12', squad: true, country: 'CH' },
   { id: 'p5', name: 'Lena Brandt', level: 55, car: 'Falke 911', squad: false, country: 'DE' },
   { id: 'p6', name: 'Rook', level: 72, car: 'Atlas Rally', squad: false, country: 'US' },
   { id: 'p7', name: 'Mateo_R', level: 19, car: 'Corsa Lite', squad: false, country: 'AR' },
   { id: 'p8', name: 'Aiko Tanaka', level: 44, car: 'Shinden R', squad: false, country: 'JP' },
-  { id: 'p9', name: 'Sipho Dlamini', level: 38, car: 'Veld Runner', squad: false, country: 'ZA' },
+  { id: 'p9', name: 'Luca Moretti', level: 38, car: 'Dune Runner', squad: false, country: 'IT' },
   { id: 'p10', name: 'Grim_Apex', level: 66, car: 'Banshee X', squad: false, country: 'UK' },
   { id: 'p11', name: 'Priya S', level: 23, car: 'Volt Arrow', squad: false, country: 'IN' },
   { id: 'p12', name: 'Duke Nakamura', level: 80, car: 'Zero GT1', squad: false, country: 'JP' },

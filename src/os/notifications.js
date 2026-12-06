@@ -10,6 +10,7 @@ export class NotificationManager {
     this.muted = new Set(OS.storage.get('notif.muted', []));
   }
   post({ app, title, text, icon: ic, action, actions, silent, ongoing }) {
+    if (app && !OS.packages?.get(app)) return null; // source app isn't on this vehicle
     if (this.muted.has(app)) return null;
     const n = { id: nid++, app, title, text, icon: ic || OS.packages.get(app)?.icon || 'settings', action, actions, ts: Date.now(), ongoing };
     this.list.unshift(n);
@@ -74,24 +75,53 @@ export class Shade {
     this.bright = slider({ label: null, min: 0.3, max: 1, step: 0.01, value: OS.settings.get('brightness'), onInput: (v) => OS.settings.set('brightness', v), cls: 'qs-bright' });
     this.volume = slider({ label: null, min: 0, max: 1, step: 0.01, value: OS.audio?.master ?? 0.7, onInput: (v) => OS.audio?.setMaster(v), cls: 'qs-vol' });
     this.listEl = h('div', { class: 'notif-list' });
-    this.panel.append(this.header,
-      this.tilesEl,
-      h('div', { class: 'qs-sliders' }, h('div', { class: 'qs-sl' }, icon('sun', 24), this.bright), h('div', { class: 'qs-sl' }, icon('volume', 24), this.volume)),
-      h('div', { class: 'notif-head' }, h('span', null, 'Notifications'), h('button', { class: 'btn btn-text btn-sm', onClick: () => OS.notifications.clearAll() }, 'Clear all')),
-      this.listEl,
+    this.vehEl = h('div', { class: 'sh-veh' });
+    const sl = (ic, label, el) => h('div', { class: 'qs-sl' }, h('div', { class: 'qs-sl-h' }, icon(ic, 22), h('span', null, label)), el);
+    this.panel.append(
+      this.header,
+      h('div', { class: 'sh-body' },
+        h('div', { class: 'sh-col left' },
+          this.tilesEl,
+          h('div', { class: 'qs-sliders' }, sl('sun', 'Brightness', this.bright), sl('volume', 'Volume', this.volume)),
+          this.vehEl),
+        h('div', { class: 'sh-col right' },
+          h('div', { class: 'notif-head' }, h('span', null, 'Notifications'), h('button', { class: 'btn btn-text btn-sm', onClick: () => OS.notifications.clearAll() }, 'Clear all')),
+          this.listEl)),
       h('div', { class: 'shade-grip' }));
     this._renderHeader(); this._syncTiles(); this._renderList();
-    // drag up to close
-    let y0 = null;
-    this.panel.addEventListener('pointerdown', (e) => { if (e.target.closest('input,button,.notif')) return; y0 = e.clientY; });
-    window.addEventListener('pointermove', (e) => { if (y0 != null && (e.clientY - y0) / OS.scale < -80) { y0 = null; this.close(); } });
-    window.addEventListener('pointerup', () => { y0 = null; });
+    // drag up anywhere on the panel (outside controls) to close; the panel follows the finger
+    let y0 = null, dy = 0;
+    this.panel.addEventListener('pointerdown', (e) => { if (!this.open || e.target.closest('input,button,.notif,.sl-track')) return; y0 = e.clientY; dy = 0; });
+    window.addEventListener('pointermove', (e) => {
+      if (y0 == null) return;
+      dy = Math.min(0, (e.clientY - y0) / OS.scale);
+      if (dy < -6) { this.root.classList.add('dragging'); this.panel.style.transform = `translateY(${dy}px)`; }
+    });
+    window.addEventListener('pointerup', () => {
+      if (y0 == null) return; y0 = null;
+      this.root.classList.remove('dragging'); this.panel.style.transform = '';
+      if (dy < -140) this.close();
+    });
+  }
+  // Pull-down from the status bar: the panel tracks the finger, then settles open or closed.
+  drag(dy) {
+    if (this.open) return;
+    if (!this.dragging) { this.dragging = true; this._renderHeader(); this._syncTiles(); this._renderList(); this.volume.set(OS.audio?.master ?? 0.7); this.root.classList.add('dragging'); document.body.classList.add('shade-open'); }
+    const H = 1080, y = Math.max(0, Math.min(H, dy * 1.25));
+    this.panel.style.transform = `translateY(${y - H}px)`;
+    this.root.style.setProperty('--pull', (y / H).toFixed(3));
+  }
+  release(dy) {
+    if (!this.dragging) return;
+    this.dragging = false; this.root.classList.remove('dragging'); this.panel.style.transform = ''; this.root.style.removeProperty('--pull');
+    if (dy > 140) this.show(); else document.body.classList.remove('shade-open');
   }
   _renderHeader() {
     const s = OS.settings;
+    const v = OS.services.vehicle?.telemetry;
     clear(this.header).append(
       h('div', { class: 'sh-time' }, s.time()),
-      h('div', { class: 'sh-date' }, s.date()),
+      h('div', { class: 'sh-date' }, h('b', null, s.date()), v ? h('span', null, `${s.temp(v.outsideTemp)} outside`) : null),
       h('div', { class: 'sh-spacer' }),
       h('button', { class: 'icon-btn', title: 'Settings', onClick: () => { this.close(); OS.launch('settings'); }, html: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4L5.3 5.3"/></svg>' }));
   }
@@ -107,6 +137,16 @@ export class Shade {
       t.querySelector('.tile-state').textContent = on ? 'On' : 'Off';
     }
     this.bright?.set(s.get('brightness'));
+    this._renderVehicle();
+  }
+  _renderVehicle() {
+    const v = OS.services.vehicle?.telemetry; if (!v || !this.vehEl) return;
+    const S = OS.settings, item = (k, val, unit) => h('div', { class: 'sh-vi' }, h('span', { class: 'kv-k' }, k), h('b', { class: 'big-num' }, val, unit ? h('small', null, unit) : null));
+    clear(this.vehEl).append(
+      item('Battery', Math.round(v.charge), '%'),
+      item('Range', S.dist(v.range * 1000).split(' ')[0], S.dist(v.range * 1000).split(' ')[1]),
+      item('Cabin', S.temp(21).replace(/°.*/, ''), S.temp(21).replace(/^-?\d+/, '')),
+      item('Tyres', S.pressure(v.tires?.[0]?.pressure ?? 230, false), S.pressureUnitLabel()));
   }
   _renderList() {
     const list = OS.notifications.list;
@@ -132,13 +172,13 @@ export class Shade {
     if (this.open) return;
     this.open = true; this._renderHeader(); this._syncTiles(); this._renderList();
     this.volume.set(OS.audio?.master ?? 0.7);
-    this.root.classList.add('open');
+    this.root.classList.add('open'); document.body.classList.add('shade-open');
     this._rmBack = OS.wm.pushBackHandler(() => { this._rmBack = null; this.close(); });
     OS.bus.emit('shade', true);
   }
   close() {
     if (!this.open) return;
-    this.open = false; this.root.classList.remove('open');
+    this.open = false; this.root.classList.remove('open'); document.body.classList.remove('shade-open');
     if (this._rmBack) { const f = this._rmBack; this._rmBack = null; f(); }
     OS.bus.emit('shade', false);
   }

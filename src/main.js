@@ -14,6 +14,7 @@ import { MatchService } from './services/match.js';
 import { CommsService } from './services/comms.js';
 import { NavService } from './services/nav.js';
 import { FeedService } from './services/feed.js';
+import { MarketService } from './services/market.js';
 import { Wallpaper } from './gfx/wallpaper.js';
 import { setRendererPreference, getGPU, gpuInfo } from './gfx/gpu.js';
 
@@ -54,6 +55,7 @@ async function boot() {
   OS.services.comms = new CommsService();
   OS.services.nav = new NavService();
   OS.services.feed = new FeedService();
+  OS.services.market = new MarketService();
 
   step(65, 'Starting window manager…');
   OS.wm = new WindowManager($('layer'), $('ov-ui'));
@@ -103,7 +105,7 @@ function welcome() {
   if (OS.storage.get('welcomed', false)) return;
   OS.storage.set('welcomed', true);
   setTimeout(() => OS.notifications.post({ app: 'settings', title: 'Welcome to Frontier OS', text: 'Swipe up for all apps · pull down for quick settings · long-press icons to rearrange', action: { app: 'settings' } }), 1500);
-  setTimeout(() => OS.notifications.post({ app: 'store', title: '3 app updates available', text: 'Feed, Team Radio and Telemetry', action: { app: 'store', intent: { tab: 'updates' } } }), 7000);
+  setTimeout(() => { const ups = OS.packages.updates(); if (ups.length) OS.notifications.post({ app: 'store', title: `${ups.length} app update${ups.length > 1 ? 's' : ''} available`, text: ups.map((p) => p.name).join(' and '), action: { app: 'store', intent: { tab: 'apps' } } }); }, 7000);
 }
 
 function showLock() {

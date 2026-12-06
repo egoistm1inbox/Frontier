@@ -1,10 +1,10 @@
-// Launcher: minimal One UI-style home — clock + a few large icons on page 1, extra icon pages,
-// a separate dock, long-press drag-to-rearrange (grid <-> dock), app drawer and page swiping.
+// Launcher: minimal home — a large clock and a single labelled dock holding the vehicle's apps.
+// Long-press drag-to-rearrange inside the dock, app drawer (swipe up) and extra pages only if needed.
 import { OS } from './system.js';
 import { h, icon, appIcon, clear } from './ui.js';
 
-const FIRST = 8, PAGE = 12, DOCK = 5; // page 1: 4x2 beside the clock; other pages: 6x2; dock: 5
-const DEFAULT_DOCK = ['navigation', 'radio', 'gamecenter', 'store', 'settings'];
+const FIRST = 0, PAGE = 12, DOCK = 6; // page 1: clock only (no icon grid); dock: 6 labelled apps
+const DEFAULT_DOCK = ['configurator', 'paint', 'telemetry', 'radio', 'store', 'settings'];
 
 export class Launcher {
   constructor(root, drawerRoot) {
@@ -14,7 +14,7 @@ export class Launcher {
     this.dots = h('div', { class: 'home-dots' });
     this.dockEl = h('div', { class: 'dock' });
     root.append(this.track, this.dots, this.dockEl);
-    const st = OS.storage.get('launcher.v2', null);
+    const st = OS.storage.get('launcher.v3', null);
     this.layout = st?.pages || null; this.dock = st?.dock || null;
     this._normalize();
     this.grids = [];
@@ -27,7 +27,7 @@ export class Launcher {
   }
   _size(pi) { return pi === 0 ? FIRST : PAGE; }
   _list(pi) { return pi === -1 ? this.dock : this.layout[pi]; }
-  _save() { OS.storage.set('launcher.v2', { pages: this.layout, dock: this.dock }); }
+  _save() { OS.storage.set('launcher.v3', { pages: this.layout, dock: this.dock }); }
   _normalize() {
     const installed = OS.packages.list().map((p) => p.id);
     const ok = (id) => (id && installed.includes(id) ? id : null);
@@ -52,9 +52,8 @@ export class Launcher {
     this.clockTime = h('div', { class: 'hc-time' });
     this.clockDate = h('div', { class: 'hc-date' });
     this.clockMeta = h('div', { class: 'hc-meta' });
-    const search = h('button', { class: 'hc-search', onClick: () => this.openDrawer(true) }, icon('search', 28), h('span', null, 'Search'), h('i', { class: 'hc-search-mic' }, icon('mic', 26)));
-    const clock = h('div', { class: 'hp-clock' }, this.clockTime, this.clockDate, this.clockMeta, search);
-    clock.addEventListener('click', (e) => { if (!e.target.closest('.hc-search')) OS.shade.show(); });
+    const clock = h('div', { class: 'hp-clock' }, this.clockTime, this.clockDate, this.clockMeta);
+    clock.addEventListener('click', () => OS.shade.show());
     this.grids = [h('div', { class: 'icon-grid g4', dataset: { page: 0 } })];
     this.pages = [h('div', { class: 'home-page first' }, clock, this.grids[0])];
     this.track.append(...this.pages);
@@ -88,7 +87,7 @@ export class Launcher {
   }
   _icon(id, docked) {
     const pkg = OS.packages.get(id);
-    const el = h('button', { class: `lc-icon ${docked ? 'docked' : ''}`, dataset: { app: id }, title: pkg.name }, appIcon(pkg.icon, 0, 'lc-ico'), docked ? null : h('span', { class: 'lc-label' }, pkg.name));
+    const el = h('button', { class: `lc-icon ${docked ? 'docked' : ''}`, dataset: { app: id }, title: pkg.name }, appIcon(pkg.icon, 0, 'lc-ico'), h('span', { class: 'lc-label' }, pkg.name));
     if (OS.packages.hasUpdate(id)) el.append(h('span', { class: 'lc-badge' }));
     this._bindIcon(el, id);
     return el;
@@ -204,8 +203,6 @@ export class Launcher {
       { label: 'Open', icon: 'forward', onClick: () => OS.launch(id, {}, el.querySelector('.app-ico')) },
       { label: 'App info', icon: 'info', onClick: () => OS.launch('settings', { page: 'appinfo', app: id }) },
     ];
-    if (id === 'navigation') items.push({ label: 'Navigate home', icon: 'home2', onClick: () => OS.launch('navigation', { navigateTo: 'home' }) });
-    if (id === 'gamecenter') items.push({ label: 'Find match', icon: 'search', onClick: () => OS.services.match.find('ranked') });
     if (id === 'radio') items.push({ label: OS.services.comms.selfMuted ? 'Unmute mic' : 'Mute mic', icon: 'micOff', onClick: () => OS.services.comms.setSelfMute(!OS.services.comms.selfMuted) });
     if (OS.packages.hasUpdate(id)) items.push({ label: 'Update', icon: 'download', onClick: () => OS.packages.update(id) });
     if (!pkg.system) items.push('-', { label: 'Uninstall', icon: 'trash', danger: true, onClick: async () => { if (await OS.ui.confirm(`Uninstall ${pkg.name}?`, 'The app and all of its data will be removed.', 'Uninstall', true)) { OS.packages.uninstall(id); OS.ui.toast(`${pkg.name} uninstalled`); } } });

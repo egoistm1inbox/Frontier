@@ -14,8 +14,8 @@
 .tm-car svg { width: 100%; height: 100%; display: block; }
 .tm-wheels { position: absolute; inset: 0; }
 .tm-wheel { position: absolute; width: 12.7%; height: 21%; margin: 0 0 0 -6.35%; border-radius: 10px; background: var(--text2); transition: background .4s, box-shadow .4s; }
-.tm-wheel.ok { background: #e9e9ee; } .tm-wheel.cold { background: var(--accent); box-shadow: 0 0 18px rgba(var(--accent-rgb), .5); }
-.tm-wheel.warm { background: var(--warn); box-shadow: 0 0 18px rgba(255,210,63,.4); } .tm-wheel.hot { background: var(--bad); box-shadow: 0 0 22px rgba(255,59,78,.55); }
+.tm-wheel.ok { background: #e9e9ee; } .tm-wheel.cold { background: var(--accent); }
+.tm-wheel.warm { background: var(--warn); } .tm-wheel.hot { background: var(--bad); }
 .tm-tb { display: flex; flex-direction: column; gap: 4px; z-index: 1; }
 .tm-tb.t1, .tm-tb.t3 { align-items: flex-end; text-align: right; }
 .tm-tb.t0, .tm-tb.t1 { justify-content: flex-start; padding-top: 18px; } .tm-tb.t2, .tm-tb.t3 { justify-content: flex-end; padding-bottom: 18px; }

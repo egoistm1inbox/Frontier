@@ -1,4 +1,6 @@
-.rd-body { flex: 1; display: grid; grid-template-columns: 400px 1fr 560px; min-height: 0; }
+.rd-body { flex: 1; display: grid; grid-template-columns: 420px 1fr; min-height: 0; }
+.rd-callbar { display: flex; align-items: center; gap: 18px; flex: none; }
+.rd-callbar .rd-calls { flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
 .rd-k { font-size: 14px; color: var(--text3); font-weight: 600; padding: 8px 4px; }
 .rd-channels { overflow: auto; padding: 4px 16px 24px 32px; display: flex; flex-direction: column; gap: 6px; }
 .rd-ch { position: relative; display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 40px; text-align: left; }
@@ -24,8 +26,8 @@
 .rd-mem { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 8px; border-radius: var(--r-lg); background: var(--surface); text-align: center; min-width: 0; }
 .rd-mem b { font-size: 16px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rd-mem > span { font-size: 13px; color: var(--text3); display: flex; align-items: center; gap: 6px; }
 .rd-av { position: relative; border-radius: 50%; transition: box-shadow .15s; }
-.rd-mem.speaking .rd-av { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--ok), 0 0 24px rgba(60, 245, 166, .6); animation: rdTalk .5s infinite alternate; }
-.rd-mem.me.speaking .rd-av { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--bad), 0 0 24px rgba(255, 45, 70, .6); }
+.rd-mem.speaking .rd-av { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--ok); animation: rdTalk .5s infinite alternate; }
+.rd-mem.me.speaking .rd-av { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--bad); }
 @keyframes rdTalk { to { transform: scale(1.04); } }
 .rd-mem.muted { opacity: .55; }
 .rd-mute-ic { position: absolute; right: -4px; bottom: -4px; width: 32px; height: 32px; border-radius: 50%; background: var(--bad); color: #fff; display: flex; align-items: center; justify-content: center; border: 3px solid var(--surface); }
@@ -44,7 +46,7 @@
 .rd-ptt.disabled { opacity: .5; }
 .rd-micmeter { position: relative; display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text3); font-weight: 700; }
 .rd-mm { position: relative; flex: 1; height: 12px; border-radius: 6px; background: var(--surface3); overflow: visible; }
-.rd-mm i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: linear-gradient(90deg, var(--ok), var(--warn) 70%, var(--bad)); transition: width .06s; }
+.rd-mm i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: var(--text2); transition: width .06s; }
 .rd-mm em { position: absolute; top: -5px; bottom: -5px; width: 3px; background: #fff; border-radius: 2px; }
 .rd-mm.big { height: 18px; margin: 10px 0; flex: none; }
 .rd-micmeter em { top: -5px; }

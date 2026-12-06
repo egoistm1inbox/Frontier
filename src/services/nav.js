@@ -2,16 +2,16 @@
 import { OS } from '../os/system.js';
 import { rng } from '../gfx/math.js';
 
-const ROW_NAMES = ['Kruger St', 'Voortrekker Rd', 'Elston Ave', 'Princes Ave', 'Woburn Ave', 'Tom Jones St', 'Harpur Ave', 'Bunyan St', 'Mowbray Ave', 'Ampthill Ave', 'Cranbourne Ave', 'Lakefield Ave', 'Rietfontein Rd', 'Pretoria Rd', 'Ridge Rd', 'Bedford Ave', 'Kemston Ave'];
-const COL_NAMES = ['1st Ave', '2nd Ave', '3rd Ave', 'Ash St', 'Birch St', 'Cedar St', 'Delta Rd', 'Ember Ln', 'Fir St', 'Glen Rd', 'Hill St', 'Iris Ave', 'Jade St', 'Kloof Rd', 'Lark St', 'Maple Ave', 'North Rd', 'Oak St', 'Pine Ave', 'Quarry Rd', 'Reef Rd', 'Sable St', 'Tern Ave', 'Umber St'];
+const ROW_NAMES = ['Harbor St', 'Kingsway', 'Elm Ave', 'Union Ave', 'Westgate Ave', 'Mercer St', 'Hudson Ave', 'Baker St', 'Carlton Ave', 'Ashford Ave', 'Brookline Ave', 'Lakefield Ave', 'Riverside Rd', 'Station Rd', 'Ridge Rd', 'Bedford Ave', 'Linden Ave'];
+const COL_NAMES = ['1st Ave', '2nd Ave', '3rd Ave', 'Ash St', 'Birch St', 'Cedar St', 'Delta Rd', 'Ember Ln', 'Fir St', 'Glen Rd', 'Hill St', 'Iris Ave', 'Jade St', 'Knoll Rd', 'Lark St', 'Maple Ave', 'North Rd', 'Oak St', 'Pine Ave', 'Quarry Rd', 'Reed Rd', 'Sable St', 'Tern Ave', 'Umber St'];
 const POI_DEFS = [
   { cat: 'arena', icon: 'arena', names: ['Frontier Arena', 'Velocity Dome', 'Neon Docks Circuit'] },
   { cat: 'garage', icon: 'wrench', names: ['Apex Tuning', 'Torque Works', 'Redline Garage', 'Boost Lab', 'Camber & Co'] },
-  { cat: 'fuel', icon: 'fuel', names: ['VoltCharge Hub', 'Shell Rietfontein', 'Engen Ridge', 'Supercharge North', 'Fuel Stop 24'] },
-  { cat: 'food', icon: 'food', names: ['Pit Stop Diner', 'Bunny Chow Co.', 'The Grid Café', 'Braai Republic', 'Nitro Coffee', 'Lakeside Grill'] },
+  { cat: 'fuel', icon: 'fuel', names: ['VoltCharge Hub', 'Fuel Point West', 'Ridge Fuel', 'Supercharge North', 'Fuel Stop 24'] },
+  { cat: 'food', icon: 'food', names: ['Pit Stop Diner', 'Noodle Bar', 'The Grid Café', 'Smokehouse 88', 'Nitro Coffee', 'Lakeside Grill'] },
   { cat: 'parking', icon: 'parking', names: ['Arena Parking', 'Central Garage P', 'Mall Parking', 'Lakeside P'] },
   { cat: 'pit', icon: 'flag', names: ['Pit Lane East', 'Pit Lane West'] },
-  { cat: 'shop', icon: 'star', names: ['Northmead Mall', 'Lakefield Centre', 'Parts & Performance', 'Racing Wear'] },
+  { cat: 'shop', icon: 'star', names: ['Northgate Mall', 'Lakefield Centre', 'Parts & Performance', 'Racing Wear'] },
 ];
 export const CATEGORIES = [
   { id: 'arena', label: 'Arenas', icon: 'arena' }, { id: 'garage', label: 'Garages', icon: 'wrench' }, { id: 'fuel', label: 'Charge & Fuel', icon: 'fuel' },

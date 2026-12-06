@@ -25,18 +25,16 @@ export const THEMES = [
   { id: 'graphite', name: 'Black' },
   { id: 'day', name: 'Light' },
 ];
-// `css` wallpapers are static and cheap (default); `mode` wallpapers are animated GPU shaders.
+// Wallpapers are flat solid colours (the GPU live wallpaper modes are kept in gfx/ but not offered).
 export const WALLPAPERS = [
-  { id: 'graphite', name: 'Graphite', css: 'radial-gradient(ellipse 90% 75% at 50% 112%, #3a3b40 0%, #222326 42%, #121315 72%, #0b0b0c 100%)' },
-  { id: 'carbon', name: 'Carbon', css: 'radial-gradient(ellipse 80% 60% at 50% -10%, #26272b 0%, #0f1012 55%, #050506 100%)' },
-  { id: 'nebula', name: 'Nebula', css: 'radial-gradient(ellipse 70% 80% at 92% 115%, rgba(62,145,255,.38), transparent 70%), radial-gradient(ellipse 55% 65% at 0% -10%, rgba(130,95,255,.24), transparent 70%), #000' },
+  { id: 'graphite', name: 'Graphite', css: '#141517' },
+  { id: 'carbon', name: 'Carbon', css: '#0c0c0d' },
   { id: 'black', name: 'Black', css: '#000' },
-  { id: 'dusk', name: 'Dusk', css: 'linear-gradient(165deg, #0a0f1f 0%, #171633 50%, #2b1a3d 100%)' },
-  { id: 'ocean', name: 'Ocean', css: 'radial-gradient(ellipse 120% 90% at 50% 125%, #0f4166 0%, #071a2c 50%, #020509 100%)' },
-  { id: 'forest', name: 'Moss', css: 'radial-gradient(ellipse 110% 90% at 20% 120%, #10402e 0%, #06180f 55%, #010403 100%)' },
-  { id: 'slate', name: 'Slate', css: 'linear-gradient(180deg, #23252b 0%, #0d0e10 100%)' },
-  { id: 'aurora', name: 'Aurora (live)', mode: 1 },
-  { id: 'stars', name: 'Deep space (live)', mode: 4 },
+  { id: 'slate', name: 'Slate', css: '#1d2025' },
+  { id: 'ash', name: 'Ash', css: '#2a2b2e' },
+  { id: 'navy', name: 'Navy', css: '#0d1521' },
+  { id: 'olive', name: 'Olive', css: '#16180f' },
+  { id: 'oxblood', name: 'Oxblood', css: '#1e0f11' },
 ];
 export const ICON_SHAPES = [
   { id: 'squircle', name: 'Squircle', radius: '30%' },
@@ -50,15 +48,15 @@ const DEFAULTS = {
   theme: 'midnight', accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff',
   font: 'outfit', fontScale: 1, fontWeight: 400, boldText: false,
   iconShape: 'squircle', iconSize: 116, iconLabels: true,
-  wallpaper: 'graphite', wallpaperDim: 1, liveWallpaper: true,
+  wallpaper: 'graphite', wallpaperDim: 1, liveWallpaper: false,
   brightness: 1, nightLight: false,
   animations: 'full', animScale: 1,
   uiSounds: true, touchVolume: 0.5, headsUp: true, dnd: false,
-  speedUnit: 'kmh', tempUnit: 'c', pressureUnit: 'psi', distUnit: 'km', clock24: true, language: 'en-ZA',
+  speedUnit: 'kmh', tempUnit: 'c', pressureUnit: 'psi', distUnit: 'km', clock24: true, language: 'en-GB',
   wifi: true, bluetooth: true, location: true, ecoMode: false,
   highContrast: false, largeTouch: false, reduceTransparency: false,
   renderer: 'auto', showFps: false, layoutBounds: false, developer: false, showTouches: false,
-  driverName: 'Nomad', lockScreen: true, ui: 3,
+  driverName: 'Nomad', lockScreen: true, ui: 4,
 };
 
 export class Settings {
@@ -66,8 +64,8 @@ export class Settings {
     this.v = { ...DEFAULTS, ...OS.storage.get('settings', {}) };
     // v2 design refresh: move old installs onto the new minimal defaults.
     // v3 graphite/infographic redesign: move older installs onto the new defaults.
-    if (this.v.ui !== 3) {
-      Object.assign(this.v, { ui: 3, accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff', wallpaper: 'graphite', font: 'outfit', fontWeight: 400, iconSize: 116, iconShape: 'squircle' });
+    if (this.v.ui !== 4) {
+      Object.assign(this.v, { ui: 4, liveWallpaper: false, accentId: 'blue', accent: '#3e91ff', accent2: '#8cbcff', wallpaper: 'graphite', font: 'outfit', fontWeight: 400, iconSize: 116, iconShape: 'squircle' });
       if (!THEMES.some((t) => t.id === this.v.theme)) this.v.theme = 'midnight';
       this._save();
     }
