@@ -2,7 +2,7 @@
 import { OS } from './system.js';
 
 export const CATALOG = [
-  { id: 'store', name: 'Marketplace', icon: 'store', category: 'Tools', system: true, version: '41.2.0', size: 22, rating: 4.4, reviews: 9022, downloads: '100M+', dev: 'Frontier Systems', tagline: 'Apps for your vehicle', desc: 'Discover, install, update and manage apps for Frontier OS.', color: '#e3142d', load: () => import('../apps/store.js') },
+  { id: 'store', name: 'Marketplace', icon: 'store', category: 'Tools', system: true, version: '41.2.0', size: 22, rating: 4.4, reviews: 9022, downloads: '100M+', dev: 'Frontier Systems', tagline: 'Games, magazines, themes and liveries', desc: 'Buy games, magazines, theme packs and liveries with your credits, and keep your apps up to date.', color: '#e3142d', load: () => import('../apps/store.js') },
   { id: 'configurator', name: 'Tune', icon: 'configurator', category: 'Vehicle', system: true, version: '1.8.0', size: 140, rating: 4.9, reviews: 31004, downloads: '10M+', dev: 'Frontier Motorsport', tagline: 'Tune suspension, drivetrain and gearbox', desc: 'Tune is the full vehicle setup bench with live X-ray visualisation: ride height, springs, dampers, anti-roll bars, camber, drivetrain layout and torque split, differential, automatic or manual gearbox with editable ratios, tyres, brakes, aero and engine maps.', color: '#0f2a30', load: () => import('../apps/configurator.js') },
   { id: 'paint', name: 'Paint', icon: 'paint', category: 'Vehicle', system: true, version: '2.2.0', size: 96, rating: 4.8, reviews: 22118, downloads: '10M+', dev: 'Frontier Motorsport', tagline: 'Colours, finishes and liveries', desc: 'Paint every zone of your vehicle — body, roof, aero, rims and calipers — with gloss, metallic, pearl, satin, matte, chrome or carbon finishes. Add racing liveries and save looks to your garage.', color: '#2d7dff', load: () => import('../apps/paint.js') },
   { id: 'radio', name: 'Team Radio', icon: 'radio', category: 'Communication', system: true, version: '4.0.1', size: 31, rating: 4.5, reviews: 15530, downloads: '10M+', dev: 'Frontier Systems', tagline: 'Push-to-talk comms with your squad', desc: 'Low-latency voice comms between players. Channels, push-to-talk or voice activation, per-player volume, quick callouts and a full transmission log.', color: '#5866a0', load: () => import('../apps/radio.js') },
@@ -10,10 +10,16 @@ export const CATALOG = [
   { id: 'gallery', name: 'Gallery', icon: 'gallery', category: 'Tools', system: true, version: '1.0.0', size: 12, rating: 4.6, reviews: 4210, downloads: '50M+', dev: 'Frontier Systems', tagline: 'Photos and wallpapers', desc: 'Browse photos by album, import pictures, capture renders of your vehicle and set any photo as the home or lock screen wallpaper.', color: '#ff7a45', load: () => import('../apps/gallery.js') },
   // installable
   { id: 'telemetry', name: 'Telemetry', icon: 'telemetry', category: 'Vehicle', system: false, version: '2.0.4', size: 26, rating: 4.7, reviews: 6604, downloads: '1M+', dev: 'Apex Data Labs', tagline: 'Live gauges, G-meter and tyre data', desc: 'Pro telemetry dashboard: speed, RPM, G-G diagram, pitch & roll inclinometer, compass and four-corner tyre pressures and temperatures.', color: '#1fbfb8', load: () => import('../apps/telemetry.js') },
+  { id: 'newsstand', name: 'Magazines', icon: 'newsstand', category: 'Entertainment', system: false, version: '1.0.0', size: 14, rating: 4.6, reviews: 2840, downloads: '5M+', dev: 'Frontier Systems', tagline: 'Read the magazines you buy', desc: 'Your magazine library. Read issues bought in Marketplace with adjustable text size; your place in every issue is remembered.', color: '#ff9f1c', load: () => import('../apps/newsstand.js') },
+  // games — paid: only installable once bought in Marketplace (market service delivers them)
+  { id: 'neondrift', name: 'Neon Drift', icon: 'neondrift', category: 'Games', paid: true, version: '1.2.0', size: 84, rating: 4.8, reviews: 18230, downloads: '1M+', dev: 'Afterglow Games', tagline: 'Time-trial drift racer', desc: 'Three laps against the clock and your own ghost.', load: () => import('../apps/gameapp.js') },
+  { id: 'lanerush', name: 'Lane Rush', icon: 'lanerush', category: 'Games', paid: true, version: '2.0.1', size: 38, rating: 4.5, reviews: 9120, downloads: '1M+', dev: 'Pocket Garage', tagline: 'Endless traffic dodger', desc: 'Weave through rush-hour traffic.', load: () => import('../apps/gameapp.js') },
+  { id: 'breaker', name: 'Brick Breaker', icon: 'breaker', category: 'Games', paid: true, version: '1.4.0', size: 22, rating: 4.4, reviews: 7311, downloads: '500K+', dev: 'Pocket Garage', tagline: 'Arcade classic', desc: 'Paddle, ball, bricks and power-ups.', load: () => import('../apps/gameapp.js') },
+  { id: 'tiles2048', name: '2048 Tiles', icon: 'tiles2048', category: 'Games', paid: true, version: '3.1.0', size: 9, rating: 4.6, reviews: 12044, downloads: '5M+', dev: 'Slide Studio', tagline: 'Sliding number puzzle', desc: 'Slide, merge, reach 2048.', load: () => import('../apps/gameapp.js') },
 ];
 
 // Retired for now (code kept in src/apps/, not registered): feed, navigation, gamecenter, audio,
-// laptimer, calculator, notes, tiles2048. Re-add their catalog entries to bring them back.
+// laptimer, calculator, notes. Games bought in Marketplace run in apps/gameapp.js.
 const DEFAULT_INSTALLED = ['configurator', 'paint', 'gallery', 'store', 'settings', 'telemetry', 'radio'];
 const UPDATES = { radio: '4.1.0', telemetry: '2.1.0' };
 
@@ -54,8 +60,10 @@ export class PackageManager {
     OS.bus.emit('packages:progress', { id, progress: 0, kind });
     return job.promise;
   }
+  /** Paid apps (games) can only be installed once owned. */
+  canInstall(id) { const p = this.get(id); return !!p && (!p.paid || !!OS.services.market?.isOwned(id)); }
   async install(id) {
-    const p = this.get(id); if (!p || this.isInstalled(id)) return;
+    const p = this.get(id); if (!p || this.isInstalled(id) || !this.canInstall(id)) return;
     await this._download(id, 'install', p.size);
     this.installed.add(id); this.installedAt[id] = Date.now(); this.versions[id] = this.updatesAvailable[id] || p.version; delete this.updatesAvailable[id];
     this._save();

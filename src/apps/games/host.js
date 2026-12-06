@@ -118,7 +118,7 @@ export class GameHost {
       h('div', { class: 'gh-score' }, m.fmt ? m.fmt(o.score) : o.score),
       newBest ? h('div', { class: 'gh-newbest' }, icon('trophy', 24), 'New personal best!') : h('div', { class: 'gh-best' }, 'Best: ', h('b', null, m.fmt ? m.fmt(this.best()) : this.best())),
       o.detail ? h('div', { class: 'gh-sub' }, o.detail) : null,
-      h('div', { class: 'gh-actions' }, button('Play again', { icon: 'refresh', onClick: () => this.restart() }), button('Share', { variant: 'tonal', icon: 'share', onClick: () => { OS.services.feed.publish({ type: 'text', text: `New ${m.name} score: ${m.fmt ? m.fmt(o.score) : o.score} 🎮 Played in the Game Center waiting room.` }); OS.ui.toast('Shared to Feed'); } }), button('Back', { variant: 'tonal', onClick: () => this.onExit?.() })));
+      h('div', { class: 'gh-actions' }, button('Play again', { icon: 'refresh', onClick: () => this.restart() }), button('Back', { variant: 'tonal', onClick: () => this.onExit?.() })));
   }
   destroy() { this.stop(); window.removeEventListener('keydown', this._kd, true); window.removeEventListener('keyup', this._ku, true); this._ro.disconnect(); this.el.remove(); }
 }

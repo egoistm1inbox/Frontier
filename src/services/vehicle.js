@@ -36,7 +36,7 @@ export function deepMerge(a, b) {
   return o;
 }
 
-// Fitted Marketplace parts: additive modifiers on top of the tunable setup (set by the market service).
+// Additive stat modifiers on top of the tunable setup. Marketplace no longer sells performance parts, so these stay zero (hook kept for future use).
 let PART_MODS = { power: 0, weight: 0, grip: 0, brake: 0, downforce: 0 };
 export function setPartMods(m) { PART_MODS = { power: 0, weight: 0, grip: 0, brake: 0, downforce: 0, ...m }; }
 

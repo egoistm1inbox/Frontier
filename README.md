@@ -26,7 +26,7 @@ Keyboard: `Esc`/`Backspace` back · `Home` or `Alt+H` home · `F3` or `Alt+R` re
 
 ## Apps
 
-Seven apps are registered: Tune, Paint, Telemetry, Team Radio, Gallery, Marketplace and Settings.
+Seven apps are registered by default: Tune, Paint, Telemetry, Team Radio, Gallery, Marketplace and Settings. Games and the Magazines reader are added when you buy them in Marketplace.
 
 | App | What it does |
 |---|---|
@@ -35,7 +35,7 @@ Seven apps are registered: Tune, Paint, Telemetry, Team Radio, Gallery, Marketpl
 | **Telemetry** | Top-view render of the real vehicle with temperature-tinted tyres and bracketed tyre pressures, speed numeral with a throttle/brake arc, speed, heading and RPM tapes, G-G plot, pitch and roll, test-drive mode |
 | **Gallery** | Albums (All, Favourites, Wallpapers, Garage, Imported), full-screen viewer with swipe and arrows, favourites, details, import from the device, vehicle renders, and **Set as wallpaper** with a live preview (home, lock or both) |
 | **Team Radio** | Voice comms between players: channels, roster, PTT/voice/open-mic, per-member volume and mute, quick callouts, mic test |
-| **Marketplace** | **Parts:** 12 upgrades across 8 slots, bought with credits. Fit or remove them at any time; one part per slot. The part page shows the exact effect on power, weight, 0–100, top speed, braking and handling. **Liveries:** 8 paint schemes that unlock in Paint. **Apps:** install, update or uninstall. **Owned:** current build, owned items and purchase history |
+| **Marketplace** | A shop for **cosmetics and entertainment** paid for with credits (no performance upgrades; tuning lives in Tune). **Games:** Neon Drift, Lane Rush, Brick Breaker and 2048 Tiles. Buying one downloads it to the app grid as its own playable app; you can uninstall and reinstall it for free. **Magazines:** six issues from four titles (APEX, Torque, GRID, Atlas Drives), each with full articles, read in the **Magazines** app with text size and saved reading position. **Themes:** eight theme packs that bundle mode, accent, home and lock wallpapers, icon shape and font; previews are rendered live and Apply re-skins the whole OS. **Liveries:** paint schemes that unlock in Paint. **Library:** everything you own, app updates and purchase history. Parts bought before v3.4 are refunded automatically. |
 | **Settings** | Network, display, style, fonts, sound, notifications, apps, units, accessibility, profile, system, and developer options |
 
 The code for the retired apps (Feed, Navigation, Game Center, Vehicle Audio, Lap Timer, Calculator, Notes, 2048) is still in `src/apps/`. To bring one back, re-add its entry to `CATALOG` in `src/os/packages.js`.
@@ -67,7 +67,7 @@ Every duplicated control reflects the shared state, wherever it was changed. `ui
 - Brightness, Wi-Fi, Bluetooth, Do not disturb, Night light, Eco mode, Location and units: the control centre and Settings.
 - Master volume: the nav bar ±, the control centre and Settings → Sound. Comms volume: Team Radio and Settings. Input mode: both Team Radio controls.
 
-## Design — v3.3 "Graphite"
+## Design — v3.4 "Graphite"
 
 The v3 restyle is based on modern instrument-cluster and dashboard references (Audi/Hummer centre stacks and glass data cards):
 

@@ -183,7 +183,6 @@ export default class ConfiguratorApp extends App {
   _more(anchor) {
     OS.ui.menu(anchor, [
       { label: 'Rename car', icon: 'edit', onClick: async () => { const n = await OS.ui.prompt('Car name', this.V.config.name); if (n) { this.draft.name = n.slice(0, 28); this.V.setConfig({ ...clone(this.V.config), name: this.draft.name }); this.bar.setTitle('Configurator', this.draft.name); } } },
-      { label: 'Parts in Marketplace…', icon: 'store', onClick: () => OS.launch('store', { tab: 'parts' }) },
       { label: 'Open Paint…', icon: 'palette', onClick: () => OS.launch('paint') },
       '-',
       { label: 'Reset to factory', icon: 'refresh', danger: true, onClick: async () => { if (await OS.ui.confirm('Reset to factory setup?', 'All sliders return to their defaults. Apply afterwards to keep it.', 'Reset', true)) { const { DEFAULT_CONFIG } = await import('../services/vehicle.js'); this.draft = { ...clone(DEFAULT_CONFIG), name: this.draft.name }; this.previewName = 'Factory'; this._render(); this._changed(); } } },
@@ -374,7 +373,6 @@ export default class ConfiguratorApp extends App {
       this._card('Driver assists',
         this._sl('engine.tc', 'Traction control', 0, 10, 1, (v) => (v ? `Level ${v}` : 'Off')),
         this._line('Stability control', segmented([{ value: 'on', label: 'On' }, { value: 'sport', label: 'Sport' }, { value: 'off', label: 'Off' }], e.esc, (v) => this.set('engine.esc', v)))),
-      this._card('Fitted parts', row({ icon: 'store', title: 'Upgrades from Marketplace', subtitle: `${Object.keys(OS.services.market?.fitted || {}).length} parts fitted · they add on top of this setup`, onClick: () => OS.launch('store', { tab: 'owned' }), trailing: icon('forward', 22) })),
     ];
   }
 }

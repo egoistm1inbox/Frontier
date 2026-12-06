@@ -1,43 +1,35 @@
-// Marketplace service: credits wallet, vehicle parts (fit/remove per slot) and liveries.
-// Fitted parts feed additive modifiers into the vehicle stats model (computeStats), so they stack
-// on top of whatever setup in Tune. Owned liveries appear as looks in Paint.
+// Marketplace service: credits wallet and the cosmetic + entertainment catalogue — games, magazines,
+// theme packs and liveries. Nothing sold here changes how the car performs (that is Tune's job).
+//  · games      → paid apps; buying one downloads it to the app grid (packages)
+//  · magazines  → issues read in the Magazines app (installed with your first issue)
+//  · themes     → bundles of system look settings (theme, accent, wallpaper, icon shape, font)
+//  · liveries   → unlock as looks in Paint
 import { OS } from '../os/system.js';
 import { setPartMods } from './vehicle.js';
+import { ACCENTS } from '../os/settings.js';
+import { ISSUES } from './magazines.js';
 
-export const SLOTS = [
-  { id: 'ecu', name: 'Engine management', glyph: 'chip' },
-  { id: 'intake', name: 'Induction', glyph: 'engine' },
-  { id: 'exhaust', name: 'Exhaust', glyph: 'fire' },
-  { id: 'brakes', name: 'Brakes', glyph: 'target' },
-  { id: 'tyres', name: 'Tyres', glyph: 'tire' },
-  { id: 'aero', name: 'Aero', glyph: 'wing' },
-  { id: 'wheels', name: 'Wheels', glyph: 'gear' },
-  { id: 'chassis', name: 'Chassis', glyph: 'car' },
-];
-export const CATEGORIES = [
-  { id: 'all', label: 'All' },
-  { id: 'power', label: 'Power', slots: ['ecu', 'intake', 'exhaust'] },
-  { id: 'brakes', label: 'Brakes', slots: ['brakes'] },
-  { id: 'grip', label: 'Tyres & wheels', slots: ['tyres', 'wheels'] },
-  { id: 'aero', label: 'Aero', slots: ['aero'] },
-  { id: 'weight', label: 'Weight', slots: ['chassis'] },
+const art = (f) => new URL(`../../assets/store/${f}`, import.meta.url).href;
+export const GAMES = [
+  { id: 'neondrift', name: 'Neon Drift', studio: 'Afterglow Games', genre: 'Racing', price: 2400, art: art('neondrift.jpg'), tagline: 'Three laps. One ghost. Drift through a rain-soaked neon circuit.', desc: 'A time-trial racer built for one more try. The car accelerates on its own — you steer, brake and hold the handbrake to drift through each corner, racing a ghost of your best lap. Keyboard or touch controls.', rating: 4.8, players: '1 player', size: 84 },
+  { id: 'lanerush', name: 'Lane Rush', studio: 'Pocket Garage', genre: 'Arcade', price: 1200, art: art('lanerush.jpg'), tagline: 'Rush-hour traffic, endless highway. How far can you get?', desc: 'An endless highway dodger. Switch lanes to slip through traffic, grab boost cells and survive as the pace keeps climbing. Perfect for a few minutes while the car charges.', rating: 4.5, players: '1 player', size: 38 },
+  { id: 'breaker', name: 'Brick Breaker', studio: 'Pocket Garage', genre: 'Arcade', price: 900, art: art('breaker.jpg'), tagline: 'The arcade classic with power-ups.', desc: 'Clear every brick with paddle and ball. Silver bricks take two hits; catch falling power-ups for a wide paddle, multiball or slow motion.', rating: 4.4, players: '1 player', size: 22 },
+  { id: 'tiles2048', name: '2048 Tiles', studio: 'Slide Studio', genre: 'Puzzle', price: 600, art: art('tiles2048.jpg'), tagline: 'Slide, merge, reach 2048.', desc: 'Slide the tiles; equal numbers merge. Reach the 2048 tile, then keep going for a high score. One undo per move keeps it fair.', rating: 4.6, players: '1 player', size: 9 },
 ];
 
-// mods: power = fraction of engine output, weight = kg, grip/brake = fraction, downforce = coefficient
-export const PARTS = [
-  { id: 'ecu-s1', slot: 'ecu', name: 'Stage 1 ECU map', brand: 'Kestrel Tuning', price: 3800, mods: { power: 0.06 }, desc: 'Remapped ignition and boost targets on the stock hardware. Safe on pump fuel, keeps factory reliability margins.' },
-  { id: 'ecu-s2', slot: 'ecu', name: 'Stage 2 ECU + downpipe', brand: 'Kestrel Tuning', price: 8900, mods: { power: 0.12, weight: -3 }, desc: 'Aggressive map paired with a high-flow downpipe. Sharper throttle response and a stronger top end.' },
-  { id: 'intake-cf', slot: 'intake', name: 'Carbon intake plenum', brand: 'Vortec Works', price: 2600, mods: { power: 0.03, weight: -2 }, desc: 'Sealed carbon airbox with a smoother runner path. Cooler intake air under sustained load.' },
-  { id: 'exh-ti', slot: 'exhaust', name: 'Titanium exhaust', brand: 'Arrowline', price: 5400, mods: { power: 0.04, weight: -11 }, desc: 'Full titanium cat-back system with valved rear silencers. Lighter and freer flowing than the stock steel unit.' },
-  { id: 'brk-6p', slot: 'brakes', name: '6-piston caliper kit', brand: 'Halden', price: 4200, mods: { brake: 0.06 }, desc: 'Monobloc calipers with larger pads for more consistent bite lap after lap.' },
-  { id: 'brk-ccb', slot: 'brakes', name: 'Carbon-ceramic discs', brand: 'Halden', price: 11500, mods: { brake: 0.1, weight: -18 }, desc: 'Fade-resistant carbon-ceramic rotors that cut unsprung mass dramatically.' },
-  { id: 'tyre-cup', slot: 'tyres', name: 'Cup 2R tyres', brand: 'Meridian', price: 3200, mods: { grip: 0.05 }, desc: 'Road-legal track tyre with a stiff sidewall. Needs a warm-up lap to reach full grip.' },
-  { id: 'tyre-slick', slot: 'tyres', name: 'Race slicks', brand: 'Meridian', price: 5900, mods: { grip: 0.1 }, desc: 'Full slick compound for circuit use only. Maximum dry grip, poor in the wet.' },
-  { id: 'whl-forged', slot: 'wheels', name: 'Monoblock wheels', brand: 'Strata', price: 7800, mods: { weight: -16, grip: 0.01 }, desc: 'One-piece lightweight wheels, 2.1 kg lighter per corner than the cast originals.' },
-  { id: 'aero-split', slot: 'aero', name: 'Carbon front splitter', brand: 'Aerolab', price: 2900, mods: { downforce: 0.06, weight: -1 }, desc: 'Extended splitter with sealed edges to balance a larger rear wing.' },
-  { id: 'aero-swan', slot: 'aero', name: 'Swan-neck rear wing', brand: 'Aerolab', price: 6700, mods: { downforce: 0.14, weight: 4 }, desc: 'Top-mounted wing that keeps the underside clean for a big gain in rear downforce.' },
-  { id: 'chs-lite', slot: 'chassis', name: 'Lightweight package', brand: 'Frontier Motorsport', price: 9500, mods: { weight: -42 }, desc: 'Carbon bonnet, polycarbonate rear glass, bucket seats and a lithium starter battery.' },
+const acc = (id) => { const a = ACCENTS.find((x) => x.id === id); return { accentId: a.id, accent: a.accent, accent2: a.accent2 }; };
+// `set` is applied to settings as-is; wallpaperPhoto / lockPhoto refer to built-in Gallery photos.
+export const THEMES = [
+  { id: 'th-graphite', name: 'Graphite', by: 'Frontier Systems', price: 0, desc: 'The standard Frontier look: dark graphite, One Blue accent, circle icons.', set: { theme: 'midnight', ...acc('blue'), wallpaper: 'graphite', wallpaperPhoto: '', lockPhoto: '', iconShape: 'circle', font: 'outfit' } },
+  { id: 'th-aurora', name: 'Aurora', by: 'Northlight Design', price: 1200, desc: 'A snowy forest road under the northern lights, a calm teal accent and soft squircle icons.', set: { theme: 'midnight', ...acc('teal'), wallpaperPhoto: 'b06', lockPhoto: 'b06', iconShape: 'squircle', font: 'outfit' } },
+  { id: 'th-neon', name: 'Neon City', by: 'Afterglow Games', price: 1500, desc: 'Rain, motorway lights and a rose accent on true black, with a geometric typeface.', set: { theme: 'graphite', ...acc('rose'), wallpaperPhoto: 'b05', lockPhoto: 'b05', iconShape: 'circle', font: 'geometric' } },
+  { id: 'th-salt', name: 'Salt Flat', by: 'Northlight Design', price: 1400, desc: 'Bright and airy: the light theme over a desert salt flat at dusk, silver accent and rounded icons.', set: { theme: 'day', ...acc('silver'), wallpaperPhoto: 'b03', lockPhoto: 'b03', iconShape: 'rounded', font: 'outfit' } },
+  { id: 'th-pitlane', name: 'Pit Lane', by: 'Frontier Motorsport', price: 1300, desc: 'The paddock at night. Crimson accent, square icons and a condensed race-timing font.', set: { theme: 'graphite', ...acc('crimson'), wallpaperPhoto: 'b08', lockPhoto: 'b02', iconShape: 'square', font: 'condensed' } },
+  { id: 'th-circuit', name: 'Night Circuit', by: 'Frontier Motorsport', price: 1100, desc: 'Grandstand light trails and a lavender accent with teardrop icons.', set: { theme: 'midnight', ...acc('lavender'), wallpaperPhoto: 'b02', lockPhoto: 'b02', iconShape: 'teardrop', font: 'outfit' } },
+  { id: 'th-coast', name: 'Coastline', by: 'Atlas Drives', price: 1000, desc: 'Sunrise over the cliffs with a fresh mint accent.', set: { theme: 'midnight', ...acc('mint'), wallpaperPhoto: 'b04', lockPhoto: 'b04', iconShape: 'squircle', font: 'rounded' } },
+  { id: 'th-alpine', name: 'Alpine', by: 'Atlas Drives', price: 900, desc: 'Blue hour on a mountain pass, One Blue accent and rounded type.', set: { theme: 'midnight', ...acc('blue'), wallpaperPhoto: 'b01', lockPhoto: 'b01', iconShape: 'circle', font: 'rounded' } },
 ];
+export const FREE_OWNED = ['th-graphite'];
 
 const L = (body, roof, accent, rims, calipers, livery) => ({ body, roof, accent, rims, calipers, livery });
 export const LIVERIES = [
@@ -52,57 +44,59 @@ export const LIVERIES = [
 ];
 
 const START_CREDITS = 40000;
+// Performance parts were sold here before v3.4; anything bought is refunded once.
+const LEGACY_PARTS = { 'ecu-s1': 3800, 'ecu-s2': 8900, 'intake-cf': 2600, 'exh-ti': 5400, 'brk-6p': 4200, 'brk-ccb': 11500, 'tyre-cup': 3200, 'tyre-slick': 5900, 'whl-forged': 7800, 'aero-split': 2900, 'aero-swan': 6700, 'chs-lite': 9500 };
+
+export const KIND_LABEL = { game: 'Game', magazine: 'Magazine', theme: 'Theme', livery: 'Livery' };
 
 export class MarketService {
   constructor() {
     const st = OS.storage.get('market', null);
     this.credits = st?.credits ?? START_CREDITS;
-    this.owned = new Set(st?.owned || []);
-    this.fitted = st?.fitted || {}; // slot -> part id
+    this.owned = new Set([...(st?.owned || []), ...FREE_OWNED]);
     this.history = st?.history || [];
-    this._applyMods(true);
+    this.refund = 0;
+    for (const id of [...this.owned]) if (LEGACY_PARTS[id]) { this.refund += LEGACY_PARTS[id]; this.owned.delete(id); }
+    if (this.refund) { this.credits += this.refund; this.history.unshift({ id: 'refund', name: 'Refund · performance parts', price: -this.refund, ts: Date.now() }); }
+    if (this.refund || st?.fitted) this._save();
+    setPartMods({ power: 0, weight: 0, grip: 0, brake: 0, downforce: 0 });
   }
-  _save() { OS.storage.set('market', { credits: this.credits, owned: [...this.owned], fitted: this.fitted, history: this.history.slice(0, 40) }); }
-  part(id) { return PARTS.find((p) => p.id === id); }
+  _save() { OS.storage.set('market', { credits: this.credits, owned: [...this.owned], history: this.history.slice(0, 60) }); }
+  game(id) { return GAMES.find((g) => g.id === id); }
+  magazine(id) { return ISSUES.find((m) => m.id === id); }
+  theme(id) { return THEMES.find((t) => t.id === id); }
   livery(id) { return LIVERIES.find((l) => l.id === id); }
-  item(id) { return this.part(id) || this.livery(id); }
+  item(id) { return this.game(id) || this.magazine(id) || this.theme(id) || this.livery(id); }
+  kind(id) { return this.game(id) ? 'game' : this.magazine(id) ? 'magazine' : this.theme(id) ? 'theme' : this.livery(id) ? 'livery' : null; }
+  nameOf(id) { const it = this.item(id); if (!it) return id; if (this.kind(id) === 'magazine') return `${it.coverLine} · ${it.issue}`; return it.name; }
   isOwned(id) { return this.owned.has(id); }
-  isFitted(id) { const p = this.part(id); return !!p && this.fitted[p.slot] === id; }
   canAfford(id) { const it = this.item(id); return !!it && this.credits >= it.price; }
-  mods() {
-    const m = { power: 0, weight: 0, grip: 0, brake: 0, downforce: 0 };
-    for (const id of Object.values(this.fitted)) { const p = this.part(id); if (p) for (const k in p.mods) m[k] += p.mods[k]; }
-    return m;
-  }
   ownedLiveries() { return LIVERIES.filter((l) => this.owned.has(l.id)); }
+  ownedOf(kind) { return [...this.owned].filter((id) => this.kind(id) === kind).map((id) => this.item(id)); }
 
   buy(id) {
-    const it = this.item(id);
+    const it = this.item(id), kind = this.kind(id);
     if (!it || this.owned.has(id)) return false;
     if (this.credits < it.price) return false;
     this.credits -= it.price; this.owned.add(id);
-    this.history.unshift({ id, name: it.name, price: it.price, ts: Date.now() });
+    this.history.unshift({ id, name: this.nameOf(id), price: it.price, ts: Date.now() });
     this._save();
-    OS.bus.emit('market:changed', { id, action: 'bought' });
+    OS.bus.emit('market:changed', { id, action: 'bought', kind });
     OS.audio?.uiSound('unlock');
+    // deliver it
+    if (kind === 'game') OS.packages.install(id);
+    if (kind === 'magazine' && !OS.packages.isInstalled('newsstand')) OS.packages.install('newsstand');
     return true;
   }
-  fit(id) {
-    const p = this.part(id); if (!p || !this.owned.has(id)) return false;
-    this.fitted[p.slot] = id; this._save(); this._applyMods();
-    OS.bus.emit('market:changed', { id, action: 'fitted' });
-    return true;
+  /** Theme packs: which owned theme matches the current settings (if any). */
+  activeTheme() {
+    const S = OS.settings;
+    return THEMES.find((t) => Object.entries(t.set).every(([k, v]) => k === 'lockPhoto' || k === 'wallpaper' || (S.get(k) ?? '') === v))?.id || null;
   }
-  remove(id) {
-    const p = this.part(id); if (!p || this.fitted[p.slot] !== id) return false;
-    delete this.fitted[p.slot]; this._save(); this._applyMods();
-    OS.bus.emit('market:changed', { id, action: 'removed' });
+  applyTheme(id) {
+    const t = this.theme(id); if (!t || !this.owned.has(id)) return false;
+    OS.settings.set({ ...t.set });
+    OS.bus.emit('market:changed', { id, action: 'applied', kind: 'theme' });
     return true;
-  }
-  _applyMods(silent) {
-    setPartMods(this.mods());
-    // re-emit the config so stats consumers (Tune, Telemetry) recompute
-    const V = OS.services.vehicle;
-    if (!silent && V) OS.bus.emit('vehicle:config', V.config);
   }
 }
