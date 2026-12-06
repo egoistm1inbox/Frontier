@@ -26,7 +26,7 @@ neither, and the kernel ships no glTF/OBJ exporter of its own.
 | Previews | `Content/Geometry/StudioKit/Previews/*.png` | Plus `StudioKitContactSheet.png`. |
 | Rig | the same `.glb`, plus `Links` and `Clips` in the manifest | One node per joint, one keyframe track per link. |
 
-## The 88 parts
+## The 105 parts
 
 **Camera** — four modern camera rigs covering hybrid mirrorless, run-and-gun compact cinema, studio
 production cinema and medium-format tethered stills, each with a convex meniscus front glass element inside
@@ -67,7 +67,7 @@ column-clamped V-mount ballast and three-riser stand), `SlimSoftbox` (shallow 52
 softbox — ultra-compact Ø92 × 74 mm 60W pocket COB LED puck head on a 124 mm mini-yoke, low-profile mini
 speedring, shallow wide-spread hood with recessed diffusion, slim USB-C PD power brick and light stand).
 
-**Fixtures** — the architectural lighting kit: eight suspended and ceiling-mounted luminaires, all hung on
+**Fixtures** — the architectural lighting kit: eight original suspended and ceiling-mounted luminaires, all hung on
 bored glands and socketed wire rather than parked on the end of a line, and every cut end broken by a 45°
 chamfer. `LinearTubePendant` (1.8 m drawn tube picked up by fat turned end caps and a mid coupler, each bored
 over the tube, the opal running unbroken between them), `TwinTubeYokePendant` (two tubes staggered in flat
@@ -78,6 +78,17 @@ along the fold), `StrapSpotPendant` (a cobalt cylinder in a folded flat strap, t
 the eye on its tab), `TrackSpotRun` (2 m C-section rail, four heads on graduated tilt rings, each tongue
 plumb under its adaptor and landing on a cast boss on the barrel's crown), `DomeShadePendant` (spun dome with
 a rolled rim on a ceramic holder), `ChevronLineArray` (a continuous zig-zag run into cast corner couplers).
+
+
+The additional 17 architectural luminaires were translated from the lighting set in
+[`streamlinkinbox/Frontier`](https://github.com/streamlinkinbox/Frontier/tree/arena%2F2878f9b6-frontier)
+into Z-up SolidArc assemblies: `GearedTwinWingPendant`, `FoldedFlareSquarePendant`,
+`InvertedTRawSteelSlot`, `ContinuousTubularRodBar`, `AsymmetricBronzeHoodTube`,
+`DeltaTrussChandelier`, `DualTubeStrapYokePair`, `CoupledSleeveBraidedTubes`,
+`CobaltStrapTSpotlights`, `FlatBarStirrupSpotlight`, `GeometricTriangleCeilingMatrix`,
+`HexagonalHoneycombLedGrid`, `TrackMountedCobSpotlight`, `GalvanizedStirrupDownlight`,
+`SpunRlmBarnDomePendant`, `WalnutHaloSpreaderPendant`, and `PrismaticBladeWingPendant`.
+Their builder dimensions describe the authored default geometry; regenerate the assets after changing the builder.
 
 **Traffic** — four moulded cones, each a hollow PVC shell about 4 mm thick that is open underneath, the way
 they really are so they stack: `ConstructionCone` (900 mm highway cone with two bands of sheeting, seated in a

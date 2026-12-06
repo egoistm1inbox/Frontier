@@ -171,3 +171,17 @@ validated:
 | `MediumFormatStudioCamera` | `37` | `12,206` | `230 x 156 x 112` | Two-tone machined-alloy top crown over dark leatherette body, angled turned-brass shutter release, shoulder OLED, stepped 100MP digital back with tilting 3.6" touchscreen, 80mm f/1.9 leaf-shutter lens and rectangular bayonet studio shade |
 | `RectangularSoftbox` | `250` | `61,260` | `1164 x 1079 x 1965` | Landscape 900 x 600 mm key/fill softbox (480 mm deep): subdivided twist-free hood loft, open recessed `DiffusionCloth` face inside a 48 mm velcro-lined valance lip with silver inner baffle trim, four bowed spring-steel corner rods in angled bored Bowens speedring sockets with quick-release thumb latches, COB monolight, column-clamped V-mount ballast, three-riser stand |
 | `SlimSoftbox` | `189` | `48,000` | `1003 x 907 x 1930` | Shallow 800 x 520 mm pancake softbox (235 mm deep) with ultra-compact Ø92 × 74 mm 60W pocket COB LED puck head (~1/7th the monolight head volume of `RectangularSoftbox`), 124 mm mini-yoke, low-profile mini speedring, recessed diffusion face, slim USB-C PD power brick and light stand |
+
+
+### 5.3 Architectural Lighting Set and Viewer Resize (`2026-12-06`)
+
+Translated the 17 architectural fixtures from `streamlinkinbox/Frontier` branch
+`arena/2878f9b6-frontier` into SolidArc assemblies under `Parts/ArchitecturalLighting.py`, alongside
+the eight existing fixtures. The four redesigned cameras, both added softboxes, and camera supports remain
+unchanged. `StudioKitViewer` now sizes the WebGL canvas to its stage and observes container resizes;
+framing accounts for both horizontal and vertical fields of view.
+
+Verification: the full 105-part build passes SolidArc validation (9,092 bodies, 472 modifiers,
+2,026,854 triangles); each of the 17 new assemblies passes `InspectKit.py` with one island and no
+reported assembly faults; the viewer loader smoke test parses 105/105 GLBs. Preview PNGs are provided
+for the new fixtures, including underside views where needed.

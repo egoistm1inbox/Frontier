@@ -412,7 +412,9 @@ def Main():
     Height = Options.height or int(Options.width * 0.72)
     #   📝 A few parts have a business end, and the house angle looks at the wrong one. A reefer seen from
     #      its doors is a white box: everything that makes it a reefer is on the other end.
-    HouseAngles = {'ReeferContainer': (150.0, 16.0)}
+    HouseAngles = {'ReeferContainer': (150.0, 16.0),
+                   'GeometricTriangleCeilingMatrix': (38.0, -30.0),
+                   'TrackMountedCobSpotlight': (38.0, -20.0)}
 
     PreviewRoot.mkdir(parents=True, exist_ok=True)
     Tiles = []

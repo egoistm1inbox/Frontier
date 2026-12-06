@@ -138,10 +138,10 @@ body { display: flex; }
 
 /*--------------------------------------------------------------------------------------------------------------------- stage */
 
-#Stage { position: relative; flex: 1; min-width: 0; }
+#Stage { position: relative; flex: 1; min-width: 0; height: 100%; overflow: hidden; }
 
-#Canvas { position: absolute; inset: 0; }
-#Canvas canvas { display: block; }
+#Canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#Canvas canvas { display: block; width: 100% !important; height: 100% !important; }
 
 #Toolbar {
   position: absolute;

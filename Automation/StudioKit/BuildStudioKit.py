@@ -50,6 +50,8 @@ from Parts.Fixtures import (                                                    
     BuildChevronLineArray, BuildDomeShadePendant, BuildFoldedPlatePendant, BuildLinearTubePendant,
     BuildStrapSpotPendant, BuildTrackSpotRun, BuildTroughBattenPendant, BuildTwinTubeYokePendant,
 )
+from Parts.ArchitecturalLighting import ArchitecturalLightingBuilders                        # noqa: E402
+
 from Parts.Garage import (BuildCordlessDrill, BuildHydraulicFloorJack,
                             BuildGasCylinderTrolley, BuildJackStandPair, BuildRollingToolCabinet, BuildTyreCarouselRack, BuildWorkbench,
                             BuildHighBayLight, BuildHorizontalAxleTyreCarousel,
@@ -92,6 +94,7 @@ KitCatalogue = [
     ('Lighting', BuildTwinHeadWorkLight),
     ('Lighting', BuildRectangularSoftbox),
     ('Lighting', BuildSlimSoftbox),
+    *[('Fixtures', Builder) for Builder in ArchitecturalLightingBuilders],
     ('Fixtures', BuildLinearTubePendant),
     ('Fixtures', BuildTwinTubeYokePendant),
     ('Fixtures', BuildTroughBattenPendant),

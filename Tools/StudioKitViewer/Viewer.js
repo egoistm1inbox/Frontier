@@ -29,7 +29,7 @@ try {
     + 'The rendered PNGs under Content/Geometry/StudioKit/Previews/ show the same models.';
   throw Failure;
 }
-Renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+Renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1), 2));
 Renderer.shadowMap.enabled = true;
 Renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 Renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -304,13 +304,18 @@ const Orientations = {
 };
 
 function FrameModel(Immediate = true) {
+  Resize();
   const Axis = Orientations[State.Orientation];
   const Direction = new THREE.Vector3(Axis[0], Axis[1], Axis[2]).normalize();
-  const Fit = State.Radius / Math.sin((Camera.fov * Math.PI) / 360);
-  Camera.position.copy(State.Centre).addScaledVector(Direction, Fit * 1.12);
-  Camera.near = Math.max(State.Radius / 400, 0.005);
-  Camera.far = Fit * 30;
+  const HalfVert = (Camera.fov * Math.PI) / 360;
+  const HalfHoriz = Math.atan(Math.tan(HalfVert) * Math.max(Camera.aspect || 1, 0.001));
+  const Fit = State.Radius / Math.sin(Math.min(HalfVert, HalfHoriz));
+  Camera.position.copy(State.Centre).addScaledVector(Direction, Fit * 1.15);
+  Camera.near = Math.max(State.Radius / 1000, 0.001);
+  Camera.far = Math.max(Fit * 40, 200);
   Camera.updateProjectionMatrix();
+  Controls.minDistance = Math.max(State.Radius * 0.15, 0.03);
+  Controls.maxDistance = Math.max(Fit * 8, 60);
   Controls.target.copy(State.Centre);
   Controls.update();
   if (Immediate) Controls.saveState();
@@ -471,8 +476,16 @@ function DrawReadout(Entry) {
   Element('PartParameters').innerHTML = Entry.Parameters.map((Slider) => {
     const Span = Slider.High - Slider.Low || 1;
     const Fraction = ((Slider.Value - Slider.Low) / Span) * 100;
-    const Reading = Slider.Value >= 1 ? Slider.Value.toFixed(3) + ' m'
-                                      : Math.round(Slider.Value * 1000) + ' mm';
+    const Hint = (Slider.Name + ' ' + Slider.Description).toLowerCase();
+    let Reading;
+    if (/(degree|\bdeg\b|angle|tilt|pitch|yaw|eyebrow)/.test(Hint)) {
+      Reading = Number(Slider.Value.toFixed(1)) + '°';
+    } else if (/(\bcount\b|\btiers\b|\bbows\b)/.test(Hint)) {
+      Reading = String(Math.round(Slider.Value));
+    } else {
+      Reading = Slider.Value >= 1 ? Slider.Value.toFixed(3) + ' m'
+                                  : Math.round(Slider.Value * 1000) + ' mm';
+    }
     return '<div class="Slider">' +
              '<div class="Row"><span class="Key">' + Slider.Name + '</span>' +
              '<span class="Value">' + Reading + '</span></div>' +
@@ -568,16 +581,24 @@ window.addEventListener('keydown', (Event_) => {
 //------------------------------------------------------------------------------------------------------------------------
 
 function Resize() {
-  const Width = Host.clientWidth;
-  const Height = Host.clientHeight;
+  const Box = Host.getBoundingClientRect();
+  const Width = Math.round(Box.width) || Host.clientWidth;
+  const Height = Math.round(Box.height) || Host.clientHeight;
   if (!Width || !Height) return;
-  Renderer.setSize(Width, Height, false);
+  const PixelRatio = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
+  if (Renderer.getPixelRatio() !== PixelRatio) {
+    Renderer.setPixelRatio(PixelRatio);
+  }
+  Renderer.setSize(Width, Height, true);
   Camera.aspect = Width / Height;
   Camera.updateProjectionMatrix();
   UpdateScaleBar();
 }
 
 window.addEventListener('resize', Resize);
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(Resize).observe(Host);
+}
 
 let Last = performance.now();
 function Tick(Now) {

@@ -299,6 +299,16 @@
       "Metallic": 0.0,
       "Roughness": 0.58
     },
+    "CobaltWebbing": {
+      "Matcap": "WovenFabric",
+      "BaseColour": [
+        0.118,
+        0.192,
+        0.65
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.86
+    },
     "GalvanisedSteel": {
       "Matcap": "BrushedSteel",
       "BaseColour": [
@@ -308,6 +318,51 @@
       ],
       "Metallic": 1.0,
       "Roughness": 0.54
+    },
+    "MillScaleSteel": {
+      "Matcap": "Gunmetal",
+      "BaseColour": [
+        0.188,
+        0.198,
+        0.216
+      ],
+      "Metallic": 0.88,
+      "Roughness": 0.56
+    },
+    "ArchitecturalBronze": {
+      "Matcap": "TurnedBrass",
+      "BaseColour": [
+        0.295,
+        0.214,
+        0.148
+      ],
+      "Metallic": 0.86,
+      "Roughness": 0.38
+    },
+    "WalnutTimber": {
+      "Matcap": "CadClay",
+      "BaseColour": [
+        0.32,
+        0.195,
+        0.114
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.64
+    },
+    "CreamEnamel": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.948,
+        0.868,
+        0.752
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.3,
+      "Emissive": [
+        0.34,
+        0.26,
+        0.17
+      ]
     },
     "OpalDiffuser": {
       "Matcap": "Ceramic",
@@ -322,6 +377,68 @@
         0.96,
         0.904,
         0.79
+      ]
+    },
+    "AmberDiffuser": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.99,
+        0.78,
+        0.42
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.24,
+      "Emissive": [
+        1.0,
+        0.58,
+        0.12
+      ]
+    },
+    "CoolDaylightDiffuser": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.955,
+        0.975,
+        1.0
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.22,
+      "Emissive": [
+        0.86,
+        0.93,
+        1.0
+      ]
+    },
+    "CobPhosphor": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        1.0,
+        0.82,
+        0.24
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.24,
+      "Emissive": [
+        1.0,
+        0.78,
+        0.18
+      ]
+    },
+    "PrismaticWing": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.92,
+        0.958,
+        1.0
+      ],
+      "Metallic": 0.05,
+      "Roughness": 0.16,
+      "Opacity": 0.84,
+      "DoubleSided": true,
+      "Emissive": [
+        0.74,
+        0.84,
+        0.98
       ]
     },
     "TrafficOrange": {
@@ -2003,6 +2120,941 @@
         0.5215,
         0.4537,
         1.9297
+      ]
+    },
+    {
+      "Name": "GearedTwinWingPendant",
+      "Title": "Geared Twin-Wing V-Reflector Pendant",
+      "Department": "Fixtures",
+      "Description": "Brushed-aluminium V-wings \u00b7 meshing 24-tooth steel spur gears \u00b7 V-strut linkages \u00b7 dual 2800K LED tubes",
+      "Summary": "Kinetic industrial sheet-metal linear pendant with meshing end spur gears and dual warm LED tubes.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/GearedTwinWingPendant.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/GearedTwinWingPendant.glb",
+      "Wavefront": "Content/Geometry/StudioKit/GearedTwinWingPendant.obj",
+      "Bodies": 48,
+      "Steps": 96,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "WingPendant.Span",
+          "Value": 0.96,
+          "Low": 0.72,
+          "High": 1.4,
+          "Description": "wing reflector length"
+        },
+        {
+          "Name": "WingPendant.Drop",
+          "Value": 0.68,
+          "Low": 0.3,
+          "High": 1.6,
+          "Description": "suspension drop to ceiling"
+        }
+      ],
+      "Triangles": 17128,
+      "Vertices": 13264,
+      "Hover": 2.0444,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        960.0,
+        368.4,
+        955.6
+      ],
+      "Rest": [
+        960.0,
+        368.4,
+        955.6
+      ],
+      "Minimum": [
+        -0.48,
+        -0.1842,
+        2.0444
+      ],
+      "Maximum": [
+        0.48,
+        0.1842,
+        3.0
+      ]
+    },
+    {
+      "Name": "FoldedFlareSquarePendant",
+      "Title": "Folded Twin-Plate Flared Square Pendant",
+      "Department": "Fixtures",
+      "Description": "Parallel brushed-silver plates press-bent at 38\u00b0 \u00b7 recessed 3000K PMMA block diffuser \u00b7 twin cables",
+      "Summary": "Compact architectural square pendant with press-bent flared aluminium skirts around a glowing PMMA core.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/FoldedFlareSquarePendant.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/FoldedFlareSquarePendant.glb",
+      "Wavefront": "Content/Geometry/StudioKit/FoldedFlareSquarePendant.obj",
+      "Bodies": 13,
+      "Steps": 26,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "FlarePendant.Width",
+          "Value": 0.255,
+          "Low": 0.18,
+          "High": 0.48,
+          "Description": "extruded plate width"
+        },
+        {
+          "Name": "FlarePendant.Drop",
+          "Value": 0.78,
+          "Low": 0.3,
+          "High": 1.8,
+          "Description": "cable suspension drop"
+        }
+      ],
+      "Triangles": 6292,
+      "Vertices": 3912,
+      "Hover": 1.9351,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        255.0,
+        242.5,
+        1064.9
+      ],
+      "Rest": [
+        255.0,
+        242.5,
+        1064.9
+      ],
+      "Minimum": [
+        -0.1275,
+        -0.1212,
+        1.9351
+      ],
+      "Maximum": [
+        0.1275,
+        0.1212,
+        3.0
+      ]
+    },
+    {
+      "Name": "InvertedTRawSteelSlot",
+      "Title": "Inverted-T Raw Folded Steel Amber Slot",
+      "Department": "Fixtures",
+      "Description": "Cold-rolled mill-scale steel twin spine fins \u00b7 90\u00b0 horizontal flanges \u00b7 molten 2200K amber slot emitter",
+      "Summary": "Brutalist cold-rolled folded-steel linear luminaire with corner rivets and a recessed 2200K amber slot.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/InvertedTRawSteelSlot.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/InvertedTRawSteelSlot.glb",
+      "Wavefront": "Content/Geometry/StudioKit/InvertedTRawSteelSlot.obj",
+      "Bodies": 13,
+      "Steps": 26,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "AmberSlot.Length",
+          "Value": 1.38,
+          "Low": 0.8,
+          "High": 2.2,
+          "Description": "folded steel span"
+        },
+        {
+          "Name": "AmberSlot.Drop",
+          "Value": 0.76,
+          "Low": 0.3,
+          "High": 1.8,
+          "Description": "wire suspension drop"
+        }
+      ],
+      "Triangles": 6508,
+      "Vertices": 4128,
+      "Hover": 2.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        1380.0,
+        296.0,
+        1000.0
+      ],
+      "Rest": [
+        1380.0,
+        296.0,
+        1000.0
+      ],
+      "Minimum": [
+        -0.69,
+        -0.148,
+        2.0
+      ],
+      "Maximum": [
+        0.69,
+        0.148,
+        3.0
+      ]
+    },
+    {
+      "Name": "ContinuousTubularRodBar",
+      "Title": "Continuous Matte-Black Tubular Rod Bar",
+      "Department": "Fixtures",
+      "Description": "\u00d838 mm bi-material extruded bar \u00b7 flush 4000K lower lens \u00b7 joiner collars \u00b7 3 rigid stems & canopies",
+      "Summary": "Minimalist ceiling-stem linear rod bar with satin-black upper shell and flush 4000K opal lower lens.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/ContinuousTubularRodBar.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/ContinuousTubularRodBar.glb",
+      "Wavefront": "Content/Geometry/StudioKit/ContinuousTubularRodBar.obj",
+      "Bodies": 15,
+      "Steps": 30,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "RodBar.Length",
+          "Value": 2.08,
+          "Low": 1.2,
+          "High": 3.0,
+          "Description": "overall bar length"
+        },
+        {
+          "Name": "RodBar.Drop",
+          "Value": 0.72,
+          "Low": 0.28,
+          "High": 1.8,
+          "Description": "rigid stem length"
+        }
+      ],
+      "Triangles": 9852,
+      "Vertices": 6190,
+      "Hover": 2.2224,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        2080.0,
+        84.0,
+        777.6
+      ],
+      "Rest": [
+        2080.0,
+        84.0,
+        777.6
+      ],
+      "Minimum": [
+        -1.04,
+        -0.042,
+        2.2224
+      ],
+      "Maximum": [
+        1.04,
+        0.042,
+        3.0
+      ]
+    },
+    {
+      "Name": "AsymmetricBronzeHoodTube",
+      "Title": "Asymmetric Folded Bronze Hood Linear",
+      "Department": "Fixtures",
+      "Description": "Lathe-stepped dark-bronze spine with V-grooved caps \u00b7 folded asymmetric bronze hood \u00b7 3000K trough",
+      "Summary": "Architectural folded-shade linear pendant in dark bronze with protruding V-grooved cylindrical spine.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/AsymmetricBronzeHoodTube.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/AsymmetricBronzeHoodTube.glb",
+      "Wavefront": "Content/Geometry/StudioKit/AsymmetricBronzeHoodTube.obj",
+      "Bodies": 11,
+      "Steps": 22,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "BronzeHood.HoodSpan",
+          "Value": 1.24,
+          "Low": 0.8,
+          "High": 2.0,
+          "Description": "folded bronze hood length"
+        },
+        {
+          "Name": "BronzeHood.Drop",
+          "Value": 0.74,
+          "Low": 0.3,
+          "High": 1.8,
+          "Description": "wire suspension drop"
+        }
+      ],
+      "Triangles": 6724,
+      "Vertices": 4332,
+      "Hover": 2.1166,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        1444.0,
+        195.7,
+        883.4
+      ],
+      "Rest": [
+        1444.0,
+        195.7,
+        883.4
+      ],
+      "Minimum": [
+        -0.722,
+        -0.089,
+        2.1166
+      ],
+      "Maximum": [
+        0.722,
+        0.1067,
+        3.0
+      ]
+    },
+    {
+      "Name": "DeltaTrussChandelier",
+      "Title": "3-Tube Equilateral Delta-Truss Chandelier",
+      "Department": "Fixtures",
+      "Description": "Three frosted 3500K opal tubes in equilateral delta cross-section \u00b7 4 flat-bar yokes \u00b7 clevis pins",
+      "Summary": "Modular 1.92 m three-tube delta-truss chandelier bound by folded flat-bar triangular yokes.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/DeltaTrussChandelier.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/DeltaTrussChandelier.glb",
+      "Wavefront": "Content/Geometry/StudioKit/DeltaTrussChandelier.obj",
+      "Bodies": 32,
+      "Steps": 64,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "DeltaTruss.Length",
+          "Value": 1.92,
+          "Low": 1.2,
+          "High": 2.8,
+          "Description": "truss tube span"
+        },
+        {
+          "Name": "DeltaTruss.Drop",
+          "Value": 0.72,
+          "Low": 0.3,
+          "High": 1.8,
+          "Description": "wire suspension drop"
+        }
+      ],
+      "Triangles": 15540,
+      "Vertices": 12068,
+      "Hover": 2.0989,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        1880.0,
+        154.1,
+        901.1
+      ],
+      "Rest": [
+        1880.0,
+        154.1,
+        901.1
+      ],
+      "Minimum": [
+        -0.94,
+        -0.0771,
+        2.0989
+      ],
+      "Maximum": [
+        0.94,
+        0.0771,
+        3.0
+      ]
+    },
+    {
+      "Name": "DualTubeStrapYokePair",
+      "Title": "Dual-Tube Delta & Vertical Stirrup Pair",
+      "Department": "Fixtures",
+      "Description": "Paired 3400K opal tube duo: horizontal delta-yoke twin + vertically stacked double-strap stirrup twin",
+      "Summary": "Architectural luminaire duo pairing horizontal delta-yoked tubes and vertically stacked stirrup tubes.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/DualTubeStrapYokePair.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/DualTubeStrapYokePair.glb",
+      "Wavefront": "Content/Geometry/StudioKit/DualTubeStrapYokePair.obj",
+      "Bodies": 31,
+      "Steps": 62,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "DualYoke.Length",
+          "Value": 1.18,
+          "Low": 0.8,
+          "High": 1.8,
+          "Description": "tube length per twin unit"
+        },
+        {
+          "Name": "DualYoke.Drop",
+          "Value": 0.68,
+          "Low": 0.3,
+          "High": 1.6,
+          "Description": "suspension drop to canopy rail"
+        }
+      ],
+      "Triangles": 8916,
+      "Vertices": 7404,
+      "Hover": 1.9689,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        1300.0,
+        389.7,
+        1031.1
+      ],
+      "Rest": [
+        1300.0,
+        389.7,
+        1031.1
+      ],
+      "Minimum": [
+        -0.65,
+        -0.18,
+        1.9689
+      ],
+      "Maximum": [
+        0.65,
+        0.2097,
+        3.0
+      ]
+    },
+    {
+      "Name": "CoupledSleeveBraidedTubes",
+      "Title": "Coupler-Sleeve Opal Tubes & Braided Cord",
+      "Department": "Fixtures",
+      "Description": "Staggered 3200K opal tubes \u00b7 bored charcoal end sleeves & mid joiner collar \u00b7 rigid stems \u00b7 braided cord",
+      "Summary": "Three staggered opal glass tubes with precision turned sleeves, rigid stems and a draped braided cord.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/CoupledSleeveBraidedTubes.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/CoupledSleeveBraidedTubes.glb",
+      "Wavefront": "Content/Geometry/StudioKit/CoupledSleeveBraidedTubes.obj",
+      "Bodies": 33,
+      "Steps": 66,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "CoupledTubes.Span",
+          "Value": 1.38,
+          "Low": 1.0,
+          "High": 2.2,
+          "Description": "centre coupled tube span"
+        },
+        {
+          "Name": "CoupledTubes.Drop",
+          "Value": 0.68,
+          "Low": 0.3,
+          "High": 1.6,
+          "Description": "drop from canopy to upper tube"
+        }
+      ],
+      "Triangles": 11172,
+      "Vertices": 7726,
+      "Hover": 2.084,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        1430.0,
+        360.0,
+        916.0
+      ],
+      "Rest": [
+        1430.0,
+        360.0,
+        916.0
+      ],
+      "Minimum": [
+        -0.715,
+        -0.18,
+        2.084
+      ],
+      "Maximum": [
+        0.715,
+        0.18,
+        3.0
+      ]
+    },
+    {
+      "Name": "CobaltStrapTSpotlights",
+      "Title": "Cobalt Webbing-Strap T-Cylinder Spotlights",
+      "Department": "Fixtures",
+      "Description": "Vertical & 33\u00b0-canted ultramarine T-cylinder snoot barrels \u00b7 rear counterweights \u00b7 cobalt webbing & cords",
+      "Summary": "Designer accent duo of ultramarine T-cylinder snoot spots hung on woven cobalt webbing straps.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/CobaltStrapTSpotlights.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/CobaltStrapTSpotlights.glb",
+      "Wavefront": "Content/Geometry/StudioKit/CobaltStrapTSpotlights.obj",
+      "Bodies": 23,
+      "Steps": 46,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "CobaltSpot.Tilt",
+          "Value": 33.0,
+          "Low": 10.0,
+          "High": 50.0,
+          "Description": "cant angle of the angled snoot (degrees)"
+        },
+        {
+          "Name": "CobaltSpot.Drop",
+          "Value": 0.62,
+          "Low": 0.3,
+          "High": 1.5,
+          "Description": "webbing drop to canopy"
+        }
+      ],
+      "Triangles": 15444,
+      "Vertices": 9148,
+      "Hover": 2.1718,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        513.6,
+        140.0,
+        828.2
+      ],
+      "Rest": [
+        513.6,
+        140.0,
+        828.2
+      ],
+      "Minimum": [
+        -0.248,
+        -0.07,
+        2.1718
+      ],
+      "Maximum": [
+        0.2656,
+        0.07,
+        3.0
+      ]
+    },
+    {
+      "Name": "FlatBarStirrupSpotlight",
+      "Title": "Bent Flat-Bar Stirrup & Braided-Cord Spot",
+      "Department": "Fixtures",
+      "Description": "Continuous matte-black J-stirrup \u00b7 top cord grommet \u00b7 28\u00b0-tilted flanged spot cup \u00b7 S-curved slack cord",
+      "Summary": "Minimalist accent pendant with a bent steel J-stirrup, flanged COB cup and S-curved braided cord.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/FlatBarStirrupSpotlight.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/FlatBarStirrupSpotlight.glb",
+      "Wavefront": "Content/Geometry/StudioKit/FlatBarStirrupSpotlight.obj",
+      "Bodies": 11,
+      "Steps": 22,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "StirrupSpot.Tilt",
+          "Value": 28.0,
+          "Low": 12.0,
+          "High": 45.0,
+          "Description": "spotlight cup tilt angle (degrees)"
+        },
+        {
+          "Name": "StirrupSpot.Drop",
+          "Value": 0.68,
+          "Low": 0.28,
+          "High": 1.6,
+          "Description": "upper braided cord drop"
+        }
+      ],
+      "Triangles": 10384,
+      "Vertices": 6004,
+      "Hover": 2.0164,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        138.8,
+        89.0,
+        983.6
+      ],
+      "Rest": [
+        138.8,
+        89.0,
+        983.6
+      ],
+      "Minimum": [
+        -0.072,
+        -0.0445,
+        2.0164
+      ],
+      "Maximum": [
+        0.0667,
+        0.0445,
+        3.0
+      ]
+    },
+    {
+      "Name": "GeometricTriangleCeilingMatrix",
+      "Title": "Intersecting-Triangle Recessed LED Matrix",
+      "Department": "Fixtures",
+      "Description": "2.24 \u00d7 1.48 m matte-black ceiling cassette \u00b7 mitered intersecting triangles, chevrons & X-diagonals",
+      "Summary": "Flush architectural ceiling matrix inlaid with interlocking 4000K linear LED triangles and chevrons.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/GeometricTriangleCeilingMatrix.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/GeometricTriangleCeilingMatrix.glb",
+      "Wavefront": "Content/Geometry/StudioKit/GeometricTriangleCeilingMatrix.obj",
+      "Bodies": 185,
+      "Steps": 370,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "TriMatrix.Scale",
+          "Value": 1.0,
+          "Low": 0.7,
+          "High": 1.4,
+          "Description": "constellation plan scale factor"
+        },
+        {
+          "Name": "TriMatrix.PlenumDrop",
+          "Value": 0.12,
+          "Low": 0.06,
+          "High": 0.45,
+          "Description": "plenum suspension standoff height"
+        }
+      ],
+      "Triangles": 13948,
+      "Vertices": 14688,
+      "Hover": 2.828,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        2240.0,
+        1480.0,
+        172.0
+      ],
+      "Rest": [
+        2240.0,
+        1480.0,
+        172.0
+      ],
+      "Minimum": [
+        -1.12,
+        -0.74,
+        2.828
+      ],
+      "Maximum": [
+        1.12,
+        0.74,
+        3.0
+      ]
+    },
+    {
+      "Name": "HexagonalHoneycombLedGrid",
+      "Title": "Suspended Hexagonal Honeycomb Y-Hub Grid",
+      "Department": "Fixtures",
+      "Description": "5-cell 120\u00b0 hexagonal honeycomb + 4 spur branches \u00b7 4000K frosted bars \u00b7 6-sided Y-hubs & cables",
+      "Summary": "Modular 120\u00b0 hexagonal open-ceiling LED honeycomb array linked by hexagonal hubs on aircraft wires.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/HexagonalHoneycombLedGrid.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/HexagonalHoneycombLedGrid.glb",
+      "Wavefront": "Content/Geometry/StudioKit/HexagonalHoneycombLedGrid.obj",
+      "Bodies": 122,
+      "Steps": 244,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "Honeycomb.CellRadius",
+          "Value": 0.34,
+          "Low": 0.22,
+          "High": 0.52,
+          "Description": "hexagon edge length"
+        },
+        {
+          "Name": "Honeycomb.Drop",
+          "Value": 0.68,
+          "Low": 0.28,
+          "High": 1.8,
+          "Description": "wire suspension drop"
+        }
+      ],
+      "Triangles": 21584,
+      "Vertices": 15352,
+      "Hover": 2.262,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        2234.6,
+        1225.8,
+        738.0
+      ],
+      "Rest": [
+        2234.6,
+        1225.8,
+        738.0
+      ],
+      "Minimum": [
+        -1.1158,
+        -0.6129,
+        2.262
+      ],
+      "Maximum": [
+        1.1188,
+        0.6129,
+        3.0
+      ]
+    },
+    {
+      "Name": "TrackMountedCobSpotlight",
+      "Title": "Degree-Indexed Track COB Waffle Spotlight",
+      "Department": "Fixtures",
+      "Description": "Extruded H-track rail + copper busbars \u00b7 driver box \u00b7 indexed swivel collar \u00b7 faceted COB spotlight",
+      "Summary": "Museum & retail H-track luminaire with copper busbars, swivel yoke, faceted reflector and yellow COB die.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/TrackMountedCobSpotlight.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/TrackMountedCobSpotlight.glb",
+      "Wavefront": "Content/Geometry/StudioKit/TrackMountedCobSpotlight.obj",
+      "Bodies": 19,
+      "Steps": 38,
+      "Modifiers": 1,
+      "Parameters": [
+        {
+          "Name": "TrackSpot.TrackLength",
+          "Value": 0.56,
+          "Low": 0.36,
+          "High": 1.2,
+          "Description": "H-track rail section length"
+        },
+        {
+          "Name": "TrackSpot.Tilt",
+          "Value": 32.0,
+          "Low": 10.0,
+          "High": 60.0,
+          "Description": "spotlight barrel aim angle (degrees)"
+        }
+      ],
+      "Triangles": 6388,
+      "Vertices": 5180,
+      "Hover": 2.6417,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        570.0,
+        144.9,
+        358.3
+      ],
+      "Rest": [
+        570.0,
+        144.9,
+        358.3
+      ],
+      "Minimum": [
+        -0.285,
+        -0.073,
+        2.6417
+      ],
+      "Maximum": [
+        0.285,
+        0.0719,
+        3.0
+      ]
+    },
+    {
+      "Name": "GalvanizedStirrupDownlight",
+      "Title": "Exposed Galvanized U-Stirrup Downlight",
+      "Department": "Fixtures",
+      "Description": "M10 threaded drop-rod + hex nuts & zip-tie \u00b7 galvanized U-stirrup & spring clips \u00b7 conical baffle",
+      "Summary": "Raw plenum industrial recessed downlight with galvanized U-stirrup, ballast box and threaded drop-rod.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/GalvanizedStirrupDownlight.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/GalvanizedStirrupDownlight.glb",
+      "Wavefront": "Content/Geometry/StudioKit/GalvanizedStirrupDownlight.obj",
+      "Bodies": 24,
+      "Steps": 48,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "Downlight.RodDrop",
+          "Value": 0.42,
+          "Low": 0.24,
+          "High": 1.2,
+          "Description": "M10 threaded ceiling drop-rod length"
+        },
+        {
+          "Name": "Downlight.BezelRadius",
+          "Value": 0.132,
+          "Low": 0.105,
+          "High": 0.175,
+          "Description": "stepped ceiling bezel outer radius"
+        }
+      ],
+      "Triangles": 10680,
+      "Vertices": 7076,
+      "Hover": 2.32,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        264.0,
+        263.3,
+        680.0
+      ],
+      "Rest": [
+        264.0,
+        263.3,
+        680.0
+      ],
+      "Minimum": [
+        -0.132,
+        -0.1316,
+        2.32
+      ],
+      "Maximum": [
+        0.132,
+        0.1316,
+        3.0
+      ]
+    },
+    {
+      "Name": "SpunRlmBarnDomePendant",
+      "Title": "Spun-Metal RLM Industrial Barn Dome",
+      "Department": "Fixtures",
+      "Description": "Two-screw circular canopy \u00b7 rigid black conduit stem \u00b7 triple-stepped bell neck \u00b7 \u00d8396 mm spun RLM dome",
+      "Summary": "Classic lathe-spun RLM barn dome reflector with warm cream enamel interior and frosted globe lamp.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/SpunRlmBarnDomePendant.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/SpunRlmBarnDomePendant.glb",
+      "Wavefront": "Content/Geometry/StudioKit/SpunRlmBarnDomePendant.obj",
+      "Bodies": 8,
+      "Steps": 16,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "BarnDome.Radius",
+          "Value": 0.198,
+          "Low": 0.14,
+          "High": 0.28,
+          "Description": "spun dome outer bead radius"
+        },
+        {
+          "Name": "BarnDome.StemLength",
+          "Value": 0.48,
+          "Low": 0.22,
+          "High": 1.4,
+          "Description": "rigid conduit stem length"
+        }
+      ],
+      "Triangles": 62156,
+      "Vertices": 33202,
+      "Hover": 2.264,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        395.3,
+        395.3,
+        736.0
+      ],
+      "Rest": [
+        395.3,
+        395.3,
+        736.0
+      ],
+      "Minimum": [
+        -0.1976,
+        -0.1976,
+        2.264
+      ],
+      "Maximum": [
+        0.1976,
+        0.1976,
+        3.0
+      ]
+    },
+    {
+      "Name": "WalnutHaloSpreaderPendant",
+      "Title": "Walnut Rectangular Halo & V-Spreader Pendant",
+      "Department": "Fixtures",
+      "Description": "Mitered 1.46 \u00d7 0.58 m walnut frame \u00b7 continuous 3000K inner LED halo \u00b7 walnut spreader & brass V-stays",
+      "Summary": "Warm timber architectural chandelier with walnut spreader beam, brass ferrules and inner opal LED halo.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/WalnutHaloSpreaderPendant.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/WalnutHaloSpreaderPendant.glb",
+      "Wavefront": "Content/Geometry/StudioKit/WalnutHaloSpreaderPendant.obj",
+      "Bodies": 22,
+      "Steps": 44,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "WalnutHalo.Length",
+          "Value": 1.46,
+          "Low": 0.96,
+          "High": 2.2,
+          "Description": "walnut rectangular frame length"
+        },
+        {
+          "Name": "WalnutHalo.Drop",
+          "Value": 0.78,
+          "Low": 0.42,
+          "High": 1.8,
+          "Description": "overall drop from ceiling canopy box"
+        }
+      ],
+      "Triangles": 6992,
+      "Vertices": 4732,
+      "Hover": 2.14,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        1460.0,
+        580.0,
+        860.0
+      ],
+      "Rest": [
+        1460.0,
+        580.0,
+        860.0
+      ],
+      "Minimum": [
+        -0.73,
+        -0.29,
+        2.14
+      ],
+      "Maximum": [
+        0.73,
+        0.29,
+        3.0
+      ]
+    },
+    {
+      "Name": "PrismaticBladeWingPendant",
+      "Title": "Micro-Prismatic Dual-Wing Edge-Lit Blade",
+      "Department": "Fixtures",
+      "Description": "Tapered matte-black cast spine + alloy end badges \u00b7 twin edge-lit 4000K optical PMMA wings \u00b7 wire grippers",
+      "Summary": "Ultra-thin optical light-guide dual-wing pendant with cast central spine and barrel cable grippers.",
+      "Notes": [],
+      "Document": "Content/SolidArc/StudioKit/PrismaticBladeWingPendant.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/PrismaticBladeWingPendant.glb",
+      "Wavefront": "Content/Geometry/StudioKit/PrismaticBladeWingPendant.obj",
+      "Bodies": 13,
+      "Steps": 26,
+      "Modifiers": 0,
+      "Parameters": [
+        {
+          "Name": "BladeWing.Length",
+          "Value": 1.24,
+          "Low": 0.8,
+          "High": 2.0,
+          "Description": "central cast spine length"
+        },
+        {
+          "Name": "BladeWing.Drop",
+          "Value": 0.72,
+          "Low": 0.28,
+          "High": 1.8,
+          "Description": "suspension drop to ceiling"
+        }
+      ],
+      "Triangles": 6516,
+      "Vertices": 4144,
+      "Hover": 2.208,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        1245.0,
+        506.0,
+        792.0
+      ],
+      "Rest": [
+        1245.0,
+        506.0,
+        792.0
+      ],
+      "Minimum": [
+        -0.622,
+        -0.253,
+        2.208
+      ],
+      "Maximum": [
+        0.623,
+        0.253,
+        3.0
       ]
     },
     {
