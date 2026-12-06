@@ -199,3 +199,15 @@ are not expected to pass the physical contact/island inspector.
 
 The 100-part build passes SolidArc validation; the three fans pass five-pose assembly inspection, and
 the signal timing is checked by `Automation/StudioKit/tests/test_set_props.py`.
+
+
+### 5.5 Street Traffic Signal Set
+
+Added `VisoredStreetSignal`, `MastArmCountdownSignal`, and `CrosswalkCountdownSignal`: street-scale
+hooded vehicle lights with two-digit countdowns and changing STOP/GO/WAIT messages. The crossing has a
+separate animated WALK/STOP symbol and timer that is complementary to the vehicle head. Visual inspiration
+came from Pinterest's [traffic light design ideas](https://www.pinterest.com/ideas/futuristic-traffic-light-design/922209316030/)
+and a [pedestrian countdown signal](https://www.pinterest.com/pin/two-traffic-lights-with-red-and-green-timer-countdown-seconds-on-pedestrian-traffic-light-prohibition-and-permission-o--824018063089132124/);
+these models are original scene props, not copies or certified devices. Tests check each second of the
+phase schedule, displayed digits, messages, and the static structural assembly; animated display graphics
+are intentionally occluded and are not physical joints.

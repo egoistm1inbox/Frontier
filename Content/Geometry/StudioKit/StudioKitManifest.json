@@ -5522,6 +5522,4022 @@
       ]
     },
     {
+      "Name": "VisoredStreetSignal",
+      "Title": "Visored Street Countdown Signal",
+      "Department": "Traffic",
+      "Description": "Street-corner steel post \u00b7 shaded red / amber / green lenses \u00b7 separate 2-digit message timer",
+      "Summary": "Street-scale traffic signal with hooded lenses and an animated countdown. A fictional set prop.",
+      "Notes": [
+        "Animated 12-second vehicle cycle; message and two-digit timer are illustrative, not traffic-control equipment."
+      ],
+      "Document": "Content/SolidArc/StudioKit/VisoredStreetSignal.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/VisoredStreetSignal.glb",
+      "Wavefront": "Content/Geometry/StudioKit/VisoredStreetSignal.obj",
+      "Bodies": 136,
+      "Steps": 272,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 18864,
+      "Vertices": 17408,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "VehicleLampRed",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "VehicleLampAmber",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "VehicleLampGreen",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensa",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensg",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensd",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensf",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensb",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTense",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensc",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesa",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesg",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesd",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesf",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesb",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnese",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesc",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTextSTOP",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTextGO",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTextWAIT",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Signal cycle",
+          "Duration": 12.0,
+          "Loop": true,
+          "Note": "Demonstration cycle: vehicle STOP 6s, GO 4s, WAIT 2s; pedestrian crossing is complementary. Not for live traffic.",
+          "Tracks": {
+            "VehicleLampRed": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "VehicleLampAmber": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                -0.04
+              ],
+              [
+                11.99,
+                -0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "VehicleLampGreen": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                -0.04
+              ],
+              [
+                9.99,
+                -0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensa": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensd": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensf": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensb": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTense": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensc": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesa": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                0.04
+              ],
+              [
+                2.99,
+                0.04
+              ],
+              [
+                3.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                6.99,
+                0.04
+              ],
+              [
+                7.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.04
+              ],
+              [
+                9.99,
+                0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                5.99,
+                0.04
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.04
+              ],
+              [
+                9.99,
+                0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesd": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                0.04
+              ],
+              [
+                2.99,
+                0.04
+              ],
+              [
+                3.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                6.99,
+                0.04
+              ],
+              [
+                7.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.04
+              ],
+              [
+                9.99,
+                0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesf": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.99,
+                0.0
+              ],
+              [
+                3.0,
+                0.04
+              ],
+              [
+                5.99,
+                0.04
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                6.99,
+                0.0
+              ],
+              [
+                7.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesb": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                -0.04
+              ],
+              [
+                11.99,
+                -0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnese": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.99,
+                0.0
+              ],
+              [
+                1.0,
+                0.04
+              ],
+              [
+                3.99,
+                0.04
+              ],
+              [
+                4.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                7.99,
+                0.04
+              ],
+              [
+                8.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.04
+              ],
+              [
+                9.99,
+                0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesc": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.99,
+                0.0
+              ],
+              [
+                4.0,
+                0.04
+              ],
+              [
+                4.99,
+                0.04
+              ],
+              [
+                5.0,
+                0.0
+              ],
+              [
+                7.99,
+                0.0
+              ],
+              [
+                8.0,
+                0.04
+              ],
+              [
+                8.99,
+                0.04
+              ],
+              [
+                9.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                0.04
+              ],
+              [
+                10.99,
+                0.04
+              ],
+              [
+                11.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTextSTOP": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTextGO": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                -0.04
+              ],
+              [
+                9.99,
+                -0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTextWAIT": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                -0.04
+              ],
+              [
+                11.99,
+                -0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        380.0,
+        551.0,
+        3470.0
+      ],
+      "Rest": [
+        380.0,
+        551.0,
+        3470.0
+      ],
+      "Minimum": [
+        -0.19,
+        -0.361,
+        0.0
+      ],
+      "Maximum": [
+        0.19,
+        0.19,
+        3.47
+      ]
+    },
+    {
+      "Name": "MastArmCountdownSignal",
+      "Title": "Overhead Mast-Arm Countdown Signal",
+      "Department": "Traffic",
+      "Description": "Roadside pole and long overhead mast \u00b7 horizontal three-lens head \u00b7 message and timer panel",
+      "Summary": "Street intersection signal spanning a roadway, with animated lenses, words and seconds remaining.",
+      "Notes": [
+        "A single-direction demonstration head. Countdown and STOP/GO/WAIT text animate in StudioKitViewer."
+      ],
+      "Document": "Content/SolidArc/StudioKit/MastArmCountdownSignal.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/MastArmCountdownSignal.glb",
+      "Wavefront": "Content/Geometry/StudioKit/MastArmCountdownSignal.obj",
+      "Bodies": 137,
+      "Steps": 274,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 18960,
+      "Vertices": 17508,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "VehicleLampRed",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "VehicleLampAmber",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "VehicleLampGreen",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensa",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensg",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensd",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensf",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensb",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTense",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensc",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesa",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesg",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesd",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesf",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesb",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnese",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesc",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTextSTOP",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTextGO",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTextWAIT",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Signal cycle",
+          "Duration": 12.0,
+          "Loop": true,
+          "Note": "Demonstration cycle: vehicle STOP 6s, GO 4s, WAIT 2s; pedestrian crossing is complementary. Not for live traffic.",
+          "Tracks": {
+            "VehicleLampRed": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "VehicleLampAmber": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                -0.04
+              ],
+              [
+                11.99,
+                -0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "VehicleLampGreen": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                -0.04
+              ],
+              [
+                9.99,
+                -0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensa": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensd": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensf": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensb": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTense": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensc": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesa": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                0.04
+              ],
+              [
+                2.99,
+                0.04
+              ],
+              [
+                3.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                6.99,
+                0.04
+              ],
+              [
+                7.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.04
+              ],
+              [
+                9.99,
+                0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                5.99,
+                0.04
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.04
+              ],
+              [
+                9.99,
+                0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesd": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                0.04
+              ],
+              [
+                2.99,
+                0.04
+              ],
+              [
+                3.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                6.99,
+                0.04
+              ],
+              [
+                7.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.04
+              ],
+              [
+                9.99,
+                0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesf": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.99,
+                0.0
+              ],
+              [
+                3.0,
+                0.04
+              ],
+              [
+                5.99,
+                0.04
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                6.99,
+                0.0
+              ],
+              [
+                7.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesb": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                -0.04
+              ],
+              [
+                11.99,
+                -0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnese": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.99,
+                0.0
+              ],
+              [
+                1.0,
+                0.04
+              ],
+              [
+                3.99,
+                0.04
+              ],
+              [
+                4.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                7.99,
+                0.04
+              ],
+              [
+                8.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.04
+              ],
+              [
+                9.99,
+                0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesc": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.99,
+                0.0
+              ],
+              [
+                4.0,
+                0.04
+              ],
+              [
+                4.99,
+                0.04
+              ],
+              [
+                5.0,
+                0.0
+              ],
+              [
+                7.99,
+                0.0
+              ],
+              [
+                8.0,
+                0.04
+              ],
+              [
+                8.99,
+                0.04
+              ],
+              [
+                9.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                0.04
+              ],
+              [
+                10.99,
+                0.04
+              ],
+              [
+                11.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTextSTOP": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTextGO": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                -0.04
+              ],
+              [
+                9.99,
+                -0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTextWAIT": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                -0.04
+              ],
+              [
+                11.99,
+                -0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        3890.0,
+        551.0,
+        4350.0
+      ],
+      "Rest": [
+        3890.0,
+        551.0,
+        4350.0
+      ],
+      "Minimum": [
+        -2.04,
+        -0.361,
+        0.0
+      ],
+      "Maximum": [
+        1.85,
+        0.19,
+        4.35
+      ]
+    },
+    {
+      "Name": "CrosswalkCountdownSignal",
+      "Title": "Street Corner Vehicle and Pedestrian Signal",
+      "Department": "Traffic",
+      "Description": "Visored vehicle traffic light \u00b7 separate pedestrian symbol and WALK / STOP countdown \u00b7 steel post",
+      "Summary": "Paired vehicle and pedestrian signals with complementary 12-second animated demonstration phases.",
+      "Notes": [
+        "Pedestrian WALK is shown while vehicle STOP is active; the pedestrian display returns to STOP during GO and WAIT."
+      ],
+      "Document": "Content/SolidArc/StudioKit/CrosswalkCountdownSignal.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/CrosswalkCountdownSignal.glb",
+      "Wavefront": "Content/Geometry/StudioKit/CrosswalkCountdownSignal.obj",
+      "Bodies": 244,
+      "Steps": 488,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 33692,
+      "Vertices": 32668,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "VehicleLampRed",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "VehicleLampAmber",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "VehicleLampGreen",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensa",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensg",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensd",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensf",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensb",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTense",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTensc",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesa",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesg",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesd",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesf",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesb",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnese",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerOnesc",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTextSTOP",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTextGO",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "TimerTextWAIT",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossingIconWALK",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossingIconSTOP",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerTensa",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerTensg",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerTensd",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerTensf",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerTensb",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerTense",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerTensc",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerOnesa",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerOnesg",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerOnesd",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerOnesf",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerOnesb",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerOnese",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerOnesc",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerTextSTOP",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        },
+        {
+          "Name": "CrossTimerTextWALK",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "Limits": [
+            -0.04,
+            0.04
+          ],
+          "Note": "occluded display element"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Signal cycle",
+          "Duration": 12.0,
+          "Loop": true,
+          "Note": "Demonstration cycle: vehicle STOP 6s, GO 4s, WAIT 2s; pedestrian crossing is complementary. Not for live traffic.",
+          "Tracks": {
+            "VehicleLampRed": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "VehicleLampAmber": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                -0.04
+              ],
+              [
+                11.99,
+                -0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "VehicleLampGreen": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                -0.04
+              ],
+              [
+                9.99,
+                -0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensa": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensd": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensf": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensb": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTense": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTensc": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesa": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                0.04
+              ],
+              [
+                2.99,
+                0.04
+              ],
+              [
+                3.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                6.99,
+                0.04
+              ],
+              [
+                7.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.04
+              ],
+              [
+                9.99,
+                0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                5.99,
+                0.04
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.04
+              ],
+              [
+                9.99,
+                0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesd": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                0.04
+              ],
+              [
+                2.99,
+                0.04
+              ],
+              [
+                3.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                6.99,
+                0.04
+              ],
+              [
+                7.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.04
+              ],
+              [
+                9.99,
+                0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesf": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.99,
+                0.0
+              ],
+              [
+                3.0,
+                0.04
+              ],
+              [
+                5.99,
+                0.04
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                6.99,
+                0.0
+              ],
+              [
+                7.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesb": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                -0.04
+              ],
+              [
+                11.99,
+                -0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnese": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.99,
+                0.0
+              ],
+              [
+                1.0,
+                0.04
+              ],
+              [
+                3.99,
+                0.04
+              ],
+              [
+                4.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                7.99,
+                0.04
+              ],
+              [
+                8.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.04
+              ],
+              [
+                9.99,
+                0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerOnesc": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.99,
+                0.0
+              ],
+              [
+                4.0,
+                0.04
+              ],
+              [
+                4.99,
+                0.04
+              ],
+              [
+                5.0,
+                0.0
+              ],
+              [
+                7.99,
+                0.0
+              ],
+              [
+                8.0,
+                0.04
+              ],
+              [
+                8.99,
+                0.04
+              ],
+              [
+                9.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                0.04
+              ],
+              [
+                10.99,
+                0.04
+              ],
+              [
+                11.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTextSTOP": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTextGO": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                -0.04
+              ],
+              [
+                9.99,
+                -0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "TimerTextWAIT": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                -0.04
+              ],
+              [
+                11.99,
+                -0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossingIconWALK": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossingIconSTOP": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                -0.04
+              ],
+              [
+                11.99,
+                -0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerTensa": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerTensg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerTensd": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerTensf": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerTensb": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerTense": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerTensc": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerOnesa": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                0.04
+              ],
+              [
+                2.99,
+                0.04
+              ],
+              [
+                3.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                5.99,
+                0.04
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                7.99,
+                0.0
+              ],
+              [
+                8.0,
+                0.04
+              ],
+              [
+                8.99,
+                0.04
+              ],
+              [
+                9.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerOnesg": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                5.99,
+                0.04
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerOnesd": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                0.04
+              ],
+              [
+                2.99,
+                0.04
+              ],
+              [
+                3.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                5.99,
+                0.04
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                7.99,
+                0.0
+              ],
+              [
+                8.0,
+                0.04
+              ],
+              [
+                8.99,
+                0.04
+              ],
+              [
+                9.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerOnesf": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.99,
+                0.0
+              ],
+              [
+                3.0,
+                0.04
+              ],
+              [
+                5.99,
+                0.04
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                8.99,
+                0.0
+              ],
+              [
+                9.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerOnesb": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.99,
+                0.0
+              ],
+              [
+                2.0,
+                -0.04
+              ],
+              [
+                5.99,
+                -0.04
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                7.99,
+                0.0
+              ],
+              [
+                8.0,
+                -0.04
+              ],
+              [
+                11.99,
+                -0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerOnese": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.99,
+                0.0
+              ],
+              [
+                1.0,
+                0.04
+              ],
+              [
+                3.99,
+                0.04
+              ],
+              [
+                4.0,
+                0.0
+              ],
+              [
+                4.99,
+                0.0
+              ],
+              [
+                5.0,
+                0.04
+              ],
+              [
+                5.99,
+                0.04
+              ],
+              [
+                6.0,
+                0.0
+              ],
+              [
+                6.99,
+                0.0
+              ],
+              [
+                7.0,
+                0.04
+              ],
+              [
+                9.99,
+                0.04
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                10.99,
+                0.0
+              ],
+              [
+                11.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerOnesc": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.99,
+                0.0
+              ],
+              [
+                4.0,
+                0.04
+              ],
+              [
+                4.99,
+                0.04
+              ],
+              [
+                5.0,
+                0.0
+              ],
+              [
+                9.99,
+                0.0
+              ],
+              [
+                10.0,
+                0.04
+              ],
+              [
+                10.99,
+                0.04
+              ],
+              [
+                11.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerTextSTOP": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                -0.04
+              ],
+              [
+                11.99,
+                -0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "CrossTimerTextWALK": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                5.99,
+                0.0
+              ],
+              [
+                6.0,
+                0.04
+              ],
+              [
+                11.99,
+                0.04
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        840.0,
+        551.0,
+        3500.0
+      ],
+      "Rest": [
+        840.0,
+        551.0,
+        3500.0
+      ],
+      "Minimum": [
+        -0.44,
+        -0.361,
+        0.0
+      ],
+      "Maximum": [
+        0.4,
+        0.19,
+        3.5
+      ]
+    },
+    {
       "Name": "ConstructionCone",
       "Title": "Construction Cone",
       "Department": "Traffic",

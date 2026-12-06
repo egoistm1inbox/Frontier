@@ -47,6 +47,7 @@ from Parts.Fixtures import (                                                    
     BuildStrapSpotPendant, BuildTrackSpotRun, BuildTroughBattenPendant, BuildTwinTubeYokePendant,
 )
 from Parts.SetFans import SetFanBuilders                                                    # noqa: E402
+from Parts.StreetTraffic import StreetTrafficBuilders                                          # noqa: E402
 from Parts.TrafficSignals import TrafficSignalBuilders                                      # noqa: E402
 from Parts.ArchitecturalLighting import ArchitecturalLightingBuilders                        # noqa: E402
 
@@ -103,6 +104,7 @@ KitCatalogue = [
     ('Fixtures', BuildDomeShadePendant),
     ('Fixtures', BuildChevronLineArray),
     *[('Traffic', Builder) for Builder in TrafficSignalBuilders],
+    *[('Traffic', Builder) for Builder in StreetTrafficBuilders],
     ('Traffic', BuildConstructionCone),
     ('Traffic', BuildWarningCone),
     ('Traffic', BuildRacingPylon),

@@ -26,7 +26,7 @@ neither, and the kernel ships no glTF/OBJ exporter of its own.
 | Previews | `Content/Geometry/StudioKit/Previews/*.png` | Plus `StudioKitContactSheet.png`. |
 | Rig | the same `.glb`, plus `Links` and `Clips` in the manifest | One node per joint, one keyframe track per link. |
 
-## The 100 parts
+## The 103 parts
 
 **Camera** — four modern camera rigs covering hybrid mirrorless, run-and-gun compact cinema, studio
 production cinema and medium-format tethered stills, each with a convex meniscus front glass element inside
@@ -97,6 +97,15 @@ seconds-remaining display; the cycle autoplays in the viewer. They are illustrat
 traffic control equipment. The animation is stored in the manifest and played by StudioKitViewer; standalone
 GLBs contain the rest pose and rig, not a baked glTF animation. The screen uses animated occluded pixels,
 so the physical assembly auditor intentionally reports detached/buried display elements.
+
+Three more street-scale designs draw on [Pinterest's countdown-light and street-signal ideas](https://www.pinterest.com/ideas/futuristic-traffic-light-design/922209316030/)
+and [pedestrian countdown examples](https://www.pinterest.com/pin/two-traffic-lights-with-red-and-green-timer-countdown-seconds-on-pedestrian-traffic-light-prohibition-and-permission-o--824018063089132124/):
+`VisoredStreetSignal` (pole-mounted three-light head with sun hoods and separate two-digit message panel),
+`MastArmCountdownSignal` (over-road arm with horizontal hooded lamps and countdown panel), and
+`CrosswalkCountdownSignal` (vehicle head plus a pedestrian symbol, pushbutton, and complementary WALK/STOP
+countdown). They use the same looping vehicle timing; the pedestrian WALK is shown only while vehicles STOP.
+As with the original two, these are animated viewer props, not certified traffic controllers; their display
+pixels deliberately retract into the opaque face and do not satisfy the physical-contact audit.
 
 Also four moulded cones, each a hollow PVC shell about 4 mm thick that is open underneath, the way
 they really are so they stack: `ConstructionCone` (900 mm highway cone with two bands of sheeting, seated in a
