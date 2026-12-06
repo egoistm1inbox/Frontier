@@ -15,7 +15,8 @@ export const SYSTEMS = {
   drivetrain: [PART.DRIVESHAFT, PART.DIFF, PART.AXLE],
   gearbox: [PART.GEARBOX],
   engine: [PART.ENGINE, PART.EXHAUST, PART.COOLING],
-  tires: [PART.DISC, PART.CALIPER],
+  tires: [PART.TIRE, PART.RIM],
+  brakes: [PART.DISC, PART.CALIPER],
   aero: [PART.WING, PART.ACCENT],
 };
 export const FINISHES = {

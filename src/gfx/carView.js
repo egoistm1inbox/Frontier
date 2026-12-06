@@ -1,6 +1,7 @@
 // CarView: interactive vehicle viewport. WebGPU backend with a Canvas2D software fallback.
 import { getGPU, fitCanvas } from './gpu.js';
 import { CAR_WGSL } from './shaders.js';
+import { PART_COLOR } from './xrayPalette.js';
 import { PART, SYSTEMS, STRIDE } from './carMesh.js';
 import { buildVehicle, loadIntegrator, integratorReady } from './integratorMesh.js';
 import { mat4, vec3, hexToRgb, clamp } from './math.js';
@@ -356,15 +357,22 @@ class CanvasBackend {
           if (part === PART.GROUND) continue;
           const hl = ((s.highlightMask >>> part) & 1) === 1;
           const shell = part <= 3 || part === 7 || part === 8 || part === 16 || part === 21;
-          const tire = (part === 4 || part === 5) && s.tireHighlight;
-          const key = hl ? 'hl' : tire ? 'tire' : shell ? 'shell' : 'int';
+          const sys = PART_COLOR[part];
+          const key = sys ? (hl ? 'hl:' : s.highlightMask ? 'dim:' : 'sys:') + sys : hl ? 'hl' : shell ? 'shell' : 'int';
           let path = groups.get(key); if (!path) { path = new Path2D(); groups.set(key, path); }
           path.moveTo(PP[a * 3], PP[a * 3 + 1]); path.lineTo(PP[b * 3], PP[b * 3 + 1]);
         }
       };
       add(SV, P, this.mesh.shell.edges); add(IV, IP, this.mesh.internals.edges);
-      const style = { shell: hexA(th.xray, 0.13 * s.xrayShell), int: hexA(th.xray, 0.4), tire: hexA(th.tire, 0.55), hl: hexA(th.accent, 0.9) };
-      for (const k of ['shell', 'int', 'tire', 'hl']) { const p = groups.get(k); if (!p) continue; ctx.strokeStyle = style[k]; ctx.lineWidth = (k === 'hl' ? 1.3 : 1) * Math.max(1, sc); ctx.stroke(p); }
+      const style = { shell: hexA(th.xray, 0.13 * s.xrayShell), int: hexA(th.xray, 0.2), tire: hexA(th.tire, 0.55), hl: hexA(th.accent, 0.9) };
+      // body first, then colour-coded systems (dimmed ones under the highlighted one)
+      const order = [...groups.keys()].sort((a, b) => rank(a) - rank(b));
+      function rank(k) { return k === 'shell' ? 0 : k === 'int' ? 1 : k.startsWith('dim:') ? 2 : k.startsWith('sys:') ? 3 : 4; }
+      for (const k of order) {
+        const p = groups.get(k), [kind, col] = k.split(':');
+        ctx.strokeStyle = col ? hexA(col, kind === 'hl' ? 0.95 : kind === 'dim' ? 0.3 : 0.75) : style[k];
+        ctx.lineWidth = (kind === 'hl' ? 1.4 : 1) * Math.max(1, sc); ctx.stroke(p);
+      }
       ctx.globalCompositeOperation = 'source-over';
       return;
     }

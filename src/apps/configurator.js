@@ -6,6 +6,7 @@ import { h, icon, clear, button, iconButton, toggle, segmented, chips, slider, r
 import { CarView } from '../gfx/carView.js';
 import { PART } from '../gfx/carMesh.js';
 import { buildVehicle } from '../gfx/integratorMesh.js';
+import { SYSTEM_COLORS } from '../gfx/xrayPalette.js';
 import { projectVehicle, renderLayer } from '../gfx/vehicleSnapshot.js';
 import { computeStats, carGeo, makeRatios, deepMerge, PRESETS } from '../services/vehicle.js';
 
@@ -15,7 +16,7 @@ const TABS = [
   { id: 'drivetrain', label: 'Drivetrain', icon: 'drivetrain', sys: 'drivetrain', view: 'top', xray: true },
   { id: 'gearbox', label: 'Gearbox', icon: 'gear', sys: 'gearbox', view: 'three', xray: true },
   { id: 'tires', label: 'Tyres', icon: 'tire', sys: 'tires', view: 'side', xray: false },
-  { id: 'brakes', label: 'Brakes', icon: 'target', sys: 'tires', view: 'three', xray: true },
+  { id: 'brakes', label: 'Brakes', icon: 'target', sys: 'brakes', view: 'three', xray: true },
   { id: 'aero', label: 'Aero', icon: 'wing', sys: 'aero', view: 'rear', xray: false },
   { id: 'engine', label: 'Engine', icon: 'engine', sys: 'engine', view: 'three', xray: true },
 ];
@@ -61,7 +62,7 @@ export default class ConfiguratorApp extends App {
     this.canvas = h('canvas', { class: 'cf-canvas' });
     this.view = new CarView(this.canvas, { mode: 'xray', autoRotate: true, view: 'side', maxDpr: 1.5 });
     this.view.on('tap', ({ part }) => { const t = PART_TAB[part]; if (t) { this.setTab(t); OS.audio.uiSound('tap'); } });
-    this.modeSeg = segmented([{ value: 'solid', label: 'Solid', icon: 'car' }, { value: 'xray', label: 'X-ray', icon: 'eye' }], 'xray', (m) => { this.view.setMode(m); this.manualMode = true; });
+    this.modeSeg = segmented([{ value: 'solid', label: 'Solid', icon: 'car' }, { value: 'xray', label: 'X-ray', icon: 'eye' }], 'xray', (m) => { this._mode(m); this.manualMode = true; });
     this.viewSeg = segmented([{ value: 'three', label: '3/4' }, { value: 'side', label: 'Side' }, { value: 'front', label: 'Front' }, { value: 'rear', label: 'Rear' }, { value: 'top', label: 'Top' }], 'side', (v) => this.view.setView(v), 'cf-views');
     this.banner = h('div', { class: 'cf-banner' });
     this.lockBanner = h('div', { class: 'cf-lock' }, icon('lock', 22), 'Setup is locked while you are in a live race');
@@ -70,7 +71,7 @@ export default class ConfiguratorApp extends App {
     const viewer = h('div', { class: 'cf-viewer' },
       this.canvas,
       h('div', { class: 'cf-vtop' }, this.modeSeg, this.viewSeg),
-      this.tagEl, this.banner, this.lockBanner,
+      this.tagEl, this.banner, this.lockBanner, this.legendEl = h('div', { class: 'cf-legend' }),
       h('div', { class: 'cf-hint' }, icon('target', 18), 'Drag to orbit · tap a component to tune it'));
 
     // panel
@@ -90,6 +91,7 @@ export default class ConfiguratorApp extends App {
     this.listen('vehicle:paint', () => this._rebuild());
     this.listen('settings', () => { this._theme(); this._update(); });
     this.listen('match:update', () => this._lock());
+    this._renderLegend();
     this._theme();
     this._rebuild();
     this.setTab(this.tab, true);
@@ -98,6 +100,11 @@ export default class ConfiguratorApp extends App {
   onIntent(intent) {
     if (intent?.preview) { this.draft = deepMerge(clone(this.V.config), clone(intent.preview)); this.draft.name = this.V.config.name; this.previewName = intent.name || 'Shared build'; this._render(); this._changed(); }
     if (intent?.section && TABS.some((t) => t.id === intent.section)) this.setTab(intent.section);
+  }
+  _mode(m) { this.view.setMode(m); this.legendEl?.classList.toggle('hide', m !== 'xray'); }
+  _renderLegend() {
+    // X-ray colour key; each entry jumps to that section
+    clear(this.legendEl).append(...SYSTEM_COLORS.map((s) => h('button', { class: `cf-leg ${this.tab === s.id ? 'on' : ''}`, dataset: { sys: s.id }, onClick: () => this.setTab(s.id) }, h('i', { style: { background: s.color } }), s.label)));
   }
   onResume() { this.view.start(); this._lock(); }
   onPause() { this.view.stop(); }
@@ -177,7 +184,7 @@ export default class ConfiguratorApp extends App {
     OS.ui.menu(anchor, [
       { label: 'Rename car', icon: 'edit', onClick: async () => { const n = await OS.ui.prompt('Car name', this.V.config.name); if (n) { this.draft.name = n.slice(0, 28); this.V.setConfig({ ...clone(this.V.config), name: this.draft.name }); this.bar.setTitle('Configurator', this.draft.name); } } },
       { label: 'Parts in Marketplace…', icon: 'store', onClick: () => OS.launch('store', { tab: 'parts' }) },
-      { label: 'Paint shop…', icon: 'palette', onClick: () => OS.launch('paint') },
+      { label: 'Open Paint…', icon: 'palette', onClick: () => OS.launch('paint') },
       '-',
       { label: 'Reset to factory', icon: 'refresh', danger: true, onClick: async () => { if (await OS.ui.confirm('Reset to factory setup?', 'All sliders return to their defaults. Apply afterwards to keep it.', 'Reset', true)) { const { DEFAULT_CONFIG } = await import('../services/vehicle.js'); this.draft = { ...clone(DEFAULT_CONFIG), name: this.draft.name }; this.previewName = 'Factory'; this._render(); this._changed(); } } },
     ], { alignRight: true });
@@ -188,9 +195,10 @@ export default class ConfiguratorApp extends App {
     this.tab = id;
     const t = TABS.find((x) => x.id === id);
     this.view.setHighlight(t.sys);
-    if (!this.manualMode) { this.view.setMode(t.xray ? 'xray' : 'solid'); this.modeSeg.set(t.xray ? 'xray' : 'solid'); }
+    if (!this.manualMode) { this._mode(t.xray ? 'xray' : 'solid'); this.modeSeg.set(t.xray ? 'xray' : 'solid'); }
     if (!initial) { this.view.setView(t.view); this.viewSeg.set(t.view); }
     this.tagEl.innerHTML = ''; this.tagEl.append(icon(t.icon, 22), h('span', null, t.label));
+    this.legendEl?.querySelectorAll('.cf-leg').forEach((b) => b.classList.toggle('on', b.dataset.sys === id));
     this._render();
   }
   _render() {

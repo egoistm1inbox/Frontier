@@ -74,3 +74,9 @@
 .cf-preset { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px; border-radius: var(--r-md); background: var(--surface3); color: var(--accent); text-align: left; }
 .cf-preset b { font-size: 21px; color: var(--text); margin-top: 6px; } .cf-preset span { font-size: 14px; color: var(--text2); }
 .cf-setups-empty { padding: 16px 0; font-size: 17px; }
+/* x-ray colour key */
+.cf-legend { position: absolute; left: 22px; top: 92px; display: flex; flex-direction: column; gap: 4px; transition: opacity .2s; }
+.cf-legend.hide { opacity: 0; pointer-events: none; }
+.cf-leg { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 14px 0 10px; border-radius: 18px; color: var(--text3); font-size: 15px; text-align: left; }
+.cf-leg i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.cf-leg.on { background: var(--surface2); color: var(--text); }

@@ -1,5 +1,6 @@
 // WGSL shaders for the vehicle renderer and live wallpaper.
 // Kept as plain strings so they can be dropped into a Dawn/wgpu-native C++ build unchanged.
+import { wgslPalette } from './xrayPalette.js';
 
 export const CAR_WGSL = /* wgsl */ `
 struct U {
@@ -164,10 +165,28 @@ fn isHighlighted(part : u32) -> bool {
 fn isShell(part : u32) -> bool {
   return part <= 3u || part == 7u || part == 8u || part == 16u || part == 21u;
 }
+// per-system colour coding (see gfx/xrayPalette.js); 0 = not a coded system
+fn sysColor(part : u32) -> vec3<f32> {
+  switch part {
+${wgslPalette()}
+    default: { return vec3<f32>(0.0); }
+  }
+}
+fn anyHighlight() -> bool { return u.flags.x != 0u; }
 fn xrayColor(part : u32) -> vec3<f32> {
-  if (isHighlighted(part)) { return u.accent.rgb * (0.75 + 0.25 * u.accent.w); }
-  if ((part == 4u || part == 5u) && u.tire.w > 0.5) { return u.tire.rgb; }
-  return u.xray.rgb;
+  let sc = sysColor(part);
+  let coded = (sc.x + sc.y + sc.z) > 0.0;
+  if (isHighlighted(part)) {
+    if (coded) { return mix(sc, vec3<f32>(1.0), 0.18) * 1.15; }
+    return u.accent.rgb * (0.75 + 0.25 * u.accent.w);
+  }
+  if (coded) {
+    // when one system is being tuned, the others step back but keep their colour
+    if (anyHighlight()) { return sc * 0.5; }
+    return sc;
+  }
+  // un-coded internals (chassis frame) stay quiet so the colour-coded systems carry the view
+  return u.xray.rgb * 0.55;
 }
 
 @fragment fn fsXray(i : VSOut) -> @location(0) vec4<f32> {
@@ -186,6 +205,7 @@ fn xrayColor(part : u32) -> vec3<f32> {
   if (hl) { k = 0.12 + fres * 0.7; }
   else if (isShell(i.part)) { k = (0.004 + fres * 0.16) * u.xray.w; }
   else if (i.part == 4u || i.part == 5u) { k = 0.03 + fres * 0.4; }
+  else if ((sysColor(i.part).x + sysColor(i.part).y + sysColor(i.part).z) > 0.0) { k = 0.05 + fres * 0.5; }
   return vec4<f32>(xrayColor(i.part) * k, 1.0);
 }
 
@@ -195,7 +215,8 @@ fn xrayColor(part : u32) -> vec3<f32> {
   var k = 0.22;
   if (hl) { k = 0.75; }
   else if (isShell(i.part)) { k = 0.075 * u.xray.w; }
-  else if (i.part == 4u || i.part == 5u) { k = 0.3; }
+  else if (i.part == 4u || i.part == 5u) { k = 0.32; }
+  else if ((sysColor(i.part).x + sysColor(i.part).y + sysColor(i.part).z) > 0.0) { k = 0.42; }
   return vec4<f32>(xrayColor(i.part) * k, 1.0);
 }
 `;

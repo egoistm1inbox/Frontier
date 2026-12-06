@@ -137,19 +137,21 @@ function showLock() {
   const lp = s.get('lockPhoto');
   if (lp) OS.services.gallery.url(lp).then((u) => { if (u) lock.prepend(h('img', { class: 'lk-bg', src: u, alt: '' })); });
   OS.stage.append(lock);
+  document.body.classList.add('locked');
   const tick = () => { time.textContent = s.time().replace(/ (AM|PM)/, ''); date.textContent = s.date(); };
   tick(); const t = setInterval(tick, 1000);
   let y0 = null, done = false;
   const unlock = () => {
     if (done) return; done = true; clearInterval(t);
     lock.style.transform = ''; lock.classList.add('gone'); OS.audio.uiSound('unlock');
+    document.body.classList.remove('locked');
     setTimeout(() => lock.remove(), 600); welcome();
   };
   lock.addEventListener('pointerdown', (e) => { y0 = e.clientY; lock.style.transition = 'none'; });
-  lock.addEventListener('pointermove', (e) => { if (y0 == null) return; const dy = Math.min(0, (e.clientY - y0) / OS.scale); lock.style.transform = `translateY(${dy}px)`; lock.style.opacity = String(1 + dy / 700); });
+  lock.addEventListener('pointermove', (e) => { if (y0 == null) return; const dy = Math.min(0, (e.clientY - y0) / OS.scale); lock.style.transform = `translateY(${dy}px)`; document.body.classList.toggle('locked', dy > -8); lock.style.opacity = String(1 + dy / 700); });
   lock.addEventListener('pointerup', (e) => {
     if (y0 == null) return; const dy = (e.clientY - y0) / OS.scale; y0 = null; lock.style.transition = '';
-    if (dy < -160 || Math.abs(dy) < 8) unlock(); else { lock.style.transform = ''; lock.style.opacity = ''; }
+    if (dy < -160 || Math.abs(dy) < 8) unlock(); else { lock.style.transform = ''; lock.style.opacity = ''; document.body.classList.add('locked'); }
   });
   OS.bus.on('notifications:changed', () => { if (done) return; notifs.replaceChildren(...OS.notifications.list.slice(0, 3).map((n) => h('div', { class: 'lk-notif' }, icon('bell', 22), h('b', null, n.title)))); });
 }

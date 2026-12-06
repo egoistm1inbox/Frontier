@@ -30,7 +30,7 @@ Seven apps are registered: Tune, Paint, Telemetry, Team Radio, Gallery, Marketpl
 
 | App | What it does |
 |---|---|
-| **Tune** | The vehicle setup bench (formerly "Configurator"). Suspension, drivetrain, auto/manual gearbox with editable ratios, tyres, brakes, aero, engine. Live X-ray 3D view, computed performance stats, presets |
+| **Tune** | The vehicle setup bench (formerly "Configurator"). Suspension, drivetrain, auto/manual gearbox with editable ratios, tyres, brakes, aero, engine. Live X-ray 3D view with every system colour-coded (engine red, gearbox yellow, drivetrain green, suspension violet, tyres blue, brakes cyan; the system being tuned glows, the rest dim) and a tappable colour key, computed performance stats, presets |
 | **Paint** | Per-zone colour (body, roof, trim, rims, calipers, tint), finishes, liveries, **race numbers** (keypad entry, five typefaces, roundel/panel/no background, doors/bonnet/roof, size, number and background colours), undo/redo, a garage of saved designs, studio and night lighting. Liveries bought in the Marketplace appear as looks |
 | **Telemetry** | Top-view render of the real vehicle with temperature-tinted tyres and bracketed tyre pressures, speed numeral with a throttle/brake arc, speed, heading and RPM tapes, G-G plot, pitch and roll, test-drive mode |
 | **Gallery** | Albums (All, Favourites, Wallpapers, Garage, Imported), full-screen viewer with swipe and arrows, favourites, details, import from the device, vehicle renders, and **Set as wallpaper** with a live preview (home, lock or both) |
