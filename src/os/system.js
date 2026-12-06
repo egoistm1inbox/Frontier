@@ -28,8 +28,8 @@ export const storage = {
 
 export const OS = {
   name: 'Frontier OS',
-  version: '1.0',
-  build: 'FRT1.261206.017',
+  version: '2.0 · One UI',
+  build: 'FRT2.261206.oneui',
   bus: new EventBus(),
   storage,
   // assigned during boot (main.js)

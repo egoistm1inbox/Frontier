@@ -22,9 +22,10 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header('Expires', '0')
         super().end_headers()
 
-    def log_message(self, fmt, *args):  # keep the console quiet except errors
-        if args and str(args[1])[:1] in '45':
-            super().log_message(fmt, *args)
+    def log_message(self, fmt, *args):
+        # Show the real client (the preview proxy forwards it) so stale tabs are easy to spot.
+        who = self.headers.get('X-Forwarded-For', self.client_address[0]) if hasattr(self, 'headers') and self.headers else self.client_address[0]
+        sys.stderr.write(f"{self.log_date_time_string()} {who} {fmt % args}\n")
 
 
 if __name__ == '__main__':

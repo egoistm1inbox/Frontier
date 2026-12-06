@@ -96,7 +96,7 @@ async function boot() {
   setTimeout(() => $('boot').remove(), 1000);
   if (OS.settings.get('lockScreen') && !params.has('nolock')) showLock();
   else welcome();
-  console.info(`[Frontier] booted · renderer ${gpuInfo.backend}`);
+  console.info(`[Frontier] ${OS.version} (${OS.build}) booted · renderer ${gpuInfo.backend}`);
 }
 
 function welcome() {
