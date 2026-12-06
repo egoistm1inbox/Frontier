@@ -153,13 +153,21 @@ Kernel note from this batch: cylinder/prism/block extrusions sweep from `Start` 
 argument is the end coordinate, not the length), so every builder here places frame origins at the start of
 each extrusion and leaves `Start` at zero — the authored `.solidarc` and the tessellation then agree exactly.
 
-### 5.2 Studio Lighting Addendum (`2026-12-06`)
+### 5.2 Studio Lighting & Modern Camera Suite (`2026-12-06`)
 
-Starting from the exact `f0b724b` (`87 parts · 8,263 bodies · 505 live modifiers · 1,811,498 triangles`)
-`StudioKit` prop-kit baseline, `RectangularSoftbox` was added to the `Lighting` department, taking the
-catalogue to **88 parts · 8,513 bodies · 507 live modifiers · 1,872,758 triangles**, with **0 assembly
-faults** (`InspectKit.py`) and **88/88** `SmokeTest.mjs` GLB verification passes:
+Starting from the `f0b724b` `StudioKit` prop-kit baseline, two studio softbox modifiers (`RectangularSoftbox`
+and the ultra-compact pancake `SlimSoftbox`) were added to `Lighting`, and all five legacy camera bodies were
+replaced with four redesigned modern camera rigs (`MirrorlessHybridCamera`, `CompactCinemaCamera`,
+`ProductionCinemaCamera`, and `MediumFormatStudioCamera`) while keeping all tripods and sliders intact. Full
+catalogue verification (`BuildStudioKit.py`, `InspectKit.py`, and `SmokeTest.mjs`) passes at **88 parts ·
+8,469 bodies · 471 live modifiers · 1,790,630 triangles**, with **0 assembly faults** and **88/88** GLBs
+validated:
 
 | Part | Bodies | Triangles | Envelope (mm) | Mechanism |
 | :--- | ---: | ---: | :--- | :--- |
-| `RectangularSoftbox` | `250` | `61,260` | `1164 x 1079 x 1965` | Landscape 900 x 600 mm key/fill softbox (480 mm deep): subdivided twist-free hood loft, open recessed `DiffusionCloth` face inside a 48 mm velcro-lined valance lip with silver inner baffle trim, four bowed spring-steel corner rods in angled bored Bowens speedring sockets with quick-release thumb latches, mid-span webbing keepers and capped corner boots, COB monolight with OLED rear and bail handle, column-clamped V-mount ballast box, Bezier umbilical/mains leads, three-riser stand; live `RectBox.StandHeight`, `RectBox.Width`, `RectBox.Height`, `RectBox.Depth` parameters |
+| `MirrorlessHybridCamera` | `48` | `16,148` | `222 x 142 x 117` | Full-frame hybrid body with sculpted right-hand grip, tapered EVF prism + deep ocular glass and rubber eyecup, machined hot-shoe, knurled dials, AF joystick + rear wheel, tilting 3.2" OLED screen, bored E-mount + red collar, 24-70mm f/2.8 zoom with ribbed collars and four-petal tulip hood |
+| `CompactCinemaCamera` | `67` | `18,612` | `224 x 145 x 238` | Cinema-Line rangefinder brick with machined cheese-plate deck, cooling grille, tally bar, BNC/HDMI port bay, detachable XLR audio top handle + shock-mounted shotgun mic, tilting 5" daylight monitor with sunhood, 35mm T1.5 cine prime with dual 0.8 MOD gears |
+| `ProductionCinemaCamera` | `80` | `21,248` | `444 x 255 x 258` | Super-35/LF modular brain with red-anodized heatsink louvres, 1st-AC status OLED + jog wheel, CFexpress media bay, micro V-Lock battery with 4-LED fuel gauge, twin wireless antennas, 15 mm carbon LWS rods, wireless FIZ focus motor on 50mm T1.3 master prime, flared two-stage carbon matte box with hinged French flag |
+| `MediumFormatStudioCamera` | `37` | `12,206` | `230 x 156 x 112` | Two-tone machined-alloy top crown over dark leatherette body, angled turned-brass shutter release, shoulder OLED, stepped 100MP digital back with tilting 3.6" touchscreen, 80mm f/1.9 leaf-shutter lens and rectangular bayonet studio shade |
+| `RectangularSoftbox` | `250` | `61,260` | `1164 x 1079 x 1965` | Landscape 900 x 600 mm key/fill softbox (480 mm deep): subdivided twist-free hood loft, open recessed `DiffusionCloth` face inside a 48 mm velcro-lined valance lip with silver inner baffle trim, four bowed spring-steel corner rods in angled bored Bowens speedring sockets with quick-release thumb latches, COB monolight, column-clamped V-mount ballast, three-riser stand |
+| `SlimSoftbox` | `189` | `48,000` | `1003 x 907 x 1930` | Shallow 800 x 520 mm pancake softbox (235 mm deep) with ultra-compact Ø92 × 74 mm 60W pocket COB LED puck head (~1/7th the monolight head volume of `RectangularSoftbox`), 124 mm mini-yoke, low-profile mini speedring, recessed diffusion face, slim USB-C PD power brick and light stand |

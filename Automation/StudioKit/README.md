@@ -28,16 +28,22 @@ neither, and the kernel ships no glTF/OBJ exporter of its own.
 
 ## The 88 parts
 
-**Camera** — four 2026-generation cine bodies, each a machined block with hard chamfers, a bored locking lens
-mount and a prime that runs down inside it: `CineCameraFlagship` (ALEXA 35 class, 186 x 149 x 132 mm body —
-recessed BNC bays, FSND hatch, 1st-AC side panel, twin antennas, studio finder on a ball arm),
-`CineCameraLargeFormat` (V-RAPTOR class — embossed relief panel, louvred intake, red mount ring, eject-latched
-media door, monitor on a ball arm), `CineCameraCompactBox` (KOMODO-X class — 112 mm cube, NATO rail and a
-cheese-plate lid), `CineCameraStudioShoulder` (URSA Cine class — shoulder pad, sliding baseplate with a milled
-scale, carbon top handle, 15 mm LWS rod train and a two-stage carbon matte box with a French flag). The stills body is
-`MirrorlessCameraBody` (a7 IV class full-frame mirrorless — lofted shell and deep grip, EVF hump with a hot
-shoe, tilting rear LCD, knurled top dials, E-mount on a bored flange ring and a compact prime with knurled
-focus and aperture rings, seated on a quick-release dovetail base).
+**Camera** — four modern camera rigs covering hybrid mirrorless, run-and-gun compact cinema, studio
+production cinema and medium-format tethered stills, each with a convex meniscus front glass element inside
+a dark internal optical stop and seated on an Arca/studio dovetail base: `MirrorlessHybridCamera`
+(222 x 142 x 117 mm — full-frame hybrid body with contoured right-hand grip, tapered EVF prism + deep ocular
+glass and rubber eyecup, machined hot-shoe, knurled dials, AF joystick + rear wheel, tilting 3.2" OLED screen,
+bored E-mount flange with red accent collar, 24-70mm f/2.8 zoom with ribbed rings and four-petal tulip hood),
+`CompactCinemaCamera` (224 x 145 x 238 mm — Cinema-Line rangefinder brick with recessed machined cheese-plate
+deck, active cooling grille, front tally bar, BNC/HDMI port bay, detachable XLR audio top handle + shock-mounted
+shotgun mic, tilting 5" daylight monitor with sunhood, and 35mm T1.5 cine prime with dual 0.8 MOD gears),
+`ProductionCinemaCamera` (444 x 255 x 258 mm — Super-35/LF modular brain with red-anodized heatsink louvres,
+1st-AC status OLED + jog wheel, CFexpress media bay, micro V-Lock battery with 4-LED fuel gauge, twin wireless
+antennas, 15 mm carbon LWS rods, wireless FIZ focus motor meshing with a 50mm T1.3 master prime, and flared
+two-stage carbon matte box with hinged top French flag), `MediumFormatStudioCamera` (230 x 156 x 112 mm —
+two-tone machined-alloy top crown over dark leatherette body, angled turned-brass shutter button, shoulder
+OLED, stepped 100MP digital back with tilting 3.6" touchscreen, 80mm f/1.9 leaf-shutter lens and rectangular
+bayonet studio shade).
 Support: `CameraTripod` (two-stage carbon legs, fluid head with sliding plate and pan bar, mid-level
 spreader), `CameraSliderTrack` (2 m twin-rail dolly track, carriage with a 100 mm bowl, levelling legs),
 `BallHeadTravelTripod` (Befree class travel tripod — four-stage legs in bored collars, ball head with pan
@@ -57,7 +63,9 @@ focusing front tube), `TwinHeadWorkLight` (twin 20 W LED heads on a telescopic c
 each head pitched and yawed on its own pivot stubs), `RectangularSoftbox` (landscape 60 x 90 cm key/fill
 softbox — twist-free tensioned hood loft over four bowed corner rods in bored Bowens speedring sockets and
 capped corner boots, open recessed diffusion inside a deep velcro-lined valance lip, COB monolight,
-column-clamped V-mount ballast and three-riser stand).
+column-clamped V-mount ballast and three-riser stand), `SlimSoftbox` (shallow 52 x 80 cm × 23.5 cm pancake
+softbox — ultra-compact Ø92 × 74 mm 60W pocket COB LED puck head on a 124 mm mini-yoke, low-profile mini
+speedring, shallow wide-spread hood with recessed diffusion, slim USB-C PD power brick and light stand).
 
 **Fixtures** — the architectural lighting kit: eight suspended and ceiling-mounted luminaires, all hung on
 bored glands and socketed wire rather than parked on the end of a line, and every cut end broken by a 45°
@@ -356,28 +364,20 @@ Knee         a ROW of gussets in one corner, spread along the joint rather than 
 Knurl        a grip band whose ridges are one live circular array, not 28 copied bodies
 ```
 
-`Parts/CineCameras.py` adds the vocabulary a camera body needs, for the same reason: a 2026 cine body reads as
-machined because of its steps and shadow lines, and every one of them is a place two solids can go wrong.
+`Parts/CineCameras.py` adds the vocabulary a modern camera rig needs, for the same reason: a camera reads as
+real because of its optical dome, stepped port bays and machined shadow lines, and every one of them is a
+place two solids can go wrong.
 
 ```
-WallFrame     a sketch plane lying ON a wall, +z out of it — the only safe way to place a feature on the
-              right-hand side without mirroring the sub-assembly
-MilledPocket  a raised land plus a sunk floor. A flat panel glued to a flat wall reads as moulded plastic;
-              the step round the pocket is what reads as machined. Keep pads and pockets in disjoint bands
-LouvreVent    an intake grille as one live linear array
-PortBank      a recessed connector bay with white-ringed BNCs standing in it
-Rosette       the ARRI accessory disc, raised body plus a live circular array of teeth
-LockLever     a pivot boss and the paddle swung off it. On a lens mount the swing is TANGENTIAL: a lever
-              pointed straight out of the ring reads as a crescent bolted to the front of the camera
-MountRing     the bored flange, its shoulder screws and the rotating lock collar. Both rings share one clear
-              aperture so the lens shank runs down INSIDE the mount instead of standing on its rim
-CineLens      a prime whose focus and iris rings are bored to the barrel and placed as fractions of the
-              barrel's own span — fixed millimetre positions put the iris ring inside the hood on a short lens
-BallArm       the whole articulated arm as ONE weld group: ball, tube, stud, knurled lock collars and the
-              payload it carries. Built as a chain of butted segments it is eight faults on its own
-BatteryBlock  V-mount plate, rails and a latch standing OUTBOARD of them — between the rails it is swallowed
-RodClamp      jaws bored to the rod, strapped together, welded to each other and to whatever the bracket IS
-              part of via `Extra`
+WallFrame       a sketch plane lying ON a wall, +z out of it — the only safe way to place a feature on the
+                right-hand side without mirroring the sub-assembly
+MeniscusElement a convex front glass dome (`LensGlass`) seated inside a flat 90° rear optical stop
+                (`MattPlastic`) so the barrel reads as a deep multi-coated lens rather than a flat plug
+ArcaPlate       low-profile bevelled Arca-Swiss dovetail baseplate with brushed clamp jaws on z = 0
+RecessedDoor    milled alloy bezel surrounding an elastomer weather-sealed port/media door
+EscutcheonPorts sleeved BNC / XLR / sync barrels with concentric centre pins
+RodClamp        jaws bored to 15 mm LWS rods, strapped together, welded to each other and to whatever the
+                bracket IS part of via `Extra`
 ```
 
 `Parts/Fixtures.py` carries the vocabulary a suspended luminaire needs. A pendant is mostly air, so every one

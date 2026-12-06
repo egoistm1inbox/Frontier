@@ -925,259 +925,259 @@
   },
   "Parts": [
     {
-      "Name": "CineCameraFlagship",
-      "Title": "Flagship Super 35 Cine Camera",
+      "Name": "MirrorlessHybridCamera",
+      "Title": "Mirrorless Hybrid Camera",
       "Department": "Camera",
-      "Description": "S35 flagship \u00b7 internal ND block \u00b7 LPL locking mount \u00b7 sunk connector banks \u00b7 B-mount power \u00b7 EVF on a rosette arm",
-      "Summary": "Hero camera: machined S35 body with internal ND, locking mount, side display and hot-swap viewfinder.",
+      "Description": "Full-frame mirrorless body \u00b7 deep sculpted grip \u00b7 EVF & eyecup \u00b7 tilting OLED \u00b7 24-70mm f/2.8 zoom \u00b7 petal hood",
+      "Summary": "Modern full-frame hybrid mirrorless camera with 24-70mm f/2.8 zoom and petal hood.",
       "Notes": [
-        "Camera.BodyWidth drives the shell, the nose block and both side panels together."
+        "Hybrid.ZoomThrow, Hybrid.HoodReach and Hybrid.LcdTilt articulate the zoom barrel, tulip hood and screen."
       ],
-      "Document": "Content/SolidArc/StudioKit/CineCameraFlagship.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/CineCameraFlagship.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CineCameraFlagship.obj",
-      "Bodies": 115,
-      "Steps": 249,
-      "Modifiers": 11,
-      "Parameters": [
-        {
-          "Name": "Camera.BodyLength",
-          "Value": 0.186,
-          "Low": 0.15,
-          "High": 0.28,
-          "Description": "shell length along the optical axis"
-        },
-        {
-          "Name": "Camera.BodyWidth",
-          "Value": 0.149,
-          "Low": 0.11,
-          "High": 0.2,
-          "Description": "shell width across the optical axis"
-        },
-        {
-          "Name": "Camera.LensReach",
-          "Value": 0.176,
-          "Low": 0.12,
-          "High": 0.32,
-          "Description": "mount flange to the front ring"
-        }
-      ],
-      "Triangles": 53502,
-      "Vertices": 39285,
-      "Hover": 0.0,
-      "Links": [],
-      "Clips": [],
-      "Extent": [
-        485.4,
-        225.8,
-        315.3
-      ],
-      "Rest": [
-        485.4,
-        225.8,
-        315.3
-      ],
-      "Minimum": [
-        -0.2499,
-        -0.1399,
-        0.0
-      ],
-      "Maximum": [
-        0.2355,
-        0.0859,
-        0.3153
-      ]
-    },
-    {
-      "Name": "CineCameraLargeFormat",
-      "Title": "Large-Format 8K Cine Camera Brain",
-      "Department": "Camera",
-      "Description": "Full-frame 8K brain \u00b7 global shutter \u00b7 machined pocket sides \u00b7 integrated handle rail \u00b7 V-lock power \u00b7 7-inch touch arm",
-      "Summary": "Large-format brain: tall machined body, integrated handle, media door and a touch monitor on an arm.",
-      "Notes": [
-        "Camera.BodyHeight drives the brain, its deck and the handle rail together."
-      ],
-      "Document": "Content/SolidArc/StudioKit/CineCameraLargeFormat.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/CineCameraLargeFormat.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CineCameraLargeFormat.obj",
-      "Bodies": 89,
-      "Steps": 195,
-      "Modifiers": 9,
-      "Parameters": [
-        {
-          "Name": "Camera.BodyLength",
-          "Value": 0.158,
-          "Low": 0.12,
-          "High": 0.24,
-          "Description": "brain length along the optical axis"
-        },
-        {
-          "Name": "Camera.BodyHeight",
-          "Value": 0.15,
-          "Low": 0.1,
-          "High": 0.2,
-          "Description": "brain height above the plate"
-        },
-        {
-          "Name": "Camera.LensReach",
-          "Value": 0.168,
-          "Low": 0.11,
-          "High": 0.32,
-          "Description": "mount flange to the front ring"
-        }
-      ],
-      "Triangles": 40714,
-      "Vertices": 30490,
-      "Hover": 0.0,
-      "Links": [],
-      "Clips": [],
-      "Extent": [
-        435.4,
-        209.2,
-        291.5
-      ],
-      "Rest": [
-        435.4,
-        209.2,
-        291.5
-      ],
-      "Minimum": [
-        -0.2179,
-        -0.1444,
-        0.0
-      ],
-      "Maximum": [
-        0.2175,
-        0.0648,
-        0.2915
-      ]
-    },
-    {
-      "Name": "CineCameraCompactBox",
-      "Title": "Compact Box Cine Camera",
-      "Department": "Camera",
-      "Description": "S35 global-shutter box \u00b7 milled cube \u00b7 1/4-20 field on every face \u00b7 canted shoulder \u00b7 status display \u00b7 short NATO rail",
-      "Summary": "Box camera: a machined cube for gimbals and crash rigs, with mount fields on every face.",
-      "Notes": [
-        "Camera.BodySide and Camera.BodyHeight keep the cube square as either is driven."
-      ],
-      "Document": "Content/SolidArc/StudioKit/CineCameraCompactBox.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/CineCameraCompactBox.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CineCameraCompactBox.obj",
+      "Document": "Content/SolidArc/StudioKit/MirrorlessHybridCamera.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/MirrorlessHybridCamera.glb",
+      "Wavefront": "Content/Geometry/StudioKit/MirrorlessHybridCamera.obj",
       "Bodies": 48,
-      "Steps": 108,
-      "Modifiers": 8,
+      "Steps": 98,
+      "Modifiers": 4,
       "Parameters": [
         {
-          "Name": "Camera.BodySide",
-          "Value": 0.1,
-          "Low": 0.07,
-          "High": 0.15,
-          "Description": "cube width and depth"
+          "Name": "Hybrid.ZoomThrow",
+          "Value": 0.016,
+          "Low": 0.0,
+          "High": 0.038,
+          "Description": "zoom barrel extension"
         },
         {
-          "Name": "Camera.BodyHeight",
-          "Value": 0.102,
-          "Low": 0.07,
-          "High": 0.15,
-          "Description": "cube height above the plate"
+          "Name": "Hybrid.HoodReach",
+          "Value": 0.034,
+          "Low": 0.02,
+          "High": 0.052,
+          "Description": "petal lens hood forward reach"
         },
         {
-          "Name": "Camera.LensReach",
-          "Value": 0.112,
-          "Low": 0.07,
-          "High": 0.24,
-          "Description": "mount flange to the front ring"
+          "Name": "Hybrid.LcdTilt",
+          "Value": 14.0,
+          "Low": 0.0,
+          "High": 42.0,
+          "Description": "rear touchscreen upward tilt (degrees)"
         }
       ],
-      "Triangles": 21614,
-      "Vertices": 17355,
+      "Triangles": 16148,
+      "Vertices": 16493,
       "Hover": 0.0,
       "Links": [],
       "Clips": [],
       "Extent": [
-        271.3,
-        118.0,
-        136.0
+        221.6,
+        142.0,
+        117.1
       ],
       "Rest": [
-        271.3,
-        118.0,
-        136.0
+        221.6,
+        142.0,
+        117.1
       ],
       "Minimum": [
-        -0.1208,
-        -0.0586,
-        0.0
+        -0.0487,
+        -0.0735,
+        -0.0
       ],
       "Maximum": [
-        0.1505,
-        0.0594,
-        0.136
+        0.1729,
+        0.0685,
+        0.1171
       ]
     },
     {
-      "Name": "CineCameraStudioShoulder",
-      "Title": "Studio Shoulder Cine Camera",
+      "Name": "CompactCinemaCamera",
+      "Title": "Compact Cinema Camera",
       "Department": "Camera",
-      "Description": "Shoulder-build cine camera \u00b7 sliding baseplate \u00b7 side control panel \u00b7 carbon top handle \u00b7 studio viewfinder \u00b7 15 mm rods and matte box",
-      "Summary": "Studio build: shoulder body with control panel, carbon handle, studio finder and a matte box on rods.",
+      "Description": "Flat-top full-frame cinema body \u00b7 XLR audio handle \u00b7 shotgun microphone \u00b7 5-inch monitor \u00b7 35mm T1.5 cine prime",
+      "Summary": "Compact modular cinema camera with XLR top handle, shotgun mic, monitor and cine prime.",
       "Notes": [
-        "Camera.RodLength drives the rod train and the matte box station together."
+        "CompactCine.PrimeLength, CompactCine.MicReach and CompactCine.MonitorPitch drive the cine prime, mic and monitor."
       ],
-      "Document": "Content/SolidArc/StudioKit/CineCameraStudioShoulder.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/CineCameraStudioShoulder.glb",
-      "Wavefront": "Content/Geometry/StudioKit/CineCameraStudioShoulder.obj",
-      "Bodies": 136,
-      "Steps": 302,
-      "Modifiers": 16,
+      "Document": "Content/SolidArc/StudioKit/CompactCinemaCamera.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/CompactCinemaCamera.glb",
+      "Wavefront": "Content/Geometry/StudioKit/CompactCinemaCamera.obj",
+      "Bodies": 67,
+      "Steps": 134,
+      "Modifiers": 2,
       "Parameters": [
         {
-          "Name": "Camera.BodyLength",
-          "Value": 0.268,
-          "Low": 0.2,
-          "High": 0.36,
-          "Description": "shell length along the optical axis"
+          "Name": "CompactCine.PrimeLength",
+          "Value": 0.086,
+          "Low": 0.06,
+          "High": 0.13,
+          "Description": "cine prime barrel length"
         },
         {
-          "Name": "Camera.RodLength",
-          "Value": 0.29,
-          "Low": 0.2,
-          "High": 0.7,
+          "Name": "CompactCine.MicReach",
+          "Value": 0.112,
+          "Low": 0.075,
+          "High": 0.16,
+          "Description": "shotgun microphone windscreen length"
+        },
+        {
+          "Name": "CompactCine.MonitorPitch",
+          "Value": 22.0,
+          "Low": 5.0,
+          "High": 45.0,
+          "Description": "5-inch monitor tilt (degrees)"
+        }
+      ],
+      "Triangles": 18612,
+      "Vertices": 16974,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        224.0,
+        145.4,
+        237.8
+      ],
+      "Rest": [
+        224.0,
+        145.4,
+        237.8
+      ],
+      "Minimum": [
+        -0.078,
+        -0.0712,
+        -0.0
+      ],
+      "Maximum": [
+        0.146,
+        0.0742,
+        0.2378
+      ]
+    },
+    {
+      "Name": "ProductionCinemaCamera",
+      "Title": "Production Cinema Camera Rig",
+      "Department": "Camera",
+      "Description": "8K large-format cinema brain \u00b7 15 mm carbon rods \u00b7 50mm T1.3 prime \u00b7 wireless FIZ motor \u00b7 flared carbon matte box \u00b7 monitor",
+      "Summary": "Full 8K commercial production camera rig with 15 mm rods, FIZ motor, carbon matte box and monitor.",
+      "Notes": [
+        "ProdCine.RodSpan, ProdCine.FlagTilt and ProdCine.LensLength drive the 15 mm rods, eyebrow flag and prime."
+      ],
+      "Document": "Content/SolidArc/StudioKit/ProductionCinemaCamera.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/ProductionCinemaCamera.glb",
+      "Wavefront": "Content/Geometry/StudioKit/ProductionCinemaCamera.obj",
+      "Bodies": 80,
+      "Steps": 163,
+      "Modifiers": 5,
+      "Parameters": [
+        {
+          "Name": "ProdCine.RodSpan",
+          "Value": 0.305,
+          "Low": 0.25,
+          "High": 0.4,
           "Description": "15 mm LWS rod length"
         },
         {
-          "Name": "Camera.LensReach",
-          "Value": 0.182,
-          "Low": 0.12,
-          "High": 0.32,
-          "Description": "mount flange to the front ring"
+          "Name": "ProdCine.FlagTilt",
+          "Value": 24.0,
+          "Low": 5.0,
+          "High": 55.0,
+          "Description": "carbon French flag eyebrow angle (degrees)"
+        },
+        {
+          "Name": "ProdCine.LensLength",
+          "Value": 0.106,
+          "Low": 0.085,
+          "High": 0.145,
+          "Description": "master cine prime barrel length"
         }
       ],
-      "Triangles": 61304,
-      "Vertices": 48819,
+      "Triangles": 21248,
+      "Vertices": 21312,
       "Hover": 0.0,
       "Links": [],
       "Clips": [],
       "Extent": [
-        674.3,
-        217.0,
-        340.0
+        443.5,
+        254.6,
+        257.6
       ],
       "Rest": [
-        674.3,
-        217.0,
-        340.0
+        443.5,
+        254.6,
+        257.6
       ],
       "Minimum": [
-        -0.3339,
-        -0.131,
+        -0.1419,
+        -0.113,
         0.0
       ],
       "Maximum": [
-        0.3404,
-        0.086,
-        0.34
+        0.3016,
+        0.1416,
+        0.2576
+      ]
+    },
+    {
+      "Name": "MediumFormatStudioCamera",
+      "Title": "Medium-Format Studio Camera",
+      "Department": "Camera",
+      "Description": "100MP two-tone studio body \u00b7 canted grip & shoulder OLED \u00b7 brass shutter \u00b7 tilted digital back \u00b7 80mm f/1.9 & rectangular hood",
+      "Summary": "Commercial 100MP medium-format studio camera with canted grip, digital back and 80mm f/1.9 lens.",
+      "Notes": [
+        "MedFormat.FocusExtension, MedFormat.BackTilt and MedFormat.HoodDepth drive the focus barrel, back screen and hood."
+      ],
+      "Document": "Content/SolidArc/StudioKit/MediumFormatStudioCamera.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/MediumFormatStudioCamera.glb",
+      "Wavefront": "Content/Geometry/StudioKit/MediumFormatStudioCamera.obj",
+      "Bodies": 37,
+      "Steps": 75,
+      "Modifiers": 2,
+      "Parameters": [
+        {
+          "Name": "MedFormat.FocusExtension",
+          "Value": 0.012,
+          "Low": 0.0,
+          "High": 0.028,
+          "Description": "leaf-shutter focus throw"
+        },
+        {
+          "Name": "MedFormat.BackTilt",
+          "Value": 18.0,
+          "Low": 0.0,
+          "High": 40.0,
+          "Description": "digital-back touchscreen tilt (degrees)"
+        },
+        {
+          "Name": "MedFormat.HoodDepth",
+          "Value": 0.034,
+          "Low": 0.02,
+          "High": 0.05,
+          "Description": "rectangular bayonet hood depth"
+        }
+      ],
+      "Triangles": 12206,
+      "Vertices": 12026,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        229.8,
+        156.5,
+        111.7
+      ],
+      "Rest": [
+        229.8,
+        156.5,
+        111.7
+      ],
+      "Minimum": [
+        -0.066,
+        -0.0795,
+        -0.0
+      ],
+      "Maximum": [
+        0.1638,
+        0.077,
+        0.1117
       ]
     },
     {
@@ -1363,56 +1363,6 @@
         0.4429,
         0.5074,
         1.484
-      ]
-    },
-    {
-      "Name": "MirrorlessCameraBody",
-      "Title": "Mirrorless Camera Body",
-      "Department": "Camera",
-      "Description": "Full-frame mirrorless \u00b7 deep grip \u00b7 EVF hump \u00b7 E-mount prime \u00b7 tilting rear screen \u00b7 top dials",
-      "Summary": "Mirrorless camera: body, grip, EVF, mount and compact prime lens.",
-      "Notes": [
-        "Mirrorless.BodyWidth drives the shell, grip, hump and rear screen together."
-      ],
-      "Document": "Content/SolidArc/StudioKit/MirrorlessCameraBody.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/MirrorlessCameraBody.glb",
-      "Wavefront": "Content/Geometry/StudioKit/MirrorlessCameraBody.obj",
-      "Bodies": 77,
-      "Steps": 167,
-      "Modifiers": 6,
-      "Parameters": [
-        {
-          "Name": "Mirrorless.BodyWidth",
-          "Value": 0.1313,
-          "Low": 0.11,
-          "High": 0.15,
-          "Description": "shell width across the optical axis"
-        }
-      ],
-      "Triangles": 21208,
-      "Vertices": 17988,
-      "Hover": 0.0,
-      "Links": [],
-      "Clips": [],
-      "Extent": [
-        167.5,
-        137.3,
-        138.3
-      ],
-      "Rest": [
-        167.5,
-        137.3,
-        138.3
-      ],
-      "Minimum": [
-        -0.061,
-        -0.0687,
-        0.0
-      ],
-      "Maximum": [
-        0.1065,
-        0.0687,
-        0.1383
       ]
     },
     {
@@ -1982,6 +1932,77 @@
         0.6272,
         0.5396,
         1.9654
+      ]
+    },
+    {
+      "Name": "SlimSoftbox",
+      "Title": "Slim Softbox 52x80",
+      "Department": "Lighting",
+      "Description": "800 x 520 mm shallow rectangular aperture \u00b7 ultra-compact pocket COB head \u00b7 compact four-rod speedring \u00b7 disc tilt knuckle \u00b7 stand",
+      "Summary": "Slim key/fill light: shallow rectangular softbox on a thin pocket COB LED head and compact stand.",
+      "Notes": [
+        "SlimBox.Width, SlimBox.Height and SlimBox.Depth drive the shallow slim modifier on its pocket COB head."
+      ],
+      "Document": "Content/SolidArc/StudioKit/SlimSoftbox.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/SlimSoftbox.glb",
+      "Wavefront": "Content/Geometry/StudioKit/SlimSoftbox.obj",
+      "Bodies": 189,
+      "Steps": 385,
+      "Modifiers": 1,
+      "Parameters": [
+        {
+          "Name": "SlimBox.StandHeight",
+          "Value": 1.74,
+          "Low": 1.0,
+          "High": 2.7,
+          "Description": "floor to the disc-knuckle tilt pivot"
+        },
+        {
+          "Name": "SlimBox.Width",
+          "Value": 0.8,
+          "Low": 0.45,
+          "High": 1.25,
+          "Description": "aperture width, horizontal"
+        },
+        {
+          "Name": "SlimBox.Height",
+          "Value": 0.52,
+          "Low": 0.3,
+          "High": 0.9,
+          "Description": "aperture height, vertical"
+        },
+        {
+          "Name": "SlimBox.Depth",
+          "Value": 0.235,
+          "Low": 0.16,
+          "High": 0.42,
+          "Description": "speedring face to slim front lip"
+        }
+      ],
+      "Triangles": 48000,
+      "Vertices": 33798,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        1002.8,
+        907.3,
+        1929.7
+      ],
+      "Rest": [
+        1002.8,
+        907.3,
+        1929.7
+      ],
+      "Minimum": [
+        -0.4813,
+        -0.4537,
+        0.0
+      ],
+      "Maximum": [
+        0.5215,
+        0.4537,
+        1.9297
       ]
     },
     {

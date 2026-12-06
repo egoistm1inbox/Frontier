@@ -1,40 +1,27 @@
 #==========================================================================================================================================
 #                                                          CINECAMERAS.PY
 #==========================================================================================================================================
-# 🧩 Four 2026-generation cinema camera bodies: a Super 35 flagship, a large-format brain, a compact box camera and a
-#    studio shoulder build. Metres, Z up, origin on the floor under the rig; every camera looks along +x.
-#
-# 📝 What dates a camera model is not its silhouette, it is its surface. The body this module replaced was a smooth
-#    slab with 16 mm soft radii, one flat screen and a white radiator — the language of a 2005 render. A camera built
-#    this decade is MILLED: shallow pockets with a raised land around them, louvred intakes, connector banks sunk
-#    below the skin, 1/4-20 boss fields, hard 2 mm chamfers, and hardware in contrasting anodising. The block of
-#    helpers below is exactly that vocabulary, so all four bodies are machined the same way and a fix to the language
-#    reaches every one of them.
-#
-#    References used for the shapes: the ARRI ALEXA 35 (203 x 152.5 x 147 mm, S35, stepped side pockets and sunk
-#    connector panels), the RED V-RAPTOR 8K VV (157 x 108 x 100 mm, deep machined pockets, louvre intake, eject
-#    lever, integrated handle rail), the RED KOMODO-X (129 x 101 x 95 mm cube, 1/4-20 fields on every face) and the
-#    Blackmagic URSA Cine (shoulder body, side control panel, studio viewfinder on an arm).
+# 🧩 Four modern 2026 studio & production cameras — each a distinct industrial-design archetype for commercial sets:
+#      1. MirrorlessHybridCamera    — full-frame hybrid stills/video body + 24-70mm f/2.8 zoom & sculpted petal hood
+#      2. CompactCinemaCamera       — flat-top compact cinema rig + XLR audio top handle, shotgun mic & 5" monitor
+#      3. ProductionCinemaCamera    — 8K large-format cinema brain on 15 mm LWS rods + FIZ motor & carbon matte box
+#      4. MediumFormatStudioCamera  — 100MP two-tone commercial studio camera + 80mm f/1.9 lens & rectangular hood
+#    Metres, Z up, origin on the floor under the quick-release / dovetail baseplate; every camera looks along +x.
 
 import math
 
 from Assembly import Part, RoundedRectangle
-from Geometry import (CircleLoop, Cross, FloorFrame, FrameAt, Length, Normalize, PolygonLoop,
-                      RoundCorners)
-from Parts.Common import (BallProfile, ChamferRing, FilletRing, Knob, Knurl, Lathe, RodClamp,
-                          RoundedLathe, Sleeve, ThumbScrew)
+from Geometry import (Add, CircleLoop, Cross, FloorFrame, FrameAt, Length, Normalize,
+                      PolygonLoop, RoundCorners, Scale)
+from Parts.Common import (Knob, Knurl, Lathe, Outline, RodClamp, RoundedLathe, Sleeve, TaperCollar)
 
 
 #------------------------------------------------------------------------------------------------------------------------
-#                                               THE MACHINED LANGUAGE
+#                                              SHARED CAMERA & OPTICS HELPERS
 #------------------------------------------------------------------------------------------------------------------------
 
 def WallFrame(Origin, Outward):
-    """📝 A sketch plane lying ON a wall of the body: +z out of the wall, +y world up, +x along the wall.
-
-       Getting this by hand is where mirrored sub-assemblies come from — on the right-hand wall the natural x
-       runs backwards, and a frame built with the wrong hint is either refused as left-handed or silently
-       rotates every feature placed through it."""
+    """A right-handed sketch plane lying on an exterior camera wall: +z outward, +y world up, +x along the wall."""
     Normal = Normalize(Outward)
     Hint = Cross((0.0, 0.0, 1.0), Normal)
     if Length(Hint) < 1.0e-6:
@@ -42,1060 +29,864 @@ def WallFrame(Origin, Outward):
     return FrameAt(Origin, Normal, Hint)
 
 
-def MilledPocket(Target, Caption, Skin, Width, Height, Wall=0.0050, Lip=0.0038, Round=0.008,
-                 Material='CameraShell', Floor='AnodizedBlack', Depth=0.0013):
-    """📝 A pocket milled into a wall: the raised land that frames it and the floor sunk inside it.
-
-       A flat panel glued onto a flat wall is the thing that reads as moulded plastic. A pocket reads as
-       machined because of the step: the land stands `Lip` proud and the floor sits almost flush, so the eye
-       gets a shadow line all the way round. Caption these as children of the shell (`Body.Shell.Something`)
-       and the auditor treats them as the casting's own features rather than as parts leaning on it."""
+def RecessedDoor(Target, Caption, Skin, Width, Height, Wall=0.0032, Lip=0.0022, Round=0.005,
+                 FrameMaterial='AnodizedBlack', DoorMaterial='MattPlastic'):
+    """A weather-sealed port/card door set inside a milled shadow bezel."""
     Inner = RoundedRectangle(Width - 2.0 * Wall, Height - 2.0 * Wall, max(0.0015, Round - Wall))
-    Target.Profile('%s.Land' % Caption, Material, Skin,
+    Target.Profile('%s.Bezel' % Caption, FrameMaterial, Skin,
                    RoundedRectangle(Width, Height, Round), Lip, Inner=Inner)
-    Target.Profile('%s.Floor' % Caption, Floor, Skin,
-                   RoundedRectangle(Width - 2.0 * Wall - 0.0020, Height - 2.0 * Wall - 0.0020,
-                                    max(0.0012, Round - Wall)), Depth)
-    return Depth
+    Target.Profile('%s.Panel' % Caption, DoorMaterial, Skin,
+                   RoundedRectangle(Width - 2.0 * Wall - 0.0014, Height - 2.0 * Wall - 0.0014,
+                                    max(0.0012, Round - Wall)), Lip - 0.0005)
 
 
-def LouvreVent(Target, Caption, Skin, Width, Height, Count=8, Material='CameraShell',
-               Throat='MattPlastic', Lip=0.0036, Blade=0.0024):
-    """A louvred intake: the pocket, a dark throat behind it and the blades across the opening."""
-    Floor = MilledPocket(Target, Caption, Skin, Width, Height, Wall=0.0045, Lip=Lip, Round=0.005,
-                         Material=Material, Floor=Throat)
-    Run = Height - 0.013
-    Pitch = Run / max(1, Count - 1)
-    Vane = Target.Block('%s.Blade' % Caption, Material,
-                        Skin.ShiftedLocal((0.0, -0.5 * Run, Floor)),
-                        Width - 0.016, Blade, max(0.0014, Lip - Floor - 0.0012))
-    Target.Linear(Vane, Count, Skin.Direct((0.0, 1.0, 0.0)), Pitch)
+def MeniscusElement(Target, Caption, Centre, Axis, Radius, Edge=0.0032, Sag=0.0058, Material='LensGlass'):
+    """A closed, counter-clockwise revolved convex front optical element with real specular curvature."""
+    Points = [(0.0, 0.0), (Radius, 0.0), (Radius, Edge)]
+    Steps = 8
+    for Step in range(1, Steps):
+        Frac = 1.0 - (Step / Steps)
+        Points.append((Radius * Frac, Edge + Sag * (1.0 - Frac * Frac)))
+    Points.append((0.0, Edge + Sag))
+    return Target.Revolve(Caption, Material, FrameAt(Centre, Axis), Lathe(Points), 40)
 
 
-def ThreadBoss(Target, Caption, Skin, Spot, Radius=0.0059, Bore=0.0031, Rise=0.0014,
-               Material='SatinAluminium'):
-    """One 1/4-20 mounting point: a bored counterbore standing a hair proud of its plate."""
-    Sleeve(Target, Caption, Skin.Place((Spot[0], Spot[1], 0.0)), Skin.ZAxis, Bore, Radius, Rise,
-           Material, 0.0005, 14)
+def ArcaBaseplate(Target, Caption, CentreX, LengthX, WidthY, Height=0.011):
+    """Low-profile Arca-Swiss dovetail tripod plate sitting squarely on z = 0."""
+    HalfW = 0.5 * WidthY
+    ProfilePts = [
+        (-HalfW + 0.004, 0.0),
+        (HalfW - 0.004, 0.0),
+        (HalfW, 0.0035),
+        (HalfW - 0.003, 0.0070),
+        (HalfW, Height),
+        (-HalfW, Height),
+        (-HalfW + 0.003, 0.0070),
+        (-HalfW, 0.0035),
+    ]
+    PlateFrame = FrameAt((CentreX - 0.5 * LengthX, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+    Target.Profile(Caption, 'AnodizedBlack', PlateFrame, Outline(ProfilePts, 0.0008), LengthX)
+    for Sign, Tag in ((-1.0, 'L'), (1.0, 'R')):
+        Target.Block('%s.Rail%s' % (Caption, Tag), 'SatinAluminium',
+                     FloorFrame((CentreX, Sign * (HalfW + 0.0006), 0.0020)),
+                     LengthX * 0.76, 0.0014, 0.0032, Round=0.0005)
 
 
-def BossGrid(Target, Caption, Skin, Columns, Rows, Pitch, Radius=0.0059, Bore=0.0031, Rise=0.0014,
-             Material='SatinAluminium', Centre=(0.0, 0.0)):
-    """📝 The 1/4-20 hole field a modern plate carries, as one live array rather than twenty copied bodies.
-       Every hole is bored: a plain stud here would read as a rivet."""
-    Origin = Skin.Place((Centre[0] - (Columns - 1) * 0.5 * Pitch,
-                         Centre[1] - (Rows - 1) * 0.5 * Pitch, 0.0))
-    Boss = Target.Revolve(Caption, Material, FrameAt(Origin, Skin.ZAxis),
-                          Lathe([(Bore, 0.0), (Radius, 0.0), (Radius, Rise), (Bore, Rise)]), 14)
-    if Columns > 1:
-        Boss = Target.Linear(Boss, Columns, Skin.Direct((1.0, 0.0, 0.0)), Pitch)
-    if Rows > 1:
-        Boss = Target.Linear(Boss, Rows, Skin.Direct((0.0, 1.0, 0.0)), Pitch)
-    return Boss
-
-
-def PortBank(Target, Caption, Skin, Spots, Radius=0.0072, Stick=0.0090, Material='BrushedSteel',
-             Collar='AnodizedBlack'):
-    """📝 Round connectors coming THROUGH a panel: each is a bored escutcheon with its barrel inside the bore.
-
-       A cylinder parked on a wall is the classic giveaway. The barrel is captioned as a child of its own
-       escutcheon so the two union into one fitting instead of reading as a peg on a washer."""
-    Barrel = Radius - 0.0030
-    for Index, (Across, Up) in enumerate(Spots):
+def EscutcheonPorts(Target, Caption, Skin, Spots, OuterR=0.0056, Reach=0.0062):
+    """Compact recessed BNC/SDI/timecode barrels inside bored black collars."""
+    InnerR = OuterR - 0.0020
+    for Index, (Across, Up) in enumerate(Spots, start=1):
         Origin = Skin.Place((Across, Up, 0.0))
-        Sleeve(Target, '%s%d' % (Caption, Index + 1), Origin, Skin.ZAxis, Barrel - 0.0004, Radius,
-               0.0032, Collar, 0.0006, 16)
-        Target.Revolve('%s%d.Barrel' % (Caption, Index + 1), Material, FrameAt(Origin, Skin.ZAxis),
-                       RoundedLathe([(0.0, 0.0), (Barrel, 0.0), (Barrel, Stick * 0.58),
-                                     (Barrel - 0.0011, Stick * 0.58), (Barrel - 0.0011, Stick),
-                                     (0.0, Stick)], 0.0006, Skip=(0, 5)), 16)
-
-
-def Rosette(Target, Caption, Origin, Axis, Radius=0.0155, Material='AnodizedBlack', Teeth=24):
-    """The ARRI rosette: the raised disc and its ring of teeth — the accessory interface on every modern body."""
-    Carrier = FrameAt(Origin, Axis)
-    Target.Revolve(Caption, Material, Carrier, RoundedLathe(
-        [(0.0, 0.0), (Radius, 0.0), (Radius, 0.0050), (Radius * 0.54, 0.0074), (0.0, 0.0074)],
-        0.0010, Skip=(0, 4)), 28)
-    Tooth = Target.Block('%s.Tooth' % Caption, Material,
-                         FrameAt(Carrier.Place((Radius * 0.76, 0.0, 0.0050)), Axis, Carrier.XAxis),
-                         Radius * 0.52, 0.0021, 0.0017)
-    Target.Radial(Tooth, Teeth, Origin, Axis)
-
-
-def LockLever(Target, Caption, Origin, Axis, Swing, Reach=0.026, Material='AnodizedBlue', Boss=0.0068):
-    """The paddle that locks a lens mount or a battery: a pivot boss and the lever swung off it."""
-    Carrier = FrameAt(Origin, Axis, Swing)
-    Target.Revolve('%s' % Caption, Material, Carrier, RoundedLathe(
-        [(0.0, 0.0), (Boss, 0.0), (Boss, 0.0094), (0.0, 0.0094)], 0.0014, Skip=(0, 3)), 16)
-    Target.Profile('%s.Paddle' % Caption, Material,
-                   FrameAt(Carrier.Place((0.0, 0.0, 0.0030)), Axis, Carrier.XAxis),
-                   RoundCorners([(-Boss * 0.92, -0.0050), (Reach, -0.0036), (Reach, 0.0036),
-                                 (-Boss * 0.92, 0.0050)], 0.0030), 0.0042)
-
-
-def TouchPanel(Target, Caption, Skin, Width, Height, Material='AnodizedBlack', Round=0.004,
-               Glass='ScreenPanel'):
-    """A display sunk into its own bezel: the frame proud of the skin, the glass set below its lip."""
-    Target.Profile('%s.Bezel' % Caption, Material, Skin, RoundedRectangle(Width, Height, Round), 0.0054,
-                   Inner=RoundedRectangle(Width - 0.0092, Height - 0.0092, max(0.0012, Round - 0.0040)))
-    Target.Profile('%s.Glass' % Caption, Glass, Skin,
-                   RoundedRectangle(Width - 0.0100, Height - 0.0100, max(0.0010, Round - 0.0044)), 0.0036)
-
-
-def KeyPad(Target, Caption, Skin, Columns, Rows, Pitch, Size=0.0088, Rise=0.0026,
-           Material='MattPlastic', Centre=(0.0, 0.0)):
-    """A block of soft keys as one live array."""
-    Origin = Skin.Place((Centre[0] - (Columns - 1) * 0.5 * Pitch,
-                         Centre[1] - (Rows - 1) * 0.5 * Pitch, 0.0))
-    Key = Target.Block(Caption, Material, FrameAt(Origin, Skin.ZAxis, Skin.XAxis),
-                       Size, Size * 0.72, Rise, 0.0012)
-    if Columns > 1:
-        Key = Target.Linear(Key, Columns, Skin.Direct((1.0, 0.0, 0.0)), Pitch)
-    if Rows > 1:
-        Key = Target.Linear(Key, Rows, Skin.Direct((0.0, 1.0, 0.0)), Pitch)
-    return Key
-
-
-def NatoRail(Target, Caption, Origin, Along, Length_, Material='AnodizedBlack', Width=0.0190,
-             Height=0.0092, Across=(0.0, 1.0, 0.0)):
-    """A 19 mm NATO dovetail — wider at the top than at the root, which is the whole point of it."""
-    Half = 0.5 * Width
-    Target.Profile(Caption, Material, FrameAt(Origin, Normalize(Along), Across), PolygonLoop(
-        [(-Half + 0.0032, 0.0), (Half - 0.0032, 0.0), (Half, Height * 0.52), (Half, Height),
-         (-Half, Height), (-Half, Height * 0.52)]), Length_)
-
-
-def BallArm(Target, Caption, Root, Stations, Tube=0.0078, Ball=0.0115, Material='MachinedAlloy',
-            Collar='SatinAluminium', Knuckle='AnodizedBlack', Extra=()):
-    """📝 The articulated arm a monitor or a viewfinder hangs on, locked where the operator left it: a ball at
-       every station, a tube between them, a stud down to whatever it is rooted in, and a knurled lock collar on
-       the tube beside each ball.
-
-       It is ONE weld group. A chain of separate balls and tubes is the classic way to open a dozen
-       interpenetrations in a single accessory: every tube ends inside the ball it pivots on, which is correct
-       geometry and a fault unless the chain is declared to be the one piece that it is. The collars stay out of
-       the group because they are the parts that grip it.
-
-       Three finishes, not one: black knuckles, a machined tube and bright knurled lock rings. A monochrome
-       arm reads as a string of beads, which is what the first cut of this looked like."""
-    Names = []
-    for Index, Spot in enumerate(Stations):
-        Names.append('%s.Ball%d' % (Caption, Index + 1))
-        Target.Revolve(Names[-1], Knuckle, FloorFrame((Spot[0], Spot[1], Spot[2] - Ball)),
-                       Lathe(BallProfile(Ball, 14)), 20)
-    if Root is not None:
-        First = Stations[0]
-        Rise = Length((First[0] - Root[0], First[1] - Root[1], First[2] - Root[2]))
-        Target.Cylinder('%s.Stud' % Caption, Knuckle,
-                        FrameAt(Root, Normalize((First[0] - Root[0], First[1] - Root[1],
-                                                 First[2] - Root[2]))), Tube * 0.92, Rise, Segments=14)
-        Names.append('%s.Stud' % Caption)
-    for Index in range(len(Stations) - 1):
-        A, B = Stations[Index], Stations[Index + 1]
-        Names.append('%s.Tube%d' % (Caption, Index + 1))
-        Target.Pipe(Names[-1], Material, [A, B], Tube, 14)
-        Lead = Normalize((B[0] - A[0], B[1] - A[1], B[2] - A[2]))
-        Clear = Ball + 0.0055
-        for Tag, Base in (('A', tuple(A[Axis] + Lead[Axis] * Clear for Axis in range(3))),
-                          ('B', tuple(B[Axis] - Lead[Axis] * (Clear + 0.0120) for Axis in range(3)))):
-            Sleeve(Target, '%s.Lock%d%s' % (Caption, Index + 1, Tag), Base, Lead,
-                   Tube + 0.0004, Tube + 0.0048, 0.0120, Collar, 0.0010, 16)
-    Target.Weld(*(Names + list(Extra)))
-
-
-def BatteryBlock(Target, Caption, Seat, Out, Width=0.092, Tall=0.090, Deep=0.052,
-                 Material='MattPlastic', Plate='AnodizedBlack', Lock='AnodizedBlue'):
-    """📝 The battery interface: a mount plate with its two slide rails, the pack on them and the fuel gauge.
-
-       The rails matter. A pack sitting flat on a plate is a brick glued to a wall; the rails are what make it
-       read as something that slides on and latches."""
-    Skin = WallFrame(Seat, Out)
-    Target.Profile('%s.Plate' % Caption, Plate, Skin,
-                   RoundedRectangle(Width + 0.026, Tall + 0.010, 0.007), 0.0052,
-                   Inner=RoundedRectangle(Width - 0.034, Tall - 0.034, 0.004))
-    for Name, Sign in (('Upper', 1.0), ('Lower', -1.0)):
-        Target.Profile('%s.Rail%s' % (Caption, Name), 'SatinAluminium',
-                       Skin.ShiftedLocal((0.0, Sign * (Tall * 0.5 - 0.005), 0.0052)),
-                       PolygonLoop([(-Width * 0.46, -0.0050), (Width * 0.46, -0.0050),
-                                    (Width * 0.46, 0.0050), (-Width * 0.46, 0.0050)]), 0.0072)
-    #-- the latch stands OUTBOARD of the pack: put it under the rails and the pack swallows it --------
-    LockLever(Target, '%s.Latch' % Caption, Skin.Place((Width * 0.5 + 0.0092, Tall * 0.26, 0.0054)),
-              Skin.ZAxis, Skin.Direct((0.0, -1.0, 0.0)), 0.026, Lock)
-    Pack = Skin.ShiftedLocal((0.0, 0.0, 0.0126))
-    Target.Loft('%s.Pack' % Caption, Material, Pack, [
-        (RoundedRectangle(Width - 0.004, Tall - 0.004, 0.005), 0.0),
-        (RoundedRectangle(Width, Tall, 0.007), 0.0045),
-        (RoundedRectangle(Width, Tall, 0.007), Deep - 0.0055),
-        (RoundedRectangle(Width - 0.008, Tall - 0.008, 0.005), Deep)])
-    Target.Profile('%s.Pack.Label' % Caption, 'SignalRed',
-                   Pack.ShiftedLocal((0.0, Tall * 0.28, Deep)), RoundedRectangle(0.050, 0.015, 0.003), 0.0013)
-    Cell = Target.Cylinder('%s.Pack.Gauge' % Caption, 'LampEmissive',
-                           FrameAt(Pack.Place((-0.026, -Tall * 0.30, Deep)), Pack.ZAxis), 0.0032, 0.0013,
-                           Segments=10)
-    Target.Linear(Cell, 4, Pack.Direct((1.0, 0.0, 0.0)), 0.0135)
-
-
-def MountRing(Target, Caption, Face, Axis, Flange=0.0455, Bore=0.0310, Material='BrushedSteel',
-              Lock='AnodizedBlue', Levers=2):
-    """📝 A modern locking lens mount: the bored flange, the four shoulder screws holding it to the casting, and
-       the rotating lock collar with its paddles. Both rings are bored to the same clear aperture, so the lens
-       shank runs down INSIDE the mount instead of standing on its rim. Returns the collar's front face."""
-    Carrier = FrameAt(Face, Axis)
-    Target.Revolve('%s.Flange' % Caption, Material, Carrier, Lathe(
-        [(Bore, 0.0), (Flange, 0.0), (Flange, 0.0068), (Flange - 0.0062, 0.0068),
-         (Flange - 0.0062, 0.0155), (Bore, 0.0155)]), 44)
-    for Step in range(4):
-        Angle = math.pi * 0.25 + 0.5 * math.pi * Step
-        Target.Revolve('%s.Flange.Screw%d' % (Caption, Step + 1), 'AnodizedBlack',
-                       FrameAt(Carrier.Place(((Flange - 0.0036) * math.cos(Angle),
-                                              (Flange - 0.0036) * math.sin(Angle), 0.0068)), Axis),
-                       Lathe([(0.0, 0.0), (0.0030, 0.0), (0.0030, 0.0022), (0.0, 0.0022)]), 10)
-    Ring = Flange - 0.0058
-    Target.Revolve('%s.Collar' % Caption, Lock, FrameAt(Carrier.Place((0.0, 0.0, 0.0155)), Axis),
-                   Lathe([(Bore, 0.0), (Ring, 0.0), (Ring, 0.0120), (Bore, 0.0120)]), 44)
-    #-- the paddles swing TANGENTIALLY, the way a bayonet lock ring is actually turned: a lever pointed
-    #   straight out of the ring reads as a crescent bolted to the front of the camera. They live in the
-    #   upper half, clear of a lens support or a rod clamp, and never closer to the axis than the shank
-    #   running down the bore. -------------------------------------------------------------------------
-    Pose = max(Ring - 0.0030, Bore + 0.0077)
-    for Step in range(Levers):
-        Angle = math.pi * (0.22 + 0.56 * Step)
-        Tangent = Carrier.Direct((-math.sin(Angle), math.cos(Angle), 0.0))
-        Spot = Carrier.Place((Pose * math.cos(Angle), Pose * math.sin(Angle), 0.0170))
-        LockLever(Target, '%s.Collar.Lever%d' % (Caption, Step + 1), Spot, Axis, Tangent, 0.022, Lock,
-                  Boss=0.0055)
-    return Carrier.Place((0.0, 0.0, 0.0275))
-
-
-def CineLens(Target, Caption, Seat, Axis, Reach=0.176, Barrel=0.0455, Mount=0.0300,
-             Material='AnodizedBlack', Hood=True):
-    """📝 A 2026 cine prime: a shank that runs down into the camera's mount, a geared focus barrel, the iris
-       ring, and the front element recessed in a real front bore behind the hood. Every ring is bored to the
-       barrel it turns on — a solid disc dropped over a tube is the way a lens falls apart under a close-up."""
-    Carrier = FrameAt(Seat, Axis)
-    Nose = Reach - 0.034
-    #-- the shank goes DOWN the mount bore, then the collar's shoulder lands just clear of the collar face --
-    Target.Revolve('%s.Collar' % Caption, 'BrushedSteel', Carrier, Lathe(
-        [(Mount * 0.70, -0.0215), (Mount - 0.0004, -0.0215), (Mount - 0.0004, 0.0002),
-         (Barrel * 0.76, 0.0002), (Barrel * 0.76, 0.0140), (Mount * 0.70, 0.0140)]), 36)
-    Target.Revolve('%s.Barrel' % Caption, Material, Carrier, RoundedLathe(
-        [(Mount * 0.74, 0.0146), (Barrel * 0.82, 0.0146), (Barrel * 0.82, 0.029), (Barrel, 0.038),
-         (Barrel, Nose), (Barrel - 0.0082, Nose), (Barrel - 0.0082, Nose - 0.022),
-         (Mount * 0.74, Nose - 0.036)], 0.0026, Skip=(0, 4, 5, 6, 7)), 36)
-    #-- focus and iris rings: geared, bored to the barrel, standing proud of it ----------------------------
-    #-- the rings are placed along the barrel this lens actually has. Fixed millimetres put the iris ring
-    #   inside the hood the moment a shorter focal length is asked for.
-    Span = Nose - 0.022
-    Knurl(Target, '%s.FocusRing' % Caption, Carrier.Place((0.0, 0.0, 0.022 + 0.06 * Span)), Axis,
-          Barrel + 0.0038, 0.34 * Span, 36, 0.0011, Material, Bore=Barrel + 0.0004, Segments=36)
-    Target.Revolve('%s.FocusScale' % Caption, 'SatinAluminium',
-                   FrameAt(Carrier.Place((0.0, 0.0, 0.022 + 0.42 * Span)), Axis), Lathe(
-                       [(Barrel + 0.0004, 0.0), (Barrel + 0.0020, 0.0),
-                        (Barrel + 0.0020, 0.075 * Span), (Barrel + 0.0004, 0.075 * Span)]), 36)
-    Knurl(Target, '%s.IrisRing' % Caption, Carrier.Place((0.0, 0.0, 0.022 + 0.56 * Span)), Axis,
-          Barrel + 0.0034, 0.20 * Span, 36, 0.0010, Material, Bore=Barrel + 0.0004, Segments=36)
-    Target.Revolve('%s.Element' % Caption, 'LensGlass',
-                   FrameAt(Carrier.Place((0.0, 0.0, Nose - 0.020)), Axis), RoundedLathe(
-                       [(0.0, 0.0), (Barrel - 0.0086, 0.0), (Barrel - 0.0104, 0.0112), (0.0, 0.0146)],
-                       0.0046, Skip=(0, 3)), 36)
-    if Hood:
-        Target.Revolve('%s.Hood' % Caption, Material,
-                       FrameAt(Carrier.Place((0.0, 0.0, Nose - 0.010)), Axis), Lathe(
-                           [(Barrel + 0.0004, 0.0), (Barrel + 0.0046, 0.0), (Barrel + 0.0062, 0.0460),
-                            (Barrel + 0.0014, 0.0460)]), 36)
-    return Carrier.Place((0.0, 0.0, Reach))
-
-
-def Eyepiece(Target, Caption, Seat, Axis, Material='AnodizedBlack', Loupe=0.0225, Length_=0.084):
-    """An electronic viewfinder: the body, the diopter ring, the eyecup and the loupe glass."""
-    Carrier = FrameAt(Seat, Axis)
-    Neck = Length_ * 0.70
-    Target.Loft('%s.Body' % Caption, Material, Carrier, [
-        (RoundedRectangle(0.048, 0.044, 0.008), 0.0),
-        (RoundedRectangle(0.054, 0.050, 0.010), 0.0050),
-        (RoundedRectangle(0.054, 0.050, 0.010), Length_ * 0.54),
-        (RoundedRectangle(2.0 * Loupe + 0.0040, 2.0 * Loupe + 0.0040, Loupe), Neck)])
-    #-- the diopter turns on a round neck. Slid straight onto the end of a lofted shell it either floats
-    #   or cuts through the taper, because a loft's section between two keys is neither of them.
-    Target.Cylinder('%s.Body.Neck' % Caption, Material,
-                    FrameAt(Carrier.Place((0.0, 0.0, Neck - 0.004)), Axis), Loupe + 0.0020, 0.0190,
-                    Inner=Loupe - 0.0040, Segments=40)
-    Knurl(Target, '%s.Diopter' % Caption, Carrier.Place((0.0, 0.0, Neck + 0.0020)), Axis,
-          Loupe + 0.0070, 0.0140, 40, 0.0010, 'AnodizedBlack', Bore=Loupe + 0.0024, Segments=40)
-    Target.Revolve('%s.Loupe' % Caption, 'LensGlass',
-                   FrameAt(Carrier.Place((0.0, 0.0, Neck + 0.0094)), Axis), RoundedLathe(
-                       [(0.0, 0.0), (Loupe - 0.0044, 0.0), (Loupe - 0.0044, 0.0036), (0.0, 0.0036)],
-                       0.0014, Skip=(0, 3)), 40)
-    Target.Revolve('%s.Cup' % Caption, 'GripRubber',
-                   FrameAt(Carrier.Place((0.0, 0.0, Neck + 0.0120)), Axis), Lathe(
-                       [(Loupe + 0.0092, 0.0), (Loupe + 0.0136, 0.0), (Loupe + 0.0225, 0.0215),
-                        (Loupe + 0.0162, 0.0215)]), 28)
-    return '%s.Body' % Caption
-
-
-def QuickRelease(Target, Caption, Centre, Length_, Width, Height=0.013, Material='AnodizedBlack'):
-    """📝 The dovetail plate the camera stands on: wedge section, a rubber anti-twist pad and the index pins.
-       Authored as a loft so the dovetail is a real undercut rather than a painted-on bevel."""
-    Target.Loft(Caption, Material, FloorFrame((Centre[0], Centre[1], 0.0)), [
-        (RoundedRectangle(Length_, Width - 0.011, 0.005), 0.0),
-        (RoundedRectangle(Length_, Width, 0.006), 0.0052),
-        (RoundedRectangle(Length_, Width - 0.013, 0.005), Height)])
-    Pad = Target.Block('%s.Pad' % Caption, 'GripRubber',
-                       FloorFrame((Centre[0] - Length_ * 0.5 + 0.020, Centre[1], Height - 0.0012)),
-                       0.013, Width - 0.026, 0.0024, 0.0010)
-    Step = (Length_ - 0.040) / 5.0
-    Target.Linear(Pad, 6, (1.0, 0.0, 0.0), Step)
-    return Height
+        Sleeve(Target, '%s%d' % (Caption, Index), Origin, Skin.ZAxis,
+               InnerR - 0.0003, OuterR, 0.0024, 'AnodizedBlack', 0.0004, 16)
+        Target.Revolve('%s%d.Pin' % (Caption, Index), 'BrushedSteel', FrameAt(Origin, Skin.ZAxis),
+                       RoundedLathe([(0.0, 0.0), (InnerR - 0.0006, 0.0), (InnerR - 0.0006, Reach),
+                                     (0.0, Reach)], 0.0005, Skip=(0, 3)), 16)
 
 
 #------------------------------------------------------------------------------------------------------------------------
-#                                           1 · FLAGSHIP SUPER 35 CINE CAMERA
+#                         1 · MIRRORLESS HYBRID CAMERA (FULL-FRAME + 24-70MM F/2.8 PETAL ZOOM)
 #------------------------------------------------------------------------------------------------------------------------
 
-def BuildFlagshipCineCamera():
-    """📝 The hero body of the kit: a Super 35 production camera in the 203 x 152 x 147 mm class, machined rather
-       than moulded. Operator side carries a sunk touch display and a key block; the assistant side carries two
-       recessed connector banks and a louvre intake; the top is a cheese plate with a NATO rail and a hot-swap
-       viewfinder on a rosette arm."""
+def BuildMirrorlessHybridCamera():
+    """📝 Flagship full-frame mirrorless stills/video hybrid (Sony a1 II / a7R V + 24-70mm f/2.8 GM II class):
+       deep wrap-around rubberized right handgrip with angled shutter deck, sculpted EVF pentaprism with multi-
+       interface hot shoe and soft eyecup, tilted 3.2-inch rear OLED touchscreen, signature cinnabar mount accent,
+       multi-ring zoom barrel, gleaming convex front element and a four-petal scalloped bayonet lens hood."""
     Kit = Part(
-        'CineCameraFlagship',
-        'Flagship Super 35 Cine Camera',
-        'S35 flagship · internal ND block · LPL locking mount · sunk connector banks · B-mount power · EVF on a rosette arm',
-        'Hero camera: machined S35 body with internal ND, locking mount, side display and hot-swap viewfinder.')
+        'MirrorlessHybridCamera',
+        'Mirrorless Hybrid Camera',
+        'Full-frame mirrorless body · deep sculpted grip · EVF & eyecup · tilting OLED · 24-70mm f/2.8 zoom · petal hood',
+        'Modern full-frame hybrid mirrorless camera with 24-70mm f/2.8 zoom and petal hood.')
 
-    BodyLength = Kit.Parameter('Camera.BodyLength', 0.186, 0.150, 0.280, 'shell length along the optical axis')
-    BodyWidth = Kit.Parameter('Camera.BodyWidth', 0.149, 0.110, 0.200, 'shell width across the optical axis')
-    LensReach = Kit.Parameter('Camera.LensReach', 0.176, 0.120, 0.320, 'mount flange to the front ring')
+    ZoomThrow = Kit.Parameter('Hybrid.ZoomThrow', 0.016, 0.000, 0.038, 'zoom barrel extension')
+    HoodReach = Kit.Parameter('Hybrid.HoodReach', 0.034, 0.020, 0.052, 'petal lens hood forward reach')
+    LcdTilt = Kit.Parameter('Hybrid.LcdTilt', 14.0, 0.0, 42.0, 'rear touchscreen upward tilt (degrees)')
 
-    Plate = 0.014
-    Base = Plate + 0.011
-    Tall = 0.132
-    Top = Base + Tall
-    Half = 0.5 * BodyWidth.Current
-    Axis = Base + 0.069
-    Back, Front = -BodyLength.Current, 0.0
-    Middle = 0.5 * Back
-    Chamfer = 0.0075
+    Zoom = ZoomThrow.Current
+    Petal = HoodReach.Current
+    Tilt = math.radians(LcdTilt.Current)
 
-    #======================================================================================================================
-    #  BASE — the dovetail the camera really sits on
-    #======================================================================================================================
-    QuickRelease(Kit, 'Base.Dovetail', (Middle + 0.012, 0.0), 0.212, 0.086, Plate)
-    Kit.Loft('Base.Bridge', 'SatinAluminium', FloorFrame((Middle + 0.012, 0.0, Plate)), [
-        (RoundedRectangle(0.206, 0.094, 0.008), 0.0),
-        (RoundedRectangle(0.212, 0.102, 0.010), 0.0032),
-        (RoundedRectangle(0.212, 0.102, 0.010), 0.0078),
-        (RoundedRectangle(0.204, 0.094, 0.008), 0.011)])
-    #-- the spare 1/4-20 pair lives on the strip of bridge that stands PROUD of the shell nose: under
-    #   the shell it is buried hardware nobody can reach and nothing can see.
-    BossGrid(Kit, 'Base.Bridge.Boss', WallFrame((Middle + 0.012, 0.0, Plate + 0.011), (0.0, 0.0, 1.0)),
-             1, 2, 0.042, Centre=(0.094, 0.0))
+    #-- Arca-Swiss QR baseplate on z = 0 -----------------------------------------------------------------------
+    BaseTop = 0.011
+    ArcaBaseplate(Kit, 'Base.Plate', 0.0, 0.088, 0.050, BaseTop)
 
-    #======================================================================================================================
-    #  SHELL — a machined block, hard chamfers, 6 mm corner radii
-    #======================================================================================================================
-    Kit.Loft('Body.Shell', 'CameraShell', FloorFrame((Middle, 0.0, Base)), [
-        (RoundedRectangle(BodyLength.Current - 2 * Chamfer, 2 * Half - 2 * Chamfer, 0.004), 0.0),
-        (RoundedRectangle(BodyLength.Current, 2 * Half, 0.0065), Chamfer),
-        (RoundedRectangle(BodyLength.Current, 2 * Half, 0.0065), Tall - Chamfer),
-        (RoundedRectangle(BodyLength.Current - 2 * Chamfer, 2 * Half - 2 * Chamfer, 0.004), Tall)],
-        ArcSegments=8)
+    #-- Sculpted magnesium body + integrated right-hand grip (-Y is operator's right hand) ---------------------
+    BodyH = 0.082
+    BodyTop = BaseTop + BodyH
+    OpticalZ = BaseTop + 0.044
+    FrontX = 0.022
+    BackX = -0.028
 
-    #-- the internal-ND block: the stepped nose every current S35 body has in front of the sensor ----------
-    Kit.Loft('Body.Nose', 'CameraShell', FrameAt((Front, 0.0, Axis), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)), [
-        (RoundedRectangle(2 * Half - 0.012, Tall - 0.014, 0.0065), -0.004),
-        (RoundedRectangle(2 * Half - 0.020, Tall - 0.022, 0.0060), 0.0),
-        (RoundedRectangle(2 * Half - 0.042, Tall - 0.040, 0.0060), 0.0260),
-        (RoundedRectangle(2 * Half - 0.050, Tall - 0.048, 0.0055), 0.0300)])
-    #-- the internal-ND cassette hatch, on the nose's own flank rather than floating inside it -----
-    Kit.Profile('Body.Nose.Filter', 'AnodizedBlack',
-                WallFrame((0.0105, -0.0570, Axis + 0.030), (0.0, -1.0, 0.0)),
-                RoundedRectangle(0.019, 0.030, 0.003), 0.0028)
-    ThreadBoss(Kit, 'Body.Nose.Filter.Screw', WallFrame((0.0105, -0.0598, Axis + 0.030),
-                                                        (0.0, -1.0, 0.0)), (0.0, -0.0105), 0.0046, 0.0022)
-    Kit.Weld('Body.Shell', 'Body.Nose')
+    Footprint = Outline([
+        (BackX, -0.068),
+        (-0.010, -0.070),
+        (FrontX + 0.026, -0.068),
+        (FrontX + 0.030, -0.054),
+        (FrontX + 0.024, -0.043),
+        (FrontX, -0.042),
+        (FrontX, 0.064),
+        (BackX, 0.064),
+    ], Round=0.007)
+    Kit.Profile('Body.Shell', 'AnodizedBlack', FloorFrame((0.0, 0.0, BaseTop)), Footprint, BodyH)
 
-    #======================================================================================================================
-    #  OPERATOR SIDE — the display pocket, the key block and the milled identity channel
-    #======================================================================================================================
-    Left = WallFrame((Middle + 0.006, -Half, Axis + 0.004), (0.0, -1.0, 0.0))
-    MilledPocket(Kit, 'Body.Shell.ScreenPocket', Left.ShiftedLocal((0.016, 0.012, 0.0)),
-                 0.108, 0.070, Wall=0.0062, Lip=0.0040, Round=0.007)
-    TouchPanel(Kit, 'Panel.Display', Left.ShiftedLocal((0.016, 0.012, 0.0016)), 0.092, 0.054)
-    KeyPad(Kit, 'Panel.Key', Left.ShiftedLocal((0.016, -0.038, 0.0)), 4, 1, 0.0190)
-    Kit.Revolve('Panel.Record', 'SignalRed', FrameAt(Left.Place((0.070, -0.038, 0.0)), Left.ZAxis),
-                RoundedLathe([(0.0, 0.0), (0.0098, 0.0), (0.0098, 0.0052), (0.0, 0.0052)], 0.0020,
-                             Skip=(0, 3)), 20)
-    Knob(Kit, 'Panel.Jog', Left.Place((-0.034, -0.038, 0.0)), 0.0115, 0.0070, Left.ZAxis, 'AnodizedBlack', 12)
-    #-- the milled identity channel: a sunk strip with the lit badge inside it ------------------------------
-    Kit.Profile('Body.Shell.Channel', 'AnodizedBlack', Left.ShiftedLocal((0.016, -0.057, 0.0)),
-                RoundedRectangle(0.100, 0.012, 0.004), 0.0012)
-    Kit.Profile('Panel.Badge', 'LampEmissive', Left.ShiftedLocal((-0.010, -0.057, 0.0014)),
-                RoundedRectangle(0.044, 0.0068, 0.002), 0.0012)
+    #-- Tactile rubber wrap around the lower/mid grip and camera-left finger pad -------------------------------
+    GripLoop = Outline([
+        (BackX + 0.004, -0.0692),
+        (-0.010, -0.0714),
+        (FrontX + 0.0272, -0.0692),
+        (FrontX + 0.0314, -0.0540),
+        (FrontX + 0.0252, -0.0422),
+        (FrontX + 0.006, -0.0422),
+        (FrontX + 0.006, -0.0580),
+        (BackX + 0.004, -0.0580),
+    ], Round=0.006)
+    Kit.Profile('Body.Shell.GripRubber', 'GripRubber', FloorFrame((0.0, 0.0, BaseTop + 0.006)),
+                GripLoop, 0.050)
+    Kit.Block('Body.Shell.LeftPad', 'GripRubber',
+              WallFrame((FrontX + 0.0008, 0.050, BaseTop + 0.038), (1.0, 0.0, 0.0)),
+              0.020, 0.054, 0.0020, Round=0.004)
 
-    #======================================================================================================================
-    #  ASSISTANT SIDE — two sunk connector banks and the intake
-    #======================================================================================================================
-    Right = WallFrame((Middle + 0.006, Half, Axis + 0.004), (0.0, 1.0, 0.0))
-    MilledPocket(Kit, 'Body.Shell.PortPocket', Right.ShiftedLocal((0.040, 0.014, 0.0)),
-                 0.064, 0.068, Wall=0.0058, Lip=0.0042, Round=0.006)
-    PortBank(Kit, 'Ports.Video', Right.ShiftedLocal((0.040, 0.014, 0.0016)),
-             [(-0.016, 0.018), (0.016, 0.018), (-0.016, -0.009), (0.016, -0.009)], 0.0074, 0.0098)
-    MilledPocket(Kit, 'Body.Shell.AuxPocket', Right.ShiftedLocal((-0.046, 0.014, 0.0)),
-                 0.058, 0.068, Wall=0.0058, Lip=0.0042, Round=0.006)
-    PortBank(Kit, 'Ports.Aux', Right.ShiftedLocal((-0.046, 0.014, 0.0016)),
-             [(-0.013, 0.017), (0.013, 0.017), (-0.013, -0.011), (0.013, -0.011)], 0.0066, 0.0082)
-    LouvreVent(Kit, 'Body.Shell.Intake', Right.ShiftedLocal((-0.004, -0.044, 0.0)), 0.118, 0.028, 6)
-    for Name, Spot in (('Fore', 0.078), ('Aft', -0.084)):
-        ThreadBoss(Kit, 'Body.Boss%s' % Name, Right.ShiftedLocal((Spot, -0.044, 0.0)), (0.0, 0.0))
+    #-- Angled shutter crown, shutter button, front wheel and low-profile knurled top dials --------------------
+    ShutterAxis = Normalize((0.34, 0.0, 0.94))
+    ShutterOrigin = (FrontX + 0.017, -0.055, BodyTop - 0.0005)
+    Kit.Cylinder('Body.Shell.ShutterCollar', 'SatinAluminium', FrameAt(ShutterOrigin, ShutterAxis),
+                 0.0076, 0.0034, Segments=20)
+    Kit.Cylinder('Body.ShutterButton', 'BrushedSteel',
+                 FrameAt(Add(ShutterOrigin, Scale(ShutterAxis, 0.0038)), ShutterAxis),
+                 0.0054, 0.0028, Segments=18)
+    Kit.Cylinder('Body.RecordButton', 'SignalRed',
+                 FloorFrame((0.014, -0.044, BodyTop + 0.0004)), 0.0044, 0.0024, Segments=16)
+    Knurl(Kit, 'Body.ModeDial', (-0.008, -0.036, BodyTop + 0.0004), (0.0, 0.0, 1.0),
+          0.0102, 0.0060, Count=26, Depth=0.0007, Material='AnodizedBlack')
+    Knurl(Kit, 'Body.ExposureDial', (-0.016, -0.057, BodyTop + 0.0004), (0.0, 0.0, 1.0),
+          0.0086, 0.0056, Count=22, Depth=0.0007, Material='AnodizedBlack')
+    Kit.Cylinder('Body.Shell.FrontWheel', 'SatinAluminium',
+                 FloorFrame((FrontX + 0.025, -0.055, BaseTop + 0.064)), 0.0084, 0.0038, Segments=24)
 
-    #======================================================================================================================
-    #  TOP — cheese plate, NATO rail, antennas and the viewfinder arm
-    #======================================================================================================================
-    Deck = WallFrame((Middle, 0.0, Top), (0.0, 0.0, 1.0))
-    Kit.Loft('Body.Cheese', 'AnodizedBlack', FloorFrame((Middle, 0.0, Top)), [
-        (RoundedRectangle(BodyLength.Current - 2 * Chamfer, 2 * Half - 2 * Chamfer, 0.004), 0.0),
-        (RoundedRectangle(BodyLength.Current - 0.016, 2 * Half - 0.016, 0.005), 0.0036),
-        (RoundedRectangle(BodyLength.Current - 0.016, 2 * Half - 0.016, 0.005), 0.0090)])
-    Lid = WallFrame((Middle, 0.0, Top + 0.009), (0.0, 0.0, 1.0))
-    BossGrid(Kit, 'Body.Cheese.Boss', Lid, 7, 2, 0.0254, Centre=(0.0, 0.0))
-    NatoRail(Kit, 'Body.Rail', (Middle - 0.062, 0.0, Top + 0.009), (1.0, 0.0, 0.0), 0.124)
-    for Name, Spot in (('Left', -0.050), ('Right', 0.050)):
-        Kit.Revolve('Body.Antenna%s.Root' % Name, 'AnodizedBlack',
-                    FrameAt(Lid.Place((-0.074, Spot, 0.0)), (0.0, 0.0, 1.0)), RoundedLathe(
-                        [(0.0, 0.0), (0.0062, 0.0), (0.0062, 0.0115), (0.0, 0.0115)], 0.0018, Skip=(0, 3)), 14)
-        Lean = Normalize((-0.26, 0.10 * (1.0 if Spot > 0 else -1.0), 1.0))
-        Kit.Revolve('Body.Antenna%s' % Name, 'MattPlastic',
-                    FrameAt(Lid.Place((-0.074, Spot, 0.0088)), Lean), RoundedLathe(
-                        [(0.0, 0.0), (0.0046, 0.0), (0.0040, 0.056), (0.0, 0.062)], 0.0030, Skip=(0, 3)), 14)
+    #-- Camera-left (+Y) weather-sealed port doors and strap eyelet lugs ---------------------------------------
+    LeftWall = WallFrame((0.0, 0.064, BaseTop + 0.034), (0.0, 1.0, 0.0))
+    RecessedDoor(Kit, 'Body.Shell.PortTop', LeftWall.ShiftedLocal((0.002, 0.013, 0.0)), 0.028, 0.020)
+    RecessedDoor(Kit, 'Body.Shell.PortBot', LeftWall.ShiftedLocal((0.002, -0.013, 0.0)), 0.028, 0.022)
+    for Sign, Tag in ((-1.0, 'R'), (1.0, 'L')):
+        YPos = -0.068 if Sign < 0.0 else 0.063
+        Sleeve(Kit, 'Body.StrapLug%s' % Tag, (-0.004, YPos, BodyTop - 0.010), (0.0, Sign, 0.0),
+               0.0024, 0.0054, 0.0055, 'SatinAluminium', 0.0006, 16)
 
-    #-- the viewfinder: rosette on the deck, a locked ball arm, the finder on the end ---------------------
-    Pivot = Lid.Place((0.058, -0.048, 0.0))
-    Rosette(Kit, 'Finder.Rosette', Pivot, (0.0, 0.0, 1.0), 0.0150)
-    Ankle = (Pivot[0], Pivot[1], Pivot[2] + 0.0250)
-    Elbow = (Pivot[0] + 0.012, Pivot[1] - 0.026, Pivot[2] + 0.082)
-    Wrist = (Elbow[0] - 0.060, Elbow[1] - 0.012, Elbow[2] + 0.016)
-    Body = Eyepiece(Kit, 'Finder', Wrist, Normalize((-1.0, -0.10, 0.07)))
-    BallArm(Kit, 'Finder.Arm', (Pivot[0], Pivot[1], Pivot[2] + 0.0074),
-            [Ankle, Elbow, Wrist], 0.0076, 0.0115, Extra=(Body,))
+    #-- Sculpted EVF pentaprism hump, machined hot shoe and soft rubber rear eyecup ---------------------------
+    Kit.Loft('Body.Shell.Prism', 'AnodizedBlack', FloorFrame((-0.002, 0.0, BodyTop - 0.003)), [
+        (RoundedRectangle(0.050, 0.044, 0.008), 0.0),
+        (RoundedRectangle(0.048, 0.038, 0.007), 0.012),
+        (RoundedRectangle(0.040, 0.032, 0.006), 0.021),
+    ], ArcSegments=6)
+    ShoeZ = BodyTop + 0.018
+    Kit.Profile('Body.Shell.HotShoe', 'SatinAluminium', FloorFrame((-0.002, 0.0, ShoeZ)),
+                RoundedRectangle(0.022, 0.021, 0.002), 0.0032,
+                Inner=RoundedRectangle(0.018, 0.014, 0.001))
+    EyecupOrigin = (BackX - 0.0004, 0.0, BodyTop + 0.007)
+    Kit.Revolve('Body.Eyecup', 'GripRubber', FrameAt(EyecupOrigin, (-1.0, 0.0, 0.0)),
+                RoundedLathe([(0.0102, 0.0), (0.0155, 0.0), (0.0175, 0.0095), (0.0102, 0.0095)],
+                             0.0016, Skip=(0, 3)), 28)
+    Kit.Cylinder('Body.EyepieceGlass', 'SensorGlass',
+                 FrameAt((BackX - 0.0010, 0.0, BodyTop + 0.007), (-1.0, 0.0, 0.0)), 0.0097, 0.0025, Segments=24)
+
+    #-- Tilting 3.2-inch rear OLED touchscreen on a machined rear hinge ---------------------------------------
+    HingeOrigin = (BackX - 0.002, 0.006, BaseTop + 0.062)
+    LcdNormal = (-math.cos(Tilt), 0.0, math.sin(Tilt))
+    LcdFrame = FrameAt(HingeOrigin, LcdNormal, (0.0, -1.0, 0.0))
+    Kit.Cylinder('Screen.Hinge', 'AnodizedBlack',
+                 FrameAt((BackX - 0.0015, -0.022, BaseTop + 0.062), (0.0, 1.0, 0.0)),
+                 0.0034, 0.056, Segments=16)
+    Kit.Block('Screen.Chassis', 'AnodizedBlack', LcdFrame.ShiftedLocal((0.0, -0.027, 0.0005)),
+              0.076, 0.052, 0.0045, Round=0.004)
+    Kit.Block('Screen.Panel', 'ScreenPanel', LcdFrame.ShiftedLocal((0.0, -0.027, 0.0054)),
+              0.070, 0.046, 0.0014, Round=0.002)
+
+    #-- Rear thumb-rest AF joystick + multi-selector control wheel ----------------------------------------------
+    ThumbSkin = WallFrame((BackX, -0.046, BaseTop + 0.048), (-1.0, 0.0, 0.0))
+    Kit.Cylinder('Body.Shell.Joystick', 'AnodizedBlack',
+                 ThumbSkin.ShiftedLocal((0.002, 0.022, -0.001)), 0.0040, 0.0042, Segments=16)
+    Kit.Cylinder('Body.Shell.ControlWheel', 'AnodizedBlack',
+                 ThumbSkin.ShiftedLocal((0.000, 0.002, -0.001)), 0.0096, 0.0024, Segments=22)
+    Kit.Cylinder('Body.Shell.WheelOk', 'MachinedAlloy',
+                 ThumbSkin.ShiftedLocal((0.000, 0.002, 0.0015)), 0.0034, 0.0014, Segments=16)
+    Kit.Cylinder('Body.Shell.PlayBtn', 'AnodizedBlack',
+                 ThumbSkin.ShiftedLocal((-0.003, -0.016, -0.001)), 0.0032, 0.0024, Segments=14)
 
     #======================================================================================================================
-    #  REAR — power and the tail ports
+    #  E-MOUNT + 24-70MM F/2.8 GM II ZOOM LENS + CONVEX GLASS + FOUR-PETAL TULIP HOOD
     #======================================================================================================================
-    BatteryBlock(Kit, 'Power', (Back, 0.0, Axis + 0.004), (-1.0, 0.0, 0.0), 0.094, 0.094, 0.050)
-    PortBank(Kit, 'Ports.Tail', WallFrame((Back, 0.0, Base + 0.012), (-1.0, 0.0, 0.0)),
-             [(-0.046, 0.0), (-0.022, 0.0), (0.022, 0.0), (0.046, 0.0)], 0.0070, 0.0090)
+    Axis = (1.0, 0.0, 0.0)
+    Kit.Revolve('Lens.MountFlange', 'BrushedSteel', FrameAt((FrontX - 0.002, 0.0, OpticalZ), Axis),
+                Lathe([(0.026, 0.0), (0.0345, 0.0), (0.0345, 0.0055), (0.026, 0.0055)]), 36)
+    Kit.Revolve('Lens.AccentRing', 'SignalRed', FrameAt((FrontX + 0.0039, 0.0, OpticalZ), Axis),
+                Lathe([(0.0320, 0.0), (0.0352, 0.0), (0.0352, 0.0026), (0.0320, 0.0026)]), 36)
 
-    #======================================================================================================================
-    #  FRONT — the locking mount and the prime on it
-    #======================================================================================================================
-    Nose = Front + 0.030
-    FilletRing(Kit, 'Body.Nose.MountFillet', (Nose, 0.0, Axis), (1.0, 0.0, 0.0), 0.0462, 0.0050,
-               'CameraShell', 40)
-    Seat = MountRing(Kit, 'Mount', (Nose, 0.0, Axis), (1.0, 0.0, 0.0), 0.0462, 0.0312)
-    CineLens(Kit, 'Lens', Seat, (1.0, 0.0, 0.0), LensReach.Current, 0.0478, 0.0314)
+    BarrelStart = FrontX + 0.0069
+    BarrelLen = 0.088 + Zoom
+    FrontR = 0.0415
+    GlassBore = 0.0345
+    Kit.Revolve('Lens.Barrel', 'AnodizedBlack', FrameAt((BarrelStart, 0.0, OpticalZ), Axis),
+                RoundedLathe([
+                    (0.027, 0.0), (0.0355, 0.0), (0.0390, 0.012), (0.0390, 0.048),
+                    (FrontR, 0.056), (FrontR, BarrelLen), (GlassBore, BarrelLen),
+                    (GlassBore, BarrelLen - 0.015), (0.027, BarrelLen - 0.015),
+                ], 0.0016, Skip=(0, 6, 7, 8)), 40)
 
-    Kit.Note('Camera.BodyWidth drives the shell, the nose block and both side panels together.')
-    Kit.Weld('Base.Dovetail', 'Base.Dovetail.Pad', 'Base.Bridge')
-    Kit.Weld('Body.Cheese', 'Body.Rail', 'Body.Cheese.Boss')
+    #-- Aperture collar, ribbed rubber zoom/focus collars and lens function button -----------------------------
+    Kit.Revolve('Lens.Barrel.ApertureRing', 'SatinAluminium',
+                FrameAt((BarrelStart + 0.014, 0.0, OpticalZ), Axis),
+                Lathe([(0.0386, 0.0), (0.0402, 0.0), (0.0402, 0.0085), (0.0386, 0.0085)]), 40)
+    Knurl(Kit, 'Lens.ZoomRing', (BarrelStart + 0.026, 0.0, OpticalZ), Axis,
+          0.0404, 0.020, Count=48, Depth=0.0006, Material='GripRubber', Bore=0.0394)
+    Knurl(Kit, 'Lens.FocusRing', (BarrelStart + 0.060 + 0.5 * Zoom, 0.0, OpticalZ), Axis,
+          0.0426, 0.018, Count=52, Depth=0.0006, Material='GripRubber', Bore=0.0419)
+    Kit.Cylinder('Lens.Barrel.FocusHold', 'AnodizedBlack',
+                 FrameAt((BarrelStart + 0.050, 0.038, OpticalZ + 0.006), (0.0, 1.0, 0.0)),
+                 0.0042, 0.0052, Segments=16)
+    Kit.Cylinder('Lens.Barrel.BadgeG', 'SignalRed',
+                 FrameAt((BarrelStart + 0.050, 0.0405, OpticalZ - 0.006), (0.0, 1.0, 0.0)),
+                 0.0044, 0.0024, Segments=16)
+
+    #-- Internal dark optical stop + gleaming convex front glass dome ------------------------------------------
+    LensFrontX = BarrelStart + BarrelLen
+    Kit.Cylinder('Lens.RearStop', 'MattPlastic',
+                 FrameAt((LensFrontX - 0.0145, 0.0, OpticalZ), Axis), GlassBore - 0.0005, 0.0025, Segments=28)
+    MeniscusElement(Kit, 'Lens.FrontGlass', (LensFrontX - 0.0110, 0.0, OpticalZ), Axis,
+                    GlassBore - 0.0005, Edge=0.0032, Sag=0.0064)
+
+    #-- Four-petal scalloped tulip lens hood -------------------------------------------------------------------
+    HoodBaseLen = 0.012
+    HoodOuter = FrontR + 0.0036
+    HoodInner = FrontR + 0.0004
+    Kit.Revolve('Hood.Collar', 'AnodizedBlack', FrameAt((LensFrontX - 0.004, 0.0, OpticalZ), Axis),
+                Lathe([(HoodInner, 0.0), (HoodOuter, 0.0), (HoodOuter + 0.0020, HoodBaseLen),
+                       (HoodInner + 0.0012, HoodBaseLen)]), 40)
+    HoodPlane = FrameAt((LensFrontX + HoodBaseLen - 0.006, 0.0, OpticalZ), Axis, (0.0, 1.0, 0.0))
+    PetalSpecs = (
+        ('Top', 0.5 * math.pi, 0.36 * math.pi, Petal),
+        ('Bottom', 1.5 * math.pi, 0.36 * math.pi, Petal),
+        ('Left', 0.0, 0.20 * math.pi, Petal * 0.56),
+        ('Right', math.pi, 0.20 * math.pi, Petal * 0.56),
+    )
+    RIn = HoodInner + 0.0010
+    ROut = HoodOuter + 0.0020
+    for Tag, MidAngle, HalfSpan, SpanLen in PetalSpecs:
+        Steps = 10
+        ArcPts = []
+        for Step in range(Steps + 1):
+            Ang = (MidAngle - HalfSpan) + 2.0 * HalfSpan * (Step / Steps)
+            ArcPts.append((ROut * math.cos(Ang), ROut * math.sin(Ang)))
+        for Step in range(Steps, -1, -1):
+            Ang = (MidAngle - HalfSpan) + 2.0 * HalfSpan * (Step / Steps)
+            ArcPts.append((RIn * math.cos(Ang), RIn * math.sin(Ang)))
+        Kit.Profile('Hood.Petal%s' % Tag, 'AnodizedBlack', HoodPlane, Outline(ArcPts, 0.0008), SpanLen)
+
+    Kit.Note('Hybrid.ZoomThrow, Hybrid.HoodReach and Hybrid.LcdTilt articulate the zoom barrel, tulip hood and screen.')
+    Kit.Weld('Base.Plate', 'Base.Plate.Rail*', 'Body.Shell', 'Body.StrapLug*',
+             'Screen.Hinge', 'Screen.Chassis', 'Lens.MountFlange')
+    Kit.Weld('Hood.Collar', 'Hood.Petal*')
     return Kit
 
 
 #------------------------------------------------------------------------------------------------------------------------
-#                                        2 · LARGE-FORMAT 8K CINE CAMERA BRAIN
+#                      2 · COMPACT CINEMA CAMERA (FX3 CLASS + XLR TOP HANDLE, MIC & 5" MONITOR)
 #------------------------------------------------------------------------------------------------------------------------
 
-def BuildLargeFormatCineCamera():
-    """📝 The large-format brain: a tall 8K VV body in the 157 x 108 x 100 mm class whose whole character is the
-       machining — deep pockets both sides, a full-length louvre intake, a media door with its eject paddle, and
-       the handle rail milled into the top casting instead of bolted on."""
+def BuildCompactCinemaCamera():
+    """📝 Compact full-frame Cinema Line workhorse (Sony FX3 / FX6 handheld commercial build): wide flat-top
+       titanium-graphite body with active rear cooling vents and tally bars, NATO top plate, detachable XLR audio
+       top handle with dual 3-pin XLR inputs and a forward shotgun microphone in a shock mount, tilted 5-inch
+       high-bright touchscreen monitor, and a 35mm T1.5 cine prime with 0.8 MOD follow-focus gears."""
     Kit = Part(
-        'CineCameraLargeFormat',
-        'Large-Format 8K Cine Camera Brain',
-        'Full-frame 8K brain · global shutter · machined pocket sides · integrated handle rail · V-lock power · 7-inch touch arm',
-        'Large-format brain: tall machined body, integrated handle, media door and a touch monitor on an arm.')
+        'CompactCinemaCamera',
+        'Compact Cinema Camera',
+        'Flat-top full-frame cinema body · XLR audio handle · shotgun microphone · 5-inch monitor · 35mm T1.5 cine prime',
+        'Compact modular cinema camera with XLR top handle, shotgun mic, monitor and cine prime.')
 
-    BodyLength = Kit.Parameter('Camera.BodyLength', 0.158, 0.120, 0.240, 'brain length along the optical axis')
-    BodyHeight = Kit.Parameter('Camera.BodyHeight', 0.150, 0.100, 0.200, 'brain height above the plate')
-    LensReach = Kit.Parameter('Camera.LensReach', 0.168, 0.110, 0.320, 'mount flange to the front ring')
+    PrimeLen = Kit.Parameter('CompactCine.PrimeLength', 0.086, 0.060, 0.130, 'cine prime barrel length')
+    MicReach = Kit.Parameter('CompactCine.MicReach', 0.112, 0.075, 0.160, 'shotgun microphone windscreen length')
+    MonitorPitch = Kit.Parameter('CompactCine.MonitorPitch', 22.0, 5.0, 45.0, '5-inch monitor tilt (degrees)')
 
-    Plate = 0.013
-    Base = Plate + 0.009
-    Tall = BodyHeight.Current
-    Top = Base + Tall
-    Half = 0.054
-    Axis = Base + 0.070
-    Back, Front = -BodyLength.Current, 0.0
-    Middle = 0.5 * Back
-    Chamfer = 0.0070
+    LensLen = PrimeLen.Current
+    MicLen = MicReach.Current
+    MonTilt = math.radians(MonitorPitch.Current)
 
-    QuickRelease(Kit, 'Base.Plate', (Middle + 0.010, 0.0), 0.170, 0.078, Plate)
-    Kit.Loft('Base.Riser', 'AnodizedBlack', FloorFrame((Middle + 0.006, 0.0, Plate)), [
-        (RoundedRectangle(0.150, 0.082, 0.006), 0.0),
-        (RoundedRectangle(0.156, 0.090, 0.008), 0.0030),
-        (RoundedRectangle(0.150, 0.086, 0.007), 0.009)])
+    #-- Cinema quick-release baseplate on z = 0 ----------------------------------------------------------------
+    BaseTop = 0.013
+    ArcaBaseplate(Kit, 'Base.Plate', 0.0, 0.096, 0.058, BaseTop)
 
-    #-- the brain: a tall block with a canted rear shoulder --------------------------------------------------
-    Kit.Loft('Body.Brain', 'CameraShell', FloorFrame((Middle, 0.0, Base)), [
-        (RoundedRectangle(BodyLength.Current - 2 * Chamfer, 2 * Half - 2 * Chamfer, 0.004), 0.0),
-        (RoundedRectangle(BodyLength.Current, 2 * Half, 0.006), Chamfer),
-        (RoundedRectangle(BodyLength.Current, 2 * Half, 0.006), Tall - 0.022),
-        (RoundedRectangle(BodyLength.Current - 0.016, 2 * Half, 0.006), Tall - Chamfer),
-        (RoundedRectangle(BodyLength.Current - 0.026, 2 * Half - 2 * Chamfer, 0.004), Tall)],
-        ArcSegments=8)
+    #-- Wide flat-top titanium-graphite Cinema Line body -------------------------------------------------------
+    BodyH = 0.076
+    BodyTop = BaseTop + BodyH
+    OpticalZ = BaseTop + 0.039
+    FrontX = 0.026
+    BackX = -0.034
 
-    #======================================================================================================================
-    #  SIDES — the deep pockets this camera is known for
-    #======================================================================================================================
-    Left = WallFrame((Middle + 0.004, -Half, Axis + 0.010), (0.0, -1.0, 0.0))
-    MilledPocket(Kit, 'Body.Brain.MarquePocket', Left.ShiftedLocal((0.004, 0.040, 0.0)),
-                 0.112, 0.040, Wall=0.0060, Lip=0.0044, Round=0.008)
-    Kit.Profile('Panel.Marque', 'SatinAluminium', Left.ShiftedLocal((0.004, 0.040, 0.0014)),
-                RoundedRectangle(0.072, 0.019, 0.004), 0.0016)
-    LouvreVent(Kit, 'Body.Brain.Intake', Left.ShiftedLocal((-0.028, -0.020, 0.0)), 0.058, 0.052, 7)
-    MilledPocket(Kit, 'Body.Brain.MediaPocket', Left.ShiftedLocal((0.040, -0.020, 0.0)),
-                 0.050, 0.052, Wall=0.0055, Lip=0.0044, Round=0.006)
-    Kit.Profile('Media.Door', 'AnodizedBlack', Left.ShiftedLocal((0.040, -0.020, 0.0014)),
-                RoundedRectangle(0.036, 0.040, 0.004), 0.0036)
-    Kit.Profile('Media.Door.Grip', 'SatinAluminium', Left.ShiftedLocal((0.040, -0.034, 0.0050)),
-                RoundedRectangle(0.026, 0.0060, 0.0020), 0.0016)
-    LockLever(Kit, 'Media.Eject', Left.Place((0.040, -0.058, 0.0)), Left.ZAxis, Left.XAxis, 0.019, 'SignalRed')
+    CineFootprint = Outline([
+        (BackX, -0.070),
+        (FrontX + 0.018, -0.070),
+        (FrontX + 0.022, -0.054),
+        (FrontX + 0.016, -0.042),
+        (FrontX, -0.042),
+        (FrontX, 0.068),
+        (BackX, 0.068),
+    ], Round=0.008)
+    Kit.Profile('Body.Shell', 'CameraShell', FloorFrame((0.0, 0.0, BaseTop)), CineFootprint, BodyH)
 
-    Right = WallFrame((Middle + 0.004, Half, Axis + 0.010), (0.0, 1.0, 0.0))
-    MilledPocket(Kit, 'Body.Brain.PortPocket', Right.ShiftedLocal((-0.034, 0.014, 0.0)),
-                 0.066, 0.086, Wall=0.0058, Lip=0.0044, Round=0.007)
-    PortBank(Kit, 'Ports.Video', Right.ShiftedLocal((-0.034, 0.014, 0.0014)),
-             [(-0.017, 0.027), (0.017, 0.027), (-0.017, -0.002), (0.017, -0.002),
-              (-0.017, -0.029), (0.017, -0.029)], 0.0072, 0.0094)
-    MilledPocket(Kit, 'Body.Brain.CtrlPocket', Right.ShiftedLocal((0.040, 0.020, 0.0)),
-                 0.052, 0.046, Wall=0.0055, Lip=0.0042, Round=0.006)
-    TouchPanel(Kit, 'Panel.Status', Right.ShiftedLocal((0.040, 0.020, 0.0014)), 0.038, 0.032, Round=0.003)
-    KeyPad(Kit, 'Panel.Key', Right.ShiftedLocal((0.040, -0.026, 0.0)), 3, 1, 0.0150)
-    for Name, Spot in (('Fore', 0.052), ('Aft', -0.050)):
-        ThreadBoss(Kit, 'Body.Boss%s' % Name, Right.ShiftedLocal((Spot, -0.052, 0.0)), (0.0, 0.0))
+    #-- Sculpted right-hand rubber grip, top NATO cheese-plate and front tally bar -----------------------------
+    GripPts = Outline([
+        (BackX + 0.005, -0.0712),
+        (FrontX + 0.0192, -0.0712),
+        (FrontX + 0.0234, -0.0540),
+        (FrontX + 0.0170, -0.0412),
+        (FrontX + 0.004, -0.0412),
+        (FrontX + 0.004, -0.0580),
+        (BackX + 0.005, -0.0580),
+    ], Round=0.006)
+    Kit.Profile('Body.Shell.Grip', 'GripRubber', FloorFrame((0.0, 0.0, BaseTop + 0.006)), GripPts, BodyH - 0.014)
+    Kit.Profile('Body.TopPlate', 'AnodizedBlack', FloorFrame((-0.004, 0.0, BodyTop)),
+                RoundedRectangle(0.052, 0.126, 0.006), 0.0055)
+    for YSpot in (-0.048, -0.026, 0.026, 0.048):
+        Sleeve(Kit, 'Body.Bush_%d' % int((YSpot + 1.0) * 1000), (-0.004, YSpot, BodyTop + 0.0055),
+               (0.0, 0.0, 1.0), 0.0028, 0.0054, 0.0012, 'SatinAluminium', 0.0003, 14)
+    Kit.Block('Body.FrontTally', 'SignalRed',
+              WallFrame((FrontX + 0.0005, 0.048, BodyTop - 0.008), (1.0, 0.0, 0.0)),
+              0.016, 0.0045, 0.0018, Round=0.001)
 
-    #======================================================================================================================
-    #  TOP — the handle rail machined into the casting, and the 1/4-20 line down it
-    #======================================================================================================================
-    Deck = WallFrame((Middle - 0.013, 0.0, Top), (0.0, 0.0, 1.0))
-    Kit.Loft('Body.Brain.Deck', 'CameraShell', FloorFrame((Middle - 0.013, 0.0, Top - 0.001)), [
-        (RoundedRectangle(BodyLength.Current - 0.026, 2 * Half - 2 * Chamfer, 0.004), 0.0),
-        (RoundedRectangle(BodyLength.Current - 0.030, 2 * Half - 0.012, 0.005), 0.0040),
-        (RoundedRectangle(BodyLength.Current - 0.030, 2 * Half - 0.012, 0.005), 0.0105)])
-    Grab = WallFrame((Middle - 0.013, 0.0, Top + 0.0095), (0.0, 0.0, 1.0))
-    #-- the 1/4-20 line runs either side of the rail, never under it ---------------------------------------
-    BossGrid(Kit, 'Body.Brain.Deck.BossLeft', Grab, 3, 1, 0.0254, Centre=(-0.008, -0.030))
-    BossGrid(Kit, 'Body.Brain.Deck.BossRight', Grab, 3, 1, 0.0254, Centre=(-0.008, 0.030))
-    NatoRail(Kit, 'Body.Handle', (Middle - 0.064, 0.0, Top + 0.0095), (1.0, 0.0, 0.0), 0.080)
-    Kit.Revolve('Body.Antenna.Root', 'AnodizedBlack',
-                FrameAt(Grab.Place((-0.056, 0.030, 0.0)), (0.0, 0.0, 1.0)), RoundedLathe(
-                    [(0.0, 0.0), (0.0060, 0.0), (0.0060, 0.0105), (0.0, 0.0105)], 0.0018, Skip=(0, 3)), 14)
-    Kit.Revolve('Body.Antenna', 'MattPlastic',
-                FrameAt(Grab.Place((-0.056, 0.030, 0.0082)), Normalize((-0.22, 0.14, 1.0))), RoundedLathe(
-                    [(0.0, 0.0), (0.0044, 0.0), (0.0038, 0.050), (0.0, 0.056)], 0.0028, Skip=(0, 3)), 14)
+    #-- Camera-left (+Y) cooling intake and HDMI/TC ports ------------------------------------------------------
+    LeftSkin = WallFrame((-0.004, 0.068, BaseTop + 0.038), (0.0, 1.0, 0.0))
+    RecessedDoor(Kit, 'Body.Shell.Intake', LeftSkin.ShiftedLocal((-0.012, 0.008, 0.0)),
+                 0.026, 0.042, FrameMaterial='AnodizedBlack', DoorMaterial='AnodizedBlack')
+    EscutcheonPorts(Kit, 'Body.Port', LeftSkin, ((0.014, 0.012), (0.014, -0.010)))
 
-    #-- the 7-inch touch monitor on its own locked arm ------------------------------------------------------
-    Root = Grab.Place((0.042, -0.030, 0.0))
-    Rosette(Kit, 'Monitor.Rosette', Root, (0.0, 0.0, 1.0), 0.0150)
-    Ankle = (Root[0], Root[1], Root[2] + 0.0250)
-    Elbow = (Root[0] - 0.030, Root[1] - 0.070, Root[2] + 0.064)
-    Screen = WallFrame((Elbow[0] - 0.0070, Elbow[1] - 0.0180, Elbow[2] - 0.004),
-                       Normalize((-0.34, -1.0, 0.0)))
-    Kit.Loft('Monitor.Shell', 'AnodizedBlack', Screen, [
-        (RoundedRectangle(0.142, 0.090, 0.006), -0.020),
-        (RoundedRectangle(0.152, 0.100, 0.008), -0.015),
-        (RoundedRectangle(0.152, 0.100, 0.008), -0.003)])
-    TouchPanel(Kit, 'Monitor.Panel', Screen.ShiftedLocal((0.0, 0.0, -0.003)), 0.150, 0.098, Round=0.006)
-    BallArm(Kit, 'Monitor.Arm', (Root[0], Root[1], Root[2] + 0.0074), [Ankle, Elbow],
-            0.0078, 0.0118, Extra=('Monitor.Shell',))
+    #-- Compact rear battery pack with 4-LED fuel indicator ----------------------------------------------------
+    Kit.Block('Battery.Pack', 'MattPlastic',
+              WallFrame((BackX - 0.0005, 0.004, BaseTop + 0.038), (-1.0, 0.0, 0.0)),
+              0.046, 0.060, 0.026, Round=0.005)
+    Kit.Block('Battery.StatusStrip', 'StatusLamp',
+              WallFrame((BackX - 0.0269, 0.018, BaseTop + 0.054), (-1.0, 0.0, 0.0)),
+              0.014, 0.004, 0.0012, Round=0.001)
 
     #======================================================================================================================
-    #  REAR AND FRONT
+    #  XLR AUDIO TOP HANDLE, DUAL XLR MODULE, SHOTGUN MICROPHONE AND 5-INCH MONITOR
     #======================================================================================================================
-    BatteryBlock(Kit, 'Power', (Back, 0.0, Axis + 0.008), (-1.0, 0.0, 0.0), 0.090, 0.092, 0.046)
-    PortBank(Kit, 'Ports.Tail', WallFrame((Back, 0.0, Base + 0.011), (-1.0, 0.0, 0.0)),
-             [(-0.030, 0.0), (0.0, 0.0), (0.030, 0.0)], 0.0070, 0.0088)
+    PlateTop = BodyTop + 0.0055
+    HandleZ = PlateTop + 0.052
+    Kit.Block('Handle.PostFront', 'AnodizedBlack', FloorFrame((0.014, 0.0, PlateTop)),
+              0.018, 0.020, 0.054, Round=0.004)
+    Kit.Block('Handle.PostRear', 'AnodizedBlack', FloorFrame((-0.026, 0.0, PlateTop)),
+              0.016, 0.018, 0.054, Round=0.004)
+    Kit.Cylinder('Handle.Beam', 'AnodizedBlack',
+                 FrameAt((-0.078, 0.0, HandleZ), (1.0, 0.0, 0.0)), 0.0105, 0.118, Segments=22)
+    Sleeve(Kit, 'Handle.GripSleeve', (-0.072, 0.0, HandleZ), (1.0, 0.0, 0.0),
+           0.0109, 0.0142, 0.036, 'GripRubber', 0.0015, 22)
 
-    Kit.Loft('Body.Brain.Nose', 'CameraShell', FrameAt((Front, 0.0, Axis), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)), [
-        (RoundedRectangle(2 * Half - 0.010, Tall - 0.016, 0.006), -0.004),
-        (RoundedRectangle(2 * Half - 0.018, Tall - 0.026, 0.006), 0.0),
-        (RoundedRectangle(2 * Half - 0.034, Tall - 0.060, 0.006), 0.0200)])
-    Mount = Front + 0.020
-    FilletRing(Kit, 'Body.Brain.MountFillet', (Mount, 0.0, Axis), (1.0, 0.0, 0.0), 0.0468, 0.0048,
-               'CameraShell', 40)
-    Seat = MountRing(Kit, 'Mount', (Mount, 0.0, Axis), (1.0, 0.0, 0.0), 0.0468, 0.0320, Lock='SignalRed')
-    CineLens(Kit, 'Lens', Seat, (1.0, 0.0, 0.0), LensReach.Current, 0.0486, 0.0322)
+    #-- Dual-XLR audio box on the operator's right (-Y) of the front handle post -------------------------------
+    XlrY = -0.025
+    Kit.Block('Audio.Box', 'AnodizedBlack', FloorFrame((0.008, XlrY, PlateTop + 0.014)),
+              0.044, 0.036, 0.034, Round=0.004)
+    XlrSkin = WallFrame((0.008, XlrY - 0.018, PlateTop + 0.031), (0.0, -1.0, 0.0))
+    for Index, Across in enumerate((-0.010, 0.010), start=1):
+        Spot = XlrSkin.Place((Across, 0.0, 0.0))
+        Sleeve(Kit, 'Audio.XlrSocket%d' % Index, Spot, XlrSkin.ZAxis,
+               0.0052, 0.0086, 0.0055, 'BrushedSteel', 0.0005, 20)
+        Kit.Cylinder('Audio.XlrCore%d' % Index, 'MattPlastic', FrameAt(Spot, XlrSkin.ZAxis),
+                     0.0048, 0.0040, Segments=16)
+    Knob(Kit, 'Audio.GainA', (0.016, XlrY - 0.006, PlateTop + 0.053), 0.0055, 0.0055,
+         (0.0, 0.0, 1.0), 'AnodizedBlack', 8, Stem=0.006)
+    Knob(Kit, 'Audio.GainB', (0.000, XlrY - 0.006, PlateTop + 0.053), 0.0055, 0.0055,
+         (0.0, 0.0, 1.0), 'AnodizedBlack', 8, Stem=0.006)
 
-    Kit.Note('Camera.BodyHeight drives the brain, its deck and the handle rail together.')
-    Kit.Weld('Base.Plate', 'Base.Plate.Pad', 'Base.Riser')
-    Kit.Weld('Body.Brain', 'Body.Brain.Deck', 'Body.Brain.Nose', 'Body.Handle', 'Body.Brain.Deck.Boss')
+    #-- Bored shock-mount ring on +Y holding a forward-pointing shotgun condenser microphone -------------------
+    MicY = 0.036
+    MicZ = HandleZ - 0.004
+    Kit.Block('Mic.Bridge', 'AnodizedBlack', FloorFrame((0.014, 0.015, MicZ - 0.005)),
+              0.016, 0.016, 0.010, Round=0.002)
+    Sleeve(Kit, 'Mic.Clamp', (0.000, MicY, MicZ), (1.0, 0.0, 0.0),
+           0.0099, 0.0140, 0.026, 'AnodizedBlack', 0.0012, 22)
+    Kit.Cylinder('Mic.Barrel', 'AnodizedBlack', FrameAt((-0.026, MicY, MicZ), (1.0, 0.0, 0.0)),
+                 0.0094, 0.062, Segments=20)
+    Kit.Revolve('Mic.Windscreen', 'BlackFabric', FrameAt((0.034, MicY, MicZ), (1.0, 0.0, 0.0)),
+                RoundedLathe([(0.0, 0.0), (0.0145, 0.0), (0.0145, MicLen), (0.0, MicLen)],
+                             0.012, Skip=(0, 3)), 24)
+
+    #-- Front-mounted 5-inch high-bright touch monitor on a low-profile CNC tilt knuckle -----------------------
+    MonPivot = (0.034, 0.0, HandleZ + 0.018)
+    Kit.Block('Monitor.Neck', 'AnodizedBlack', FloorFrame((0.032, 0.0, HandleZ - 0.004)),
+              0.014, 0.016, 0.019, Round=0.003)
+    MonNormal = (-math.cos(MonTilt), 0.0, math.sin(MonTilt))
+    MonFrame = FrameAt(MonPivot, MonNormal, (0.0, -1.0, 0.0))
+    Kit.Block('Monitor.Housing', 'CameraShell', MonFrame.ShiftedLocal((0.0, 0.034, -0.012)),
+              0.124, 0.076, 0.011, Round=0.005)
+    Kit.Block('Monitor.Housing.BackBadge', 'MachinedAlloy', MonFrame.ShiftedLocal((0.0, 0.038, -0.0135)),
+              0.068, 0.036, 0.0022, Round=0.004)
+    Kit.Block('Monitor.Screen', 'ScreenPanel', MonFrame.ShiftedLocal((0.0, 0.034, -0.0005)),
+              0.114, 0.066, 0.0015, Round=0.002)
+    Kit.Profile('Monitor.Sunhood', 'MattPlastic', MonFrame.ShiftedLocal((0.0, 0.034, -0.0005)),
+                RoundedRectangle(0.124, 0.076, 0.005), 0.018,
+                Inner=RoundedRectangle(0.118, 0.070, 0.003))
+
+    #======================================================================================================================
+    #  35MM T1.5 COMPACT CINE PRIME — 0.8 MOD GEARS AND CONVEX GLASS OPTICS
+    #======================================================================================================================
+    Axis = (1.0, 0.0, 0.0)
+    Kit.Revolve('Lens.MountFlange', 'BrushedSteel', FrameAt((FrontX - 0.002, 0.0, OpticalZ), Axis),
+                Lathe([(0.027, 0.0), (0.0355, 0.0), (0.0355, 0.006), (0.027, 0.006)]), 36)
+    Kit.Revolve('Lens.LockCollar', 'AnodizedBlue', FrameAt((FrontX + 0.0044, 0.0, OpticalZ), Axis),
+                Lathe([(0.032, 0.0), (0.0372, 0.0), (0.0372, 0.0055), (0.032, 0.0055)]), 36)
+
+    BarrelStart = FrontX + 0.0103
+    FrontR = 0.0425
+    GlassBore = 0.0355
+    Kit.Revolve('Lens.Barrel', 'AnodizedBlack', FrameAt((BarrelStart, 0.0, OpticalZ), Axis),
+                RoundedLathe([
+                    (0.028, 0.0), (0.037, 0.0), (FrontR, 0.010), (FrontR, LensLen),
+                    (GlassBore, LensLen), (GlassBore, LensLen - 0.015), (0.028, LensLen - 0.015),
+                ], 0.0016, Skip=(0, 4, 5, 6)), 42)
+    Knurl(Kit, 'Lens.IrisGear', (BarrelStart + 0.016, 0.0, OpticalZ), Axis,
+          FrontR + 0.0022, 0.010, Count=48, Depth=0.0009, Material='SatinAluminium', Bore=FrontR + 0.0004)
+    Knurl(Kit, 'Lens.FocusGear', (BarrelStart + 0.040, 0.0, OpticalZ), Axis,
+          FrontR + 0.0028, 0.018, Count=56, Depth=0.0010, Material='SatinAluminium', Bore=FrontR + 0.0004)
+    Kit.Revolve('Lens.FrontRing', 'SatinAluminium',
+                FrameAt((BarrelStart + LensLen - 0.007, 0.0, OpticalZ), Axis),
+                Lathe([(FrontR + 0.0004, 0.0), (FrontR + 0.0016, 0.0),
+                       (FrontR + 0.0016, 0.003), (FrontR + 0.0004, 0.003)]), 42)
+
+    LensFrontX = BarrelStart + LensLen
+    Kit.Cylinder('Lens.RearStop', 'MattPlastic',
+                 FrameAt((LensFrontX - 0.0145, 0.0, OpticalZ), Axis), GlassBore - 0.0005, 0.0025, Segments=28)
+    MeniscusElement(Kit, 'Lens.FrontGlass', (LensFrontX - 0.0110, 0.0, OpticalZ), Axis,
+                    GlassBore - 0.0005, Edge=0.0034, Sag=0.0068)
+
+    Kit.Note('CompactCine.PrimeLength, CompactCine.MicReach and CompactCine.MonitorPitch drive the cine prime, mic and monitor.')
+    Kit.Weld('Base.Plate', 'Base.Plate.Rail*', 'Body.Shell', 'Body.TopPlate', 'Body.Bush_*',
+             'Handle.PostFront', 'Handle.PostRear', 'Handle.Beam', 'Audio.Box', 'Audio.GainA.Stem',
+             'Audio.GainB.Stem', 'Mic.Bridge', 'Mic.Clamp', 'Monitor.Neck', 'Monitor.Housing',
+             'Lens.MountFlange')
+    Kit.Weld('Mic.Barrel', 'Mic.Windscreen')
     return Kit
 
 
 #------------------------------------------------------------------------------------------------------------------------
-#                                              3 · COMPACT BOX CAMERA
+#               3 · PRODUCTION CINEMA CAMERA (8K BRAIN + 15MM RODS, FIZ MOTOR & CARBON MATTE BOX)
 #------------------------------------------------------------------------------------------------------------------------
 
-def BuildCompactBoxCamera():
-    """📝 The gimbal and crash body: a milled cube in the 129 x 101 x 95 mm class with a 1/4-20 field on every
-       face, a canted front shoulder, a status display rather than a monitor, and nothing sticking out that a
-       gimbal would have to balance around."""
+def BuildProductionCinemaCamera():
+    """📝 Large-format 8K studio production cinema rig (RED V-RAPTOR [X] / ARRI ALEXA 35 commercial build):
+       chamfered matte-black cinema brain with diagonal side intake gills over crimson heatsink fins, 1st-AC
+       side OLED and jog wheel, micro V-Lock battery and wireless video whips, mounted on an 85 mm-standard
+       15 mm LWS rod baseplate carrying a 50mm T1.3 master cine prime, rod-clamped wireless FIZ focus motor,
+       CNC top handle, side operator monitor and a flared carbon-fibre matte box with hinged top French flag."""
     Kit = Part(
-        'CineCameraCompactBox',
-        'Compact Box Cine Camera',
-        'S35 global-shutter box · milled cube · 1/4-20 field on every face · canted shoulder · status display · short NATO rail',
-        'Box camera: a machined cube for gimbals and crash rigs, with mount fields on every face.')
+        'ProductionCinemaCamera',
+        'Production Cinema Camera Rig',
+        '8K large-format cinema brain · 15 mm carbon rods · 50mm T1.3 prime · wireless FIZ motor · flared carbon matte box · monitor',
+        'Full 8K commercial production camera rig with 15 mm rods, FIZ motor, carbon matte box and monitor.')
 
-    BodySide = Kit.Parameter('Camera.BodySide', 0.100, 0.070, 0.150, 'cube width and depth')
-    BodyHeight = Kit.Parameter('Camera.BodyHeight', 0.102, 0.070, 0.150, 'cube height above the plate')
-    LensReach = Kit.Parameter('Camera.LensReach', 0.112, 0.070, 0.240, 'mount flange to the front ring')
+    RodSpan = Kit.Parameter('ProdCine.RodSpan', 0.305, 0.250, 0.400, '15 mm LWS rod length')
+    FlagTilt = Kit.Parameter('ProdCine.FlagTilt', 24.0, 5.0, 55.0, 'carbon French flag eyebrow angle (degrees)')
+    LensLength = Kit.Parameter('ProdCine.LensLength', 0.106, 0.085, 0.145, 'master cine prime barrel length')
 
-    Plate = 0.011
-    Base = Plate + 0.006
-    Tall = BodyHeight.Current
-    Top = Base + Tall
-    Half = 0.5 * BodySide.Current
-    Axis = Base + 0.050
-    Depth = 0.112
-    Back, Front = -Depth, 0.0
-    Middle = 0.5 * Back
-    Chamfer = 0.0060
+    RodsLen = RodSpan.Current
+    Eyebrow = math.radians(FlagTilt.Current)
+    PrimeLen = LensLength.Current
 
-    QuickRelease(Kit, 'Base.Plate', (Middle + 0.004, 0.0), 0.104, 0.064, Plate)
-    Kit.Loft('Base.Riser', 'AnodizedBlack', FloorFrame((Middle + 0.002, 0.0, Plate)), [
-        (RoundedRectangle(0.092, 0.070, 0.006), 0.0),
-        (RoundedRectangle(0.098, 0.078, 0.007), 0.0026),
-        (RoundedRectangle(0.094, 0.074, 0.006), 0.006)])
+    #======================================================================================================================
+    #  15 MM LWS BASEPLATE (85 MM OPTICAL STANDARD) AND TWIN CARBON SUPPORT RODS ON Z = 0
+    #======================================================================================================================
+    RodZ = 0.022
+    RodSpread = 0.030
+    RodR = 0.0075
+    OpticalZ = RodZ + 0.085
+    Kit.Block('Base.Dovetail', 'AnodizedBlack', FloorFrame((-0.008, 0.0, 0.0)),
+              0.132, 0.086, 0.014, Round=0.005)
+    Kit.Block('Base.Riser', 'AnodizedBlack', FloorFrame((-0.008, 0.0, 0.016)),
+              0.092, 0.040, 0.0355, Round=0.004)
+    RodClamp(Kit, 'Base.Clamp', -0.008, 0.096, RodZ, RodSpread, RodR + 0.0005,
+             Rise=0.010, Drop=0.009, Width=0.024, Extra=('Base.Dovetail', 'Base.Riser'))
+    RodStart = -0.095
+    for Sign, Tag in ((-1.0, 'R'), (1.0, 'L')):
+        Kit.Cylinder('Rods.Tube%s' % Tag, 'CarbonFibre',
+                     FrameAt((RodStart, Sign * RodSpread, RodZ), (1.0, 0.0, 0.0)),
+                     RodR, RodsLen, Segments=20)
+        for EndTag, EndX in (('Rear', RodStart - 0.004), ('Front', RodStart + RodsLen)):
+            Kit.Cylinder('Rods.Cap%s_%s' % (Tag, EndTag), 'SatinAluminium',
+                         FrameAt((EndX, Sign * RodSpread, RodZ), (1.0, 0.0, 0.0)),
+                         RodR, 0.004, Segments=20)
+        Kit.Weld('Rods.Tube%s' % Tag, 'Rods.Cap%s_*' % Tag)
 
-    #-- the cube, with the front-top corner cut away the way a box camera's shoulder is -----------------
-    Kit.Loft('Body.Cube', 'CameraShell', FloorFrame((Middle, 0.0, Base)), [
-        (RoundedRectangle(Depth - 2 * Chamfer, 2 * Half - 2 * Chamfer, 0.004), 0.0),
-        (RoundedRectangle(Depth, 2 * Half, 0.006), Chamfer),
-        (RoundedRectangle(Depth, 2 * Half, 0.006), Tall - 0.020),
-        (RoundedRectangle(Depth - 0.014, 2 * Half, 0.006), Tall - Chamfer),
-        (RoundedRectangle(Depth - 0.024, 2 * Half - 2 * Chamfer, 0.004), Tall)],
-        ArcSegments=8)
+    #======================================================================================================================
+    #  CHAMFERED 8K CINEMA BRAIN, CRIMSON GILL HEATSINK, AC PANEL & V-MOUNT BATTERY
+    #======================================================================================================================
+    BodyBottom = 0.052
+    BodyH = 0.110
+    BodyTop = BodyBottom + BodyH
+    FrontX = 0.058
+    BackX = -0.088
+    HalfW = 0.055
 
-    #-- operator side: a status display and the record key, nothing else ------------------------------------
-    Left = WallFrame((Middle + 0.004, -Half, Axis + 0.006), (0.0, -1.0, 0.0))
-    MilledPocket(Kit, 'Body.Cube.StatusPocket', Left.ShiftedLocal((-0.008, 0.012, 0.0)),
-                 0.058, 0.042, Wall=0.0055, Lip=0.0040, Round=0.006)
-    TouchPanel(Kit, 'Panel.Status', Left.ShiftedLocal((-0.008, 0.012, 0.0014)), 0.044, 0.028, Round=0.003)
-    Kit.Revolve('Panel.Record', 'SignalRed', FrameAt(Left.Place((0.034, 0.016, 0.0)), Left.ZAxis),
-                RoundedLathe([(0.0, 0.0), (0.0090, 0.0), (0.0090, 0.0050), (0.0, 0.0050)], 0.0020,
-                             Skip=(0, 3)), 20)
-    BossGrid(Kit, 'Body.Cube.LeftBoss', Left.ShiftedLocal((0.0, -0.026, 0.0)), 3, 1, 0.0254)
-    PortBank(Kit, 'Ports.Side', Left.ShiftedLocal((0.040, -0.008, 0.0)), [(0.0, 0.0)], 0.0070, 0.0086)
+    MidX = 0.5 * (BackX + FrontX)
+    SpanX = FrontX - BackX
+    Kit.Loft('Brain.Chassis', 'AnodizedBlack', FloorFrame((MidX, 0.0, BodyBottom)), [
+        (RoundedRectangle(SpanX - 0.008, 2.0 * HalfW - 0.008, 0.006), 0.0),
+        (RoundedRectangle(SpanX, 2.0 * HalfW, 0.008), 0.006),
+        (RoundedRectangle(SpanX, 2.0 * HalfW, 0.008), BodyH - 0.010),
+        (RoundedRectangle(SpanX - 0.012, 2.0 * HalfW - 0.008, 0.006), BodyH),
+    ], ArcSegments=6)
 
-    #-- assistant side: the media door and the 1/4-20 field -------------------------------------------------
-    Right = WallFrame((Middle + 0.004, Half, Axis + 0.006), (0.0, 1.0, 0.0))
-    MilledPocket(Kit, 'Body.Cube.MediaPocket', Right.ShiftedLocal((0.004, 0.014, 0.0)),
-                 0.062, 0.044, Wall=0.0055, Lip=0.0042, Round=0.006)
-    Kit.Profile('Media.Door', 'AnodizedBlack', Right.ShiftedLocal((0.004, 0.014, 0.0014)),
-                RoundedRectangle(0.048, 0.032, 0.004), 0.0036)
-    LockLever(Kit, 'Media.Eject', Right.Place((0.036, -0.016, 0.0)), Right.ZAxis, Right.XAxis, 0.016, 'SignalRed')
-    BossGrid(Kit, 'Body.Cube.RightBoss', Right.ShiftedLocal((-0.020, -0.026, 0.0)), 2, 1, 0.0254)
+    #-- Camera-left (+Y) sculpted gill intake with crimson heatsink & 1st-AC OLED control bay ------------------
+    AcWall = WallFrame((-0.015, HalfW, BodyBottom + 0.055), (0.0, 1.0, 0.0))
+    RecessedDoor(Kit, 'Brain.Chassis.VentBay', AcWall.ShiftedLocal((-0.032, 0.004, 0.0)),
+                 0.038, 0.068, Wall=0.0035, Lip=0.0030, FrameMaterial='CameraShell', DoorMaterial='SignalRed')
+    Vane = Kit.Block('Brain.Chassis.Vane', 'AnodizedBlack',
+                     AcWall.ShiftedLocal((-0.032, -0.022, 0.0026)), 0.028, 0.0030, 0.0018)
+    Kit.Linear(Vane, 7, AcWall.Direct((0.0, 1.0, 0.0)), 0.0075)
 
-    #-- top: a short rail and the mount field ---------------------------------------------------------------
-    Lid = WallFrame((Middle - 0.008, 0.0, Top), (0.0, 0.0, 1.0))
-    Kit.Loft('Body.Cube.Lid', 'CameraShell', FloorFrame((Middle - 0.008, 0.0, Top - 0.001)), [
-        (RoundedRectangle(Depth - 0.024, 2 * Half - 2 * Chamfer, 0.004), 0.0),
-        (RoundedRectangle(Depth - 0.028, 2 * Half - 0.012, 0.005), 0.0034),
-        (RoundedRectangle(Depth - 0.028, 2 * Half - 0.012, 0.005), 0.0088)])
-    Cap = WallFrame((Middle - 0.008, 0.0, Top + 0.0078), (0.0, 0.0, 1.0))
-    BossGrid(Kit, 'Body.Cube.TopBossLeft', Cap, 3, 1, 0.0254, Centre=(0.0, -0.020))
-    BossGrid(Kit, 'Body.Cube.TopBossRight', Cap, 3, 1, 0.0254, Centre=(0.0, 0.020))
-    NatoRail(Kit, 'Body.Rail', (Middle - 0.040, 0.0, Top + 0.0078), (1.0, 0.0, 0.0), 0.062)
+    RecessedDoor(Kit, 'Brain.Chassis.AcBay', AcWall.ShiftedLocal((0.024, 0.010, 0.0)),
+                 0.050, 0.052, Wall=0.0035, Lip=0.0028, FrameMaterial='CameraShell', DoorMaterial='AnodizedBlack')
+    Kit.Block('Brain.AcScreen', 'ScreenPanel', AcWall.ShiftedLocal((0.024, 0.018, 0.0032)),
+              0.036, 0.022, 0.0014, Round=0.002)
+    Knurl(Kit, 'Brain.JogWheel', AcWall.Place((0.034, -0.006, 0.0032)), AcWall.ZAxis,
+          0.0068, 0.0042, Count=18, Depth=0.0005, Material='SatinAluminium')
+    EscutcheonPorts(Kit, 'Brain.Sdi', AcWall, ((0.012, -0.034), (0.032, -0.034)))
 
-    #-- rear: the bored fan throat, its guard spokes and the power inlet ------------------------------------
-    Tail = WallFrame((Back, 0.0, Axis + 0.004), (-1.0, 0.0, 0.0))
-    Kit.Revolve('Body.Cube.FanRing', 'CameraShell', FrameAt(Tail.Place((0.0, 0.010, 0.0)), Tail.ZAxis),
-                Lathe([(0.0215, 0.0), (0.0290, 0.0), (0.0290, 0.0046), (0.0215, 0.0046)]), 28)
-    Kit.Cylinder('Body.Cube.FanThroat', 'MattPlastic',
-                 FrameAt(Tail.Place((0.0, 0.010, 0.0)), Tail.ZAxis), 0.0220, 0.0030, Inner=0.0, Segments=28)
-    Spoke = Kit.Block('Body.Cube.FanThroat.Spoke', 'AnodizedBlack',
-                      FrameAt(Tail.Place((0.0, 0.010, 0.0030)), Tail.ZAxis, Tail.XAxis),
-                      0.0440, 0.0026, 0.0016)
-    Kit.Radial(Spoke, 5, Tail.Place((0.0, 0.010, 0.0)), Tail.ZAxis, math.pi)
-    PortBank(Kit, 'Ports.Tail', Tail.ShiftedLocal((0.0, -0.034, 0.0)),
-             [(-0.020, 0.0), (0.020, 0.0)], 0.0070, 0.0088)
+    #-- Operator-right (-Y) CFexpress media door with red eject paddle -----------------------------------------
+    RightWall = WallFrame((-0.015, -HalfW, BodyBottom + 0.055), (0.0, -1.0, 0.0))
+    RecessedDoor(Kit, 'Brain.Chassis.MediaDoor', RightWall.ShiftedLocal((0.010, 0.004, 0.0)),
+                 0.054, 0.064, FrameMaterial='CameraShell', DoorMaterial='MattPlastic')
+    Kit.Block('Brain.MediaLatch', 'SignalRed', RightWall.ShiftedLocal((-0.026, 0.004, 0.0005)),
+              0.009, 0.024, 0.0045, Round=0.002)
 
-    #-- front: the compact locking mount and a small prime --------------------------------------------------
-    Nose = Front + 0.009
-    Kit.Loft('Body.Cube.Nose', 'CameraShell', FrameAt((Front, 0.0, Axis), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)), [
-        (RoundedRectangle(2 * Half - 0.008, Tall - 0.012, 0.006), -0.004),
-        (RoundedRectangle(2 * Half - 0.016, Tall - 0.022, 0.006), 0.0),
-        (RoundedRectangle(2 * Half - 0.030, Tall - 0.044, 0.006), 0.0090)])
-    FilletRing(Kit, 'Body.Cube.MountFillet', (Nose, 0.0, Axis), (1.0, 0.0, 0.0), 0.0366, 0.0042,
-               'CameraShell', 36)
-    Seat = MountRing(Kit, 'Mount', (Nose, 0.0, Axis), (1.0, 0.0, 0.0), 0.0366, 0.0240, Lock='SignalRed',
-                     Levers=1)
-    CineLens(Kit, 'Lens', Seat, (1.0, 0.0, 0.0), LensReach.Current, 0.0372, 0.0242)
+    #-- Rear micro V-Lock battery + twin wireless video stubby antennas ----------------------------------------
+    Kit.Block('Battery.VPlate', 'CameraShell',
+              WallFrame((BackX + 0.003, 0.0, BodyBottom + 0.052), (-1.0, 0.0, 0.0)),
+              0.072, 0.084, 0.011, Round=0.005)
+    Kit.Block('Battery.Cell', 'MattPlastic',
+              WallFrame((BackX - 0.0085, 0.0, BodyBottom + 0.054), (-1.0, 0.0, 0.0)),
+              0.076, 0.094, 0.044, Round=0.008)
+    BatRear = WallFrame((BackX - 0.0525, -0.022, BodyBottom + 0.074), (-1.0, 0.0, 0.0))
+    for Seg in range(4):
+        Kit.Block('Battery.Cell.Gauge%d' % (Seg + 1), 'StatusLamp',
+                  BatRear.ShiftedLocal((0.0, -Seg * 0.0065, -0.0008)),
+                  0.009, 0.0036, 0.0022, Round=0.001)
+    Kit.Block('Battery.Release', 'AnodizedBlue',
+              FrameAt((BackX - 0.003, 0.0364, BodyBottom + 0.062), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0)),
+              0.006, 0.018, 0.005, Round=0.0015)
+    for Sign, Tag in ((-1.0, 'R'), (1.0, 'L')):
+        StubSpot = (BackX + 0.020, Sign * 0.034, BodyTop - 0.001)
+        Kit.Cylinder('Brain.Sma%s' % Tag, 'TurnedBrass', FloorFrame(StubSpot), 0.0042, 0.0065, Segments=14)
+        TaperCollar(Kit, 'Brain.Antenna%s' % Tag, (StubSpot[0], StubSpot[1], BodyTop + 0.0059),
+                    Normalize((-0.18, 0.0, 0.98)), 0.0045, 0.0026, 0.054, 'MattPlastic', 0.0012, 14)
 
-    Kit.Note('Camera.BodySide and Camera.BodyHeight keep the cube square as either is driven.')
-    Kit.Weld('Base.Plate', 'Base.Plate.Pad', 'Base.Riser')
-    Kit.Weld('Body.Cube', 'Body.Cube.Lid', 'Body.Cube.Nose', 'Body.Rail',
-             'Body.Cube.TopBossLeft', 'Body.Cube.TopBossRight')
+    #-- CNC NATO top handle and compact side-mounted 5.5-inch operator monitor ---------------------------------
+    Kit.Block('Top.Rail', 'CameraShell', FloorFrame((-0.016, 0.0, BodyTop - 0.001)),
+              0.112, 0.036, 0.008, Round=0.003)
+    for Tag, PostX in (('Rear', -0.058), ('Front', 0.026)):
+        Kit.Block('Top.Post%s' % Tag, 'AnodizedBlack', FloorFrame((PostX, 0.0, BodyTop + 0.006)),
+                  0.018, 0.020, 0.042, Round=0.004)
+    Kit.Cylinder('Top.HandleTube', 'CarbonFibre',
+                 FrameAt((-0.072, 0.0, BodyTop + 0.046), (1.0, 0.0, 0.0)), 0.0110, 0.116, Segments=22)
+
+    MonArmOrigin = (0.026, 0.008, BodyTop + 0.036)
+    Kit.Cylinder('Monitor.Arm', 'AnodizedBlack', FrameAt(MonArmOrigin, (0.0, 1.0, 0.0)),
+                 0.0075, 0.072, Segments=18)
+    MonBase = (0.026, 0.076, BodyTop + 0.036)
+    MonDir = Normalize((-0.82, 0.22, 0.53))
+    MonFrame = FrameAt(MonBase, MonDir, Cross((0.0, 0.0, 1.0), MonDir))
+    Kit.Block('Monitor.Body', 'AnodizedBlack', MonFrame.ShiftedLocal((0.0, 0.024, -0.004)),
+              0.128, 0.080, 0.014, Round=0.005)
+    Kit.Block('Monitor.Screen', 'ScreenPanel', MonFrame.ShiftedLocal((0.0, 0.024, 0.0104)),
+              0.118, 0.070, 0.0015, Round=0.002)
+
+    #======================================================================================================================
+    #  50MM T1.3 MASTER CINE PRIME + WIRELESS FIZ FOCUS MOTOR + FLARED CARBON MATTE BOX
+    #======================================================================================================================
+    Axis = (1.0, 0.0, 0.0)
+    Kit.Revolve('Lens.PlMount', 'BrushedSteel', FrameAt((FrontX - 0.002, 0.0, OpticalZ), Axis),
+                Lathe([(0.030, 0.0), (0.042, 0.0), (0.042, 0.007), (0.030, 0.007)]), 40)
+    Kit.Revolve('Lens.PlLock', 'SignalRed', FrameAt((FrontX + 0.0054, 0.0, OpticalZ), Axis),
+                Lathe([(0.036, 0.0), (0.0445, 0.0), (0.0445, 0.007), (0.036, 0.007)]), 40)
+
+    BarrelStart = FrontX + 0.0128
+    LensR = 0.0475
+    GlassBore = 0.0405
+    Kit.Revolve('Lens.Barrel', 'AnodizedBlack', FrameAt((BarrelStart, 0.0, OpticalZ), Axis),
+                RoundedLathe([
+                    (0.031, 0.0), (0.043, 0.0), (LensR, 0.012), (LensR, PrimeLen),
+                    (GlassBore, PrimeLen), (GlassBore, PrimeLen - 0.016), (0.031, PrimeLen - 0.016),
+                ], 0.0018, Skip=(0, 4, 5, 6)), 44)
+    Knurl(Kit, 'Lens.IrisGear', (BarrelStart + 0.020, 0.0, OpticalZ), Axis,
+          LensR + 0.0026, 0.011, Count=54, Depth=0.0010, Material='SatinAluminium', Bore=LensR + 0.0004)
+    FocusX = BarrelStart + 0.052
+    Knurl(Kit, 'Lens.FocusGear', (FocusX, 0.0, OpticalZ), Axis,
+          LensR + 0.0032, 0.020, Count=60, Depth=0.0011, Material='SatinAluminium', Bore=LensR + 0.0004)
+
+    LensFrontX = BarrelStart + PrimeLen
+    Kit.Cylinder('Lens.RearStop', 'MattPlastic',
+                 FrameAt((LensFrontX - 0.0155, 0.0, OpticalZ), Axis), GlassBore - 0.0005, 0.0025, Segments=28)
+    MeniscusElement(Kit, 'Lens.FrontGlass', (LensFrontX - 0.0120, 0.0, OpticalZ), Axis,
+                    GlassBore - 0.0005, Edge=0.0036, Sag=0.0078)
+
+    #-- Wireless FIZ focus motor clamped onto the right (-Y) 15 mm rod -----------------------------------------
+    MotorX = FocusX - 0.016
+    MotorY = -0.0680
+    Kit.Block('Fiz.Foot', 'AnodizedBlack', FloorFrame((MotorX, -0.056, RodZ - 0.004)),
+              0.016, 0.036, 0.012, Round=0.003)
+    Kit.Block('Fiz.Arm', 'AnodizedBlack', FloorFrame((MotorX, MotorY, RodZ + 0.006)),
+              0.016, 0.014, OpticalZ - (RodZ + 0.006) - 0.004, Round=0.003)
+    Kit.Cylinder('Fiz.Body', 'AnodizedBlack', FrameAt((FocusX - 0.048, MotorY, OpticalZ), Axis),
+                 0.0115, 0.047, Segments=22)
+    Kit.Cylinder('Fiz.Shaft', 'BrushedSteel', FrameAt((FocusX - 0.004, MotorY, OpticalZ), Axis),
+                 0.0045, 0.020, Segments=16)
+    Kit.Cylinder('Fiz.Cap', 'AnodizedBlue', FrameAt((FocusX - 0.052, MotorY, OpticalZ), Axis),
+                 0.0115, 0.0036, Segments=22)
+    Knurl(Kit, 'Fiz.Pinion', (FocusX + 0.003, MotorY, OpticalZ), Axis,
+          0.0135, 0.014, Count=24, Depth=0.0010, Material='BrushedSteel', Bore=0.0050)
+    RodClamp(Kit, 'Fiz.Clamp', MotorX, 0.020, RodZ, RodSpread, RodR + 0.0005,
+             Rise=0.009, Drop=0.0085, Width=0.020, Sides=(-1.0,), Bridge=False,
+             Extra=('Fiz.Foot', 'Fiz.Arm', 'Fiz.Body', 'Fiz.Shaft'))
+
+    #-- Flared carbon-fibre matte box on a bored front rod bracket + hinged top French flag -------------------
+    MatteBackX = LensFrontX - 0.008
+    Kit.Block('Matte.Riser', 'AnodizedBlack', FloorFrame((MatteBackX + 0.010, 0.0, RodZ + 0.006)),
+              0.016, 0.026, (OpticalZ - 0.056) - (RodZ + 0.006) + 0.004, Round=0.003)
+
+    StagePlane = FrameAt((MatteBackX, 0.0, OpticalZ), Axis, (0.0, 1.0, 0.0))
+    Kit.Profile('Matte.Stage', 'AnodizedBlack', StagePlane,
+                RoundedRectangle(0.132, 0.112, 0.010), 0.018,
+                Inner=CircleLoop(LensR + 0.0006, 40))
+    for OffsetX in (0.004, 0.011):
+        Kit.Block('Matte.FilterTab_%d' % int(OffsetX * 1000), 'SatinAluminium',
+                  FloorFrame((MatteBackX + OffsetX, 0.0, OpticalZ + 0.0564)),
+                  0.004, 0.118, 0.006, Round=0.001)
+
+    HoodStart = MatteBackX + 0.018
+    WallT = 0.0045
+    for Index, ((W0, H0), (W1, H1), Span) in enumerate((
+        ((0.132, 0.112), (0.172, 0.126), 0.022),
+        ((0.172, 0.126), (0.208, 0.140), 0.022),
+    ), start=1):
+        RingFrame = FrameAt((HoodStart + (Index - 1) * 0.022, 0.0, OpticalZ), Axis, (0.0, 1.0, 0.0))
+        Kit.Profile('Matte.ShadeStep%d' % Index, 'CarbonFibre', RingFrame,
+                    RoundedRectangle(W1, H1, 0.012), Span,
+                    Inner=RoundedRectangle(W0 - 2.0 * WallT, H0 - 2.0 * WallT, 0.008))
+    FrontLipPlane = FrameAt((HoodStart + 0.044, 0.0, OpticalZ), Axis, (0.0, 1.0, 0.0))
+    Kit.Profile('Matte.FrontBezel', 'CarbonFibre', FrontLipPlane,
+                RoundedRectangle(0.212, 0.144, 0.012), 0.008,
+                Inner=RoundedRectangle(0.196, 0.128, 0.009))
+
+    #-- Hinged carbon-fibre top French flag / eyebrow ----------------------------------------------------------
+    FlagHinge = (HoodStart + 0.048, 0.0, OpticalZ + 0.0796)
+    Kit.Cylinder('Matte.FlagRod', 'BrushedSteel',
+                 FrameAt((FlagHinge[0], -0.068, FlagHinge[2]), (0.0, 1.0, 0.0)),
+                 0.0026, 0.136, Segments=14)
+    for Sign, Tag in ((-1.0, 'R'), (1.0, 'L')):
+        Sleeve(Kit, 'Matte.FlagLug%s' % Tag, (FlagHinge[0], Sign * 0.048 - 0.007, FlagHinge[2]),
+               (0.0, 1.0, 0.0), 0.0031, 0.0056, 0.014, 'AnodizedBlack', 0.0006, 14)
+        Kit.Block('Matte.FlagNeck%s' % Tag, 'AnodizedBlack',
+                  FloorFrame((FlagHinge[0], Sign * 0.048, OpticalZ + 0.070)),
+                  0.007, 0.012, 0.0066, Round=0.001)
+        Kit.Cylinder('Matte.FlagBarrel%s' % Tag, 'CarbonFibre',
+                     FrameAt((FlagHinge[0], Sign * 0.022 - 0.008, FlagHinge[2]), (0.0, 1.0, 0.0)),
+                     0.0068, 0.016, Segments=14)
+
+    RodClamp(Kit, 'Matte.RodBracket', MatteBackX + 0.010, 0.020, RodZ, RodSpread, RodR + 0.0005,
+             Rise=0.010, Drop=0.0085, Width=0.022,
+             Extra=('Matte.Riser', 'Matte.Stage', 'Matte.ShadeStep1', 'Matte.ShadeStep2',
+                    'Matte.FrontBezel', 'Matte.FlagNeckR', 'Matte.FlagNeckL',
+                    'Matte.FlagLugR', 'Matte.FlagLugL'))
+
+    FlagForward = (math.cos(Eyebrow), 0.0, -math.sin(Eyebrow))
+    FlagNormal = (math.sin(Eyebrow), 0.0, math.cos(Eyebrow))
+    FlagFrame = FrameAt(FlagHinge, FlagNormal, FlagForward)
+    Kit.Profile('Matte.FrenchFlag', 'CarbonFibre', FlagFrame,
+                Outline([(0.0062, -0.104), (0.072, -0.114), (0.072, 0.114), (0.0062, 0.104)], Round=0.006),
+                0.0026)
+
+    Kit.Note('ProdCine.RodSpan, ProdCine.FlagTilt and ProdCine.LensLength drive the 15 mm rods, eyebrow flag and prime.')
+    Kit.Weld('Brain.Chassis', 'Brain.Sma*', 'Top.Rail', 'Top.Post*',
+             'Top.HandleTube', 'Monitor.Arm', 'Monitor.Body', 'Lens.PlMount', 'Battery.VPlate')
+    Kit.Weld('Matte.FlagRod', 'Matte.FlagBarrel*', 'Matte.FrenchFlag')
     return Kit
 
 
 #------------------------------------------------------------------------------------------------------------------------
-#                                           4 · STUDIO SHOULDER CINE CAMERA
+#              4 · MEDIUM-FORMAT STUDIO CAMERA (100MP TWO-TONE + 80MM F/1.9 & RECTANGULAR HOOD)
 #------------------------------------------------------------------------------------------------------------------------
 
-def BuildStudioShoulderCamera():
-    """📝 The built-up studio body: a long shoulder camera on a sliding baseplate, with the side control panel a
-       1st AC drives, a carbon top handle on a slotted cheese plate, a studio viewfinder on a long arm, and a
-       15 mm rod train carrying a two-stage carbon matte box."""
+def BuildMediumFormatStudioCamera():
+    """📝 100-megapixel commercial medium-format studio camera (Hasselblad X2D 100C / Phase One XF class):
+       precision two-tone architecture pairing a milled dark-titanium MachinedAlloy top crown with a matte
+       AnodizedBlack sensor body and tilted 100MP digital back, canted forward right-hand grip with top OLED
+       sub-display and warm brass shutter release, and a wide 80mm f/1.9 leaf-shutter lens wearing a flared
+       rectangular bayonet lens hood over a large curved convex front element."""
     Kit = Part(
-        'CineCameraStudioShoulder',
-        'Studio Shoulder Cine Camera',
-        'Shoulder-build cine camera · sliding baseplate · side control panel · carbon top handle · studio viewfinder · 15 mm rods and matte box',
-        'Studio build: shoulder body with control panel, carbon handle, studio finder and a matte box on rods.')
+        'MediumFormatStudioCamera',
+        'Medium-Format Studio Camera',
+        '100MP two-tone studio body · canted grip & shoulder OLED · brass shutter · tilted digital back · 80mm f/1.9 & rectangular hood',
+        'Commercial 100MP medium-format studio camera with canted grip, digital back and 80mm f/1.9 lens.')
 
-    BodyLength = Kit.Parameter('Camera.BodyLength', 0.268, 0.200, 0.360, 'shell length along the optical axis')
-    RodLength = Kit.Parameter('Camera.RodLength', 0.290, 0.200, 0.700, '15 mm LWS rod length')
-    LensReach = Kit.Parameter('Camera.LensReach', 0.182, 0.120, 0.320, 'mount flange to the front ring')
+    FocusExt = Kit.Parameter('MedFormat.FocusExtension', 0.012, 0.000, 0.028, 'leaf-shutter focus throw')
+    BackTilt = Kit.Parameter('MedFormat.BackTilt', 18.0, 0.0, 40.0, 'digital-back touchscreen tilt (degrees)')
+    HoodDepth = Kit.Parameter('MedFormat.HoodDepth', 0.034, 0.020, 0.050, 'rectangular bayonet hood depth')
 
-    Pad = 0.020
-    Plate = Pad + 0.013
-    Base = Plate + 0.010
-    Tall = 0.138
-    Top = Base + Tall
-    Half = 0.069
-    Axis = Base + 0.072
-    Back, Front = -BodyLength.Current, 0.0
-    Middle = 0.5 * Back
-    Chamfer = 0.0075
-    RodHeight = Axis - 0.0685
-    RodSpread, RodRadius = 0.030, 0.0075
+    Throw = FocusExt.Current
+    Tilt = math.radians(BackTilt.Current)
+    ShadeLen = HoodDepth.Current
 
-    #======================================================================================================================
-    #  SUPPORT — shoulder pad, sliding baseplate, rod train
-    #======================================================================================================================
-    Kit.Loft('Base.ShoulderPad', 'GripRubber', FloorFrame((Middle - 0.030, 0.0, 0.0)), [
-        (RoundedRectangle(0.168, 0.074, 0.016), 0.0),
-        (RoundedRectangle(0.178, 0.086, 0.020), 0.0060),
-        (RoundedRectangle(0.172, 0.082, 0.018), Pad)])
-    Kit.Loft('Base.Slide', 'AnodizedBlack', FloorFrame((Middle + 0.010, 0.0, Pad)), [
-        (RoundedRectangle(0.244, 0.086, 0.005), 0.0),
-        (RoundedRectangle(0.250, 0.096, 0.007), 0.0040),
-        (RoundedRectangle(0.250, 0.096, 0.007), 0.0110),
-        (RoundedRectangle(0.244, 0.092, 0.005), 0.013)])
-    #-- the sliding scale is milled on the shoulders of the plate, outboard of the dovetail: a serration
-    #   under the carrier it slides in is 2 mm of machining nobody will ever see -------------------------
-    for Side, Sign in (('Left', -1.0), ('Right', 1.0)):
-        Rib = Kit.Block('Base.Slide.Serration%s' % Side, 'SatinAluminium',
-                        FloorFrame((Middle - 0.100, Sign * 0.040, Plate)), 0.0070, 0.0105, 0.0022, 0.0008)
-        Kit.Linear(Rib, 16, (1.0, 0.0, 0.0), 0.0132)
-    #-- the dovetail carrier: narrower than the plate it rides on, and carried forward past the mount as a
-    #   tongue, so the rod bracket bolts to the camera instead of hanging off the lens -------------------
-    Kit.Loft('Base.Bridge', 'SatinAluminium', FloorFrame((Middle + 0.014, 0.0, Plate)), [
-        (RoundedRectangle(0.248, 0.060, 0.006), 0.0),
-        (RoundedRectangle(0.254, 0.068, 0.008), 0.0030),
-        (RoundedRectangle(0.248, 0.062, 0.006), 0.010)])
-    Kit.Block('Base.Bridge.Nose', 'SatinAluminium', FloorFrame((0.044, 0.0, Plate)),
-              0.100, 0.064, 0.0035, 0.004)
-    LockLever(Kit, 'Base.Slide.Lock', (Middle + 0.118, -0.0450, Pad + 0.0065), (0.0, -1.0, 0.0),
-              (1.0, 0.0, 0.0), Reach=0.030, Boss=0.0060)
+    #-- Precision geared-head dovetail plate on z = 0 ----------------------------------------------------------
+    BaseTop = 0.012
+    ArcaBaseplate(Kit, 'Base.Plate', 0.0, 0.098, 0.058, BaseTop)
 
-    ClampSpot, ClampLength, RodStart = 0.056, 0.052, 0.036
-    RodClamp(Kit, 'Rods.Clamp', ClampSpot, ClampLength, RodHeight, RodSpread, RodRadius + 0.0004,
-             Rise=0.0115, Drop=0.0135, Width=0.034, Extra=('Base.Bridge.Nose',))
-    for Side, Sign in (('Left', -1.0), ('Right', 1.0)):
-        ThumbScrew(Kit, 'Rods.ClampScrew%s' % Side,
-                   (ClampSpot, Sign * 0.040, RodHeight + 0.0115), (0.0, 0.0, 1.0), 0.0086)
-        Kit.Cylinder('Rods.%s' % Side, 'PolishedChrome',
-                     FrameAt((RodStart, Sign * RodSpread, RodHeight), (1.0, 0.0, 0.0)),
-                     RodRadius, RodLength, Segments=18)
-        ChamferRing(Kit, 'Rods.%sTip' % Side,
-                    (RodStart + RodLength.Current - 0.0024, Sign * RodSpread, RodHeight), (1.0, 0.0, 0.0),
-                    RodRadius, 0.0022, 'PolishedChrome', 18, Inner=0.0)
-        Kit.Weld('Rods.%s' % Side, 'Rods.%sTip' % Side)
+    #-- Central matte-black medium-format sensor chamber + canted ergonomic grip -------------------------------
+    LowerH = 0.072
+    CrownH = 0.020
+    BodyTop = BaseTop + LowerH + CrownH
+    OpticalZ = BaseTop + 0.048
+    FrontX = 0.024
+    BackX = -0.028
 
-    #======================================================================================================================
-    #  SHELL
-    #======================================================================================================================
-    Kit.Loft('Body.Shell', 'CameraShell', FloorFrame((Middle, 0.0, Base)), [
-        (RoundedRectangle(BodyLength.Current - 2 * Chamfer, 2 * Half - 2 * Chamfer, 0.004), 0.0),
-        (RoundedRectangle(BodyLength.Current, 2 * Half, 0.0065), Chamfer),
-        (RoundedRectangle(BodyLength.Current, 2 * Half, 0.0065), Tall - 0.026),
-        (RoundedRectangle(BodyLength.Current - 0.020, 2 * Half, 0.0065), Tall - Chamfer),
-        (RoundedRectangle(BodyLength.Current - 0.032, 2 * Half - 2 * Chamfer, 0.004), Tall)],
-        ArcSegments=8)
-    Kit.Loft('Body.Shell.Nose', 'CameraShell', FrameAt((Front, 0.0, Axis), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)), [
-        (RoundedRectangle(2 * Half - 0.012, Tall - 0.016, 0.0065), -0.004),
-        (RoundedRectangle(2 * Half - 0.022, Tall - 0.028, 0.0060), 0.0),
-        (RoundedRectangle(2 * Half - 0.048, Tall - 0.056, 0.0060), 0.0240)])
+    MfFootprint = Outline([
+        (BackX, -0.075),
+        (-0.008, -0.078),
+        (FrontX + 0.032, -0.074),
+        (FrontX + 0.036, -0.058),
+        (FrontX + 0.028, -0.048),
+        (FrontX, -0.047),
+        (FrontX, 0.072),
+        (BackX, 0.072),
+    ], Round=0.007)
+    Kit.Profile('Body.Chamber', 'AnodizedBlack', FloorFrame((0.0, 0.0, BaseTop)), MfFootprint, LowerH)
 
-    #-- the control panel a 1st AC actually drives ----------------------------------------------------------
-    Left = WallFrame((Middle + 0.030, -Half, Axis + 0.012), (0.0, -1.0, 0.0))
-    MilledPocket(Kit, 'Body.Shell.CtrlPocket', Left.ShiftedLocal((0.0, 0.0, 0.0)),
-                 0.156, 0.080, Wall=0.0065, Lip=0.0042, Round=0.008)
-    TouchPanel(Kit, 'Panel.Display', Left.ShiftedLocal((0.030, 0.006, 0.0014)), 0.062, 0.044)
-    KeyPad(Kit, 'Panel.Key', Left.ShiftedLocal((0.030, -0.023, 0.0014)), 4, 1, 0.0165, 0.0082, 0.0024)
-    KeyPad(Kit, 'Panel.Soft', Left.ShiftedLocal((-0.048, 0.004, 0.0014)), 2, 3, 0.0160, 0.0092, 0.0026)
-    Kit.Revolve('Panel.Record', 'SignalRed', FrameAt(Left.Place((-0.020, 0.020, 0.0014)), Left.ZAxis),
-                RoundedLathe([(0.0, 0.0), (0.0100, 0.0), (0.0100, 0.0054), (0.0, 0.0054)], 0.0020,
-                             Skip=(0, 3)), 20)
-    Knob(Kit, 'Panel.Jog', Left.Place((-0.020, -0.016, 0.0014)), 0.0120, 0.0075, Left.ZAxis,
-         'AnodizedBlack', 12)
-    Toggle = Kit.Block('Panel.Toggle', 'SatinAluminium',
-                       FrameAt(Left.Place((-0.066, 0.022, 0.0014)), Left.ZAxis, Left.XAxis),
-                       0.0040, 0.0105, 0.0032, 0.0014)
-    Kit.Linear(Toggle, 3, Left.Direct((0.0, -1.0, 0.0)), 0.0140)
-    #-- the rosette sits low and forward on the casting, in a band the pocket's land never reaches --------
-    Rosette(Kit, 'Body.Rosette', Left.Place((0.062, -0.060, 0.0)), Left.ZAxis, 0.0160)
+    #-- Two-tone milled dark-titanium MachinedAlloy top deck & bevelled crown ----------------------------------
+    CrownBase = BaseTop + LowerH
+    Kit.Loft('Body.Crown', 'MachinedAlloy', FloorFrame((0.0, 0.0, CrownBase)), [
+        (MfFootprint, 0.0),
+        (Outline([
+            (BackX + 0.004, -0.072),
+            (-0.006, -0.075),
+            (FrontX + 0.028, -0.071),
+            (FrontX + 0.032, -0.058),
+            (FrontX + 0.025, -0.048),
+            (FrontX - 0.003, -0.047),
+            (FrontX - 0.003, 0.069),
+            (BackX + 0.004, 0.069),
+        ], Round=0.006), CrownH),
+    ], ArcSegments=6)
 
-    #-- assistant side: connector bank, intake, accessory pads ----------------------------------------------
-    Right = WallFrame((Middle + 0.030, Half, Axis + 0.012), (0.0, 1.0, 0.0))
-    MilledPocket(Kit, 'Body.Shell.PortPocket', Right.ShiftedLocal((0.044, 0.012, 0.0)),
-                 0.074, 0.084, Wall=0.0060, Lip=0.0044, Round=0.007)
-    PortBank(Kit, 'Ports.Video', Right.ShiftedLocal((0.044, 0.012, 0.0014)),
-             [(-0.020, 0.026), (0.020, 0.026), (-0.020, -0.002), (0.020, -0.002),
-              (-0.020, -0.028), (0.020, -0.028)], 0.0074, 0.0098)
-    LouvreVent(Kit, 'Body.Shell.Intake', Right.ShiftedLocal((-0.058, 0.010, 0.0)), 0.080, 0.062, 8)
-    Kit.Profile('Body.Shell.Pad', 'CameraShell', Right.ShiftedLocal((0.0, -0.046, 0.0)),
-                RoundedRectangle(0.056, 0.018, 0.0085), 0.0030)
-    ThreadBoss(Kit, 'Body.Pad.BossFore', Right.ShiftedLocal((0.012, -0.046, 0.0030)), (0.0, 0.0))
-    ThreadBoss(Kit, 'Body.Pad.BossAft', Right.ShiftedLocal((-0.012, -0.046, 0.0030)), (0.0, 0.0))
+    #-- Sculpted grip rubber wrap, top OLED shoulder sub-display & warm brass shutter button -------------------
+    MfGrip = Outline([
+        (BackX + 0.004, -0.0762),
+        (-0.008, -0.0794),
+        (FrontX + 0.0332, -0.0752),
+        (FrontX + 0.0374, -0.0580),
+        (FrontX + 0.0292, -0.0472),
+        (FrontX + 0.006, -0.0472),
+        (FrontX + 0.006, -0.0600),
+        (BackX + 0.004, -0.0600),
+    ], Round=0.006)
+    Kit.Profile('Body.Chamber.GripWrap', 'GripRubber', FloorFrame((0.0, 0.0, BaseTop + 0.006)),
+                MfGrip, 0.050)
 
-    #======================================================================================================================
-    #  TOP — slotted cheese plate and the carbon handle
-    #======================================================================================================================
-    Kit.Loft('Body.Cheese', 'AnodizedBlack', FloorFrame((Middle - 0.016, 0.0, Top - 0.001)), [
-        (RoundedRectangle(BodyLength.Current - 0.032, 2 * Half - 2 * Chamfer, 0.004), 0.0),
-        (RoundedRectangle(BodyLength.Current - 0.036, 2 * Half - 0.014, 0.005), 0.0040),
-        (RoundedRectangle(BodyLength.Current - 0.036, 2 * Half - 0.014, 0.005), 0.0100)])
-    Lid = WallFrame((Middle - 0.016, 0.0, Top + 0.009), (0.0, 0.0, 1.0))
-    BossGrid(Kit, 'Body.Cheese.Boss', Lid, 8, 2, 0.0254)
-    for Name, Spot in (('Fore', 0.062), ('Aft', -0.058)):
-        Kit.Loft('Handle.%sRiser' % Name, 'AnodizedBlack', FloorFrame((Middle - 0.016 + Spot, 0.0, Top + 0.009)), [
-            (RoundedRectangle(0.030, 0.042, 0.005), 0.0),
-            (RoundedRectangle(0.025, 0.036, 0.005), 0.0040),
-            (RoundedRectangle(0.025, 0.036, 0.005), 0.0300),
-            (RoundedRectangle(0.030, 0.040, 0.006), 0.0340)])
-        FilletRing(Kit, 'Handle.%sFillet' % Name, (Middle - 0.016 + Spot, 0.0, Top + 0.009),
-                   (0.0, 0.0, 1.0), 0.0210, 0.0048, 'AnodizedBlack', 20)
-    HandleTop = Top + 0.009 + 0.034
-    Kit.Loft('Handle.Beam', 'AnodizedBlack', FloorFrame((Middle - 0.016, 0.0, HandleTop)), [
-        (RoundedRectangle(0.176, 0.034, 0.006), 0.0),
-        (RoundedRectangle(0.184, 0.042, 0.008), 0.0035),
-        (RoundedRectangle(0.184, 0.042, 0.008), 0.0145),
-        (RoundedRectangle(0.176, 0.034, 0.006), 0.0180)])
-    BossGrid(Kit, 'Handle.Beam.Boss', WallFrame((Middle - 0.016, 0.0, HandleTop + 0.018), (0.0, 0.0, 1.0)),
-             6, 1, 0.0254)
-    Kit.Revolve('Handle.Grip', 'CarbonFibre',
-                FrameAt((Middle - 0.056, 0.0, HandleTop + 0.009), (1.0, 0.0, 0.0)), Lathe(
-                    [(0.0, 0.0), (0.0145, 0.0), (0.0145, 0.082), (0.0, 0.082)]), 24)
-    Kit.Weld('Handle.Beam', 'Handle.Grip', 'Handle.Beam.Boss')
+    #-- Flush top hot-shoe cap, top shoulder OLED status screen, pop-up mode dial & brass shutter --------------
+    Kit.Block('Body.ShoeCap', 'AnodizedBlack', FloorFrame((-0.002, 0.0, BodyTop + 0.0004)),
+              0.026, 0.022, 0.0035, Round=0.003)
+    Kit.Block('Body.ShoulderOled', 'ScreenPanel', FloorFrame((0.010, -0.058, BodyTop + 0.0004)),
+              0.020, 0.016, 0.0016, Round=0.002)
+    Knurl(Kit, 'Body.ModeDial', (-0.015, -0.058, BodyTop + 0.0004), (0.0, 0.0, 1.0),
+          0.0086, 0.0055, Count=24, Depth=0.0006, Material='AnodizedBlack')
+    ReleaseAxis = Normalize((0.40, 0.0, 0.92))
+    ReleaseSpot = (FrontX + 0.022, -0.059, BodyTop - 0.0005)
+    Kit.Cylinder('Body.Crown.ShutterBezel', 'AnodizedBlack', FrameAt(ReleaseSpot, ReleaseAxis),
+                 0.0074, 0.0032, Segments=20)
+    Kit.Cylinder('Body.ShutterRelease', 'TurnedBrass',
+                 FrameAt(Add(ReleaseSpot, Scale(ReleaseAxis, 0.0036)), ReleaseAxis),
+                 0.0054, 0.0030, Segments=20)
+    Kit.Cylinder('Body.Chamber.FrontScroll', 'MachinedAlloy',
+                 FloorFrame((FrontX + 0.030, -0.059, BaseTop + 0.062)), 0.0086, 0.0040, Segments=24)
 
-    #-- the studio viewfinder on its arm --------------------------------------------------------------------
-    Root = Lid.Place((0.098, -0.040, 0.0))
-    Rosette(Kit, 'Finder.Rosette', Root, (0.0, 0.0, 1.0), 0.0155)
-    Ankle = (Root[0], Root[1], Root[2] + 0.0260)
-    Elbow = (Root[0] - 0.030, Root[1] - 0.038, Root[2] + 0.092)
-    Wrist = (Elbow[0] - 0.072, Elbow[1] + 0.002, Elbow[2] + 0.004)
-    Body = Eyepiece(Kit, 'Finder', Wrist, Normalize((-1.0, -0.06, 0.05)), Loupe=0.0265, Length_=0.098)
-    BallArm(Kit, 'Finder.Arm', (Root[0], Root[1], Root[2] + 0.0074), [Ankle, Elbow, Wrist],
-            0.0080, 0.0118, Extra=(Body,))
+    #-- Camera-left (+Y) CFexpress Type B milled door, flash-sync escutcheon & strap lug -----------------------
+    LeftWall = WallFrame((-0.002, 0.072, BaseTop + 0.038), (0.0, 1.0, 0.0))
+    RecessedDoor(Kit, 'Body.Chamber.CardBay', LeftWall.ShiftedLocal((-0.002, -0.004, 0.0)),
+                 0.034, 0.046, FrameMaterial='MachinedAlloy', DoorMaterial='AnodizedBlack')
+    EscutcheonPorts(Kit, 'Body.Sync', LeftWall, ((0.012, 0.028),), OuterR=0.0052, Reach=0.0050)
+    for Sign, Tag in ((-1.0, 'R'), (1.0, 'L')):
+        LugY = -0.074 if Sign < 0.0 else 0.070
+        Sleeve(Kit, 'Body.Lug%s' % Tag, (-0.002, LugY, CrownBase + 0.006), (0.0, Sign, 0.0),
+               0.0025, 0.0058, 0.0055, 'MachinedAlloy', 0.0006, 16)
+
+    #-- Stepped 100MP digital back + tilted 3.6-inch rear touch display ----------------------------------------
+    Kit.Block('Back.Module', 'AnodizedBlack',
+              WallFrame((BackX + 0.002, 0.004, BaseTop + 0.046), (-1.0, 0.0, 0.0)),
+              0.092, 0.078, 0.014, Round=0.006)
+    BackHinge = (BackX - 0.013, 0.004, BaseTop + 0.078)
+    BackNormal = (-math.cos(Tilt), 0.0, math.sin(Tilt))
+    BackFrame = FrameAt(BackHinge, BackNormal, (0.0, -1.0, 0.0))
+    Kit.Cylinder('Back.Hinge', 'AnodizedBlack',
+                 FrameAt((BackX - 0.0125, -0.028, BaseTop + 0.078), (0.0, 1.0, 0.0)),
+                 0.0032, 0.064, Segments=16)
+    Kit.Block('Back.DisplayFrame', 'MachinedAlloy', BackFrame.ShiftedLocal((0.0, -0.032, 0.0005)),
+              0.082, 0.062, 0.0045, Round=0.004)
+    Kit.Block('Back.Screen', 'ScreenPanel', BackFrame.ShiftedLocal((0.0, -0.032, 0.0054)),
+              0.076, 0.056, 0.0014, Round=0.002)
+
+    MfThumb = WallFrame((BackX, -0.055, BaseTop + 0.052), (-1.0, 0.0, 0.0))
+    Kit.Cylinder('Body.Crown.AeLock', 'AnodizedBlack',
+                 MfThumb.ShiftedLocal((0.0, 0.024, -0.001)), 0.0040, 0.0026, Segments=16)
+    Kit.Cylinder('Body.Chamber.MenuBtn', 'MachinedAlloy',
+                 MfThumb.ShiftedLocal((0.0, 0.004, -0.001)), 0.0040, 0.0026, Segments=16)
 
     #======================================================================================================================
-    #  REAR
+    #  80MM F/1.9 LEAF-SHUTTER MEDIUM-FORMAT LENS + WIDE CONVEX OPTIC + RECTANGULAR BAYONET HOOD
     #======================================================================================================================
-    BatteryBlock(Kit, 'Power', (Back, 0.0, Axis + 0.008), (-1.0, 0.0, 0.0), 0.096, 0.096, 0.052)
-    PortBank(Kit, 'Ports.Tail', WallFrame((Back, 0.0, Base + 0.013), (-1.0, 0.0, 0.0)),
-             [(-0.048, 0.0), (-0.024, 0.0), (0.024, 0.0), (0.048, 0.0)], 0.0070, 0.0090)
+    Axis = (1.0, 0.0, 0.0)
+    Kit.Revolve('Lens.Bayonet', 'BrushedSteel', FrameAt((FrontX - 0.002, 0.0, OpticalZ), Axis),
+                Lathe([(0.031, 0.0), (0.0415, 0.0), (0.0415, 0.0060), (0.031, 0.0060)]), 42)
+    Kit.Cylinder('Lens.ReleasePin', 'TurnedBrass',
+                 FrameAt((FrontX + 0.0004, 0.0470, OpticalZ - 0.012), Axis), 0.0048, 0.0040, Segments=16)
 
-    #======================================================================================================================
-    #  FRONT — mount, prime and the matte box on the rods
-    #======================================================================================================================
-    Nose = Front + 0.024
-    FilletRing(Kit, 'Body.Shell.MountFillet', (Nose, 0.0, Axis), (1.0, 0.0, 0.0), 0.0470, 0.0050,
-               'CameraShell', 40)
-    Seat = MountRing(Kit, 'Mount', (Nose, 0.0, Axis), (1.0, 0.0, 0.0), 0.0470, 0.0318)
-    CineLens(Kit, 'Lens', Seat, (1.0, 0.0, 0.0), LensReach.Current, 0.0482, 0.0320, Hood=False)
+    BarrelStart = FrontX + 0.0044
+    BarrelLen = 0.078 + Throw
+    OuterR = 0.0445
+    GlassBore = 0.0375
+    Kit.Revolve('Lens.Barrel', 'AnodizedBlack', FrameAt((BarrelStart, 0.0, OpticalZ), Axis),
+                RoundedLathe([
+                    (0.032, 0.0), (0.0415, 0.0), (OuterR, 0.010), (OuterR, BarrelLen),
+                    (GlassBore, BarrelLen), (GlassBore, BarrelLen - 0.015), (0.032, BarrelLen - 0.015),
+                ], 0.0018, Skip=(0, 4, 5, 6)), 44)
+    Kit.Revolve('Lens.Barrel.DofScale', 'MachinedAlloy',
+                FrameAt((BarrelStart + 0.014, 0.0, OpticalZ), Axis),
+                Lathe([(OuterR - 0.0003, 0.0), (OuterR + 0.0012, 0.0),
+                       (OuterR + 0.0012, 0.009), (OuterR - 0.0003, 0.009)]), 44)
+    Knurl(Kit, 'Lens.FocusCollar', (BarrelStart + 0.028 + 0.5 * Throw, 0.0, OpticalZ), Axis,
+          OuterR + 0.0018, 0.028, Count=64, Depth=0.0007, Material='GripRubber', Bore=OuterR + 0.0004)
 
-    #-- a two-stage carbon matte box carried BY the rods: the bracket jaws run up into the box's own floor,
-    #   the opening stays concentric with the glass while the body is lifted clear of the rod train, and the
-    #   whole box plus its bracket is one weld group, because that is one bolted-together object ----------
-    BoxSpot = 0.040 + 0.70 * RodLength.Current
-    RodClamp(Kit, 'Matte.Clamp', BoxSpot, 0.044, RodHeight, RodSpread, RodRadius + 0.0004,
-             Rise=0.0195, Drop=0.0140, Width=0.032,
-             Extra=('Matte.Rear', 'Matte.Core', 'Matte.StageA', 'Matte.StageB', 'Matte.Shade',
-                    'Matte.FlagHinge', 'Matte.TopFlag'))
-    for Side, Sign in (('Left', -1.0), ('Right', 1.0)):
-        ThumbScrew(Kit, 'Matte.ClampScrew%s' % Side, (BoxSpot, Sign * RodSpread, RodHeight - 0.0140),
-                   (0.0, 0.0, -1.0), 0.0080)
+    LensFrontX = BarrelStart + BarrelLen
+    Kit.Cylinder('Lens.RearStop', 'MattPlastic',
+                 FrameAt((LensFrontX - 0.0145, 0.0, OpticalZ), Axis), GlassBore - 0.0005, 0.0025, Segments=30)
+    MeniscusElement(Kit, 'Lens.FrontGlass', (LensFrontX - 0.0110, 0.0, OpticalZ), Axis,
+                    GlassBore - 0.0005, Edge=0.0036, Sag=0.0076)
 
-    Lift = 0.012
-    Stage = FrameAt((0.0, 0.0, Axis + Lift), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
-    Trap = FrameAt((0.0, 0.0, Axis), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
-    Kit.Profile('Matte.Rear', 'AnodizedBlack', Trap, RoundedRectangle(0.112, 0.102, 0.006),
-                BoxSpot - 0.016, Start=BoxSpot - 0.030, Inner=CircleLoop(0.0430, 28))
-    Kit.Profile('Matte.Core', 'CarbonFibre', Stage, RoundedRectangle(0.158, 0.126, 0.008),
-                BoxSpot + 0.048, Start=BoxSpot - 0.020, Inner=CircleLoop(0.0420, 28, (0.0, -Lift)))
-    for Name, Offset in (('A', 0.004), ('B', 0.022)):
-        Kit.Profile('Matte.Stage%s' % Name, 'AnodizedBlack', Stage,
-                    RoundedRectangle(0.166, 0.134, 0.008), BoxSpot + Offset + 0.008,
-                    Start=BoxSpot + Offset, Inner=RoundedRectangle(0.140, 0.108, 0.006))
-    Kit.Profile('Matte.Shade', 'CarbonFibre', Stage, RoundedRectangle(0.172, 0.134, 0.009),
-                BoxSpot + 0.058, Start=BoxSpot + 0.044, Inner=RoundedRectangle(0.148, 0.112, 0.007))
+    #-- Flared rectangular bayonet lens hood (signature medium-format studio look) -----------------------------
+    HoodPlane = FrameAt((LensFrontX - 0.003, 0.0, OpticalZ), Axis, (0.0, 1.0, 0.0))
+    Kit.Profile('Hood.BayonetBase', 'AnodizedBlack', HoodPlane,
+                RoundedRectangle(0.096, 0.088, 0.036), 0.012,
+                Inner=CircleLoop(OuterR + 0.0005, 42))
+    Kit.Profile('Hood.MidStep', 'AnodizedBlack', HoodPlane.ShiftedLocal((0.0, 0.0, 0.012)),
+                RoundedRectangle(0.106, 0.090, 0.020), ShadeLen * 0.50,
+                Inner=RoundedRectangle(0.090, 0.080, 0.024))
+    Kit.Profile('Hood.FrontShade', 'AnodizedBlack',
+                HoodPlane.ShiftedLocal((0.0, 0.0, 0.012 + ShadeLen * 0.50)),
+                RoundedRectangle(0.112, 0.094, 0.016), ShadeLen * 0.50,
+                Inner=RoundedRectangle(0.100, 0.082, 0.014))
+    Kit.Profile('Hood.SilverRim', 'MachinedAlloy',
+                HoodPlane.ShiftedLocal((0.0, 0.0, 0.012 + ShadeLen + 0.0004)),
+                RoundedRectangle(0.112, 0.094, 0.016), 0.0020,
+                Inner=RoundedRectangle(0.102, 0.084, 0.014))
 
-    #-- the French flag: a plate on a hinge bar across the box's roof, raked forward --------------------
-    Kit.Block('Matte.FlagHinge', 'AnodizedBlack',
-              FloorFrame((BoxSpot - 0.008, 0.0, Axis + Lift + 0.059)), 0.016, 0.120, 0.010, 0.003)
-    Hinge = FrameAt((BoxSpot - 0.008, 0.0, Axis + Lift + 0.066), Normalize((-0.30, 0.0, 1.0)),
-                    (1.0, 0.0, 0.0))
-    Kit.Profile('Matte.TopFlag', 'CarbonFibre', Hinge.ShiftedLocal((0.055, 0.0, 0.0)),
-                RoundedRectangle(0.110, 0.168, 0.006), 0.0035)
-
-    Kit.Note('Camera.RodLength drives the rod train and the matte box station together.')
-    Kit.Weld('Base.Slide', 'Base.Slide.SerrationLeft', 'Base.Slide.SerrationRight', 'Base.Bridge')
-    Kit.Weld('Body.Shell', 'Body.Shell.Nose')
-    Kit.Weld('Body.Cheese', 'Body.Cheese.Boss', 'Handle.ForeRiser', 'Handle.AftRiser',
-             'Handle.ForeFillet', 'Handle.AftFillet')
-    return Kit
-
-
-#------------------------------------------------------------------------------------------------------------------------
-#                                        5 · MIRRORLESS CAMERA BODY (A7 IV CLASS)
-#------------------------------------------------------------------------------------------------------------------------
-
-def BuildMirrorlessCameraBody():
-    """📝 The stills body: a full-frame mirrorless camera in the 131 x 96 x 80 mm class, modelled from the
-       Sony a7 IV schematic (131.3 x 96.4 x 79.8 mm, 658 g with battery). Deep hand grip on the operator's
-       right, central EVF hump with hot shoe, E-mount throat with the sensor's home behind the prime, tilting
-       rear screen, mode and exposure dials on the top plate and the shutter button riding the grip's shoulder.
-       Where the flagship cine bodies are machined blocks, this one is a moulded shell over the same skeleton:
-       dovetail base, lofted shell, bored mount, geared rings on the lens."""
-    Kit = Part(
-        'MirrorlessCameraBody',
-        'Mirrorless Camera Body',
-        'Full-frame mirrorless · deep grip · EVF hump · E-mount prime · tilting rear screen · top dials',
-        'Mirrorless camera: body, grip, EVF, mount and compact prime lens.')
-
-    BodyWidth = Kit.Parameter('Mirrorless.BodyWidth', 0.1313, 0.110, 0.150, 'shell width across the optical axis')
-
-    Width = BodyWidth.Current
-    Tall = 0.734 * Width
-    Depth = 0.054
-    Half = 0.5 * Width
-    Back, Front = -0.5 * Depth, 0.5 * Depth
-    Middle = 0.0
-
-    #======================================================================================================================
-    #  BASE — the ARCA dovetail the body really stands on
-    #======================================================================================================================
-    QuickRelease(Kit, 'Base.Dovetail', (Middle, 0.0), 0.118, 0.058, 0.010)
-    Kit.Loft('Base.Bridge', 'SatinAluminium', FloorFrame((Middle, 0.0, 0.010)), [
-        (RoundedRectangle(0.116, 0.062, 0.005), 0.0),
-        (RoundedRectangle(0.122, 0.066, 0.006), 0.0025),
-        (RoundedRectangle(0.120, 0.064, 0.006), 0.0060)])
-    Base = 0.016
-    Top = Base + Tall
-    AxisZ = Base + 0.047
-
-    #======================================================================================================================
-    #  SHELL AND GRIP — moulded body with the deep operator's grip sweeping up the right flank
-    #======================================================================================================================
-    Kit.Loft('Body.Shell', 'CameraShell', FloorFrame((Middle, 0.0, Base)), [
-        (RoundedRectangle(Depth - 0.008, Width - 0.008, 0.004), 0.0),
-        (RoundedRectangle(Depth, Width, 0.007), 0.006),
-        (RoundedRectangle(Depth, Width, 0.007), Tall - 0.006),
-        (RoundedRectangle(Depth - 0.008, Width - 0.008, 0.004), Tall)], ArcSegments=8)
-    Kit.Loft('Body.Grip', 'CameraShell', FloorFrame((Front - 0.005, -Half + 0.014, Base)), [
-        (RoundedRectangle(0.050, 0.032, 0.012), 0.002),
-        (RoundedRectangle(0.058, 0.034, 0.014), 0.030),
-        (RoundedRectangle(0.056, 0.033, 0.013), 0.055),
-        (RoundedRectangle(0.048, 0.030, 0.011), 0.078)], ArcSegments=8)
-    #-- shutter button on the grip's shoulder and the front command dial on its brow --------------------------
-    Kit.Cylinder('Body.Shutter', 'BrushedSteel', FloorFrame((Front + 0.010, -Half + 0.014, Base + 0.077)), 0.0055, 0.004, Segments=16)
-    Knob(Kit, 'Body.FrontDial', (Front + 0.0259, -Half + 0.014, Base + 0.062), 0.0090, 0.0060, (1.0, 0.0, 0.0),
-         'AnodizedBlack', 12, Stem=0.004)
-    #-- strap lugs and the side port door ----------------------------------------------------------------------
-    for Sign, Name in ((-1.0, 'L'), (1.0, 'R')):
-        Kit.Block('Body.Lug%s' % Name, 'AnodizedBlack',
-                  FloorFrame((0.008, Sign * (Half + 0.0015), Top - 0.021)), 0.018, 0.003, 0.010)
-    Kit.Block('Body.PortDoor', 'MattPlastic', FloorFrame((Middle - 0.005, Half + 0.001, AxisZ - 0.020)),
-              0.030, 0.002, 0.040)
-
-    #======================================================================================================================
-    #  EVF HUMP AND HOT SHOE
-    #======================================================================================================================
-    Kit.Loft('Body.Hump', 'CameraShell', FloorFrame((0.002, 0.0, Top - 0.006)), [
-        (RoundedRectangle(0.048, 0.034, 0.009), 0.0),
-        (RoundedRectangle(0.054, 0.042, 0.012), 0.010),
-        (RoundedRectangle(0.050, 0.040, 0.011), 0.020),
-        (RoundedRectangle(0.040, 0.031, 0.008), 0.026)], ArcSegments=8)
-    for Sign, Name in ((-1.0, 'L'), (1.0, 'R')):
-        Kit.Block('Body.ShoeRail%s' % Name, 'BrushedSteel',
-                  FloorFrame((0.002, Sign * 0.0093, Top + 0.0205)), 0.019, 0.0026, 0.0032)
-    Kit.Block('Body.ShoePlate', 'BrushedSteel', FloorFrame((0.002, 0.0, Top + 0.0202)), 0.019, 0.016, 0.0012)
-    #-- eyepiece: neck out of the hump's rear face, diopter ring, rubber cup and loupe glass -------------------
-    Kit.Cylinder('Finder.Eyecup', 'AnodizedBlack', FrameAt((-0.018, 0.0, Top + 0.008), (-1.0, 0.0, 0.0)),
-                 0.0135, 0.016, Segments=24)
-    Knurl(Kit, 'Finder.Diopter', (-0.0285, 0.0, Top + 0.008), (-1.0, 0.0, 0.0), 0.0155, 0.005, 20, 0.0012,
-          'AnodizedBlack', Bore=0.0135)
-    Kit.Revolve('Finder.Cup', 'GripRubber', FrameAt((-0.034, 0.0, Top + 0.008), (-1.0, 0.0, 0.0)),
-                RoundedLathe([(0.0115, 0.0), (0.0175, 0.0), (0.0180, 0.008), (0.0155, 0.014), (0.0120, 0.014)], 0.002), 24)
-    Kit.Cylinder('Finder.Glass', 'FresnelGlass', FrameAt((-0.047, 0.0, Top + 0.008), (-1.0, 0.0, 0.0)),
-                 0.0122, 0.002, Segments=20)
-
-    #======================================================================================================================
-    #  REAR — tilting screen on its hinge, control dial, joystick and buttons
-    #======================================================================================================================
-    LcdFrame = FrameAt((Back, 0.006, AxisZ + 0.002), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0))
-    Kit.Block('Lcd.Bezel', 'AnodizedBlack', LcdFrame, 0.052, 0.076, 0.006, Round=0.003)
-    Kit.Block('Lcd.Glass', 'ScreenPanel', FrameAt((Back - 0.006, 0.006, AxisZ + 0.002), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
-              0.046, 0.070, 0.002)
-    Kit.Cylinder('Lcd.Hinge', 'AnodizedBlack', FrameAt((Back - 0.0045, 0.006 - 0.028, AxisZ + 0.030), (0.0, 1.0, 0.0)),
-                 0.0040, 0.056, Segments=14)
-    Kit.Weld('Lcd.Bezel', 'Lcd.Glass', 'Lcd.Hinge')
-    Knob(Kit, 'Rear.Dial', (Back - 0.0043, -Half + 0.020, AxisZ + 0.012), 0.0100, 0.0080, (-1.0, 0.0, 0.0),
-         'AnodizedBlack', 12, Stem=0.004)
-    Kit.Cylinder('Rear.Joystick', 'MattPlastic', FrameAt((Back, -Half + 0.020, AxisZ + 0.028), (-1.0, 0.0, 0.0)),
-                 0.0040, 0.005, Segments=14)
-    Kit.Cylinder('Rear.AfOn', 'AnodizedBlack', FrameAt((Back, -0.030, AxisZ + 0.036), (-1.0, 0.0, 0.0)),
-                 0.0050, 0.003, Segments=16)
-
-    #======================================================================================================================
-    #  TOP PLATE — mode dial, exposure dial, and the front furniture
-    #======================================================================================================================
-    Knurl(Kit, 'Top.ModeDial', (0.010, Half - 0.019, Top), (0.0, 0.0, 1.0), 0.0145, 0.009, 24, 0.0015,
-          'AnodizedBlack', Bore=0.0135)
-    Kit.Cylinder('Top.ModeCap', 'BrushedSteel', FloorFrame((0.010, Half - 0.019, Top + 0.009)), 0.0135, 0.002, Segments=24)
-    Knurl(Kit, 'Top.ExpoDial', (Front - 0.016, -Half + 0.017, Top), (0.0, 0.0, 1.0), 0.0125, 0.008, 24, 0.0015,
-          'AnodizedBlack', Bore=0.0115)
-    Kit.Cylinder('Top.ExpoCap', 'BrushedSteel', FloorFrame((Front - 0.016, -Half + 0.017, Top + 0.008)), 0.0115, 0.002, Segments=20)
-    Kit.Cylinder('Body.LensRelease', 'AnodizedBlack', FrameAt((Front + 0.0236, -0.048, AxisZ + 0.002), (1.0, 0.0, 0.0)),
-                 0.0050, 0.004, Segments=16)
-    Kit.Cylinder('Body.AfLamp', 'SignalRed', FrameAt((Front + 0.0193, -0.048, AxisZ + 0.030), (1.0, 0.0, 0.0)),
-                 0.0032, 0.002, Segments=12)
-
-    #======================================================================================================================
-    #  FRONT — the E-mount and the compact prime riding on it
-    #======================================================================================================================
-    FilletRing(Kit, 'Body.MountFillet', (Front, 0.0, AxisZ), (1.0, 0.0, 0.0), 0.0340, 0.0040, 'CameraShell', 36)
-    Seat = MountRing(Kit, 'Mount', (Front, 0.0, AxisZ), (1.0, 0.0, 0.0), Flange=0.0320, Bore=0.0233)
-    Kit.Cylinder('Lens.Shank', 'AnodizedBlack', FrameAt((Front + 0.010, 0.0, AxisZ), (1.0, 0.0, 0.0)),
-                 0.0200, Seat[0] - Front - 0.010, Segments=24)
-    Kit.Revolve('Lens.Barrel', 'AnodizedBlack', FrameAt(Seat, (1.0, 0.0, 0.0)),
-                RoundedLathe([(0.019, 0.0), (0.0335, 0.0), (0.0335, 0.020), (0.0345, 0.028), (0.0345, 0.044),
-                              (0.0320, 0.052), (0.0270, 0.052), (0.0270, 0.046), (0.024, 0.040), (0.019, 0.0)], 0.0015), 36)
-    Kit.Revolve('Lens.Glass', 'FresnelGlass', FrameAt((Seat[0] + 0.044, 0.0, AxisZ), (1.0, 0.0, 0.0)),
-                RoundedLathe([(0.0, 0.0), (0.0268, 0.0), (0.0268, 0.0025), (0.012, 0.0045), (0.0, 0.005)], 0.0012,
-                             Skip=(0, 4)), 32)
-    Knurl(Kit, 'Lens.Focus', (Seat[0] + 0.024, 0.0, AxisZ), (1.0, 0.0, 0.0), 0.0375, 0.016, 36, 0.0018,
-          'AnodizedBlack', Bore=0.0345)
-    Knurl(Kit, 'Lens.Aperture', (Seat[0] + 0.004, 0.0, AxisZ), (1.0, 0.0, 0.0), 0.0362, 0.008, 32, 0.0015,
-          'AnodizedBlack', Bore=0.0335)
-
-    Kit.Note('Mirrorless.BodyWidth drives the shell, grip, hump and rear screen together.')
-    Kit.Weld('Base.Dovetail', 'Base.Dovetail.Pad', 'Base.Bridge')
-    Kit.Weld('Body.Shell', 'Body.Grip', 'Body.Hump', 'Body.ShoeRail*', 'Body.ShoePlate', 'Body.Lug*',
-             'Body.PortDoor', 'Body.Shutter', 'Body.MountFillet', 'Body.FrontDial.Stem', 'Body.LensRelease',
-             'Body.AfLamp', 'Finder.Eyecup', 'Finder.Cup', 'Finder.Glass')
-    Kit.Weld('Lens.Barrel', 'Lens.Shank', 'Lens.Glass')
+    Kit.Note('MedFormat.FocusExtension, MedFormat.BackTilt and MedFormat.HoodDepth drive the focus barrel, back screen and hood.')
+    Kit.Weld('Base.Plate', 'Base.Plate.Rail*', 'Body.Chamber', 'Body.Crown',
+             'Body.Lug*', 'Back.Module', 'Back.Hinge', 'Back.DisplayFrame', 'Lens.Bayonet')
+    Kit.Weld('Hood.BayonetBase', 'Hood.MidStep', 'Hood.FrontShade')
     return Kit

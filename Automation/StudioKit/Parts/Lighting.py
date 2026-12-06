@@ -3,8 +3,8 @@
 #==========================================================================================================================================
 # 🧩 Lighting department: tungsten fresnel key, parabolic softbox and bi-colour LED panel, each complete on its stand.
 #    Plus the ellipsoidal profile spot, the 30x120 strip softbox, the COB LED with its Fresnel 2X spot attachment,
-#    the twin-head site work light and the 60x90 rectangular softbox, modelled from the manufacturers' published
-#    schematics (see each builder).
+#    the twin-head site work light, the 60x90 rectangular softbox and the slim compact-head softbox, modelled from
+#    the manufacturers' published schematics (see each builder).
 
 import math
 
@@ -1247,4 +1247,192 @@ def BuildRectangularSoftbox():
     Kit.Weld('Ballast.Clamp', 'Ballast.ClampKnob.Stem', 'Ballast.Arm', 'Ballast.Case', 'Ballast.Fin',
              'Ballast.Dial.Stem', 'Ballast.VMount', 'Ballast.TopGland', 'Ballast.BotGland')
     return Kit
+
+
+#------------------------------------------------------------------------------------------------------------------------
+#                                     9 · SLIM RECTANGULAR SOFTBOX (POCKET COB CLASS)
+#------------------------------------------------------------------------------------------------------------------------
+
+def BuildSlimSoftbox():
+    """📝 The slim rectangular softbox: a shallow 800 x 520 mm landscape modifier (235 mm deep) paired with an
+       ultra-compact 92 mm x 74 mm pocket COB LED head (Amaran 60x S / Forza 60C / ML100Bi class) on a single-stem
+       disc-knuckle stand mount. Built specifically for tight studio sets where a full-depth monolight and bulky
+       U-yoke overhang too far behind the speedring."""
+    Kit = Part(
+        'SlimSoftbox',
+        'Slim Softbox 52x80',
+        '800 x 520 mm shallow rectangular aperture · ultra-compact pocket COB head · compact four-rod speedring · disc tilt knuckle · stand',
+        'Slim key/fill light: shallow rectangular softbox on a thin pocket COB LED head and compact stand.')
+
+    StandHeight = Kit.Parameter('SlimBox.StandHeight', 1.740, 1.000, 2.700, 'floor to the disc-knuckle tilt pivot')
+    BoxWidth = Kit.Parameter('SlimBox.Width', 0.800, 0.450, 1.250, 'aperture width, horizontal')
+    BoxHeight = Kit.Parameter('SlimBox.Height', 0.520, 0.300, 0.900, 'aperture height, vertical')
+    BoxDepth = Kit.Parameter('SlimBox.Depth', 0.235, 0.160, 0.420, 'speedring face to slim front lip')
+
+    Axis = StandHeight.Current
+    Width = BoxWidth.Current
+    Height = BoxHeight.Current
+    Depth = BoxDepth.Current
+
+    #-- Lightweight three-riser stand: spigot seats cleanly in the slim mini-yoke socket ----------------------
+    LightStand(Kit, 'Stand', (0.0, 0.0, 0.0), Axis - 0.079, 3, 0.460, 2, 0.018)
+
+    Beam = BeamFrame((0.0, 0.0, Axis), -14.0)
+    Balance = 0.042
+    HeadOrigin = Beam.Place((0.0, 0.0, Balance))
+    Head = Frame(HeadOrigin, (0.0, 1.0, 0.0), Beam.XAxis, Beam.ZAxis)
+    Rearward = Scale(Head.ZAxis, -1.0)
+
+    #======================================================================================================================
+    #  COMPACT MINI-YOKE AND TRUNNIONS — half the span and bulk of a full monolight bracket
+    #======================================================================================================================
+    Yoke(Kit, 'Yoke', (0.0, 0.0, Axis), 0.124, 0.076, 'AnodizedBlack', 0.007, 0.022, Trunnion=0.0110)
+    for Side, Sign in (('Left', -1.0), ('Right', 1.0)):
+        Kit.Cylinder('Head.Trunnion%s' % Side, 'BrushedSteel',
+                     FrameAt((0.0, Sign * 0.043, Axis), (0.0, Sign, 0.0)), 0.0105, 0.0184, Segments=18)
+
+    #======================================================================================================================
+    #  ULTRA-THIN POCKET COB LED HEAD — 92 mm diameter x 74 mm thin behind the compact speedring
+    #======================================================================================================================
+    Kit.Revolve('Head.Body', 'CameraShell', FrameAt(Head.Place((0.0, 0.0, -0.074)), Head.ZAxis),
+                RoundedLathe([(0.0, 0.0), (0.041, 0.0), (0.046, 0.007), (0.046, 0.068), (0.044, 0.074),
+                              (0.044, 0.088), (0.034, 0.088), (0.034, 0.074), (0.0, 0.074)], 0.0025, Skip=(0, 8)), 36)
+    Kit.Revolve('Head.TrimRing', 'AnodizedBlue', FrameAt(Head.Place((0.0, 0.0, -0.013)), Head.ZAxis),
+                Lathe([(0.0464, 0.0), (0.0484, 0.0), (0.0484, 0.0045), (0.0464, 0.0045)]), 36)
+    SlimFin = Kit.Revolve('Head.CoolingFin', 'AnodizedBlack', FrameAt(Head.Place((0.0, 0.0, -0.066)), Head.ZAxis),
+                          Lathe([(0.045, 0.0), (0.0495, 0.0), (0.0495, 0.0035), (0.045, 0.0035)]), 36)
+    Kit.Linear(SlimFin, 2, Head.ZAxis, 0.009)
+
+    Kit.Block('Head.Display', 'ScreenPanel',
+              FrameAt(Head.Place((0.0, 0.011, -0.0744)), Rearward, Head.XAxis),
+              0.032, 0.015, 0.0018, Round=0.002)
+    Knob(Kit, 'Head.DimmerKnob', Head.Place((0.014, -0.012, -0.081)), 0.0095, 0.0085,
+         Rearward, 'AnodizedBlack', 10, Stem=0.008)
+    Sleeve(Kit, 'Head.Gland', Head.Place((-0.014, -0.018, -0.071)), Rearward,
+           0.0048, 0.0090, 0.016, 'AnodizedBlack')
+    Kit.Revolve('Head.Lamp', 'LampEmissive', FrameAt(Head.Place((0.0, 0.0, 0.0005)), Head.ZAxis),
+                Lathe([(0.0, 0.0), (0.029, 0.0), (0.029, 0.008), (0.023, 0.012), (0.0, 0.0125)]), 28)
+
+    #======================================================================================================================
+    #  COMPACT SPEEDRING AND SHALLOW LOW-PROFILE SOFTBOX HOOD
+    #======================================================================================================================
+    Throat = 0.020
+    ValanceDepth = 0.022
+    SkinDepth = max(0.120, Depth - ValanceDepth)
+    FrontZ = Throat + SkinDepth
+    RodRadius = 0.0026
+    Diag = math.sqrt(0.5)
+
+    Kit.Revolve('Ring.Plate', 'SatinAluminium', FrameAt(Head.Place((0.0, 0.0, 0.0)), Head.ZAxis),
+                Lathe([(0.0445, 0.0), (0.0680, 0.0), (0.0680, Throat), (0.0445, Throat)]), 40)
+
+    Stations = (0.00, 0.09, 0.20, 0.34, 0.50, 0.67, 0.84, 1.00)
+
+    def SectionGeometry(Fraction):
+        Curve = math.sin(0.5 * math.pi * Fraction) ** 0.72
+        SpanW = 0.132 + (Width - 0.132) * Curve
+        SpanH = 0.128 + (Height - 0.128) * Curve
+        CornerR = 0.061 + (0.028 - 0.061) * (Fraction ** 0.65)
+        CornerR = min(CornerR, 0.48 * min(SpanW, SpanH))
+        return SpanW, SpanH, CornerR
+
+    def HoodLoop(SpanW, SpanH, CornerR, EdgeSteps=5, ArcSteps=6):
+        HalfW, HalfH = 0.5 * SpanW, 0.5 * SpanH
+        InnerW, InnerH = HalfW - CornerR, HalfH - CornerR
+        Points = []
+        ArcSpec = (
+            (-InnerW, -InnerH, math.pi, 1.5 * math.pi, (-InnerW, -HalfH), (InnerW, -HalfH)),
+            (InnerW, -InnerH, 1.5 * math.pi, 2.0 * math.pi, (HalfW, -InnerH), (HalfW, InnerH)),
+            (InnerW, InnerH, 0.0, 0.5 * math.pi, (InnerW, HalfH), (-InnerW, HalfH)),
+            (-InnerW, InnerH, 0.5 * math.pi, math.pi, (-HalfW, InnerH), (-HalfW, -InnerH)),
+        )
+        for CX, CY, A0, A1, SideStart, SideEnd in ArcSpec:
+            for Step in range(ArcSteps):
+                Angle = A0 + (A1 - A0) * (Step / ArcSteps)
+                Points.append((CX + CornerR * math.cos(Angle), CY + CornerR * math.sin(Angle)))
+            for Step in range(EdgeSteps):
+                Blend = Step / EdgeSteps
+                Points.append((SideStart[0] + (SideEnd[0] - SideStart[0]) * Blend,
+                               SideStart[1] + (SideEnd[1] - SideStart[1]) * Blend))
+        return PolygonLoop(Points)
+
+    LoftSections = []
+    for Fraction in Stations:
+        SpanW, SpanH, CornerR = SectionGeometry(Fraction)
+        LoftSections.append((HoodLoop(SpanW, SpanH, CornerR), Throat + Fraction * SkinDepth))
+    Kit.Loft('Box.Skin', 'BlackFabric', Head, LoftSections, ArcSegments=6)
+
+    Kit.Profile('Box.Valance', 'BlackFabric',
+                Frame(Head.Place((0.0, 0.0, FrontZ - 0.003)), Head.XAxis, Head.YAxis, Head.ZAxis),
+                RoundedRectangle(Width, Height, 0.028), ValanceDepth + 0.003,
+                Inner=RoundedRectangle(Width - 0.022, Height - 0.022, 0.018))
+    Kit.Profile('Box.Diffusion', 'DiffusionCloth',
+                Frame(Head.Place((0.0, 0.0, FrontZ + 0.0004)), Head.XAxis, Head.YAxis, Head.ZAxis),
+                RoundedRectangle(Width - 0.024, Height - 0.024, 0.017), 0.0032)
+    Kit.Profile('Box.Velcro', 'MattPlastic',
+                Frame(Head.Place((0.0, 0.0, FrontZ + 0.0055)), Head.XAxis, Head.YAxis, Head.ZAxis),
+                RoundedRectangle(Width - 0.0228, Height - 0.0228, 0.0176), 0.0130,
+                Inner=RoundedRectangle(Width - 0.0258, Height - 0.0258, 0.0160))
+    Kit.Profile('Box.Piping', 'GripRubber',
+                Frame(Head.Place((0.0, 0.0, FrontZ + ValanceDepth + 0.0004)), Head.XAxis, Head.YAxis, Head.ZAxis),
+                RoundedRectangle(Width + 0.0016, Height + 0.0016, 0.029), 0.0036,
+                Inner=RoundedRectangle(Width - 0.022, Height - 0.022, 0.018))
+
+    def CornerRodPoint(Fraction, SX, SY):
+        SpanW, SpanH, CornerR = SectionGeometry(Fraction)
+        Offset = RodRadius + 0.0010
+        CornerX = SX * (0.5 * SpanW - CornerR + CornerR * Diag + Offset * Diag)
+        CornerY = SY * (0.5 * SpanH - CornerR + CornerR * Diag + Offset * Diag)
+        return Head.Place((CornerX, CornerY, Throat + Fraction * SkinDepth))
+
+    RodStations = (0.09, 0.18, 0.28, 0.39, 0.50, 0.62, 0.73, 0.83, 0.92, 1.00)
+    Corners = (('NE', 1.0, 1.0), ('NW', -1.0, 1.0), ('SW', -1.0, -1.0), ('SE', 1.0, -1.0))
+    for Index, (Tag, SX, SY) in enumerate(Corners, start=1):
+        Root = Head.Place((SX * 0.0515, SY * 0.0515, 0.010))
+        First = CornerRodPoint(RodStations[0], SX, SY)
+        SocketAxis = Normalize(Subtract(First, Root))
+        SocketSeat = Subtract(Root, Scale(SocketAxis, 0.006))
+        Sleeve(Kit, 'Ring.Socket%d' % Index, SocketSeat, SocketAxis,
+               RodRadius + 0.0004, 0.0068, 0.022, 'AnodizedBlack')
+
+        Trail = [Root] + [CornerRodPoint(Fraction, SX, SY) for Fraction in RodStations]
+        SpanW, SpanH, CornerR = SectionGeometry(1.00)
+        Offset = RodRadius + 0.0010
+        TipX = SX * (0.5 * SpanW - CornerR + CornerR * Diag + Offset * Diag)
+        TipY = SY * (0.5 * SpanH - CornerR + CornerR * Diag + Offset * Diag)
+        Trail.append(Head.Place((TipX, TipY, FrontZ + 0.015)))
+        Kit.Pipe('Box.Rod%s' % Tag, 'BrushedSteel', Trail, RodRadius, 10)
+
+        Sleeve(Kit, 'Box.Boot%s' % Tag, Head.Place((TipX, TipY, FrontZ + 0.002)), Head.ZAxis,
+               RodRadius + 0.0004, 0.0062, 0.015, 'AnodizedBlack')
+        Kit.Cylinder('Box.BootCap%s' % Tag, 'AnodizedBlack',
+                     FrameAt(Head.Place((TipX, TipY, FrontZ + 0.017)), Head.ZAxis), 0.0062, 0.004, Segments=14)
+
+    #-- Thin single power lead from the pocket head's rear gland straight down to the floor --------------------
+    def BezierSpan(P0, P1, P2, P3, Steps=18):
+        Points = []
+        for Step in range(Steps + 1):
+            T = Step / Steps
+            U = 1.0 - T
+            W0, W1, W2, W3 = U * U * U, 3.0 * U * U * T, 3.0 * U * T * T, T * T * T
+            Points.append((W0 * P0[0] + W1 * P1[0] + W2 * P2[0] + W3 * P3[0],
+                           W0 * P0[1] + W1 * P1[1] + W2 * P2[1] + W3 * P3[1],
+                           W0 * P0[2] + W1 * P1[2] + W2 * P2[2] + W3 * P3[2]))
+        return Points
+
+    GlandExit = Head.Place((-0.014, -0.018, -0.094))
+    FloorLanding = (-0.285, -0.155, 0.0044)
+    CableTrail = (
+        [Head.Place((-0.014, -0.018, -0.0755))]
+        + BezierSpan(GlandExit, (-0.165, -0.055, Axis - 0.280), (-0.165, -0.115, 0.240), FloorLanding, 20)
+        + BezierSpan(FloorLanding, (-0.355, -0.185, 0.0044), (-0.420, -0.190, 0.0044), (-0.480, -0.165, 0.0044), 8)[1:]
+    )
+    Kit.Pipe('Head.MainsTail', 'CableJacket', CableTrail, 0.0040, Segments=10)
+
+    Kit.Note('SlimBox.Width, SlimBox.Height and SlimBox.Depth drive the shallow slim modifier on its pocket COB head.')
+    Kit.Weld('Ring.Plate', 'Ring.Socket*')
+    Kit.Weld('Head.Body', 'Head.CoolingFin', 'Head.Trunnion*', 'Head.DimmerKnob.Stem', 'Head.Gland')
+    Kit.Weld('Box.Skin', 'Box.Valance', 'Box.Boot*', 'Box.BootCap*')
+    return Kit
+
 

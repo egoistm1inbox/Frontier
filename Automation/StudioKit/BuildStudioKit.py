@@ -24,8 +24,8 @@ from Parts.Aircraft import (BuildCarrierFighter, BuildInlineFighter,            
 from Parts.Camera import (BuildBallHeadTravelTripod, BuildCameraSliderRail, BuildCameraSliderTrack,  # noqa: E402,E501
                             BuildCameraTripod)                          # noqa: E402
 from Parts.CineCameras import (                                                             # noqa: E402
-    BuildCompactBoxCamera, BuildFlagshipCineCamera, BuildLargeFormatCineCamera,
-    BuildMirrorlessCameraBody, BuildStudioShoulderCamera,
+    BuildCompactCinemaCamera, BuildMediumFormatStudioCamera, BuildMirrorlessHybridCamera,
+    BuildProductionCinemaCamera,
 )
 from Parts.Airlocks import (BuildBiPartingBlastDoor, BuildCantileverGate,                     # noqa: E402
                             BuildDogRingAirlock, BuildFoldingConcertina, BuildGuillotineGate,
@@ -61,7 +61,8 @@ from Parts.Grip import (                                                        
 )
 from Parts.Lighting import (BuildCobMonolightFresnel, BuildEllipsoidalProfileSpot,            # noqa: E402,E501
                             BuildFresnelSpotLight, BuildLedPanelLight, BuildParabolicSoftbox,
-                            BuildRectangularSoftbox, BuildStripSoftbox, BuildTwinHeadWorkLight)
+                            BuildRectangularSoftbox, BuildSlimSoftbox, BuildStripSoftbox,
+                            BuildTwinHeadWorkLight)
 from Parts.Robots import (                                                                   # noqa: E402
     BuildCarWashGantry, BuildEngineTechnician, BuildPaintRobot, BuildSpotWeldRobot,
     BuildWheelCarryFitRobot, BuildWheelChangeRobot,
@@ -74,14 +75,13 @@ MeshRoot = RepositoryRoot / 'Content' / 'Geometry' / 'StudioKit'
 GroundTolerance = 0.0005                                                                     # half a millimetre
 
 KitCatalogue = [
-    ('Camera', BuildFlagshipCineCamera),
-    ('Camera', BuildLargeFormatCineCamera),
-    ('Camera', BuildCompactBoxCamera),
-    ('Camera', BuildStudioShoulderCamera),
+    ('Camera', BuildMirrorlessHybridCamera),
+    ('Camera', BuildCompactCinemaCamera),
+    ('Camera', BuildProductionCinemaCamera),
+    ('Camera', BuildMediumFormatStudioCamera),
     ('Camera', BuildCameraTripod),
     ('Camera', BuildCameraSliderTrack),
     ('Camera', BuildBallHeadTravelTripod),
-    ('Camera', BuildMirrorlessCameraBody),
     ('Camera', BuildCameraSliderRail),
     ('Lighting', BuildFresnelSpotLight),
     ('Lighting', BuildParabolicSoftbox),
@@ -91,6 +91,7 @@ KitCatalogue = [
     ('Lighting', BuildCobMonolightFresnel),
     ('Lighting', BuildTwinHeadWorkLight),
     ('Lighting', BuildRectangularSoftbox),
+    ('Lighting', BuildSlimSoftbox),
     ('Fixtures', BuildLinearTubePendant),
     ('Fixtures', BuildTwinTubeYokePendant),
     ('Fixtures', BuildTroughBattenPendant),
