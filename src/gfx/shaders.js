@@ -116,6 +116,11 @@ fn weave(p : vec3<f32>) -> f32 {
     if (u.bg.w < 0.5) { discard; }
     return vec4<f32>(ground(i.wpos), 1.0);
   }
+  return vec4<f32>(litSolid(i), 1.0);
+}
+
+// Full paint/material shading (sRGB out); shared by the solid view and the see-through body of the ghost view.
+fn litSolid(i : VSOut) -> vec3<f32> {
   var n = normalize(i.nrm);
   let v = normalize(u.camPos.xyz - i.wpos);
   if (dot(n, v) < 0.0) { n = -n; }
@@ -155,7 +160,7 @@ fn weave(p : vec3<f32>) -> f32 {
   }
   c += base * emissive * 2.5;
   c *= mix(0.45, 1.0, smoothstep(0.02, 0.5, i.wpos.y));
-  return vec4<f32>(toSrgb(aces(c * 1.15)), 1.0);
+  return toSrgb(aces(c * 1.15));
 }
 
 fn isHighlighted(part : u32) -> bool {
@@ -187,6 +192,50 @@ fn xrayColor(part : u32) -> vec3<f32> {
   }
   // un-coded internals (chassis frame) stay quiet so the colour-coded systems carry the view
   return u.xray.rgb * 0.55;
+}
+
+// ---- ghost (semi-transparent) view --------------------------------------------------------------------
+// The body, glass, lamps and wheels become a tinted see-through skin; the mechanical systems inside render as
+// solid neutral metal. Only the selected system takes a colour, so it is the one thing that reads.
+fn isSkin(part : u32) -> bool { return isShell(part) || part == 4u || part == 5u || part == 20u; }
+fn ghostLit(i : VSOut, base : vec3<f32>, emissive : f32) -> vec3<f32> {
+  var n = normalize(i.nrm);
+  let v = normalize(u.camPos.xyz - i.wpos);
+  if (dot(n, v) < 0.0) { n = -n; }
+  let l = normalize(u.lightDir.xyz);
+  let ndl = max(dot(n, l), 0.0);
+  let ndv = max(dot(n, v), 0.0);
+  let hemi = mix(vec3<f32>(0.05, 0.055, 0.06), vec3<f32>(0.22, 0.23, 0.25), n.y * 0.5 + 0.5);
+  let spec = pow(max(dot(n, normalize(l + v)), 0.0), 40.0) * 0.35;
+  var c = base * (hemi + ndl * 0.9) + vec3<f32>(spec) * ndl + base * pow(1.0 - ndv, 3.0) * 0.6;
+  c += base * emissive;
+  return toSrgb(aces(c * 1.1));
+}
+@fragment fn fsGhostO(i : VSOut) -> @location(0) vec4<f32> {
+  if (i.part == 31u) {
+    if (u.bg.w < 0.5) { discard; }
+    return vec4<f32>(ground(i.wpos), 1.0);
+  }
+  let hl = isHighlighted(i.part);
+  if (!hl && isSkin(i.part)) { discard; }
+  if (hl) {
+    let sc = sysColor(i.part);
+    var base = toLinear(u.accent.rgb);
+    if ((sc.x + sc.y + sc.z) > 0.0) { base = toLinear(sc); }
+    return vec4<f32>(ghostLit(i, base, 0.3 + 0.2 * u.accent.w), 1.0);
+  }
+  return vec4<f32>(ghostLit(i, vec3<f32>(0.085, 0.09, 0.1), 0.0), 1.0);
+}
+@fragment fn fsGhostT(i : VSOut) -> @location(0) vec4<f32> {
+  if (i.part == 31u || !isSkin(i.part) || isHighlighted(i.part)) { discard; }
+  let n = normalize(i.nrm);
+  let v = normalize(u.camPos.xyz - i.wpos);
+  let fres = pow(1.0 - abs(dot(n, v)), 2.0);
+  var a = 0.24 + 0.46 * fres;
+  if (i.part == 1u) { a = a * 0.55; }
+  if (i.part == 7u || i.part == 8u) { a = 0.55; }
+  let c = litSolid(i);
+  return vec4<f32>(c * a, a);
 }
 
 @fragment fn fsXray(i : VSOut) -> @location(0) vec4<f32> {

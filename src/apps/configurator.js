@@ -1,40 +1,56 @@
 // Tune (vehicle setup bench, formerly "Configurator"): stage a setup draft against the live car — suspension, drivetrain, gearbox, tyres, brakes, aero, engine.
-// 3D / x-ray viewer highlights the system being tuned; tapping a part jumps to its section. Changes apply atomically.
+// 3D / see-through viewer highlights the system being tuned; tapping a part jumps to its section. Changes apply atomically.
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, clear, button, iconButton, toggle, segmented, chips, slider, row } from '../os/ui.js';
 import { CarView } from '../gfx/carView.js';
 import { PART } from '../gfx/carMesh.js';
 import { buildVehicle } from '../gfx/integratorMesh.js';
-import { SYSTEM_COLORS } from '../gfx/xrayPalette.js';
 import { projectVehicle, renderLayer } from '../gfx/vehicleSnapshot.js';
 import { computeStats, carGeo, makeRatios, deepMerge, PRESETS } from '../services/vehicle.js';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const TABS = [
-  { id: 'suspension', label: 'Suspension', icon: 'spring', sys: 'suspension', view: 'side', xray: true },
-  { id: 'drivetrain', label: 'Drivetrain', icon: 'drivetrain', sys: 'drivetrain', view: 'top', xray: true },
-  { id: 'gearbox', label: 'Gearbox', icon: 'gear', sys: 'gearbox', view: 'three', xray: true },
-  { id: 'tires', label: 'Tyres', icon: 'tire', sys: 'tires', view: 'side', xray: false },
-  { id: 'brakes', label: 'Brakes', icon: 'target', sys: 'brakes', view: 'three', xray: true },
-  { id: 'aero', label: 'Aero', icon: 'wing', sys: 'aero', view: 'rear', xray: false },
-  { id: 'engine', label: 'Engine', icon: 'engine', sys: 'engine', view: 'three', xray: true },
+  { id: 'suspension', label: 'Suspension', icon: 'spring', sys: 'suspension', view: 'side', ghost: true },
+  { id: 'drivetrain', label: 'Drivetrain', icon: 'drivetrain', sys: 'drivetrain', view: 'top', ghost: true },
+  { id: 'gearbox', label: 'Gearbox', icon: 'gear', sys: 'gearbox', view: 'three', ghost: true },
+  { id: 'tires', label: 'Tyres', icon: 'tire', sys: 'tires', view: 'side', ghost: true },
+  { id: 'brakes', label: 'Brakes', icon: 'target', sys: 'brakes', view: 'three', ghost: true },
+  { id: 'aero', label: 'Aero', icon: 'wing', sys: 'aero', view: 'rear', ghost: true },
+  { id: 'engine', label: 'Engine', icon: 'engine', sys: 'engine', view: 'three', ghost: true },
 ];
 const PART_TAB = {
   [PART.SUSPENSION]: 'suspension', [PART.DRIVESHAFT]: 'drivetrain', [PART.DIFF]: 'drivetrain', [PART.AXLE]: 'drivetrain',
   [PART.GEARBOX]: 'gearbox', [PART.TIRE]: 'tires', [PART.RIM]: 'tires', [PART.DISC]: 'brakes', [PART.CALIPER]: 'brakes',
   [PART.WING]: 'aero', [PART.ACCENT]: 'aero', [PART.ENGINE]: 'engine', [PART.EXHAUST]: 'engine', [PART.COOLING]: 'engine',
 };
+// Status cards (power lives in the dyno chart). `c` is the small status-icon colour, the only colour on the card.
 const STATS = [
-  { k: 'powerHp', label: 'Power', unit: 'hp', fmt: (v) => Math.round(v), max: 900 },
-  { k: 'accel', label: '0–100', unit: 's', fmt: (v) => v.toFixed(2), lower: true, max: 6, min: 2 },
-  { k: 'topSpeed', label: 'Top speed', unit: () => OS.settings.speedUnit(), fmt: (v) => OS.settings.speed(v, false), max: 380 },
-  { k: 'braking', label: '100–0', unit: 'm', fmt: (v) => v.toFixed(1), lower: true, max: 50, min: 25 },
-  { k: 'handling', label: 'Handling', fmt: (v) => Math.round(v), max: 100 },
-  { k: 'stability', label: 'Stability', fmt: (v) => Math.round(v), max: 100 },
-  { k: 'comfort', label: 'Comfort', fmt: (v) => Math.round(v), max: 100 },
-  { k: 'weight', label: 'Weight', unit: 'kg', fmt: (v) => Math.round(v), lower: true, max: 1600, min: 1300 },
+  { k: 'accel', label: '0–100', unit: 's', fmt: (v) => v.toFixed(2), lower: true, icon: 'timer', c: '#ffc93d' },
+  { k: 'topSpeed', label: 'Top speed', unit: () => OS.settings.speedUnit(), fmt: (v) => String(OS.settings.speed(v, false)), icon: 'gauge', c: '#3e91ff' },
+  { k: 'braking', label: '100–0', unit: 'm', fmt: (v) => v.toFixed(1), lower: true, icon: 'target', c: '#3fd8ff' },
+  { k: 'weight', label: 'Weight', unit: 'kg', fmt: (v) => String(Math.round(v)), lower: true, icon: 'car', c: '#ff7eb6' },
+  { k: 'handling', label: 'Handling', unit: '/100', fmt: (v) => String(Math.round(v)), icon: 'route', c: '#3ee08a' },
+  { k: 'stability', label: 'Stability', unit: '/100', fmt: (v) => String(Math.round(v)), icon: 'shield', c: '#b58cff' },
+  { k: 'comfort', label: 'Comfort', unit: '/100', fmt: (v) => String(Math.round(v)), icon: 'spring', c: '#2fd0c4' },
+  { k: 'pw', label: 'Power/wt', unit: 'kW/t', fmt: (v) => String(Math.round(v)), icon: 'bolt', c: '#ff5c63' },
 ];
+// Big thin numerals with the decimals greyed out, like the reference dashboard ("78.3 %").
+const num = (str, unit) => { const [i, d] = String(str).split('.'); return h('span', { class: 'cf-num' }, h('b', null, i), d != null ? h('i', null, '.' + d) : null, unit ? h('small', null, unit) : null); };
+// Dyno trace: a smooth torque model shaped by boost / rev limit, scaled so the power peak equals the computed figure.
+function dyno(c, peakHp) {
+  const e = c.engine, R = e.revLimit, r0 = 2300 + (e.boost - 1) * 900, rt = 0.62 * R, pts = [];
+  for (let r = 1000; r <= R; r += 50) {
+    const rise = 1 / (1 + Math.exp(-(r - r0) / 420)), fall = 1 - Math.max(0, (r - rt) / (R - rt)) ** 2 * 0.35;
+    const ripple = 1 + 0.006 * Math.sin(r * 0.013) + 0.004 * Math.sin(r * 0.031 + 1);
+    pts.push({ r, t: rise * fall * ripple });
+  }
+  let pk = 0, pr = 0, tk = 0;
+  for (const p of pts) { p.p = p.t * p.r; if (p.p > pk) { pk = p.p; pr = p.r; } tk = Math.max(tk, p.t); }
+  for (const p of pts) { p.p = (p.p / pk) * peakHp; p.tn = p.t / tk; }
+  const peakNm = Math.round(Math.max(...pts.map((p) => (p.p / 1.341) * 1000 / (p.r * Math.PI / 30))));
+  return { pts, peakRpm: pr, peakNm, R };
+}
 const COMPOUNDS = [
   { value: 'street', label: 'Street', grip: 2, wear: 5, desc: 'Long life, forgiving, works cold' },
   { value: 'sport', label: 'Sport', grip: 3, wear: 4, desc: 'Balanced road/track tyre' },
@@ -60,18 +76,18 @@ export default class ConfiguratorApp extends App {
 
     // viewer
     this.canvas = h('canvas', { class: 'cf-canvas' });
-    this.view = new CarView(this.canvas, { mode: 'xray', autoRotate: true, view: 'side', maxDpr: 1.5 });
+    this.view = new CarView(this.canvas, { mode: 'ghost', autoRotate: true, view: 'side', maxDpr: 1.5, fov: 0.5 });
     this.view.on('tap', ({ part }) => { const t = PART_TAB[part]; if (t) { this.setTab(t); OS.audio.uiSound('tap'); } });
-    this.modeSeg = segmented([{ value: 'solid', label: 'Solid', icon: 'car' }, { value: 'xray', label: 'X-ray', icon: 'eye' }], 'xray', (m) => { this._mode(m); this.manualMode = true; });
+    this.modeSeg = segmented([{ value: 'solid', label: 'Solid', icon: 'car' }, { value: 'ghost', label: 'See-through', icon: 'eye' }], 'ghost', (m) => { this._mode(m); this.manualMode = true; });
     this.viewSeg = segmented([{ value: 'three', label: '3/4' }, { value: 'side', label: 'Side' }, { value: 'front', label: 'Front' }, { value: 'rear', label: 'Rear' }, { value: 'top', label: 'Top' }], 'side', (v) => this.view.setView(v), 'cf-views');
     this.banner = h('div', { class: 'cf-banner' });
     this.lockBanner = h('div', { class: 'cf-lock' }, icon('lock', 22), 'Setup is locked while you are in a live race');
     this.tagEl = h('div', { class: 'cf-tag' });
-    this.statsEl = h('div', { class: 'cf-stats' });
+    this.statsEl = h('div', { class: 'cf-perf' });
     const viewer = h('div', { class: 'cf-viewer' },
       this.canvas,
       h('div', { class: 'cf-vtop' }, this.modeSeg, this.viewSeg),
-      this.tagEl, this.banner, this.lockBanner, this.legendEl = h('div', { class: 'cf-legend' }),
+      this.tagEl, this.banner, this.lockBanner,
       h('div', { class: 'cf-hint' }, icon('target', 18), 'Drag to orbit · tap a component to tune it'));
 
     // panel
@@ -91,7 +107,6 @@ export default class ConfiguratorApp extends App {
     this.listen('vehicle:paint', () => this._rebuild());
     this.listen('settings', () => { this._theme(); this._update(); });
     this.listen('match:update', () => this._lock());
-    this._renderLegend();
     this._theme();
     this._rebuild();
     this.setTab(this.tab, true);
@@ -101,11 +116,7 @@ export default class ConfiguratorApp extends App {
     if (intent?.preview) { this.draft = deepMerge(clone(this.V.config), clone(intent.preview)); this.draft.name = this.V.config.name; this.previewName = intent.name || 'Shared build'; this._render(); this._changed(); }
     if (intent?.section && TABS.some((t) => t.id === intent.section)) this.setTab(intent.section);
   }
-  _mode(m) { this.view.setMode(m); this.legendEl?.classList.toggle('hide', m !== 'xray'); }
-  _renderLegend() {
-    // X-ray colour key; each entry jumps to that section
-    clear(this.legendEl).append(...SYSTEM_COLORS.map((s) => h('button', { class: `cf-leg ${this.tab === s.id ? 'on' : ''}`, dataset: { sys: s.id }, onClick: () => this.setTab(s.id) }, h('i', { style: { background: s.color } }), s.label)));
-  }
+  _mode(m) { this.view.setMode(m); }
   onResume() { this.view.start(); this._lock(); }
   onPause() { this.view.stop(); }
   onDestroy() { this.ro?.disconnect(); this.view.destroy(); }
@@ -194,10 +205,9 @@ export default class ConfiguratorApp extends App {
     this.tab = id;
     const t = TABS.find((x) => x.id === id);
     this.view.setHighlight(t.sys);
-    if (!this.manualMode) { this._mode(t.xray ? 'xray' : 'solid'); this.modeSeg.set(t.xray ? 'xray' : 'solid'); }
+    if (!this.manualMode) { this._mode(t.ghost ? 'ghost' : 'solid'); this.modeSeg.set(t.ghost ? 'ghost' : 'solid'); }
     if (!initial) { this.view.setView(t.view); this.viewSeg.set(t.view); }
     this.tagEl.innerHTML = ''; this.tagEl.append(icon(t.icon, 22), h('span', null, t.label));
-    this.legendEl?.querySelectorAll('.cf-leg').forEach((b) => b.classList.toggle('on', b.dataset.sys === id));
     this._render();
   }
   _render() {
@@ -221,18 +231,59 @@ export default class ConfiguratorApp extends App {
       const t = TABS[i], c = this._diffs().filter((p) => p.startsWith(t.id)).length;
       let b = el.querySelector('.cf-tab-n'); if (c && !b) { b = h('i', { class: 'cf-tab-n' }); el.append(b); } if (b) { if (c) b.textContent = c; else b.remove(); }
     });
-    // stats
-    const a = computeStats(this.V.config), d = computeStats(this.draft);
-    clear(this.statsEl).append(...STATS.map((s) => {
+    this._stats();
+  }
+  _stats() {
+    const a = computeStats(this.V.config), d = computeStats(this.draft), c = this.draft;
+    // dyno card
+    const dd = dyno(c, d.powerHp), da = dyno(this.V.config, a.powerHp);
+    const dP = d.powerHp - a.powerHp, changed = Math.abs(dP) > 0.05 || this.V.config.engine.revLimit !== c.engine.revLimit;
+    const dyn = h('div', { class: 'cf-dyno' },
+      h('div', { class: 'cf-dyno-h' }, h('span', null, 'Power output'), icon('arrowUpRight', 22)),
+      h('div', { class: 'cf-dyno-v' }, num(d.powerHp.toFixed(1), 'hp'), Math.abs(dP) > 0.05 ? h('em', { class: dP > 0 ? 'up' : 'down' }, `${dP > 0 ? '+' : '−'}${Math.abs(dP).toFixed(1)}`) : null),
+      h('div', { class: 'cf-dyno-s' }, `Peak: ${dd.peakRpm.toLocaleString('en-US')} rpm · ${dd.peakNm} Nm`),
+      h('div', { class: 'cf-dyno-g', html: this._chart(dd, changed ? da : null, Math.max(d.powerHp, a.powerHp)) }));
+    // spec pills
+    const g = c.gearbox, comp = COMPOUNDS.find((x) => x.value === c.tires.compound);
+    const pill = (k, v) => h('div', { class: 'cf-pill' }, h('b', null, k), h('span', null, v));
+    const pills = h('div', { class: 'cf-pills' }, pill(c.drivetrain.layout, 'Layout'), pill(String(g.gears), g.type === 'manual' ? 'Manual' : 'Auto'), pill(comp?.label || c.tires.compound, 'Tyres'), pill(c.aero.wing ? `${c.aero.rear}%` : 'Off', 'Wing'));
+    // status cards
+    const cards = h('div', { class: 'cf-cards' }, ...STATS.map((s) => {
       const va = a[s.k], vd = d[s.k], diff = vd - va, better = s.lower ? diff < 0 : diff > 0;
-      const min = s.min || 0, pa = Math.max(0, Math.min(1, (va - min) / (s.max - min))), pd = Math.max(0, Math.min(1, (vd - min) / (s.max - min)));
       const sig = Math.abs(diff) > (s.k === 'accel' ? 0.005 : 0.05);
       const unit = typeof s.unit === 'function' ? s.unit() : s.unit || '';
-      return h('div', { class: 'cf-stat' },
-        h('div', { class: 'cf-stat-h' }, h('span', null, s.label), sig ? h('em', { class: better ? 'up' : 'down' }, `${diff > 0 ? '+' : '−'}${s.fmt(Math.abs(diff))}`) : null),
-        h('div', { class: 'cf-stat-v' }, h('b', null, s.fmt(vd)), h('small', null, unit)),
-        h('div', { class: 'cf-stat-bar' }, h('i', { class: 'base', style: { width: (s.lower ? 1 - pa : pa) * 100 + '%' } }), sig ? h('i', { class: `new ${better ? 'up' : 'down'}`, style: { width: (s.lower ? 1 - pd : pd) * 100 + '%' } }) : null));
+      return h('div', { class: 'cf-card2' },
+        h('div', { class: 'cf-card2-h' }, h('span', { class: 'cf-dot', style: { background: s.c } }, icon(s.icon, 16)), sig ? h('em', { class: better ? 'up' : 'down' }, `${diff > 0 ? '+' : '−'}${s.fmt(Math.abs(diff))}`) : null),
+        h('div', { class: 'cf-card2-l' }, s.label),
+        num(s.fmt(vd), unit));
     }));
+    clear(this.statsEl).append(dyn, h('div', { class: 'cf-side' }, pills, cards));
+  }
+  // SVG dyno chart in the reference style: dashed grid + % axis, thin trace, shaded peak band with white markers,
+  // the off-boost stretch picked out in amber, torque as the dashed line, the applied car's trace ghosted underneath.
+  _chart(D, A, top) {
+    const W = 560, H = 190, L = 6, Rr = 500, T = 26, B = 160, maxR = Math.ceil(D.R / 1000) * 1000;
+    const X = (r) => L + (r - 1000) / (maxR - 1000) * (Rr - L), Y = (p) => B - (p / (top * 1.08)) * (B - T);
+    const path = (pts, f) => pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.r).toFixed(1)},${f(p).toFixed(1)}`).join('');
+    const peak = top, out = [];
+    for (const q of [0.25, 0.5, 0.75, 1]) out.push(`<line class="gl" x1="${L}" x2="${Rr}" y1="${Y(peak * q)}" y2="${Y(peak * q)}"/><text class="ax" x="${W - 4}" y="${Y(peak * q) + 4}" text-anchor="end">${q * 100}%</text>`);
+    for (let r = 1000; r <= maxR; r += 1000) out.push(`<text class="ax" x="${X(r)}" y="${H - 6}" text-anchor="middle">${r / 1000}k</text>`);
+    const pk = Math.max(...D.pts.map((p) => p.p));
+    // power band (≥ 95 % of peak)
+    const band = D.pts.filter((p) => p.p >= pk * 0.95), b0 = band[0], b1 = band[band.length - 1];
+    out.push(`<path class="band" d="${path(band, (p) => Y(p.p))}L${X(b1.r)},${B}L${X(b0.r)},${B}Z"/>`);
+    out.push(`<text class="ax hi" x="${X(b1.r)}" y="${T - 10}" text-anchor="end">&gt;95%</text>`);
+    if (A) out.push(`<path class="prev" d="${path(A.pts, (p) => Y(p.p))}"/>`);
+    out.push(`<path class="tq" d="${path(D.pts.filter((_, i) => i % 2 === 0), (p) => Y(p.tn * pk * 0.92))}"/>`);
+    const low = D.pts.filter((p) => p.p < pk * 0.3), rest = D.pts.slice(Math.max(0, low.length - 1));
+    out.push(`<path class="ln" d="${path(rest, (p) => Y(p.p))}"/>`);
+    if (low.length > 1) {
+      out.push(`<path class="warn" d="${path(low, (p) => Y(p.p))}"/>`);
+      const l1 = low[low.length - 1], l0 = low[Math.floor(low.length * 0.45)];
+      out.push(`<circle class="wd" cx="${X(l0.r)}" cy="${Y(l0.p)}" r="3.6"/><circle class="wd" cx="${X(l1.r)}" cy="${Y(l1.p)}" r="3.6"/>`);
+    }
+    out.push(`<circle class="pd" cx="${X(b0.r)}" cy="${Y(b0.p)}" r="4"/><circle class="pd" cx="${X(b1.r)}" cy="${Y(b1.p)}" r="4"/>`);
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${out.join('')}</svg>`;
   }
 
   // ---- controls helpers ----

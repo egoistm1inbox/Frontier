@@ -1,6 +1,6 @@
-// Colour coding for the X-ray view: every mechanical system has its own colour so the drivetrain, gearbox,
+// Colour coding for the see-through / X-ray views: every mechanical system has its own colour so the drivetrain, gearbox,
 // tyres, brakes, suspension and engine read apart at a glance. Shared by the WGSL shader (baked in as constants),
-// the Canvas fallback and the Tune legend, so all three always agree.
+// and the Canvas fallback, so both always agree.
 import { PART } from './carMesh.js';
 
 export const SYSTEM_COLORS = [

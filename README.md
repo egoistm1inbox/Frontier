@@ -31,7 +31,7 @@ Seven apps are registered by default: Tune, Paint, Telemetry, Team Radio, Galler
 
 | App | What it does |
 |---|---|
-| **Tune** | The vehicle setup bench (formerly "Configurator"). Suspension, drivetrain, auto/manual gearbox with editable ratios, tyres, brakes, aero, engine. Live X-ray 3D view with every system colour-coded (engine red, gearbox yellow, drivetrain green, suspension violet, tyres blue, brakes cyan; the system being tuned glows, the rest dim) and a tappable colour key, computed performance stats, presets |
+| **Tune** | The vehicle setup bench (formerly "Configurator"). Suspension, drivetrain, auto/manual gearbox with editable ratios, tyres, brakes, aero, engine. Live see-through 3D view: the body, glass and wheels turn semi-transparent and only the selected system is coloured (drivetrain green, tyres blue, suspension violet, gearbox yellow, brakes cyan, engine red); everything else is neutral metal. Below the view, a performance dashboard shows a dyno power curve with the power band, off-boost stretch and torque line, spec pills, and status cards with thin numerals. Presets |
 | **Paint** | Per-zone colour (body, roof, trim, rims, calipers, tint), finishes, liveries, **race numbers** (keypad entry, five typefaces, roundel/panel/no background, doors/bonnet/roof, size, number and background colours), undo/redo, a garage of saved designs, studio and night lighting. Liveries bought in the Marketplace appear as looks · Applying a respray costs **Pigment** per changed zone (premium finishes 1.5×; zones matching a livery you bought are included) |
 | **Telemetry** | Top-view render of the real vehicle with temperature-tinted tyres and bracketed tyre pressures, speed numeral with a throttle/brake arc, speed, heading and RPM tapes, G-G plot, pitch and roll, test-drive mode |
 | **Gallery** | Albums (All, Favourites, Wallpapers, Garage, Imported), full-screen viewer with swipe and arrows, favourites, details, import from the device, vehicle renders, and **Set as wallpaper** with a live preview (home, lock or both) |
@@ -72,7 +72,7 @@ Every duplicated control reflects the shared state, wherever it was changed. `ui
 - Brightness, Wi-Fi, Bluetooth, Do not disturb, Night light, Eco mode, Location and units: the control centre and Settings.
 - Master volume: the nav bar ±, the control centre and Settings → Sound. Comms volume: Team Radio and Settings. Input mode: both Team Radio controls.
 
-## Design — v3.7.0 "Graphite"
+## Design — v3.7.1 "Graphite"
 
 The v3 restyle is based on modern instrument-cluster and dashboard references (Audi/Hummer centre stacks and glass data cards):
 

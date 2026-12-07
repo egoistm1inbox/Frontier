@@ -64,7 +64,7 @@ export class CarView {
   setHighlight(system) {
     const parts = Array.isArray(system) ? system : (SYSTEMS[system] || []);
     this.highlightMask = parts.reduce((m, p) => m | (1 << p), 0) >>> 0;
-    this.tireHighlight = system === 'tires' || system === 'overview' || system === 'drivetrain';
+    this.tireHighlight = system === 'tires';
     this.dirty = true;
   }
   setView(name) { const v = VIEWS[name]; if (!v) return; Object.assign(this.camT, v); if (Math.abs(this.camT.yaw - this.cam.yaw) > Math.PI) this.cam.yaw = this.camT.yaw + Math.sign(this.cam.yaw - this.camT.yaw) * (Math.abs(this.cam.yaw - this.camT.yaw) % (Math.PI * 2)); this.idleUntil = performance.now() + 6000; this.dirty = true; }
@@ -84,7 +84,7 @@ export class CarView {
         const d = this.camT[k] - this.cam[k];
         if (Math.abs(d) > 1e-4) { this.cam[k] += d * Math.min(1, dt * 7); moving = true; } else this.cam[k] = this.camT[k];
       }
-      const pulse = this.mode === 'xray' && this.highlightMask && this.backend?.name === 'webgpu';
+      const pulse = (this.mode === 'xray' || this.mode === 'ghost') && this.highlightMask && this.backend?.name === 'webgpu';
       if (moving || this.dirty || pulse) this.render();
       this._raf = requestAnimationFrame(tick);
     };
@@ -232,6 +232,9 @@ class GPUBackend {
     this.pSolid = mk('fsSolid', 'triangle-list', undefined, true, 'less');
     this.pXray = mk('fsXray', 'triangle-list', add, false, 'always');
     this.pLine = mk('fsLine', 'line-list', add, false, 'always');
+    const over = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' } };
+    this.pGhostO = mk('fsGhostO', 'triangle-list', undefined, true, 'less');
+    this.pGhostT = mk('fsGhostT', 'triangle-list', over, false, 'less');
     this.bufs = {};
   }
   setMesh(mesh) {
@@ -284,6 +287,10 @@ class GPUBackend {
     if (s.mode === 'xray') {
       pass.setPipeline(this.pXray); draw(B.sv, B.si); draw(B.iv, B.ii);
       pass.setPipeline(this.pLine); draw(B.sv, B.se); draw(B.iv, B.ie);
+    } else if (s.mode === 'ghost') {
+      // opaque internals (+ the selected system) first, then the see-through skin blended over them
+      pass.setPipeline(this.pGhostO); draw(B.sv, B.si); draw(B.iv, B.ii);
+      pass.setPipeline(this.pGhostT); draw(B.sv, B.si); draw(B.iv, B.ii);
     } else {
       pass.setPipeline(this.pSolid); draw(B.sv, B.si);
     }
@@ -376,6 +383,7 @@ class CanvasBackend {
       ctx.globalCompositeOperation = 'source-over';
       return;
     }
+    if (s.mode === 'ghost') return this._ghost(s, SV, P, vp, w, h);
     const I = this.mesh.shell.indices, tris = [];
     const eye = s.eye;
     for (let t = 0; t < I.length; t += 3) {
@@ -405,6 +413,53 @@ class CanvasBackend {
   }
 }
 
+// Ghost view for the software path: one depth-sorted list of skin + internals; the skin is drawn translucent.
+const isSkin = (p) => p <= 5 || p === 7 || p === 8 || p === 16 || p === 20 || p === 21;
+const GHOST_METAL = [0.42, 0.435, 0.46];
+CanvasBackend.prototype._ghost = function (s, SV, P, vp, w, h) {
+  const ctx = this.ctx, eye = s.eye, th = s.theme;
+  const IV = this.mesh.internals.vertices, IP = this._project(IV, vp, w, h);
+  const lt = s.livery?.type || 'none', lcol = hexToRgb(s.livery?.color || '#fff');
+  const accent = hexToRgb(th.accent), tris = [];
+  const collect = (V, PP, I) => {
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t], b = I[t + 1], c = I[t + 2], oa = a * STRIDE, part = V[oa + 13];
+      if (part === PART.GROUND) continue;
+      const za = PP[a * 3 + 2], zb = PP[b * 3 + 2], zc = PP[c * 3 + 2];
+      if (za < 0 || zb < 0 || zc < 0) continue;
+      const ob = b * STRIDE, oc = c * STRIDE;
+      const n = vec3.norm([V[oa + 3] + V[ob + 3] + V[oc + 3], V[oa + 4] + V[ob + 4] + V[oc + 4], V[oa + 5] + V[ob + 5] + V[oc + 5]]);
+      const ctr = [(V[oa] + V[ob] + V[oc]) / 3, (V[oa + 1] + V[ob + 1] + V[oc + 1]) / 3, (V[oa + 2] + V[ob + 2] + V[oc + 2]) / 3];
+      const v = vec3.norm([eye[0] - ctr[0], eye[1] - ctr[1], eye[2] - ctr[2]]);
+      const hl = ((s.highlightMask >>> part) & 1) === 1, skin = isSkin(part) && !hl;
+      if (skin && vec3.dot(n, v) < -0.05) continue;
+      let col;
+      if (skin) {
+        let base = [V[oa + 6], V[oa + 7], V[oa + 8]];
+        if (part === PART.BODY && lt !== 'none' && liveryCPU(lt, s.livery, ctr)) base = lcol;
+        const ndv = Math.abs(vec3.dot(n, v)), fres = (1 - ndv) ** 2;
+        let al = 0.24 + 0.46 * fres; if (part === PART.GLASS) al *= 0.55; if (part === PART.HEADLIGHT || part === PART.TAILLIGHT) al = 0.55;
+        col = shade(base, V[oa + 9], V[oa + 10], V[oa + 11], V[oa + 12], n, v, ctr[1], part, al);
+      } else if (hl) {
+        const nn = vec3.dot(n, v) < 0 ? vec3.scale(n, -1) : n;
+        col = shade(PART_COLOR[part] ? hexToRgb(PART_COLOR[part]) : accent, 0.15, 0.4, 0.3, 0, nn, v, Math.max(0.5, ctr[1]), part);
+      } else {
+        const nn = vec3.dot(n, v) < 0 ? vec3.scale(n, -1) : n;
+        col = shade(GHOST_METAL, 0.45, 0.42, 0, 0, nn, v, Math.max(0.5, ctr[1]), part);
+      }
+      tris.push([(za + zb + zc) / 3, PP, a, b, c, col, skin]);
+    }
+  };
+  collect(SV, P, this.mesh.shell.indices); collect(IV, IP, this.mesh.internals.indices);
+  tris.sort((p, q) => q[0] - p[0]);
+  ctx.lineWidth = 0.8;
+  for (const [, PP, a, b, c, col, skin] of tris) {
+    ctx.beginPath(); ctx.moveTo(PP[a * 3], PP[a * 3 + 1]); ctx.lineTo(PP[b * 3], PP[b * 3 + 1]); ctx.lineTo(PP[c * 3], PP[c * 3 + 1]); ctx.closePath();
+    ctx.fillStyle = col; ctx.fill();
+    if (!skin) { ctx.strokeStyle = col; ctx.stroke(); }
+  }
+};
+
 function liveryCPU(type, lv, p) {
   const w = lv.width ?? 0.2, o = lv.offset ?? 0;
   if (type === 'twin') { const x = Math.abs(p[0] - o); return x < w * 0.5 + 0.06 && x > 0.06 && p[1] > 0.55; }
@@ -415,7 +470,7 @@ function liveryCPU(type, lv, p) {
   return false;
 }
 
-function shade(base, metallic, rough, emissive, pearl, n, v, y, part) {
+function shade(base, metallic, rough, emissive, pearl, n, v, y, part, alpha = 1) {
   let b = base.map((c) => Math.pow(c, 2.2));
   const ndv = Math.max(0, vec3.dot(n, v));
   if (pearl > 0) { const s = Math.pow(1 - ndv, 1.6) * pearl * 0.7; b = [b[0] + (b[2] * 0.9 - b[0]) * s, b[1] + (b[0] * 0.85 - b[1]) * s, b[2] + (b[1] * 1.05 - b[2]) * s]; }
@@ -433,7 +488,7 @@ function shade(base, metallic, rough, emissive, pearl, n, v, y, part) {
     c *= ao;
     return Math.round(Math.pow(acesF(c * 1.15), 1 / 2.2) * 255);
   });
-  return `rgb(${out[0]},${out[1]},${out[2]})`;
+  return alpha < 1 ? `rgba(${out[0]},${out[1]},${out[2]},${alpha.toFixed(3)})` : `rgb(${out[0]},${out[1]},${out[2]})`;
 }
 
 function hexA(hex, a) { const [r, g, b] = hexToRgb(hex); return `rgba(${(r * 255) | 0},${(g * 255) | 0},${(b * 255) | 0},${a})`; }

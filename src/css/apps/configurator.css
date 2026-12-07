@@ -13,14 +13,6 @@
 .cf-banner.show { opacity: 1; transform: translate(-50%, 0); }
 .cf-lock { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 24px; background: var(--bad); color: #fff; font-weight: 700; font-size: 17px; }
 .cf-locked .cf-lock { display: flex; }
-.cf-stats { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; flex: none; }
-.cf-stat { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.cf-stat-h { display: flex; justify-content: space-between; font-size: 14px; font-weight: 300; color: var(--text3); white-space: nowrap; }
-.cf-stat-h em { font-style: normal; font-weight: 700; letter-spacing: 0; } .cf-stat-h em.up { color: var(--ok); } .cf-stat-h em.down { color: var(--bad); }
-.cf-stat-v b { font-size: 34px; font-weight: 200; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .cf-stat-v small { font-size: 13px; color: var(--text3); margin-left: 4px; }
-.cf-stat-bar { position: relative; height: 10px; background: repeating-linear-gradient(90deg, var(--tick2) 0 5px, transparent 5px 8px); overflow: hidden; }
-.cf-stat-bar i { position: absolute; left: 0; top: 0; bottom: 0; transition: width .25s var(--ease); background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 8px); }
-.cf-stat-bar i.base { color: var(--text2); } .cf-stat-bar i.new { opacity: .95; } .cf-stat-bar i.new.up { color: var(--ok); } .cf-stat-bar i.new.down { color: var(--bad); }
 
 .cf-panel { width: 780px; flex: none; display: flex; flex-direction: column; background: transparent; margin-left: 24px; }
 .cf-tabs { display: flex; gap: 4px; padding: 10px 12px 0; border-bottom: 1px solid var(--line); flex: none; overflow-x: auto; }
@@ -75,8 +67,42 @@
 .cf-preset b { font-size: 21px; color: var(--text); margin-top: 6px; } .cf-preset span { font-size: 14px; color: var(--text2); }
 .cf-setups-empty { padding: 16px 0; font-size: 17px; }
 /* x-ray colour key */
-.cf-legend { position: absolute; left: 22px; top: 92px; display: flex; flex-direction: column; gap: 4px; transition: opacity .2s; }
-.cf-legend.hide { opacity: 0; pointer-events: none; }
-.cf-leg { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 14px 0 10px; border-radius: 18px; color: var(--text3); font-size: 15px; text-align: left; }
-.cf-leg i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.cf-leg.on { background: var(--surface2); color: var(--text); }
+
+/* ---- performance strip: dyno chart + status cards (reference: dark dashboard, thin numerals, small status icons) ---- */
+.cf-perf { flex: none; height: 272px; display: grid; grid-template-columns: 1fr 1.08fr; gap: 14px; }
+.cf-dyno { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-lg); padding: 18px 22px 10px; display: flex; flex-direction: column; min-width: 0; }
+.cf-dyno-h { display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: 300; color: var(--text); }
+.cf-dyno-h .ic { color: var(--text2); }
+.cf-dyno-v { display: flex; align-items: baseline; gap: 12px; margin-top: 4px; }
+.cf-dyno-v .cf-num b, .cf-dyno-v .cf-num i { font-size: 52px; }
+.cf-dyno-s { font-size: 14px; color: var(--text3); font-weight: 300; margin-top: -2px; }
+.cf-dyno-g { flex: 1; min-height: 0; margin-top: 2px; }
+.cf-dyno-g svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.cf-dyno-g .gl { stroke: var(--text3); stroke-opacity: .35; stroke-width: 1; stroke-dasharray: 4 5; }
+.cf-dyno-g .ax { fill: var(--text3); font-size: 13px; font-weight: 300; font-family: inherit; }
+.cf-dyno-g .ax.hi { fill: var(--text2); }
+.cf-dyno-g .band { fill: var(--text); fill-opacity: .07; }
+.cf-dyno-g .ln { fill: none; stroke: var(--text); stroke-opacity: .9; stroke-width: 1.6; stroke-linejoin: round; }
+.cf-dyno-g .prev { fill: none; stroke: var(--text3); stroke-opacity: .55; stroke-width: 1.2; }
+.cf-dyno-g .tq { fill: none; stroke: var(--text2); stroke-opacity: .7; stroke-width: 1.2; stroke-dasharray: 7 6; }
+.cf-dyno-g .warn { fill: none; stroke: #ffb21a; stroke-width: 1.8; stroke-linejoin: round; }
+.cf-dyno-g .wd { fill: #ffb21a; }
+.cf-dyno-g .pd { fill: var(--text); }
+.cf-num { display: inline-flex; align-items: baseline; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cf-num b { font-weight: 200; font-size: 40px; letter-spacing: -.02em; color: var(--text); line-height: 1; }
+.cf-num i { font-style: normal; font-weight: 200; font-size: 40px; letter-spacing: -.02em; color: var(--text3); line-height: 1; }
+.cf-num small { font-size: 14px; color: var(--text3); margin-left: 6px; font-weight: 400; }
+.cf-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cf-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; flex: none; }
+.cf-pill { height: 44px; border-radius: 22px; background: var(--surface); border: 1px solid var(--edge); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 300; white-space: nowrap; overflow: hidden; padding: 0 12px; }
+.cf-pill b { font-weight: 400; color: var(--text); } .cf-pill span { color: var(--text2); }
+.cf-cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; gap: 10px; }
+.cf-card2 { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-lg); padding: 14px 16px 12px; display: flex; flex-direction: column; min-width: 0; }
+.cf-card2-h { display: flex; justify-content: space-between; align-items: center; }
+.cf-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #0b0c0e; flex: none; }
+.cf-card2-l { font-size: 15px; font-weight: 300; color: var(--text2); margin-top: 6px; white-space: nowrap; }
+.cf-card2 .cf-num { margin-top: auto; align-self: flex-end; }
+.cf-card2 .cf-num b, .cf-card2 .cf-num i { font-size: 34px; }
+.cf-card2 .cf-num small { font-size: 13px; }
+.cf-card2-h em, .cf-dyno-v em { font-style: normal; font-size: 14px; font-weight: 600; }
+.cf-card2-h em.up, .cf-dyno-v em.up { color: var(--ok); } .cf-card2-h em.down, .cf-dyno-v em.down { color: var(--bad); }
