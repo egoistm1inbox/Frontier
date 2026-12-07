@@ -122,7 +122,37 @@ export class CarView {
       ...m, mode: this.mode, time: this.time, theme: this.theme, highlightMask: this.highlightMask,
       tireHighlight: this.tireHighlight, livery: this.livery, ground: this.opts.ground, xrayShell: this.opts.xrayShell,
     });
+    this._vp = m.viewProj; this._eye = m.eye;
     this.dirty = false;
+    this._emit('frame', m);
+  }
+
+  /** 3D anchor points per part (bbox centres): { all, F, R, FL, FR, RL, RR } — +z is the nose, +x the car's left. Cached per mesh. */
+  anchors() {
+    if (this._anc && this._ancMesh === this.mesh) return this._anc;
+    const box = {}, grow = (k, x, y, z) => { const b = box[k] ||= [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (z < b[2]) b[2] = z; if (x > b[3]) b[3] = x; if (y > b[4]) b[4] = y; if (z > b[5]) b[5] = z; };
+    for (const V of [this.mesh.shell.vertices, this.mesh.internals.vertices]) {
+      for (let o = 0; o < V.length; o += STRIDE) {
+        const part = V[o + 13]; if (part === PART.GROUND) continue;
+        const x = V[o], y = V[o + 1], z = V[o + 2], fr = z >= 0 ? 'F' : 'R', lr = x >= 0 ? 'L' : 'R';
+        grow(part + ':all', x, y, z); grow(part + ':' + fr, x, y, z); grow(part + ':' + fr + lr, x, y, z);
+      }
+    }
+    const out = {};
+    for (const k in box) { const [part, key] = k.split(':'), b = box[k]; (out[part] ||= {})[key] = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2]; }
+    this._anc = out; this._ancMesh = this.mesh;
+    return out;
+  }
+  /** World point -> CSS pixels inside the canvas; `facing` is how much the point's outward side faces the camera. */
+  project(p, outward) {
+    if (!this._vp) return null;
+    const q = mat4.transformPoint(this._vp, p);
+    if (!(q[3] > 0)) return null;
+    // layout pixels (not getBoundingClientRect): the OS stage is CSS-scaled, overlays live in the unscaled space
+    const r = { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
+    let facing = 1;
+    if (outward) { const e = this._eye, d = vec3.norm([e[0] - p[0], e[1] - p[1], e[2] - p[2]]); facing = vec3.dot(vec3.norm(outward), d); }
+    return { x: (q[0] * 0.5 + 0.5) * r.width, y: (1 - (q[1] * 0.5 + 0.5)) * r.height, facing };
   }
 
   /** Render once and return a data URL of the frame (works for both backends). */

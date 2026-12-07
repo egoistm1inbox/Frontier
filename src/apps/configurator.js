@@ -11,6 +11,7 @@ import { computeStats, carGeo, makeRatios, deepMerge, PRESETS } from '../service
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const TABS = [
+  { id: 'overview', label: 'Overview', icon: 'gauge', sys: 'overview', view: 'three', ghost: false },
   { id: 'suspension', label: 'Suspension', icon: 'spring', sys: 'suspension', view: 'side', ghost: true },
   { id: 'drivetrain', label: 'Drivetrain', icon: 'drivetrain', sys: 'drivetrain', view: 'top', ghost: true },
   { id: 'gearbox', label: 'Gearbox', icon: 'gear', sys: 'gearbox', view: 'three', ghost: true },
@@ -64,7 +65,7 @@ export default class ConfiguratorApp extends App {
     useCss('configurator');
     this.V = OS.services.vehicle;
     this.draft = clone(this.V.config);
-    this.tab = 'suspension';
+    this.tab = 'overview';
     this.previewName = null;
 
     this.bar = appBar({ title: 'Tune', subtitle: this.draft.name, onBack: () => OS.wm.back(), actions: [
@@ -76,19 +77,22 @@ export default class ConfiguratorApp extends App {
 
     // viewer
     this.canvas = h('canvas', { class: 'cf-canvas' });
-    this.view = new CarView(this.canvas, { mode: 'ghost', autoRotate: true, view: 'side', maxDpr: 1.5, fov: 0.5 });
+    this.view = new CarView(this.canvas, { mode: 'solid', autoRotate: true, view: 'three', maxDpr: 1.5, fov: 0.56 });
     this.view.on('tap', ({ part }) => { const t = PART_TAB[part]; if (t) { this.setTab(t); OS.audio.uiSound('tap'); } });
-    this.modeSeg = segmented([{ value: 'solid', label: 'Solid', icon: 'car' }, { value: 'ghost', label: 'See-through', icon: 'eye' }], 'ghost', (m) => { this._mode(m); this.manualMode = true; });
-    this.viewSeg = segmented([{ value: 'three', label: '3/4' }, { value: 'side', label: 'Side' }, { value: 'front', label: 'Front' }, { value: 'rear', label: 'Rear' }, { value: 'top', label: 'Top' }], 'side', (v) => this.view.setView(v), 'cf-views');
+    this.modeSeg = segmented([{ value: 'solid', label: 'Solid', icon: 'car' }, { value: 'ghost', label: 'See-through', icon: 'eye' }], 'solid', (m) => { this._mode(m); this.manualMode = true; });
+    this.viewSeg = segmented([{ value: 'three', label: '3/4' }, { value: 'side', label: 'Side' }, { value: 'front', label: 'Front' }, { value: 'rear', label: 'Rear' }, { value: 'top', label: 'Top' }], 'three', (v) => { this.view.setView(v); this._viewName = v; this._hint(); }, 'cf-views');
     this.banner = h('div', { class: 'cf-banner' });
     this.lockBanner = h('div', { class: 'cf-lock' }, icon('lock', 22), 'Setup is locked while you are in a live race');
     this.tagEl = h('div', { class: 'cf-tag' });
     this.statsEl = h('div', { class: 'cf-perf' });
+    // 3D callouts: read-only labels pinned to the selected components, re-projected every rendered frame
+    this.callEl = h('div', { class: 'cf-callouts' });
+    this.hintEl = h('div', { class: 'cf-hint' }, icon('target', 18), 'Drag to orbit · tap a component to tune it');
+    this.view.on('frame', () => this._place());
     const viewer = h('div', { class: 'cf-viewer' },
       this.canvas,
       h('div', { class: 'cf-vtop' }, this.modeSeg, this.viewSeg),
-      this.tagEl, this.banner, this.lockBanner,
-      h('div', { class: 'cf-hint' }, icon('target', 18), 'Drag to orbit · tap a component to tune it'));
+      this.callEl, this.tagEl, this.banner, this.lockBanner, this.hintEl);
 
     // panel
     this.tabsEl = h('div', { class: 'cf-tabs' });
@@ -99,7 +103,7 @@ export default class ConfiguratorApp extends App {
     const foot = h('div', { class: 'cf-foot' }, this.changesEl, this.revertBtn, this.applyBtn);
     const panel = h('div', { class: 'cf-panel' }, this.tabsEl, this.content, foot);
 
-    this.root.append(this.bar, h('div', { class: 'cf-body' }, h('div', { class: 'cf-left' }, viewer, this.statsEl), panel));
+    this.root.append(this.bar, h('div', { class: 'cf-body' }, h('div', { class: 'cf-left' }, viewer), panel));
     this.ro = new ResizeObserver(() => { this.view.dirty = true; });
     this.ro.observe(this.canvas);
 
@@ -206,7 +210,8 @@ export default class ConfiguratorApp extends App {
     const t = TABS.find((x) => x.id === id);
     this.view.setHighlight(t.sys);
     if (!this.manualMode) { this._mode(t.ghost ? 'ghost' : 'solid'); this.modeSeg.set(t.ghost ? 'ghost' : 'solid'); }
-    if (!initial) { this.view.setView(t.view); this.viewSeg.set(t.view); }
+    if (!initial) { this.view.setView(t.view); this.viewSeg.set(t.view); this._viewName = t.view; }
+    this._hint(); this._callouts();
     this.tagEl.innerHTML = ''; this.tagEl.append(icon(t.icon, 22), h('span', null, t.label));
     this._render();
   }
@@ -216,7 +221,7 @@ export default class ConfiguratorApp extends App {
       return h('button', { class: `cf-tab ${this.tab === t.id ? 'on' : ''}`, onClick: () => this.setTab(t.id) }, icon(t.icon, 26), h('span', null, t.label), n ? h('i', { class: 'cf-tab-n' }, n) : null);
     }));
     const sc = this.content.scrollTop;
-    clear(this.content).append(...this['_' + this.tab]());
+    clear(this.content).append(...(this.tab === 'overview' ? [] : [this._summary()]), ...this['_' + this.tab]());
     this.content.scrollTop = sc;
     this._update();
   }
@@ -231,7 +236,9 @@ export default class ConfiguratorApp extends App {
       const t = TABS[i], c = this._diffs().filter((p) => p.startsWith(t.id)).length;
       let b = el.querySelector('.cf-tab-n'); if (c && !b) { b = h('i', { class: 'cf-tab-n' }); el.append(b); } if (b) { if (c) b.textContent = c; else b.remove(); }
     });
-    this._stats();
+    if (this.statsEl.isConnected) this._stats();
+    if (this.sumEl?.isConnected) this._sumFill();
+    this._callouts();
   }
   _stats() {
     const a = computeStats(this.V.config), d = computeStats(this.draft), c = this.draft;
@@ -284,6 +291,107 @@ export default class ConfiguratorApp extends App {
     }
     out.push(`<circle class="pd" cx="${X(b0.r)}" cy="${Y(b0.p)}" r="4"/><circle class="pd" cx="${X(b1.r)}" cy="${Y(b1.p)}" r="4"/>`);
     return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${out.join('')}</svg>`;
+  }
+
+  // ---- overview + per-section summary ----
+  _overview() { return [this.statsEl]; }
+  // Key figures for the open section plus the two performance scores it moves most (thin numerals, small status dots).
+  _summary() { this.sumEl = h('div', { class: 'card cf-sum' }); this._sumFill(); return this.sumEl; }
+  _sumFill() {
+    const c = this.draft, st = computeStats(c), A = computeStats(this.V.config), P = (v) => OS.settings.pressure(v, false);
+    const s = c.suspension, d = c.drivetrain, g = c.gearbox, t = c.tires, b = c.brakes, a = c.aero, e = c.engine, cap = (x) => x[0].toUpperCase() + x.slice(1);
+    const spec = {
+      suspension: [['Ride F', s.rideFront, 'mm'], ['Ride R', s.rideRear, 'mm'], ['Spring F', s.springFront, 'N/mm'], ['Spring R', s.springRear, 'N/mm']],
+      drivetrain: [['Layout', d.layout], ['Split', `${d.split}:${100 - d.split}`], ['Diff', d.diff === 'lsd' ? 'LSD' : cap(d.diff)], ['Preload', d.preload, 'Nm']],
+      gearbox: [['Gears', g.gears], ['Type', g.type === 'auto' ? 'Auto' : 'Manual'], ['Final', g.finalDrive.toFixed(2)], ['Program', cap(g.shiftMode)]],
+      tires: [['Compound', COMPOUNDS.find((x) => x.value === t.compound)?.label || t.compound], ['Width F', t.widthFront, 'mm'], ['Width R', t.widthRear, 'mm'], ['Pressure F', P(t.pressFront), OS.settings.pressure(0).replace(/^[\d.\s]+/, '')]],
+      brakes: [['Bias F', b.bias, '%'], ['Pressure', b.pressure, '%'], ['Discs', b.discs === 'carbon' ? 'Carbon' : 'Steel'], ['ABS', e.abs || 'Off']],
+      aero: [['Splitter', a.front, '%'], ['Wing', a.wing ? a.rear : 'Off', a.wing ? '%' : ''], ['Downforce', Math.round(st.downforce * 420), 'kg'], ['CdA', (0.6 + st.downforce * 0.22).toFixed(2)]],
+      engine: [['Power', st.powerHp.toFixed(1), 'hp'], ['Map', cap(e.map)], ['Boost', e.boost.toFixed(2), 'bar'], ['Limiter', e.revLimit, 'rpm']],
+    }[this.tab] || [];
+    const scores = { suspension: ['comfort', 'handling'], drivetrain: ['accel', 'stability'], gearbox: ['accel', 'topSpeed'], tires: ['handling', 'braking'], brakes: ['braking', 'stability'], aero: ['topSpeed', 'handling'], engine: ['accel', 'topSpeed'] }[this.tab] || [];
+    clear(this.sumEl).append(
+      ...spec.map(([l, v, u]) => h('div', { class: 'cf-sum-i' }, h('span', null, l), num(String(v), u))),
+      ...scores.map((k) => {
+        const S = STATS.find((x) => x.k === k), diff = st[k] - A[k], sig = Math.abs(diff) > (k === 'accel' ? 0.005 : 0.05), better = S.lower ? diff < 0 : diff > 0;
+        const unit = typeof S.unit === 'function' ? S.unit() : S.unit || '';
+        return h('div', { class: 'cf-sum-i score' }, h('span', null, h('i', { class: 'cf-dot sm', style: { background: S.c } }, icon(S.icon, 12)), S.label, sig ? h('em', { class: better ? 'up' : 'down' }, `${diff > 0 ? '+' : '−'}${S.fmt(Math.abs(diff))}`) : null), num(S.fmt(st[k]), unit));
+      }));
+  }
+
+  // ---- 3D callouts ----
+  _hint() { this.hintEl.classList.toggle('hide', this._viewName === 'top'); }
+  // Which labels to pin for the open section: [partId, anchorKey, title, detail, outward?]; corner labels only show on the camera side.
+  _callouts() {
+    const c = this.draft, st = computeStats(c), s = c.suspension, t = c.tires, b = c.brakes, d = c.drivetrain, g = c.gearbox, e = c.engine, a = c.aero;
+    const P = (v) => OS.settings.pressure(v), comp = COMPOUNDS.find((x) => x.value === t.compound)?.label || t.compound;
+    const corners = (part, fn) => [['FL', 'Front left'], ['FR', 'Front right'], ['RL', 'Rear left'], ['RR', 'Rear right']].map(([k, n]) => [part, k, n, fn(k[0] === 'F'), [k[1] === 'L' ? 1 : -1, 0, 0]]);
+    const L = {
+      overview: [[PART.ENGINE, 'all', 'Engine', `${Math.round(st.powerHp)} hp · ${e.revLimit} rpm`], [PART.DIFF, 'all', 'Drivetrain', `${d.layout} · ${d.split}:${100 - d.split}`],
+        [PART.TIRE, 'FL', 'Tyres', `${comp} · ${t.widthFront}/${t.widthRear}`, [1, 0, 0]], [PART.TIRE, 'FR', 'Tyres', `${comp} · ${t.widthFront}/${t.widthRear}`, [-1, 0, 0]], a.wing ? [PART.WING, 'all', 'Rear wing', `${a.rear}%`] : null],
+      suspension: corners(PART.SUSPENSION, (f) => `${f ? s.rideFront : s.rideRear} mm · ${f ? s.springFront : s.springRear} N/mm · ${(f ? s.camberFront : s.camberRear).toFixed(1)}°`),
+      tires: corners(PART.TIRE, (f) => `${comp} · ${f ? t.widthFront : t.widthRear} mm · ${P(f ? t.pressFront : t.pressRear)}`),
+      brakes: corners(PART.DISC, (f) => `${b.discs === 'carbon' ? 'Carbon' : 'Steel'} · ${f ? b.bias : 100 - b.bias}% bias`),
+      drivetrain: [d.layout !== 'RWD' ? [PART.DIFF, 'F', 'Front diff', `${d.split}% torque`] : null, d.layout !== 'FWD' ? [PART.DIFF, 'R', 'Rear diff', `${d.diff === 'lsd' ? 'LSD' : d.diff} · ${100 - d.split}%`] : null, d.layout === 'AWD' ? [PART.DRIVESHAFT, 'all', 'Prop shaft', 'AWD'] : null],
+      gearbox: [[PART.GEARBOX, 'all', `${g.gears}-speed ${g.type === 'auto' ? 'auto' : 'manual'}`, `Final ${g.finalDrive.toFixed(2)} · ${g.type === 'auto' ? g.shiftMode : 'paddles ' + (g.paddles ? 'on' : 'off')}`]],
+      engine: [[PART.ENGINE, 'all', 'Engine', `${Math.round(st.powerHp)} hp · ${e.boost.toFixed(2)} bar`], [PART.EXHAUST, 'all', 'Limiter', `${e.revLimit} rpm · ${e.map}`]],
+      aero: [a.wing ? [PART.WING, 'all', 'Rear wing', `${a.rear}% angle`] : null, [PART.ACCENT, 'F', 'Splitter', `${a.front}%`]],
+    }[this.tab] || [];
+    const items = L.filter(Boolean);
+    const sig = JSON.stringify(items);
+    if (sig !== this._callSig) {
+      this._callSig = sig;
+      clear(this.callEl);
+      this._calls = items.map(([part, key, title, detail, out]) => {
+        const el = h('div', { class: 'cf-call' }, h('b', null, title), h('span', null, detail));
+        const dot = h('i', { class: 'cf-call-dot' }), line = h('i', { class: 'cf-call-ln' });
+        this.callEl.append(line, dot, el);
+        return { part, key, out, el, dot, line };
+      });
+    }
+    this._place();
+  }
+  // Lay labels out beside the car: offset perpendicular to the car's on-screen long axis, past its silhouette,
+  // alternating sides for parts on the centre line, then spread apart along the axis so labels never stack.
+  _place() {
+    if (!this._calls || !this.view.mesh) return;
+    const V = this.view, anc = V.anchors(), mid = V.project([0, 0.55, 0]), A = V.project([0, 0.55, 2.2]), B = V.project([0, 0.55, -2.2]);
+    const W = this.callEl.clientWidth, H = this.callEl.clientHeight, top = this._viewName === 'top';
+    if (!mid || !A || !B) { this._calls.forEach((c) => [c.el, c.dot, c.line].forEach((e) => e.classList.add('hide'))); return; }
+    let ux = A.x - B.x, uy = A.y - B.y; const ul = Math.hypot(ux, uy);
+    if (ul < 40) { ux = 1; uy = 0; } else { ux /= ul; uy /= ul; }      // nose-on views: use horizontal as the axis
+    let px = -uy, py = ux;
+    if (Math.abs(px) > Math.abs(py) ? px < 0 : py < 0) { px = -px; py = -py; }   // + side = right / down
+    let ext = 0;
+    for (const x of [-1, 1]) for (const y of [0.05, 1.3]) for (const z of [-2.3, 2.3]) { const q = V.project([x, y, z]); if (q) ext = Math.max(ext, Math.abs((q.x - mid.x) * px + (q.y - mid.y) * py)); }
+    const horiz = Math.abs(px) > Math.abs(py), placed = [];
+    let alt = 0;
+    for (const c of this._calls) {
+      const p3 = anc[c.part]?.[c.key], q = p3 && V.project(p3, c.out);
+      const show = !!q && (!c.out || top || q.facing > -0.1);
+      for (const e of [c.el, c.dot, c.line]) e.classList.toggle('hide', !show);
+      if (!show) continue;
+      const rx = q.x - mid.x, ry = q.y - mid.y, perp = rx * px + ry * py;
+      const side = Math.abs(perp) > 14 ? Math.sign(perp) : (alt++ % 2 ? -1 : 1);
+      placed.push({ c, q, side, along: rx * ux + ry * uy });
+    }
+    const gap = horiz ? 62 : 150;    // label footprint along the axis
+    for (const sd of [-1, 1]) {
+      const g = placed.filter((p) => p.side === sd).sort((a, b) => a.along - b.along);
+      for (let k = 1; k < g.length; k++) if (g[k].along - g[k - 1].along < gap) g[k].along = g[k - 1].along + gap;
+      const shift = g.length > 1 ? (g.reduce((m, p) => m + p.along, 0) - g.reduce((m, p) => m + (p.q.x - mid.x) * ux + (p.q.y - mid.y) * uy, 0)) / g.length : 0;
+      for (const p of g) p.along -= shift;
+    }
+    for (const { c, q, side, along } of placed) {
+      const d = ext + 34;
+      let lx = mid.x + ux * along + px * side * d, ly = mid.y + uy * along + py * side * d;
+      lx = Math.max(16, Math.min(W - 16, lx)); ly = Math.max(70, Math.min(H - 70, ly));
+      c.dot.style.transform = `translate(${q.x}px, ${q.y}px)`;
+      const len = Math.hypot(lx - q.x, ly - q.y), ang = Math.atan2(ly - q.y, lx - q.x);
+      c.line.style.transform = `translate(${q.x}px, ${q.y}px) rotate(${ang}rad)`; c.line.style.width = len + 'px';
+      const tx = horiz ? (side > 0 ? '0' : '-100%') : '-50%', ty = horiz ? '-50%' : (side > 0 ? '0' : '-100%');
+      c.el.style.transform = `translate(${lx}px, ${ly}px) translate(${tx}, ${ty})`;
+    }
   }
 
   // ---- controls helpers ----

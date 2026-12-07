@@ -69,7 +69,9 @@
 /* x-ray colour key */
 
 /* ---- performance strip: dyno chart + status cards (reference: dark dashboard, thin numerals, small status icons) ---- */
-.cf-perf { flex: none; height: 272px; display: grid; grid-template-columns: 1fr 1.08fr; gap: 14px; }
+.cf-perf { display: flex; flex-direction: column; gap: 14px; }
+.cf-perf .cf-dyno { height: 282px; flex: none; }
+.cf-perf .cf-cards { height: 238px; flex: none; }
 .cf-dyno { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-lg); padding: 18px 22px 10px; display: flex; flex-direction: column; min-width: 0; }
 .cf-dyno-h { display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: 300; color: var(--text); }
 .cf-dyno-h .ic { color: var(--text2); }
@@ -106,3 +108,25 @@
 .cf-card2 .cf-num small { font-size: 13px; }
 .cf-card2-h em, .cf-dyno-v em { font-style: normal; font-size: 14px; font-weight: 600; }
 .cf-card2-h em.up, .cf-dyno-v em.up { color: var(--ok); } .cf-card2-h em.down, .cf-dyno-v em.down { color: var(--bad); }
+
+/* per-section summary (top of every section) */
+.cf-sum { display: grid; grid-template-columns: repeat(4, 1fr) repeat(2, 1.15fr); gap: 0; padding: 18px 8px; }
+.cf-sum-i { display: flex; flex-direction: column; gap: 8px; padding: 0 12px; min-width: 0; overflow: hidden; }
+.cf-sum-i > span:first-child { font-size: 14px; color: var(--text3); font-weight: 300; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+.cf-sum-i .cf-num b, .cf-sum-i .cf-num i { font-size: 28px; }
+.cf-sum-i .cf-num small { font-size: 13px; }
+.cf-sum-i.score { border-left: 1px solid var(--line); }
+.cf-sum-i em { font-style: normal; font-weight: 600; font-size: 13px; } .cf-sum-i em.up { color: var(--ok); } .cf-sum-i em.down { color: var(--bad); }
+.cf-dot.sm { width: 18px; height: 18px; }
+
+/* 3D callouts pinned to components */
+.cf-callouts { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.cf-callouts > * { position: absolute; left: 0; top: 0; will-change: transform; }
+.cf-callouts .hide { display: none; }
+.cf-call-dot { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 4px rgba(255,255,255,.14); }
+.cf-call-ln { height: 1px; background: var(--text2); opacity: .6; transform-origin: 0 0; }
+.cf-call { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: 14px; background: rgba(12, 13, 16, .72); backdrop-filter: blur(10px); border: 1px solid var(--edge); white-space: nowrap; }
+.cf-call b { font-size: 15px; font-weight: 500; color: var(--text); }
+.cf-call span { font-size: 14px; font-weight: 300; color: var(--text2); font-variant-numeric: tabular-nums; }
+[data-theme="day"] .cf-call { background: rgba(255,255,255,.8); }
+.cf-hint.hide { display: none; }
