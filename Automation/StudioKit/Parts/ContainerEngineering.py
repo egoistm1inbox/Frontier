@@ -56,6 +56,26 @@ def CornerCasting(Target, Caption, Material, Spot):
                           Inner=RoundedRectangle(0.1200, 0.0620, 0.0300), ArcSegments=5)
 
 
+def ContainerCornerCasting(Target, Caption, Material, Spot):
+    """Hollow corner casting with top/bottom twist-lock holes and real lateral access slots.
+
+    Six separately closed plates meet as a welded casting; unlike a solid block or a single
+    vertical bore, the side openings are actually cut through the casting walls.
+    """
+    x,y,z=Spot
+    for suffix,base in (('Bottom',z-.059),('Top',z+.047)):
+        Target.Profile(Caption+'.'+suffix, Material, FrameAt((x,y,base),(0,0,1),(1,0,0)),
+                       RoundedRectangle(.178,.162,.009), .012,
+                       Inner=RoundedRectangle(.120,.062,.028), ArcSegments=5)
+    for side in (-1,1):
+        Target.Profile(Caption+'.Long%d'%side,Material,FrameAt((x,y+side*.069,z),(0,side,0),(1,0,0)),
+                       RoundedRectangle(.178,.094,.004),.012,
+                       Inner=RoundedRectangle(.090,.046,.020),ArcSegments=5)
+        Target.Profile(Caption+'.End%d'%side,Material,FrameAt((x+side*.077,y,z),(side,0,0),(0,1,0)),
+                       RoundedRectangle(.138,.094,.004),.012,
+                       Inner=RoundedRectangle(.070,.046,.020),ArcSegments=5)
+
+
 def CorrugatedWall(Target, Caption, Material, Spot, Heading, Length, Height, Thick=0.0025, Pitch=0.2740,
                    Depth=0.0360, Crest=0.1020, Flank=0.0440, Margin=0.1500, Ribs=True):
     """📝 A corrugated panel: the skin, plus ONE live linear array of trapezoidal corrugations standing off it.
@@ -156,7 +176,7 @@ def ContainerShell(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Nos
     #-- the eight castings, and the posts and rails welded between them -----------------------------------
     for Index, (SignX, SignY, Level) in enumerate(
             [(X, Y, Z) for Z in (0.0590, Height - 0.0590) for Y in (-1.0, 1.0) for X in (-1.0, 1.0)]):
-        CornerCasting(Kit, 'Shell.Casting%d' % (Index + 1), Steel,
+        ContainerCornerCasting(Kit, 'Shell.Casting%d' % (Index + 1), Skin,
                       (SignX * (HalfLength - 0.0890), SignY * (HalfWidth - 0.0810), Level))
 
     for Index, (SignX, SignY) in enumerate([(X, Y) for Y in (-1.0, 1.0) for X in (-1.0, 1.0)]):
@@ -166,18 +186,22 @@ def ContainerShell(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Nos
 
     for Index, SignY in enumerate((-1.0, 1.0)):
         Beam(Kit, 'Shell.RailTop%d' % (Index + 1), Skin,
-             (-HalfLength + Rail, SignY * (HalfWidth - 0.0380), Height - 0.0640), (1.0, 0.0, 0.0),
-             Length - 2.0 * Rail, 0.0760, 0.1080, 0.0100)
+             (-HalfLength + Rail, SignY * (HalfWidth - 0.0380), Height - 0.0590), (1.0, 0.0, 0.0),
+             Length - 2.0 * Rail, 0.0760, 0.1180, 0.0060)
         #-- the bottom rail, in segments where a forklift pocket runs through it --------------------------
         Edges = [-HalfLength + Rail] + [Value for Spot in Pockets for Value in
                                         (Spot - 0.1800, Spot + 0.1800)] + [HalfLength - Rail]
         for Piece in range(len(Edges) // 2):
             Start, Finish = Edges[2 * Piece], Edges[2 * Piece + 1]
             Beam(Kit, 'Shell.RailLow%d%d' % (Index + 1, Piece + 1), Skin,
-                 (Start, SignY * (HalfWidth - 0.0340), 0.0900), (1.0, 0.0, 0.0),
-                 Finish - Start, 0.0680, 0.1240, 0.0090)
+                 (Start, SignY * (HalfWidth - 0.0340), 0.0760), (1.0, 0.0, 0.0),
+                 Finish - Start, 0.0680, 0.1520, 0.0030)
 
     for Spot in Pockets:
+        for Side in (-1, 1):
+            Kit.Block('Shell.PocketLip%d%d' % (Pockets.index(Spot)+1,Side), Skin,
+                      FrameAt((Spot, Side*(HalfWidth-.034), 0), (0,0,1), (1,0,0)),
+                      .360, .068, .028, Round=.002)
         Beam(Kit, 'Shell.Pocket%d' % (Pockets.index(Spot) + 1), Steel,
              (Spot, -HalfWidth + 0.0340, 0.0900), (0.0, 1.0, 0.0), Width - 0.0680,
              0.3600, 0.1240, 0.0090, Bore=0.0080)
@@ -195,7 +219,7 @@ def ContainerShell(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Nos
     Head_, Foot_ = HalfLength - Recess - Post, -HalfLength + (Bay + 0.0400 if Bay else Post)
     Kit.Profile('Shell.Deck', 'Plywood',
                 FrameAt((0.5 * (Head_ + Foot_), 0.0, Deck - 0.0280), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0)),
-                RoundedRectangle(Head_ - Foot_, Width - 2.0 * 0.0680, 0.0080), 0.0280, ArcSegments=4)
+                RoundedRectangle(Head_ - Foot_, Width - 0.2200, 0.0080), 0.0280, ArcSegments=4)
 
     #-- the skin. Run the walls anticlockwise so every corrugation stands outward ---------------------------
     CorrugatedWall(Kit, 'Shell.Side1', Skin, (0.0, -HalfWidth + Crest, Sill), (-1.0, 0.0, 0.0),

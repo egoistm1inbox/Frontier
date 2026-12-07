@@ -377,7 +377,7 @@ def WriteWavefront(Mesh_, Materials, ObjectPath, MaterialPath, Name, CreaseAngle
 #                                                      GLTF 2.0 GLB
 #------------------------------------------------------------------------------------------------------------------------
 
-def WriteBinaryGltf(Mesh_, Materials, Path, Name, CreaseAngle=42.0, Rig=None):
+def WriteBinaryGltf(Mesh_, Materials, Path, Name, CreaseAngle=42.0, Rig=None, Clips=None):
     """📝 GLB with one primitive per material, Y-up (the glTF convention) converted from the Z-up model.
 
        `Rig` turns the part from one mesh into a node tree: pass `(Links, [(LinkName, Mesh), ...])` and each
@@ -399,7 +399,10 @@ def WriteBinaryGltf(Mesh_, Materials, Path, Name, CreaseAngle=42.0, Rig=None):
         Align()
         Offset = len(Buffer)
         Buffer.extend(Payload)
-        Views.append({'buffer': 0, 'byteOffset': Offset, 'byteLength': len(Payload), 'target': Purpose})
+        View = {'buffer': 0, 'byteOffset': Offset, 'byteLength': len(Payload)}
+        if Purpose is not None:
+            View['target'] = Purpose
+        Views.append(View)
         return len(Views) - 1
 
     Origins = {Entry.Name: Entry.Origin for Entry in Links}
@@ -494,6 +497,41 @@ def WriteBinaryGltf(Mesh_, Materials, Path, Name, CreaseAngle=42.0, Rig=None):
     for Entry in Links:
         Nodes[Slots[Parents.get(Entry.Name)]].setdefault('children', []).append(Slots[Entry.Name])
 
+    # Bake optional standard glTF clips. Sample the same eased manifest tracks at 0.1 s,
+    # so ordinary glTF viewers can play the motion without StudioKit's runtime.
+    Animations = []
+    for Motion in Clips or []:
+        Count = max(2, int(math.ceil(Motion.Duration * 10)) + 1)
+        Times = [Motion.Duration * Index / (Count - 1) for Index in range(Count)]
+        TimeView = AddView(b''.join(struct.pack('<f', T) for T in Times), None)
+        Accessors.append({'bufferView': TimeView, 'componentType': 5126, 'count': Count,
+                          'type': 'SCALAR', 'min': [0.0], 'max': [Motion.Duration]})
+        TimeIndex = len(Accessors) - 1
+        Channels, Samplers = [], []
+        for Joint in Links:
+            if Joint.Name not in Motion.Tracks:
+                continue
+            Axis = (Joint.Axis[0], Joint.Axis[2], -Joint.Axis[1])
+            Anchor = Nodes[Slots[Joint.Name]]['translation']
+            Values = bytearray()
+            for T in Times:
+                Value = Motion.Value(Joint.Name, T)
+                if Joint.Kind == 'Revolute':
+                    Half = math.radians(Value) * .5
+                    Values.extend(struct.pack('<4f', Axis[0]*math.sin(Half), Axis[1]*math.sin(Half),
+                                              Axis[2]*math.sin(Half), math.cos(Half)))
+                else:
+                    Values.extend(struct.pack('<3f', *(Anchor[I]+Axis[I]*Value for I in range(3))))
+            View = AddView(Values, None)
+            Accessors.append({'bufferView': View, 'componentType': 5126, 'count': Count,
+                              'type': 'VEC4' if Joint.Kind == 'Revolute' else 'VEC3'})
+            Samplers.append({'input': TimeIndex, 'output': len(Accessors)-1, 'interpolation': 'LINEAR'})
+            Channels.append({'sampler': len(Samplers)-1,
+                             'target': {'node': Slots[Joint.Name],
+                                        'path': 'rotation' if Joint.Kind == 'Revolute' else 'translation'}})
+        if Channels:
+            Animations.append({'name': Motion.Name, 'samplers': Samplers, 'channels': Channels})
+
     Align()
     Document = {
         'asset': {'version': '2.0', 'generator': 'Frontier StudioKit'},
@@ -506,6 +544,8 @@ def WriteBinaryGltf(Mesh_, Materials, Path, Name, CreaseAngle=42.0, Rig=None):
         'bufferViews': Views,
         'buffers': [{'byteLength': len(Buffer)}],
     }
+    if Animations:
+        Document['animations'] = Animations
     JsonBytes = json.dumps(Document, separators=(',', ':')).encode('utf-8')
     while len(JsonBytes) % 4:
         JsonBytes += b' '

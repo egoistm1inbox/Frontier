@@ -95,6 +95,31 @@ console.log('%s %s %s %s %s %s', 'PART'.padEnd(20), 'MESHES'.padStart(7), 'MATS'
             'TRIS'.padStart(8), 'SIZE (mm, Y-up)'.padStart(22), 'VERDICT');
 console.log('-'.repeat(86));
 
+// Containers publish standard glTF animation in addition to the viewer's manifest-driven rig.
+function CheckBakedDoorAnimation(Entry, Gltf, Report) {
+  if (Entry.Department !== 'Cargo') return;
+  const Clip = Gltf.animations.find((Item) => Item.name === 'Door cycle');
+  const Schedule = (Entry.Clips || []).find((Item) => Item.Name === 'Door cycle');
+  if (!Clip || !Schedule) { Report.push('missing baked Door cycle'); return; }
+  const Links = CollectLinks(Gltf.scene);
+  ApplyPose(Links, null, 0);
+  const Mixer = new THREE.AnimationMixer(Gltf.scene);
+  Mixer.clipAction(Clip).play();
+  for (const Time of [2.5, 5.5, 8.5, 11.5]) {
+    Mixer.setTime(Time);
+    for (const [Name, Keys] of Object.entries(Schedule.Tracks)) {
+      const Link = Links.get(Name);
+      if (!Link) { Report.push('animation missing node ' + Name); continue; }
+      const Expect = new THREE.Quaternion().setFromAxisAngle(Link.Axis, TrackValue(Keys, Time)*Math.PI/180);
+      if (1 - Math.abs(Expect.dot(Link.Node.quaternion)) > 1e-5) {
+        Report.push('baked ' + Name + ' differs from manifest at ' + Time + 's');
+      }
+    }
+  }
+  Mixer.stopAllAction();
+  ApplyPose(Links, null, 0);
+}
+
 for (const Entry of Manifest.Parts) {
   const Bytes = fs.readFileSync(path.join(Root, Entry.Mesh));
   const Buffer_ = Bytes.buffer.slice(Bytes.byteOffset, Bytes.byteOffset + Bytes.byteLength);
@@ -142,6 +167,7 @@ for (const Entry of Manifest.Parts) {
         Local.push('has ' + Joints.size + ' link nodes, manifest declares ' + Entry.Links.length);
       }
       CheckClips(Entry, Gltf.scene, Local);
+      CheckBakedDoorAnimation(Entry, Gltf, Local);
       if (Math.round(Triangles) !== Entry.Triangles) Local.push('tris ' + Triangles + ' vs ' + Entry.Triangles);
       const Hover = Entry.Hover || 0;
       if (Math.abs(Box.min.y - Hover) > 1e-3) {

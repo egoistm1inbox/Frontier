@@ -7,7 +7,7 @@ import math
 from Assembly import Part, RoundedRectangle
 from Geometry import FloorFrame, FrameAt
 from Parts.Common import Beam, Outline, Section, Sleeve
-from Parts.ContainerEngineering import ContainerShell, ContainerDoors, CornerCasting, Louvre, Recess
+from Parts.ContainerEngineering import ContainerShell, ContainerDoors, Louvre, Recess
 
 # Simple stencil font: runs rather than texture planes keep the markings in the SolidArc model.
 FONT = {
@@ -68,12 +68,33 @@ def Details(kit, length, width, height, skin, code, insulated=False):
     kit.Note('Fictional identification markings; dimensions are nominal scene geometry, not a certified shipping unit.')
 
 
+def AttachDoorDetails(kit):
+    # Every leaf-mounted part, including subsequently added louvres, moves with its hinge.
+    for solid in kit.Solids:
+        if solid.Caption.startswith('Leaf1.'):
+            solid.Link='DoorLeft'
+        elif solid.Caption.startswith('Leaf2.'):
+            solid.Link='DoorRight'
+
+
+def AnimateCargoDoors(kit, length, width):
+    pivot=length/2-Recess+.070
+    for link,side in (('DoorLeft',-1),('DoorRight',1)):
+        kit.Joint(link,(pivot,side*(width/2-.131),0),(0,0,1),
+                  Limits=(-105,105),Note='hinged freight door leaf; hardware rotates with the leaf')
+    cycle=kit.Motion('Door cycle',12.0,Note='Doors open outward, pause, then close. Locking rods move with the doors; unlatching is not simulated.')
+    cycle.Track('DoorRight',[(0,0),(1,0),(4,100),(7,100),(10,0),(12,0)])
+    cycle.Track('DoorLeft', [(0,0),(2,0),(5,-100),(6.5,-100),(9.5,0),(12,0)])
+    AttachDoorDetails(kit)
+
+
 def RealDry(name,title,L,H,colour,pockets,code,bows=0):
     kit=Part(name,title,'Detailed ISO-size corrugated dry freight box · four locking bars · 8 pinned hinges · stencilled markings',
              'Closed dry-cargo container with corner castings, fork handling, door hardware and service details.')
     ContainerShell(kit,L,2.438,H,colour,Pockets=pockets,Bows=bows)
     ContainerDoors(kit,L,2.438,H,colour)
     Details(kit,L,2.438,H,colour,code)
+    AnimateCargoDoors(kit,L,2.438)
     return kit
 
 
@@ -92,6 +113,7 @@ def BuildIso10SecureStore():
     for side,tag in ((-1,1),(1,2)):
         Louvre(kit,'Leaf%d.Vent' % tag,'ContainerGreen', (face+.0385,side*.565,1.82),
                (1,0,0),.34,.23,4,Deep=.012,Blade=.018)
+    AttachDoorDetails(kit)
     return kit
 
 
@@ -133,4 +155,5 @@ def BuildIso20Refrigerated():
     kit.Block('Shell.FanMount','WeatheredSteel',FloorFrame((back-.05,-.38,1.797)),.10,.045,.09,Round=.004)
     kit.Weld('Shell.*')
     Details(kit,L,W,H,'ReeferSkin','FRTU 205130 22G1',insulated=True)
+    AnimateCargoDoors(kit,L,W)
     return kit

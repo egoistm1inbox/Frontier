@@ -9807,18 +9807,120 @@
       "Document": "Content/SolidArc/StudioKit/Iso20Freight.solidarc",
       "Mesh": "Content/Geometry/StudioKit/Iso20Freight.glb",
       "Wavefront": "Content/Geometry/StudioKit/Iso20Freight.obj",
-      "Bodies": 235,
-      "Steps": 470,
+      "Bodies": 279,
+      "Steps": 558,
       "Modifiers": 9,
       "Parameters": [],
-      "Triangles": 33188,
-      "Vertices": 35016,
+      "Triangles": 41876,
+      "Vertices": 43752,
       "Hover": 0.0,
-      "Links": [],
-      "Clips": [],
+      "Links": [
+        {
+          "Name": "DoorLeft",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            2.999,
+            -1.088,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -105.0,
+            105.0
+          ],
+          "Note": "hinged freight door leaf; hardware rotates with the leaf"
+        },
+        {
+          "Name": "DoorRight",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            2.999,
+            1.088,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -105.0,
+            105.0
+          ],
+          "Note": "hinged freight door leaf; hardware rotates with the leaf"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Door cycle",
+          "Duration": 12.0,
+          "Loop": true,
+          "Note": "Doors open outward, pause, then close. Locking rods move with the doors; unlatching is not simulated.",
+          "Tracks": {
+            "DoorRight": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ],
+              [
+                4.0,
+                100.0
+              ],
+              [
+                7.0,
+                100.0
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "DoorLeft": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.0,
+                0.0
+              ],
+              [
+                5.0,
+                -100.0
+              ],
+              [
+                6.5,
+                -100.0
+              ],
+              [
+                9.5,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
       "Extent": [
-        6058.0,
-        2440.6,
+        7111.1,
+        2504.6,
         2591.0
       ],
       "Rest": [
@@ -9828,12 +9930,12 @@
       ],
       "Minimum": [
         -3.029,
-        -1.2216,
+        -1.2416,
         0.0
       ],
       "Maximum": [
-        3.029,
-        1.219,
+        4.0821,
+        1.263,
         2.591
       ]
     },
@@ -9849,18 +9951,120 @@
       "Document": "Content/SolidArc/StudioKit/Iso40HighCubeFreight.solidarc",
       "Mesh": "Content/Geometry/StudioKit/Iso40HighCubeFreight.glb",
       "Wavefront": "Content/Geometry/StudioKit/Iso40HighCubeFreight.obj",
-      "Bodies": 233,
-      "Steps": 466,
+      "Bodies": 273,
+      "Steps": 546,
       "Modifiers": 10,
       "Parameters": [],
-      "Triangles": 35560,
-      "Vertices": 38048,
+      "Triangles": 43688,
+      "Vertices": 46208,
       "Hover": 0.0,
-      "Links": [],
-      "Clips": [],
+      "Links": [
+        {
+          "Name": "DoorLeft",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            6.066,
+            -1.088,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -105.0,
+            105.0
+          ],
+          "Note": "hinged freight door leaf; hardware rotates with the leaf"
+        },
+        {
+          "Name": "DoorRight",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            6.066,
+            1.088,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -105.0,
+            105.0
+          ],
+          "Note": "hinged freight door leaf; hardware rotates with the leaf"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Door cycle",
+          "Duration": 12.0,
+          "Loop": true,
+          "Note": "Doors open outward, pause, then close. Locking rods move with the doors; unlatching is not simulated.",
+          "Tracks": {
+            "DoorRight": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ],
+              [
+                4.0,
+                100.0
+              ],
+              [
+                7.0,
+                100.0
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "DoorLeft": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.0,
+                0.0
+              ],
+              [
+                5.0,
+                -100.0
+              ],
+              [
+                6.5,
+                -100.0
+              ],
+              [
+                9.5,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
       "Extent": [
-        12192.0,
-        2440.6,
+        13245.1,
+        2504.6,
         2896.0
       ],
       "Rest": [
@@ -9870,12 +10074,12 @@
       ],
       "Minimum": [
         -6.096,
-        -1.2216,
+        -1.2416,
         0.0
       ],
       "Maximum": [
-        6.096,
-        1.219,
+        7.1491,
+        1.263,
         2.896
       ]
     },
@@ -9891,18 +10095,120 @@
       "Document": "Content/SolidArc/StudioKit/Iso20Refrigerated.solidarc",
       "Mesh": "Content/Geometry/StudioKit/Iso20Refrigerated.glb",
       "Wavefront": "Content/Geometry/StudioKit/Iso20Refrigerated.obj",
-      "Bodies": 255,
-      "Steps": 510,
+      "Bodies": 299,
+      "Steps": 598,
       "Modifiers": 2,
       "Parameters": [],
-      "Triangles": 35852,
-      "Vertices": 36984,
+      "Triangles": 44540,
+      "Vertices": 45720,
       "Hover": 0.0,
-      "Links": [],
-      "Clips": [],
+      "Links": [
+        {
+          "Name": "DoorLeft",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            2.999,
+            -1.088,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -105.0,
+            105.0
+          ],
+          "Note": "hinged freight door leaf; hardware rotates with the leaf"
+        },
+        {
+          "Name": "DoorRight",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            2.999,
+            1.088,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -105.0,
+            105.0
+          ],
+          "Note": "hinged freight door leaf; hardware rotates with the leaf"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Door cycle",
+          "Duration": 12.0,
+          "Loop": true,
+          "Note": "Doors open outward, pause, then close. Locking rods move with the doors; unlatching is not simulated.",
+          "Tracks": {
+            "DoorRight": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ],
+              [
+                4.0,
+                100.0
+              ],
+              [
+                7.0,
+                100.0
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "DoorLeft": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.0,
+                0.0
+              ],
+              [
+                5.0,
+                -100.0
+              ],
+              [
+                6.5,
+                -100.0
+              ],
+              [
+                9.5,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
       "Extent": [
-        6058.0,
-        2438.0,
+        7111.1,
+        2504.6,
         2591.0
       ],
       "Rest": [
@@ -9912,12 +10218,12 @@
       ],
       "Minimum": [
         -3.029,
-        -1.219,
+        -1.2416,
         0.0
       ],
       "Maximum": [
-        3.029,
-        1.219,
+        4.0821,
+        1.263,
         2.591
       ]
     },
@@ -9933,18 +10239,120 @@
       "Document": "Content/SolidArc/StudioKit/Iso10SecureStore.solidarc",
       "Mesh": "Content/Geometry/StudioKit/Iso10SecureStore.glb",
       "Wavefront": "Content/Geometry/StudioKit/Iso10SecureStore.obj",
-      "Bodies": 232,
-      "Steps": 464,
+      "Bodies": 272,
+      "Steps": 544,
       "Modifiers": 11,
       "Parameters": [],
-      "Triangles": 32004,
-      "Vertices": 33484,
+      "Triangles": 40132,
+      "Vertices": 41644,
       "Hover": 0.0,
-      "Links": [],
-      "Clips": [],
+      "Links": [
+        {
+          "Name": "DoorLeft",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            1.4655,
+            -1.088,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -105.0,
+            105.0
+          ],
+          "Note": "hinged freight door leaf; hardware rotates with the leaf"
+        },
+        {
+          "Name": "DoorRight",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            1.4655,
+            1.088,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -105.0,
+            105.0
+          ],
+          "Note": "hinged freight door leaf; hardware rotates with the leaf"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Door cycle",
+          "Duration": 12.0,
+          "Loop": true,
+          "Note": "Doors open outward, pause, then close. Locking rods move with the doors; unlatching is not simulated.",
+          "Tracks": {
+            "DoorRight": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ],
+              [
+                4.0,
+                100.0
+              ],
+              [
+                7.0,
+                100.0
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "DoorLeft": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                2.0,
+                0.0
+              ],
+              [
+                5.0,
+                -100.0
+              ],
+              [
+                6.5,
+                -100.0
+              ],
+              [
+                9.5,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
       "Extent": [
-        2991.0,
-        2440.6,
+        4044.1,
+        2504.6,
         2591.0
       ],
       "Rest": [
@@ -9954,12 +10362,12 @@
       ],
       "Minimum": [
         -1.4955,
-        -1.2216,
+        -1.2416,
         0.0
       ],
       "Maximum": [
-        1.4955,
-        1.219,
+        2.5486,
+        1.263,
         2.591
       ]
     },
@@ -9975,15 +10383,71 @@
       "Document": "Content/SolidArc/StudioKit/StudioOfficeContainer.solidarc",
       "Mesh": "Content/Geometry/StudioKit/StudioOfficeContainer.glb",
       "Wavefront": "Content/Geometry/StudioKit/StudioOfficeContainer.obj",
-      "Bodies": 38,
-      "Steps": 76,
+      "Bodies": 96,
+      "Steps": 192,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 5448,
-      "Vertices": 5698,
+      "Triangles": 16036,
+      "Vertices": 16378,
       "Hover": 0.0,
-      "Links": [],
-      "Clips": [],
+      "Links": [
+        {
+          "Name": "EntryDoor",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            1.355,
+            -1.267,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -100.0,
+            0.0
+          ],
+          "Note": "outward-opening pedestrian door"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Door cycle",
+          "Duration": 12.0,
+          "Loop": true,
+          "Note": "Pedestrian door opens and closes. Auxiliary service door or hatch also moves where provided.",
+          "Tracks": {
+            "EntryDoor": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ],
+              [
+                4.0,
+                -90.0
+              ],
+              [
+                7.0,
+                -90.0
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
       "Extent": [
         6058.0,
         4748.0,
@@ -10012,20 +10476,122 @@
       "Description": "Flush wide service bay \u00b7 task lighting \u00b7 reachable controls \u00b7 low-slope loading ramp",
       "Summary": "Compact modular set workshop with a wide access bay and side entry. Conceptual and not ISO certified.",
       "Notes": [
-        "Conceptual workshop facade. Loading bay is shown closed; the side entry and ramp are modeled as static scene geometry."
+        "Conceptual workshop facade; the service panel and side entry are animated as rigid panels, not working hardware."
       ],
       "Document": "Content/SolidArc/StudioKit/WorkshopServiceContainer.solidarc",
       "Mesh": "Content/Geometry/StudioKit/WorkshopServiceContainer.glb",
       "Wavefront": "Content/Geometry/StudioKit/WorkshopServiceContainer.obj",
-      "Bodies": 44,
-      "Steps": 88,
+      "Bodies": 110,
+      "Steps": 220,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 6380,
-      "Vertices": 6654,
+      "Triangles": 18032,
+      "Vertices": 18422,
       "Hover": 0.0,
-      "Links": [],
-      "Clips": [],
+      "Links": [
+        {
+          "Name": "ServiceDoor",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -0.82,
+            -1.273,
+            2.335
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -85.0,
+            0.0
+          ],
+          "Note": "outward-upward service panel"
+        },
+        {
+          "Name": "EntryDoor",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            1.355,
+            -1.267,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -100.0,
+            0.0
+          ],
+          "Note": "outward-opening pedestrian door"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Door cycle",
+          "Duration": 12.0,
+          "Loop": true,
+          "Note": "Pedestrian door opens and closes. Auxiliary service door or hatch also moves where provided.",
+          "Tracks": {
+            "EntryDoor": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ],
+              [
+                4.0,
+                -90.0
+              ],
+              [
+                7.0,
+                -90.0
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "ServiceDoor": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ],
+              [
+                4.0,
+                -85.0
+              ],
+              [
+                7.0,
+                -85.0
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
       "Extent": [
         6058.0,
         4748.0,
@@ -10054,20 +10620,122 @@
       "Description": "Open service hatch \u00b7 shaded counter \u00b7 accessible side entry \u00b7 warm timber accents",
       "Summary": "Original container-based service kiosk with open window, counter and shaded working area.",
       "Notes": [
-        "Service hatch is shown open in its rest pose. Conceptual site module, not a certified cargo container."
+        "Service hatch and side door animate as rigid panels. Conceptual site module, not a certified cargo container."
       ],
       "Document": "Content/SolidArc/StudioKit/MarketKioskContainer.solidarc",
       "Mesh": "Content/Geometry/StudioKit/MarketKioskContainer.glb",
       "Wavefront": "Content/Geometry/StudioKit/MarketKioskContainer.obj",
-      "Bodies": 39,
-      "Steps": 78,
+      "Bodies": 101,
+      "Steps": 202,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 5608,
-      "Vertices": 5854,
+      "Triangles": 16816,
+      "Vertices": 17162,
       "Hover": 0.0,
-      "Links": [],
-      "Clips": [],
+      "Links": [
+        {
+          "Name": "EntryDoor",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            1.355,
+            -1.267,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -100.0,
+            0.0
+          ],
+          "Note": "outward-opening pedestrian door"
+        },
+        {
+          "Name": "ServiceHatch",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            -0.9,
+            -1.288,
+            2.2
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -90.0,
+            0.0
+          ],
+          "Note": "upward opening kiosk service hatch"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Door cycle",
+          "Duration": 12.0,
+          "Loop": true,
+          "Note": "Pedestrian door opens and closes. Auxiliary service door or hatch also moves where provided.",
+          "Tracks": {
+            "EntryDoor": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ],
+              [
+                4.0,
+                -90.0
+              ],
+              [
+                7.0,
+                -90.0
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "ServiceHatch": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                1.0,
+                0.0
+              ],
+              [
+                4.0,
+                -88.0
+              ],
+              [
+                7.0,
+                -88.0
+              ],
+              [
+                10.0,
+                0.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
       "Extent": [
         6058.0,
         4748.0,

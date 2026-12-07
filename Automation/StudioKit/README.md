@@ -117,7 +117,8 @@ bar).
 **Cargo** — seven replacement container assets. `Iso20Freight` (nominal body 6058 × 2438 × 2591 mm)
 and `Iso40HighCubeFreight` (12192 × 2438 × 2896 mm) feature bored corner castings, corrugated
 skins, a plywood deck, two locking rods and four pinned hinges per door leaf, forklift pockets on the
-20 ft model, fictional identification markings and vents. `Iso20Refrigerated` has insulated flat skins and
+20 ft model, fictional identification markings and vents. The perimeter rails cover the exposed floor
+and roof edges, and the rebuilt corner castings have top, bottom and side apertures. `Iso20Refrigerated` has insulated flat skins and
 a recessed machinery end with guarded condenser, intake louvre, controller and power socket;
 `Iso10SecureStore` is a compact dry storage box with door vents. These are detailed visual approximations,
 not ISO/CSC-certified equipment, functional hardware, real serial numbers or guaranteed working dimensions.
@@ -126,9 +127,16 @@ and [container technical description](https://www.containi.de/pdf/Technische-Bes
 
 Three **original site module concepts** complement the freight set: `StudioOfficeContainer` (daylit glazing
 and canopy), `WorkshopServiceContainer` (wide closed service bay and controls), and `MarketKioskContainer`
-(open counter and shade hatch). Each has a roughly 1:13 approach ramp; the geometry is static and does not
-include complete interiors, safety equipment, compliant landings or handrails. They are not accessibility
+(counter with opening shade hatch). Each has a roughly 1:13 approach ramp; the concepts do not include complete
+interiors, safety equipment, compliant landings or handrails. They are not accessibility
 certifications, construction plans or cargo-rated containers.
+
+All seven have a 12-second **Door cycle**: the four freight containers swing both door leaves; the
+site modules swing their entry doors, and the workshop service door and kiosk hatch also open. Hinges
+remain fixed to their frames while the leaf-mounted hardware follows. The Viewer autoplays the cycle;
+use Rest or the timeline controls to pause or scrub. These seven GLBs also contain a standard baked glTF
+animation, sampled from the same manifest schedule. Latch unlocking and gas struts are not simulated;
+SolidArc and OBJ remain in the closed rest pose.
 
 **Industrial** — six factory scene props adapted (not copied as-is) from the
 [industrial factory systems](https://github.com/streamlinkinbox/Frontier/blob/arena%2F2878f9b6-frontier/src/world/industrialFactorySystems.ts)

@@ -277,7 +277,8 @@ def Main():
                 Faults.append('%d solid(s) are not closed: %s' % (len(Leaks), ', '.join(Leaks[:4])))
                 FaultCount += 1
             MeshKit.WriteBinaryGltf(Mesh, StudioFinishes, MeshRoot / ('%s.glb' % Kit.Name), Kit.Name,
-                                    Options.crease, (Kit.Links, Kit.LinkMeshes()) if Kit.Links else None)
+                                    Options.crease, (Kit.Links, Kit.LinkMeshes()) if Kit.Links else None,
+                                    Clips=Kit.Clips if Department == 'Cargo' else None)
             Vertices, Triangles = MeshKit.WriteWavefront(
                 Mesh, StudioFinishes, MeshRoot / ('%s.obj' % Kit.Name), MeshRoot / ('%s.mtl' % Kit.Name),
                 Kit.Name, Options.crease)
