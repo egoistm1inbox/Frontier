@@ -179,6 +179,17 @@ def SweptPoses(Kit, Samples=5):
         for Step in range(Samples):
             Time = Motion.Duration * Step / float(Samples)
             Poses.append(('%s@%.1fs' % (Motion.Name, Time), Motion, Time))
+    # Fan sliders can select pitch/yaw independently, beyond the demo clip's sampled path.
+    # Sample their full range for floor and extent checks, with a small conservative envelope below.
+    if all(Kit.LinkOf(Name) for Name in ('Yaw', 'Pitch', 'Rotor')):
+        class AimPose:
+            def __init__(self, Yaw, Pitch):
+                self.Values = {'Yaw': Yaw, 'Pitch': Pitch, 'Rotor': 0}
+            def Value(self, Name, Time):
+                return self.Values.get(Name, 0.0)
+        for Yaw in (-35, -17.5, 0, 17.5, 35):
+            for Pitch in (-15, 0, 15):
+                Poses.append(('aim %s/%s' % (Yaw,Pitch), AimPose(Yaw,Pitch), 0))
     return Poses
 
 
@@ -262,6 +273,10 @@ def Main():
                     FaultCount += 1
                 Low = tuple(min(Low[Axis], Near[Axis]) for Axis in range(3))
                 High = tuple(max(High[Axis], Far[Axis]) for Axis in range(3))
+            if all(Kit.LinkOf(Name) for Name in ('Yaw', 'Pitch', 'Rotor')):
+                # Covers between-grid arc extrema without altering the floor contact plane.
+                Low = (Low[0]-.012, Low[1]-.012, Low[2])
+                High = (High[0]+.012, High[1]+.012, High[2]+.012)
             #-- Contract: a part sits exactly on the plane it declares, so it drops into a scene with no
             #   fix-up transform. Standing props declare nothing and land on z = 0; a pendant declares the
             #   clearance it hangs at, because a luminaire resting its lens on the floor is the wrong

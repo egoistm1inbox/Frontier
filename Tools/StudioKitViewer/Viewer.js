@@ -113,6 +113,7 @@ const State = {
   Clip: null,                  // the clip being played, or null for the rest pose
   Time: 0,
   Playing: false,
+  AimOverride: null,           // manual fan yaw/pitch, null follows the animation
 };
 
 const WireMaterial = new THREE.MeshBasicMaterial({ color: 0x8fb4e8, wireframe: true, transparent: true, opacity: 0.3 });
@@ -204,7 +205,8 @@ function TrackValue(Keys, Time, Interpolation) {
 
 function ApplyPose(Clip, Time) {
   for (const [Name, Link] of State.Links) {
-    const Value = Clip ? TrackValue(Clip.Tracks[Name], Time, Clip.Interpolation) : 0;
+    let Value = Clip ? TrackValue(Clip.Tracks[Name], Time, (Clip.TrackInterpolations || {})[Name] || Clip.Interpolation) : 0;
+    if (State.AimOverride && Object.hasOwn(State.AimOverride, Name)) Value = State.AimOverride[Name];
     if (Link.Kind === 'Prismatic') {
       Link.Node.position.copy(Link.Rest).addScaledVector(Link.Axis, Value);
       Link.Node.quaternion.identity();
@@ -219,6 +221,8 @@ function DrawMotion(Entry) {
   const Panel = Element('Motion');
   const Clips = (Entry && Entry.Clips) || [];
   Panel.classList.toggle('Hidden', !Clips.length);
+  State.AimOverride = null;
+  Element('FanAim').replaceChildren();
   if (!Clips.length) return;
   const Row = Element('MotionClips');
   Row.innerHTML = '';
@@ -237,11 +241,58 @@ function DrawMotion(Entry) {
   Clock.className = 'Clock';
   Clock.id = 'MotionClock';
   Row.appendChild(Clock);
+  if (['PedestalSetFan', 'FloorTurboFan', 'LargeDrumSetFan'].includes(Entry.Name)) DrawFanAim(Entry);
   // Signals, container doors and fans demonstrate their motion without an extra click.
   PlayClip(Clips.find((Clip) => ['Signal cycle', 'Door cycle', 'Fan running'].includes(Clip.Name)) || null);
 }
 
+function DrawFanAim(Entry) {
+  const Container = Element('FanAim');
+  for (const Name of ['Yaw', 'Pitch']) {
+    const Joint = (Entry.Links || []).find((Item) => Item.Name === Name);
+    if (!Joint) continue;
+    const Label = document.createElement('label');
+    const Title = document.createElement('span');
+    Title.textContent = Name;
+    const Slider = document.createElement('input');
+    Slider.type = 'range';
+    Slider.min = Joint.Limits[0];
+    Slider.max = Joint.Limits[1];
+    Slider.step = '1';
+    Slider.value = '0';
+    Slider.dataset.aim = Name;
+    Slider.setAttribute('aria-label', Name + ' angle');
+    const Value = document.createElement('output');
+    Value.dataset.aimValue = Name;
+    Value.textContent = '0°';
+    Slider.addEventListener('input', () => {
+      if (!State.AimOverride) {
+        State.AimOverride = {};
+        for (const Axis of ['Yaw', 'Pitch']) {
+          State.AimOverride[Axis] = State.Clip ? TrackValue(State.Clip.Tracks[Axis], State.Time,
+              (State.Clip.TrackInterpolations || {})[Axis] || State.Clip.Interpolation) : 0;
+        }
+      }
+      State.AimOverride[Name] = Number(Slider.value);
+      ApplyPose(State.Clip, State.Time);
+      DrawMotionClock();
+    });
+    Label.append(Title, Slider, Value);
+    Container.appendChild(Label);
+  }
+  const Auto = document.createElement('button');
+  Auto.textContent = 'Auto aim';
+  Auto.title = 'Return pitch and yaw to the animation';
+  Auto.addEventListener('click', () => {
+    State.AimOverride = null;
+    ApplyPose(State.Clip, State.Time);
+    DrawMotionClock();
+  });
+  Container.appendChild(Auto);
+}
+
 function PlayClip(Clip) {
+  State.AimOverride = null;
   State.Clip = Clip;
   State.Time = 0;
   State.Playing = Boolean(Clip);
@@ -260,6 +311,13 @@ function DrawMotionClock() {
   Element('MotionFill').style.width = (Fraction * 100).toFixed(1) + '%';
   const Clock = Element('MotionClock');
   if (Clock) Clock.textContent = Clip ? State.Time.toFixed(1) + ' / ' + Clip.Duration.toFixed(1) + ' s' : '';
+  for (const Input of Element('FanAim').querySelectorAll('input[data-aim]')) {
+    const Name = Input.dataset.aim;
+    const Angle = State.AimOverride ? State.AimOverride[Name] : Clip
+      ? TrackValue(Clip.Tracks[Name], State.Time, (Clip.TrackInterpolations || {})[Name] || Clip.Interpolation) : 0;
+    Input.value = Angle;
+    Element('FanAim').querySelector('[data-aim-value="' + Name + '"]').textContent = Math.round(Angle) + '°';
+  }
 }
 
 Element('MotionBar').addEventListener('pointerdown', (Event_) => {

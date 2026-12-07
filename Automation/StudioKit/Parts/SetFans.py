@@ -1,12 +1,12 @@
 """Reference-led production fans: real open grilles, pitched blades and isolated spinning rotors.
 
-Coordinates are metres, Z up, and the air axis is Y. Every guard is fixed to the enclosure; only the
-impeller and its shaft rotate. Dimensions are illustrative visual geometry, not a certified fan guard.
+Coordinates are metres, Z up, and the air axis is Y. Guards and motor follow the pitch/yaw head;
+the impeller spins inside it. Dimensions are illustrative visual geometry, not certified hardware.
 """
 import math
 
 from Assembly import Part
-from Geometry import FloorFrame, FrameAt, PolygonLoop
+from Geometry import CircleLoop, FloorFrame, FrameAt, PolygonLoop
 from Parts.Common import Beam, Outline, Sleeve
 
 
@@ -18,10 +18,7 @@ def Rotor(kit, radius, axis_z, count):
     """Swept, pitched lofted blades rooted on hub facets and clear of the duct."""
     hub=.24*radius
     # Between the fixed front and rear grilles: rotor occupies y=-.054..+.054.
-    kit.Joint('Rotor',(0,0,axis_z),(0,1,0),Limits=(0,2160),Note='impeller and shaft')
-    clip=kit.Motion('Fan running',2.0,Interpolation='Linear',
-                    Note='Constant 180 rpm demonstration; no airflow or motion blur is simulated.')
-    clip.Track('Rotor',[(0,0),(2,2160)])
+    kit.Joint('Rotor',(0,0,axis_z),(0,1,0),Parent='Pitch',Limits=(0,12960),Note='impeller and shaft')
     with kit.On('Rotor'):
         kit.Cylinder('Rotor.Hub',DARK,FrameAt((0,-.055,axis_z),(0,1,0)),hub,.11,Segments=40)
         kit.Cylinder('Rotor.Shaft','BrushedSteel',FrameAt((0,.055,axis_z),(0,1,0)),.0115,.053,Segments=20)
@@ -112,110 +109,196 @@ def Head(kit, radius, z, depth, shell, spokes=48, blade_count=5):
 
 
 
-def ShellFootBracket(kit, tag, r, z, sx, y, width, drop):
-    """Form a saddle against the actual faceted drum, with a flat lower mounting seat.
 
-    Its curved top follows the shell's five-degree polygon facets instead of a block
-    penetrating the cylinder. Two fastener heads sit outside the end face of the pad.
-    """
-    angles=(45,50,55)
-    base=z-r*math.sin(math.radians(55))-drop
-    edge=[(sx*r*math.cos(math.radians(a)), r*math.sin(math.radians(a))) for a in angles]
-    points=edge+[(edge[-1][0],z-base),(edge[0][0],z-base)]
-    kit.Profile(tag+'.Saddle',BLACK,FrameAt((0,y-width/2,z),(0,1,0),(1,0,0)),
-                Outline(points),width)
-    x=sx*r*math.cos(math.radians(50))
-    outward=1 if y>0 else -1
-    faces=(outward,-outward) if tag.startswith('Stand.') else (outward,)
-    for face in faces:
-        for i,dx in enumerate((-.010,.010)):
-            kit.Cylinder(tag+'.Bolt%d%d'%(face,i),'BrushedSteel',
-                         FrameAt((x+dx,y+face*width/2,base+.009),(0,face,0)),
-                         .0045,.004,Segments=16)
-    return x,base
+def AimRig(kit,z):
+    """Independent yaw, pitch and rotor axes; the head and rotor travel with both pivots."""
+    kit.Joint('Yaw',(0,0,0),(0,0,1),Limits=(-35,35),Note='turntable yaw')
+    kit.Joint('Pitch',(0,0,z),(1,0,0),Parent='Yaw',Limits=(-15,15),Note='head tilt in the yoke')
 
 
-def SlopedRoundLeg(kit, tag, top, bottom_x, sole_z=.025):
-    """Angled round leg with horizontal, mitred contact faces and a ground-flat rubber boot."""
-    x,y,top_z=top
-    dx_dz=(bottom_x-x)/(sole_z-top_z)
-    stretch=math.sqrt(1+dx_dz*dx_dz)
-    phase = 0 if bottom_x > x else math.pi
-    def ring(cx, radius):
-        return PolygonLoop([(cx+radius*stretch*math.cos(phase+math.tau*i/20),
-                             y+radius*math.sin(phase+math.tau*i/20)) for i in range(20)])
-    kit.Loft(tag+'.Tube',BLACK,FloorFrame(),[(ring(bottom_x,.013),sole_z),(ring(x,.013),top_z)],MatchVertices=True)
-    ground_x=bottom_x+dx_dz*(0-sole_z)
-    kit.Loft(tag+'.Boot','ConeRubber',FloorFrame(),
-             [(ring(ground_x,.019),0),(ring(bottom_x,.013),sole_z)],MatchVertices=True)
+def AimAnimation(kit):
+    clip=kit.Motion('Fan running',12.0,
+                    Note='180 rpm rotor, with slow yaw and pitch demonstration; no airflow or motion blur.')
+    clip.Track('Rotor',[(0,0),(12,12960)],Interpolation='Linear')
+    clip.Track('Yaw',[(0,0),(3,35),(9,-35),(12,0)])
+    clip.Track('Pitch',[(0,0),(3,12),(6,-12),(9,12),(12,0)])
 
 
-def SlopedSquareArm(kit, tag, x0, x1, y, bottom, top):
-    """A square strut, mitred flat onto a bolted footplate and the curved-shell saddle."""
-    def section(x):
-        corners=[(x-.0225,y-.0225),(x+.0225,y-.0225),
-                 (x+.0225,y+.0225),(x-.0225,y+.0225)]
-        if x0 > x1:
-            corners=corners[1:]+corners[:1]
-        return PolygonLoop(corners)
-    kit.Loft(tag,BLACK,FloorFrame(),[(section(x0),bottom),(section(x1),top)],MatchVertices=True)
+def BearingAndYoke(kit, r, z, depth, base_top):
+    """A bored vertical turntable, a cross member and bored side plates for the tilt pivots."""
+    # The entire head fits above the crossbar at every allowed tilt, including the rims.
+    swept=math.hypot(r+.005,depth/2+.013)
+    bar_top=z-swept-.035
+    bar_bottom=bar_top-.027
+    assert bar_bottom>base_top+.025
+    kit.Cylinder('Yaw.BaseFlange',BLACK,FloorFrame((0,0,base_top)),.072,.008,Inner=.0127,Segments=48)
+    for i in range(4):
+        a=math.tau*(i+.5)/4
+        kit.Cylinder('Yaw.FlangeBolt%d'%i,'BrushedSteel',
+                     FloorFrame((.050*math.cos(a),.050*math.sin(a),base_top+.008)),.005,.004,Segments=16)
+    Sleeve(kit,'Yaw.Bearing',(0,0,base_top+.008),(0,0,1),.0127,.034,
+           bar_bottom-base_top-.013,DARK,.002,36)
+    with kit.On('Yaw'):
+        kit.Cylinder('Yaw.Spindle','BrushedSteel',FloorFrame((0,0,base_top)),.012,bar_bottom-base_top,Segments=24)
+        # The crossbar abuts the inner faces of both upright plates.
+        kit.Block('Yoke.Crossbar',BLACK,FloorFrame((0,0,bar_bottom)),2*(r+.029),.070,.027,Round=0)
+        for sx in (-1,1):
+            # Profile local x is vertical; local y is the fore-aft direction.
+            low=bar_bottom-z
+            outline=[(low,-.035),(bar_top-z,-.035),(-.095,-.034),(-.050,-.041),
+                     (-.025,-.047),(.030,-.047),(.052,-.033),(.060,-.016),
+                     (.060,.016),(.052,.033),(.030,.047),(-.025,.047),
+                     (-.050,.041),(-.095,.034),(bar_top-z,.035),(low,.035)]
+            kit.Profile('Yoke.Side%d'%sx,BLACK,FrameAt((sx*(r+.029),0,z),(sx,0,0),(0,0,1)),
+                        Outline(outline),.012,Inner=CircleLoop(.0115,24))
+            Sleeve(kit,'Yoke.Washer%d'%sx,(sx*(r+.041),0,z),(sx,0,0),.0115,.019,.006,
+                   'BrushedSteel',.001,24)
+    return bar_bottom
+
+
+def HeadPivots(kit, r, z):
+    """Curved shell saddles, fixing heads, tilt studs and hand knobs travel with the head."""
+    with kit.On('Pitch'):
+        for sx in (-1,1):
+            angles=(-10,-5,0,5,10)
+            edge=[(sx*r*math.cos(math.radians(a)),-r*math.sin(math.radians(a))) for a in angles]
+            reach=sx*(r+.018)
+            outline=edge+[(reach,edge[-1][1]),(reach,edge[0][1])]
+            kit.Profile('Tilt.Saddle%d'%sx,BLACK,FrameAt((0,-.036,z),(0,1,0),(1,0,0)),
+                        Outline(outline),.072)
+            for iy in (-1,1):
+                for iz in (-1,1):
+                    kit.Cylinder('Tilt.Fix%d%d%d'%(sx,iy,iz),'BrushedSteel',
+                                 FrameAt((reach,iy*.022,z+iz*.030),(sx,0,0)),.004,.003,Segments=16)
+            kit.Cylinder('Tilt.Pin%d'%sx,'BrushedSteel',FrameAt((reach,0,z),(sx,0,0)),
+                         .0095,.029,Segments=24)
+            kit.Prism('Tilt.Knob%d'%sx,DARK,FrameAt((sx*(r+.047),0,z),(sx,0,0),(0,0,1)),
+                      .026,12,.014,Phase=math.pi/12)
+            kit.Cylinder('Tilt.KnobCap%d'%sx,'BrushedSteel',FrameAt((sx*(r+.061),0,z),(sx,0,0)),
+                         .009,.002,Segments=20)
+
+
+def FloorStand(kit):
+    """Four outriggers and rubber pads supporting the fixed turntable hub."""
+    kit.Cylinder('Stand.Hub',DARK,FloorFrame((0,0,.015)),.09,.020,Segments=32)
+    for i in range(4):
+        a=math.pi/4+math.pi/32+i*math.pi/2
+        v=(math.cos(a),math.sin(a),0)
+        start=.09*math.cos(math.pi/32)
+        Beam(kit,'Stand.Outrigger%d'%i,BLACK,(start*v[0],start*v[1],.025),v,
+             .36-start,.014,.020,Round=0)
+        kit.Cylinder('Stand.Pad%d'%i,'ConeRubber',FloorFrame((.342*v[0],.342*v[1],0)),
+                     .034,.015,Segments=24)
+        # Rounded foot-plate on top of the leg, a visible mechanical end fitting.
+        kit.Cylinder('Stand.PadBolt%d'%i,'BrushedSteel',FloorFrame((.342*v[0],.342*v[1],.035)),
+                     .005,.004,Segments=16)
+    return .035
+
+
+def PedestalControls(kit):
+    """A clamped control pod with a standoff and face-mounted speed selector."""
+    Sleeve(kit,'Control.Clamp',(0,0,.648),(0,0,1),.0242,.035,.038,DARK,.002,32)
+    Sleeve(kit,'Control.ClampLower',(0,0,.641),(0,0,1),.0242,.032,.007,BLACK,.001,32)
+    Sleeve(kit,'Control.ClampUpper',(0,0,.686),(0,0,1),.0242,.032,.007,BLACK,.001,32)
+    for sx in (-1,1):
+        kit.Cylinder('Control.ClampScrew%d'%sx,'BrushedSteel',FrameAt((sx*.035,0,.667),(sx,0,0)),
+                     .004,.003,Segments=16)
+    kit.Cylinder('Control.Standoff',BLACK,FrameAt((0,.035,.667),(0,1,0)),.014,.022,Segments=20)
+    kit.Block('Control.Housing',DARK,FloorFrame((0,.081,.608)),.082,.048,.125,Round=.014)
+    kit.Cylinder('Control.DialBezel','BrushedSteel',FrameAt((0,.105,.684),(0,1,0)),.020,.003,Segments=32)
+    kit.Cylinder('Control.Dial',BLACK,FrameAt((0,.108,.684),(0,1,0)),.016,.007,Segments=32)
+    for sx in (-1,1):
+        for level in (.625,.715):
+            kit.Cylinder('Control.FaceScrew%d%s'%(sx,level),'BrushedSteel',
+                         FrameAt((sx*.027,.105,level),(0,1,0)),.003,.002,Segments=12)
+    for i in range(3):
+        kit.Cylinder('Control.Indicator%d'%i,'BrushedSteel',FrameAt(((i-1)*.018,.105,.638),(0,1,0)),
+                     .0035,.002,Segments=12)
+
+
+def CarryHandle(kit,r,z):
+    """One radiused tubular handle with curved saddles and a fitted rubber grip."""
+    with kit.On('Pitch'):
+        def point(angle):
+            return r*math.cos(math.radians(angle)),r*math.sin(math.radians(angle))
+        p75,p80,p85=point(75),point(80),point(85)
+        middle1=tuple((p75[i]+p80[i])/2 for i in (0,1))
+        middle2=tuple((p80[i]+p85[i])/2 for i in (0,1))
+        top=z+max(middle1[1],p80[1],middle2[1])+.006
+        for sx in (-1,1):
+            # Short pads match the shell's facet segments and leave a low-profile flat seat.
+            edge=[(sx*x,-height) for x,height in (middle1,p80,middle2)]
+            outline=edge+[(edge[-1][0],z-top),(edge[0][0],z-top)]
+            kit.Profile('Carry.Saddle%d'%sx,BLACK,FrameAt((0,-.020,z),(0,1,0),(1,0,0)),
+                        Outline(outline),.040)
+            x=sx*r*math.cos(math.radians(80))
+            for dy in (-1,1):
+                kit.Cylinder('Carry.Screw%d%d'%(sx,dy),'BrushedSteel',
+                             FrameAt((x,dy*.020,top-.003),(0,dy,0)),.0025,.003,Segments=16)
+        half=r*math.cos(math.radians(80)); bend=.028
+        points=[(-half,0,top),(-half,0,top+.055)]
+        for i in range(1,7):
+            a=math.pi-math.pi*i/12
+            points.append((-half+bend+bend*math.cos(a),0,top+.055+bend*math.sin(a)))
+        points.append((half-bend,0,top+.055+bend))
+        for i in range(1,7):
+            a=math.pi/2-math.pi*i/12
+            points.append((half-bend+bend*math.cos(a),0,top+.055+bend*math.sin(a)))
+        points.append((half,0,top))
+        kit.Pipe('Carry.Frame',BLACK,points,.009,Segments=18)
+        span=half-bend-.003
+        Sleeve(kit,'Carry.Grip',(-span,0,top+.055+bend),(1,0,0),.0092,.013,2*span,
+               'ConeRubber',.001,24)
 
 
 def BuildPedestalSetFan():
-    """Slim, dark, circular pedestal fan like the reference's restrained upright silhouette."""
     r,z,d=.310,1.27,.18
     kit=Part('PedestalSetFan','Slim Pedestal Production Fan',
-             'Slim black pedestal fan · dense radial grille · five pitched blades · rear motor · animated rotor',
-             'A clean, compact pedestal fan inspired by the black radial-grille reference.')
-    # Round weighted foot and tubular column; no separate parts poke through the floor.
-    kit.Cylinder('Stand.Foot',DARK,FloorFrame((0,.23,0)),.275,.022,Segments=64)
-    kit.Cylinder('Stand.Column',BLACK,FloorFrame((0,.23,.022)),.024,z-r*.30-.06-.022,Segments=28)
-    Sleeve(kit,'Stand.BaseCollar',(0,.23,.022),(0,0,1),.0242,.038,.032,DARK,.002,28)
-    kit.Block('Stand.Saddle',BLACK,FloorFrame((0,.23,z-r*.30-.06)),.09,.10,.06,Round=.012)
-    Head(kit,r,z,d,BLACK,spokes=56,blade_count=5)
-    kit.Block('Control.Housing',DARK,FloorFrame((0,.279,.62)),.085,.05,.12,Round=.012)
-    kit.Cylinder('Control.Dial','BrushedSteel',FrameAt((0,.304,.685),(0,1,0)),.021,.012,Segments=24)
+             'Pedestal fan · enclosed motor · clamped controls · adjustable pitch and yaw',
+             'A pedestal fan with a bored tilt yoke and a swivelling bearing.')
+    AimRig(kit,z)
+    bar_bottom=z-math.hypot(r+.005,d/2+.013)-.035-.027
+    column_top=bar_bottom-.075
+    kit.Cylinder('Stand.Foot',DARK,FloorFrame((0,0,0)),.275,.022,Segments=64)
+    kit.Cylinder('Stand.Column',BLACK,FloorFrame((0,0,.022)),.024,column_top-.022,Segments=28)
+    Sleeve(kit,'Stand.BaseCollar',(0,0,.022),(0,0,1),.0242,.038,.032,DARK,.002,28)
+    PedestalControls(kit)
+    BearingAndYoke(kit,r,z,d,column_top)
+    HeadPivots(kit,r,z)
+    with kit.On('Pitch'):
+        Head(kit,r,z,d,BLACK,spokes=56,blade_count=5)
+    AimAnimation(kit)
     return kit
 
 
 def BuildFloorTurboFan():
-    """Wooden cylindrical floor fan with fine black guards, based on the supplied timber images."""
-    r,z,d=.300,.365,.30
+    r,z,d=.300,.510,.30
     kit=Part('FloorTurboFan','Walnut Drum Floor Production Fan',
-             'Warm walnut drum · fine black circular grille · four splayed feet · five pitched blades',
-             'A compact floor wind machine inspired by the supplied timber-drum fan.')
-    Head(kit,r,z,d,'FanWalnut',spokes=48,blade_count=5)
-    for sx in (-1,1):
-        for sy in (-1,1):
-            tag='Leg%d%d'%(sx,sy)
-            y=sy*.085
-            x,top=ShellFootBracket(kit,tag,r,z,sx,y,.070,.018)
-            SlopedRoundLeg(kit,tag,(x,y,top),sx*.250)
+             'Walnut-coloured drum · four outrigger feet · tilting yoke · swivelling bearing',
+             'A compact drum fan with a braced, adjustable floor stand.')
+    AimRig(kit,z)
+    base=FloorStand(kit)
+    BearingAndYoke(kit,r,z,d,base)
+    HeadPivots(kit,r,z)
+    with kit.On('Pitch'):
+        Head(kit,r,z,d,'FanWalnut',spokes=48,blade_count=5)
+    AimAnimation(kit)
     return kit
 
 
 def BuildLargeDrumSetFan():
-    """Larger black set wind machine with a restrained industrial yoke and exposed motor behind the ring."""
-    r,z,d=.445,.64,.24
+    r,z,d=.445,.720,.24
     kit=Part('LargeDrumSetFan','Industrial Drum Set Wind Machine',
-             'Black metal ring · eight broad pitched blades · rear motor · radial safety grille · low yoke',
-             'A larger production fan inspired by the ring-framed industrial motor reference.')
-    kit.Block('Stand.Base',DARK,FloorFrame((0,.08,0)),1.0,.43,.045,Round=.030)
-    for sx in (-1,1):
-        # A mitered arm lands on a bolted plate rather than spearing into the base.
-        x0,y=sx*.40,.05
-        kit.Block('Stand.FootPlate%d'%sx,BLACK,FloorFrame((x0,y,.045)),.13,.14,.006,Round=.004)
-        for ix in (-1,1):
-            for iy in (-1,1):
-                kit.Cylinder('Stand.FootBolt%d%d%d'%(sx,ix,iy),'BrushedSteel',
-                             FloorFrame((x0+ix*.046,y+iy*.048,.051)),.006,.004,Segments=16)
-        x1,top=ShellFootBracket(kit,'Stand.Mount%d'%sx,r,z,sx,y,.080,.025)
-        SlopedSquareArm(kit,'Stand.Arm%d'%sx,x0,x1,y,.051,top)
-    Head(kit,r,z,d,BLACK,spokes=48,blade_count=8)
-    top_base=z+math.sqrt(r*r-(.09-.0125)**2)
-    for sx in (-1,1):
-        kit.Block('Carry.Post%d'%sx,BLACK,FloorFrame((sx*.09,.035,top_base)),.025,.04,.085,Round=.002)
-    kit.Block('Carry.Grip',BLACK,FloorFrame((0,.035,top_base+.085)),.20,.04,.026,Round=.004)
+             'Guarded metal drum · bolted turntable · side tilt locks · rounded carry handle',
+             'A large production fan with a swivelling yoke and independently tilting head.')
+    AimRig(kit,z)
+    kit.Block('Stand.Base',DARK,FloorFrame((0,0,0)),1.0,.48,.045,Round=.030)
+    BearingAndYoke(kit,r,z,d,.045)
+    HeadPivots(kit,r,z)
+    with kit.On('Pitch'):
+        Head(kit,r,z,d,BLACK,spokes=48,blade_count=8)
+    CarryHandle(kit,r,z)
+    AimAnimation(kit)
     return kit
 
 

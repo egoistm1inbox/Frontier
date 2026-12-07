@@ -51,13 +51,17 @@ base, quick-release plate and a live centre-column parameter), `CameraSliderRail
 motorised slider — twin rods over a telescoping inner rail, stepper motor, wheeled carriage and three
 splayed stands).
 
-**Lighting** — three redesigned animated set wind machines: `PedestalSetFan` (slim dark pedestal),
-`FloorTurboFan` (walnut-coloured drum on splayed feet), and `LargeDrumSetFan` (large black production
-fan on a low yoke). These are inspired by the user's supplied references: pitched lofted blades rotate
-independently of the fixed front and rear radial-wire guards and motor; the shaft fits inside the motor's bore. The drum feet have curved saddles and ground-flat rubber boots, and the industrial arms sit
-on bolted mounting plates. The viewer and baked GLB clips spin the blades at a constant 180 rpm
-for a visible demonstration, not as a claim about an actual motor. These are visual props,
-not certified guards or airflow simulations; the walnut finish is a colour, not a photographic wood texture.
+**Lighting** — three animated set wind machines: `PedestalSetFan` (pedestal with a clamped control pod),
+`FloorTurboFan` (walnut-coloured drum with four outrigger feet) and `LargeDrumSetFan` (black industrial
+fan with a radiused carry handle). Each has a bored turntable and side-pivot yoke with saddles, washers,
+pins, fasteners and tilt knobs. The head tilts ±15° and turns ±35°; the rotor, motor and guards follow the
+head, while the base remains fixed. The Viewer plays a combined yaw/pitch/spin demo and provides independent
+Yaw and Pitch sliders plus **Auto aim**. The baked GLBs include the same 12-second motion and a constant
+180 rpm rotor, deliberately slow for a visible demonstration. Inspired by the supplied images and the
+[Air King pedestal fan manual](https://www.airkinglimited.com/wp-content/uploads/2020/09/QuietPedIO1.pdf)
+and [Schaefer oscillating fan manual](https://media.tractorsupply.com/is/content/TractorSupplyCompany/tsc/product/1/42/98/13/1429813_Man1.pdf).
+These are visual props, not certified guards, load-rated lifting hardware, working gearboxes or airflow
+simulations; the walnut finish is a solid colour, not a photographic wood texture.
 The rest of the lighting kit includes `FresnelSpotLight` (2 kW tungsten: stepped fresnel lens, barn doors, yoke, chimney, mains tail),
 `ParabolicSoftbox` (monoblock on a speedring, parabolic skin, baffle, diffusion, rod array),
 `LedPanelLight` (bi-colour panel, egg-crate, control box with V-mount battery),
@@ -529,8 +533,8 @@ node carries its joint in glTF `extras` (`Link`, `Kind`, `Axis` already rotated 
 `Limits`), which arrives in the browser as `userData`. `Viewer.js` replays a clip from exactly that, and
 `SmokeTest.mjs` runs the same replay under Node and checks every sampled pose against the envelope the build
 measured. Tracks ease in and out of each key (`f²(3-2f)`) by default; clips may explicitly select
-`Interpolation="Linear"` for constant-speed mechanisms such as the fan rotors. The viewer and baked glTF
-use the same interpolation choice.
+`Interpolation="Linear"` on a clip or an individual track for constant-speed mechanisms such as the fan
+rotors. The viewer and baked glTF use the same interpolation choices.
 
 Rigging also changes what a bounding box means, so the manifest now carries both. `Extent` is the envelope the
 machine **sweeps** over all of its clips, which is the number a cell designer needs; `Rest` is the pose the

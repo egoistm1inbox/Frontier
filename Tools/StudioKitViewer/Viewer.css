@@ -327,7 +327,7 @@ body { display: flex; }
   left: 50%;
   bottom: 18px;
   transform: translateX(-50%);
-  width: 420px;
+  width: min(420px, calc(100% - 32px));
   padding: 10px 13px 11px;
   background: rgba(16, 19, 25, .84);
   backdrop-filter: blur(14px);
@@ -366,6 +366,12 @@ body { display: flex; }
   color: var(--InkFaint);
   font-variant-numeric: tabular-nums;
 }
+
+#FanAim:not(:empty) { display: flex; gap: 9px; align-items: center; margin-bottom: 10px; }
+#FanAim label { display: flex; gap: 5px; align-items: center; flex: 1; min-width: 0; font-size: 11px; color: var(--InkSoft); }
+#FanAim input { min-width: 35px; width: 100%; accent-color: #ff79c0; }
+#FanAim output { min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+#FanAim button { background: none; color: var(--InkSoft); border: 1px solid var(--Line); border-radius: 6px; padding: 4px 6px; font: inherit; font-size: 10px; cursor: pointer; white-space: nowrap; }
 
 #MotionBar {
   position: relative;

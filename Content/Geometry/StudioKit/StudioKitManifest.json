@@ -1598,25 +1598,65 @@
       "Name": "PedestalSetFan",
       "Title": "Slim Pedestal Production Fan",
       "Department": "Lighting",
-      "Description": "Slim black pedestal fan \u00b7 dense radial grille \u00b7 five pitched blades \u00b7 rear motor \u00b7 animated rotor",
-      "Summary": "A clean, compact pedestal fan inspired by the black radial-grille reference.",
+      "Description": "Pedestal fan \u00b7 enclosed motor \u00b7 clamped controls \u00b7 adjustable pitch and yaw",
+      "Summary": "A pedestal fan with a bored tilt yoke and a swivelling bearing.",
       "Notes": [
         "Guard is visual scene geometry, not a certified finger-safe grille; no airflow simulation."
       ],
       "Document": "Content/SolidArc/StudioKit/PedestalSetFan.solidarc",
       "Mesh": "Content/Geometry/StudioKit/PedestalSetFan.glb",
       "Wavefront": "Content/Geometry/StudioKit/PedestalSetFan.obj",
-      "Bodies": 42,
-      "Steps": 139,
+      "Bodies": 83,
+      "Steps": 221,
       "Modifiers": 2,
       "Parameters": [],
-      "Triangles": 19020,
-      "Vertices": 18889,
+      "Triangles": 23692,
+      "Vertices": 23603,
       "Hover": 0.0,
       "Links": [
         {
-          "Name": "Rotor",
+          "Name": "Yaw",
           "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -35.0,
+            35.0
+          ],
+          "Note": "turntable yaw"
+        },
+        {
+          "Name": "Pitch",
+          "Parent": "Yaw",
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.0,
+            1.27
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -15.0,
+            15.0
+          ],
+          "Note": "head tilt in the yoke"
+        },
+        {
+          "Name": "Rotor",
+          "Parent": "Pitch",
           "Kind": "Revolute",
           "Origin": [
             0.0,
@@ -1630,7 +1670,7 @@
           ],
           "Limits": [
             0.0,
-            2160.0
+            12960.0
           ],
           "Note": "impeller and shaft"
         }
@@ -1638,9 +1678,9 @@
       "Clips": [
         {
           "Name": "Fan running",
-          "Duration": 2.0,
+          "Duration": 12.0,
           "Loop": true,
-          "Note": "Constant 180 rpm demonstration; no airflow or motion blur is simulated.",
+          "Note": "180 rpm rotor, with slow yaw and pitch demonstration; no airflow or motion blur.",
           "Tracks": {
             "Rotor": [
               [
@@ -1648,63 +1688,145 @@
                 0.0
               ],
               [
-                2.0,
-                2160.0
+                12.0,
+                12960.0
+              ]
+            ],
+            "Yaw": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.0,
+                35.0
+              ],
+              [
+                9.0,
+                -35.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Pitch": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.0,
+                12.0
+              ],
+              [
+                6.0,
+                -12.0
+              ],
+              [
+                9.0,
+                12.0
+              ],
+              [
+                12.0,
+                0.0
               ]
             ]
           },
-          "Interpolation": "Linear"
+          "TrackInterpolations": {
+            "Rotor": "Linear"
+          }
         }
       ],
       "Extent": [
-        628.0,
-        613.0,
-        1584.0
+        770.0,
+        581.1,
+        1610.7
       ],
       "Rest": [
-        628.0,
-        613.0,
+        746.0,
+        550.0,
         1584.0
       ],
       "Minimum": [
-        -0.314,
-        -0.108,
+        -0.385,
+        -0.287,
         0.0
       ],
       "Maximum": [
-        0.314,
-        0.505,
-        1.584
+        0.385,
+        0.2941,
+        1.6107
       ]
     },
     {
       "Name": "FloorTurboFan",
       "Title": "Walnut Drum Floor Production Fan",
       "Department": "Lighting",
-      "Description": "Warm walnut drum \u00b7 fine black circular grille \u00b7 four splayed feet \u00b7 five pitched blades",
-      "Summary": "A compact floor wind machine inspired by the supplied timber-drum fan.",
+      "Description": "Walnut-coloured drum \u00b7 four outrigger feet \u00b7 tilting yoke \u00b7 swivelling bearing",
+      "Summary": "A compact drum fan with a braced, adjustable floor stand.",
       "Notes": [
         "Guard is visual scene geometry, not a certified finger-safe grille; no airflow simulation."
       ],
       "Document": "Content/SolidArc/StudioKit/FloorTurboFan.solidarc",
       "Mesh": "Content/Geometry/StudioKit/FloorTurboFan.glb",
       "Wavefront": "Content/Geometry/StudioKit/FloorTurboFan.obj",
-      "Bodies": 56,
-      "Steps": 175,
+      "Bodies": 77,
+      "Steps": 209,
       "Modifiers": 2,
       "Parameters": [],
-      "Triangles": 18448,
-      "Vertices": 18297,
+      "Triangles": 21084,
+      "Vertices": 21063,
       "Hover": 0.0,
       "Links": [
         {
-          "Name": "Rotor",
+          "Name": "Yaw",
           "Parent": null,
           "Kind": "Revolute",
           "Origin": [
             0.0,
             0.0,
-            0.365
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -35.0,
+            35.0
+          ],
+          "Note": "turntable yaw"
+        },
+        {
+          "Name": "Pitch",
+          "Parent": "Yaw",
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.0,
+            0.51
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -15.0,
+            15.0
+          ],
+          "Note": "head tilt in the yoke"
+        },
+        {
+          "Name": "Rotor",
+          "Parent": "Pitch",
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.0,
+            0.51
           ],
           "Axis": [
             0.0,
@@ -1713,7 +1835,7 @@
           ],
           "Limits": [
             0.0,
-            2160.0
+            12960.0
           ],
           "Note": "impeller and shaft"
         }
@@ -1721,9 +1843,9 @@
       "Clips": [
         {
           "Name": "Fan running",
-          "Duration": 2.0,
+          "Duration": 12.0,
           "Loop": true,
-          "Note": "Constant 180 rpm demonstration; no airflow or motion blur is simulated.",
+          "Note": "180 rpm rotor, with slow yaw and pitch demonstration; no airflow or motion blur.",
           "Tracks": {
             "Rotor": [
               [
@@ -1731,63 +1853,145 @@
                 0.0
               ],
               [
-                2.0,
-                2160.0
+                12.0,
+                12960.0
+              ]
+            ],
+            "Yaw": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.0,
+                35.0
+              ],
+              [
+                9.0,
+                -35.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Pitch": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.0,
+                12.0
+              ],
+              [
+                6.0,
+                -12.0
+              ],
+              [
+                9.0,
+                12.0
+              ],
+              [
+                12.0,
+                0.0
               ]
             ]
           },
-          "Interpolation": "Linear"
+          "TrackInterpolations": {
+            "Rotor": "Linear"
+          }
         }
       ],
       "Extent": [
-        608.0,
-        489.0,
-        669.0
+        750.0,
+        666.0,
+        856.5
       ],
       "Rest": [
-        608.0,
-        489.0,
-        669.0
+        726.0,
+        619.4,
+        814.0
       ],
       "Minimum": [
-        -0.304,
-        -0.168,
+        -0.375,
+        -0.3231,
         0.0
       ],
       "Maximum": [
-        0.304,
-        0.321,
-        0.669
+        0.375,
+        0.343,
+        0.8565
       ]
     },
     {
       "Name": "LargeDrumSetFan",
       "Title": "Industrial Drum Set Wind Machine",
       "Department": "Lighting",
-      "Description": "Black metal ring \u00b7 eight broad pitched blades \u00b7 rear motor \u00b7 radial safety grille \u00b7 low yoke",
-      "Summary": "A larger production fan inspired by the ring-framed industrial motor reference.",
+      "Description": "Guarded metal drum \u00b7 bolted turntable \u00b7 side tilt locks \u00b7 rounded carry handle",
+      "Summary": "A large production fan with a swivelling yoke and independently tilting head.",
       "Notes": [
         "Guard is visual scene geometry, not a certified finger-safe grille; no airflow simulation."
       ],
       "Document": "Content/SolidArc/StudioKit/LargeDrumSetFan.solidarc",
       "Mesh": "Content/Geometry/StudioKit/LargeDrumSetFan.glb",
       "Wavefront": "Content/Geometry/StudioKit/LargeDrumSetFan.obj",
-      "Bodies": 65,
-      "Steps": 220,
+      "Bodies": 76,
+      "Steps": 240,
       "Modifiers": 2,
       "Parameters": [],
-      "Triangles": 19876,
-      "Vertices": 19592,
+      "Triangles": 22288,
+      "Vertices": 21744,
       "Hover": 0.0,
       "Links": [
         {
-          "Name": "Rotor",
+          "Name": "Yaw",
           "Parent": null,
           "Kind": "Revolute",
           "Origin": [
             0.0,
             0.0,
-            0.64
+            0.0
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -35.0,
+            35.0
+          ],
+          "Note": "turntable yaw"
+        },
+        {
+          "Name": "Pitch",
+          "Parent": "Yaw",
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.0,
+            0.72
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -15.0,
+            15.0
+          ],
+          "Note": "head tilt in the yoke"
+        },
+        {
+          "Name": "Rotor",
+          "Parent": "Pitch",
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.0,
+            0.72
           ],
           "Axis": [
             0.0,
@@ -1796,7 +2000,7 @@
           ],
           "Limits": [
             0.0,
-            2160.0
+            12960.0
           ],
           "Note": "impeller and shaft"
         }
@@ -1804,9 +2008,9 @@
       "Clips": [
         {
           "Name": "Fan running",
-          "Duration": 2.0,
+          "Duration": 12.0,
           "Loop": true,
-          "Note": "Constant 180 rpm demonstration; no airflow or motion blur is simulated.",
+          "Note": "180 rpm rotor, with slow yaw and pitch demonstration; no airflow or motion blur.",
           "Tracks": {
             "Rotor": [
               [
@@ -1814,33 +2018,75 @@
                 0.0
               ],
               [
-                2.0,
-                2160.0
+                12.0,
+                12960.0
+              ]
+            ],
+            "Yaw": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.0,
+                35.0
+              ],
+              [
+                9.0,
+                -35.0
+              ],
+              [
+                12.0,
+                0.0
+              ]
+            ],
+            "Pitch": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                3.0,
+                12.0
+              ],
+              [
+                6.0,
+                -12.0
+              ],
+              [
+                9.0,
+                12.0
+              ],
+              [
+                12.0,
+                0.0
               ]
             ]
           },
-          "Interpolation": "Linear"
+          "TrackInterpolations": {
+            "Rotor": "Linear"
+          }
         }
       ],
       "Extent": [
-        1000.0,
-        433.2,
-        1189.2
+        1040.0,
+        775.9,
+        1274.8
       ],
       "Rest": [
-        1000.0,
-        433.2,
-        1189.2
+        1016.0,
+        535.2,
+        1262.8
       ],
       "Minimum": [
-        -0.5,
-        -0.138,
+        -0.52,
+        -0.3879,
         0.0
       ],
       "Maximum": [
-        0.5,
-        0.2952,
-        1.1892
+        0.52,
+        0.3879,
+        1.2748
       ]
     },
     {

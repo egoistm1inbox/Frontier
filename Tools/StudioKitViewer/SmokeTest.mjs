@@ -52,7 +52,7 @@ function CollectLinks(Root) {
 
 function ApplyPose(Links, Clip, Time) {
   for (const [Name, Link] of Links) {
-    const Value = Clip ? TrackValue(Clip.Tracks[Name], Time, Clip.Interpolation) : 0;
+    const Value = Clip ? TrackValue(Clip.Tracks[Name], Time, (Clip.TrackInterpolations || {})[Name] || Clip.Interpolation) : 0;
     if (Link.Kind === 'Prismatic') {
       Link.Node.position.copy(Link.Rest).addScaledVector(Link.Axis, Value);
       Link.Node.quaternion.identity();
@@ -107,22 +107,22 @@ function CheckBakedMotion(Entry, Gltf, Report) {
   ApplyPose(Links, null, 0);
   const Mixer = new THREE.AnimationMixer(Gltf.scene);
   Mixer.clipAction(Clip).play();
-  for (const Time of (ClipName === 'Door cycle' ? [2.5, 5.5, 8.5, 11.5] : [.013, .113, .341, .509, .707, 1.051, 1.337, 1.987])) {
+  for (const Time of (ClipName === 'Door cycle' ? [2.5, 5.5, 8.5, 11.5] : [.013, .113, .341, .509, .707, 1.051, 3.127, 6.341, 9.407, 11.987])) {
     Mixer.setTime(Time);
     for (const [Name, Keys] of Object.entries(Schedule.Tracks)) {
       const Link = Links.get(Name);
       if (!Link) { Report.push('animation missing node ' + Name); continue; }
-      const Expect = new THREE.Quaternion().setFromAxisAngle(Link.Axis, TrackValue(Keys, Time, Schedule.Interpolation)*Math.PI/180);
+      const Expect = new THREE.Quaternion().setFromAxisAngle(Link.Axis, TrackValue(Keys, Time, (Schedule.TrackInterpolations || {})[Name] || Schedule.Interpolation)*Math.PI/180);
       if (1 - Math.abs(Expect.dot(Link.Node.quaternion)) > 1e-5) {
         Report.push('baked ' + Name + ' differs from manifest at ' + Time + 's');
       }
     }
   }
   if (ClipName === 'Fan running') {
-    if (Schedule.Interpolation !== 'Linear') Report.push('fan speed is not linear');
+    if (((Schedule.TrackInterpolations || {}).Rotor || Schedule.Interpolation) !== 'Linear') Report.push('fan speed is not linear');
     const Rotor = Links.get('Rotor');
     if (Rotor) {
-      for (const Start of [.107, .499, 1.337, 1.995]) {
+      for (const Start of [.107, .499, 1.337, 11.995]) {
         Mixer.setTime(Start);
         const Before = Rotor.Node.quaternion.clone();
         Mixer.setTime(Start + .01);

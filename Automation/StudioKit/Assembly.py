@@ -480,12 +480,16 @@ class Clip:
         self.Loop = Loop
         self.Note = Note
         self.Tracks = {}
+        self.TrackInterpolations = {}
 
-    def Track(self, LinkName, Keys):
+    def Track(self, LinkName, Keys, Interpolation=None):
         """Keys are (second, value) pairs — degrees for a revolute joint, metres for a prismatic one."""
         Ordered = sorted((float(Time), float(Value)) for Time, Value in Keys)
         assert Ordered[-1][0] <= self.Duration + 1.0e-9, (self.Name, LinkName, 'key past the duration')
         self.Tracks[LinkName] = Ordered
+        if Interpolation is not None:
+            assert Interpolation in ('Smooth', 'Linear'), Interpolation
+            self.TrackInterpolations[LinkName] = Interpolation
         return self
 
     def Value(self, LinkName, Time):
@@ -500,7 +504,7 @@ class Clip:
             if When <= After[0]:
                 Span = After[0] - Before[0]
                 Fraction = 0.0 if Span <= 0.0 else (When - Before[0]) / Span
-                Progress = Fraction if self.Interpolation == 'Linear' else Fraction * Fraction * (3.0 - 2.0 * Fraction)
+                Progress = Fraction if self.TrackInterpolations.get(LinkName, self.Interpolation) == 'Linear' else Fraction * Fraction * (3.0 - 2.0 * Fraction)
                 return Before[1] + (After[1] - Before[1]) * Progress
         return Keys[-1][1]
 
@@ -510,6 +514,8 @@ class Clip:
                              for Name, Keys in self.Tracks.items()}}
         if self.Interpolation != 'Smooth':
             Result['Interpolation'] = self.Interpolation
+        if self.TrackInterpolations:
+            Result['TrackInterpolations'] = dict(self.TrackInterpolations)
         return Result
 
 
