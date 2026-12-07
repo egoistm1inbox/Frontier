@@ -15,6 +15,25 @@ class IndustrialFactoryTests(unittest.TestCase):
         self.assertEqual({b().Name for b in IndustrialFactoryBuilders},
                          {b().Name for d,b in KitCatalogue if d == 'Industrial'})
 
+    def test_source_flight_and_support_details_are_retained(self):
+        # These features distinguish the source stair from the former box-stringer approximation.
+        for build, flight in ((BuildMezzanineIndustrialStair,'Flight'),
+                              (BuildSwitchbackIndustrialStair,'Lower'),
+                              (BuildIndustrialPipeCrossover,'LeftFlight'),
+                              (BuildIndustrialFactoryBay,'BayFlight')):
+            kit=build(); records={solid.Caption:solid for solid in kit.Solids}
+            for side in (-1,1):
+                web=records['%s.Stringer%d'%(flight,side)]
+                self.assertEqual(len(web.Loop),6)  # mitered channel web
+                self.assertAlmostEqual(web.Height,.01)
+                for suffix in ('TopFlange','BottomFlange'):
+                    self.assertIn('%s.Stringer%d.%s'%(flight,side,suffix),records)
+                self.assertIn('%s.Tread0.Carrier%d'%(flight,side),records)
+                self.assertIn('%s.Tread0.Bolt%d.0'%(flight,side),records)
+            self.assertIn(flight+'.Tread0.NoseLip',records)
+            self.assertTrue(any(name.endswith('.WBeam') for name in records))
+            self.assertTrue(any(name.endswith('.Plinth') for name in records))
+
     def test_rail_posts_reach_structure_and_rails(self):
         cases = ((BuildMezzanineIndustrialStair, ('Flight',)),
                  (BuildSwitchbackIndustrialStair, ('Lower','Upper')),
@@ -59,6 +78,10 @@ class IndustrialFactoryTests(unittest.TestCase):
                     self.assertAlmostEqual(line[-1][2], mid[-1][2]+.53, places=6)
             # On the upper switchback flight both rails start at the turn landing's guard heights.
             if kit.Name == 'SwitchbackIndustrialStair':
+                for label,rail in (('Top','Handrail'),('Mid','Midrail')):
+                    join=records['TurnLanding.InnerJoin.'+label].Points
+                    self.assertEqual(join[0], records['Lower.Rail1.'+rail].Points[-1])
+                    self.assertEqual(join[-1], records['Upper.Rail-1.'+rail].Points[0])
                 for side in (-1,1):
                     self.assertAlmostEqual(records['Upper.Rail%d.Handrail'%side].Points[0][2],1.48+1.06)
                     self.assertAlmostEqual(records['Upper.Rail%d.Midrail'%side].Points[0][2],1.48+.53)

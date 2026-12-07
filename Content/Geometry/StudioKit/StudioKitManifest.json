@@ -11297,33 +11297,33 @@
       "Document": "Content/SolidArc/StudioKit/MezzanineIndustrialStair.solidarc",
       "Mesh": "Content/Geometry/StudioKit/MezzanineIndustrialStair.glb",
       "Wavefront": "Content/Geometry/StudioKit/MezzanineIndustrialStair.obj",
-      "Bodies": 165,
-      "Steps": 330,
+      "Bodies": 294,
+      "Steps": 588,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 21648,
-      "Vertices": 21932,
+      "Triangles": 8204,
+      "Vertices": 11268,
       "Hover": 0.0,
       "Links": [],
       "Clips": [],
       "Extent": [
-        3820.0,
-        1220.0,
+        3859.0,
+        1190.0,
         2999.0
       ],
       "Rest": [
-        3820.0,
-        1220.0,
+        3859.0,
+        1190.0,
         2999.0
       ],
       "Minimum": [
-        -0.11,
-        -0.61,
+        -0.17,
+        -0.595,
         0.0
       ],
       "Maximum": [
-        3.71,
-        0.61,
+        3.689,
+        0.595,
         2.999
       ]
     },
@@ -11339,33 +11339,33 @@
       "Document": "Content/SolidArc/StudioKit/SwitchbackIndustrialStair.solidarc",
       "Mesh": "Content/Geometry/StudioKit/SwitchbackIndustrialStair.glb",
       "Wavefront": "Content/Geometry/StudioKit/SwitchbackIndustrialStair.obj",
-      "Bodies": 271,
-      "Steps": 542,
+      "Bodies": 467,
+      "Steps": 934,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 35420,
-      "Vertices": 35416,
+      "Triangles": 15092,
+      "Vertices": 19196,
       "Hover": 0.0,
       "Links": [],
       "Clips": [],
       "Extent": [
-        4080.0,
-        2115.0,
+        4054.0,
+        2090.0,
         4039.0
       ],
       "Rest": [
-        4080.0,
-        2115.0,
+        4054.0,
+        2090.0,
         4039.0
       ],
       "Minimum": [
-        -1.16,
-        -1.06,
+        -1.147,
+        -1.045,
         0.0
       ],
       "Maximum": [
-        2.92,
-        1.055,
+        2.907,
+        1.045,
         4.039
       ]
     },
@@ -11381,32 +11381,32 @@
       "Document": "Content/SolidArc/StudioKit/IndustrialPipeCrossover.solidarc",
       "Mesh": "Content/Geometry/StudioKit/IndustrialPipeCrossover.glb",
       "Wavefront": "Content/Geometry/StudioKit/IndustrialPipeCrossover.obj",
-      "Bodies": 286,
-      "Steps": 572,
+      "Bodies": 455,
+      "Steps": 910,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 33548,
-      "Vertices": 34486,
+      "Triangles": 15992,
+      "Vertices": 20542,
       "Hover": 0.0,
       "Links": [],
       "Clips": [],
       "Extent": [
-        4580.0,
+        4700.0,
         3100.0,
         2459.0
       ],
       "Rest": [
-        4580.0,
+        4700.0,
         3100.0,
         2459.0
       ],
       "Minimum": [
-        -2.29,
+        -2.35,
         -1.55,
         0.0
       ],
       "Maximum": [
-        2.29,
+        2.35,
         1.55,
         2.459
       ]
@@ -11507,28 +11507,28 @@
       "Document": "Content/SolidArc/StudioKit/IndustrialFactoryBay.solidarc",
       "Mesh": "Content/Geometry/StudioKit/IndustrialFactoryBay.glb",
       "Wavefront": "Content/Geometry/StudioKit/IndustrialFactoryBay.obj",
-      "Bodies": 356,
-      "Steps": 712,
+      "Bodies": 485,
+      "Steps": 970,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 38812,
-      "Vertices": 40038,
+      "Triangles": 25368,
+      "Vertices": 29374,
       "Hover": 0.0,
       "Links": [],
       "Clips": [],
       "Extent": [
         6200.0,
-        3950.0,
+        3935.0,
         2999.0
       ],
       "Rest": [
         6200.0,
-        3950.0,
+        3935.0,
         2999.0
       ],
       "Minimum": [
         -0.55,
-        -2.06,
+        -2.045,
         0.0
       ],
       "Maximum": [

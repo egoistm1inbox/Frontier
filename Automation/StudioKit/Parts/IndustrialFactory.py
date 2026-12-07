@@ -7,7 +7,7 @@ flight and deck meet; landing openings are deliberately not guarded across the w
 import math
 from Assembly import Part
 from Geometry import FloorFrame, FrameAt
-from Parts.Common import Beam, Sleeve
+from Parts.Common import Beam, Sleeve, Outline
 
 STEEL = 'MillScaleSteel'
 GRATE = 'GalvanisedSteel'
@@ -53,11 +53,12 @@ def FlightGeometry(rise, width, tread, origin=(0,0,0), sign=1, start_landing=Fal
         return h
     # On the upper face of the sloped stringer, not below it or suspended above it.
     def foot(x):
-        h = .13 + (rise-.13)*x/run
+        drop = .135 / math.cos(math.atan2(rise, run+tread))
+        h = drop*.85 + (rise+.015-drop*.85)*(x+.14)/(run-.10+.14)
         if start_landing and x < transition:
             t = x/transition
-            h -= .13*(1-t*t*(3-2*t))
-        return h
+            h *= t*t*(3-2*t)
+        return min(rise,h)
     return {'n': n, 'run': run, 'pitch': pitch, 'top': top, 'mid': middle, 'foot': foot,
             'rail_y': width/2+.045, 'origin': origin, 'sign': sign}
 
@@ -67,10 +68,27 @@ def Flight(kit, tag, rise, width, tread, origin=(0,0,0), sign=1, start_landing=F
     run,n,pitch = g['run'],g['n'],g['pitch']
     for side in (-1,1):
         sy=side*g['rail_y']
-        a=point(0,sy,.07,origin,sign); b=point(run,sy,rise-.06,origin,sign)
-        beam_between(kit,tag+'.Stringer%d'%side,STEEL,a,b,.09,.13)
-        if not start_landing:
-            kit.Block(tag+'.FootPlate%d'%side, STEEL, FloorFrame(point(.025,sy,0,origin,sign)), .27,.15,.018,Round=.008)
+        # The source uses a floor-mitered 10-inch channel web and sloping flanges,
+        # rather than a rectangular bar. Local sketch Y is world up or down by side.
+        half=width/2
+        drop=.135/math.cos(math.atan2(rise,run+tread))
+        web=[(-.14,0),(.10,0),(run+.04,rise-drop*1.15),
+             (run+.04,rise+.015),(run-.10,rise+.015),(-.14,drop*.85)]
+        webframe=FrameAt(point(0,side*half,0,origin,sign),(0,side,0),(sign,0,0))
+        kit.Profile(tag+'.Stringer%d'%side,STEEL,webframe,
+                    Outline([(x,-side*sign*h) for x,h in web]),.010)
+        for label,a,b in (('Top',(-.14,drop*.85),(run-.10,rise+.015)),
+                          ('Bottom',(.10,.008),(run+.04,rise-drop*1.15))):
+            beam_between(kit,tag+'.Stringer%d.%sFlange'%(side,label),STEEL,
+                         point(a[0],side*(half+.034),a[1],origin,sign),
+                         point(b[0],side*(half+.034),b[1],origin,sign),.068,.012)
+        kit.Block(tag+'.FootPlate%d'%side, STEEL,
+                  FloorFrame(point(-.03,side*(half+.045),0,origin,sign)),.28,.12,.016,Round=0)
+        for j,x in enumerate((-.10,.05)):
+            kit.Prism(tag+'.Anchor%d.%d'%(side,j),'BrushedSteel',
+                      FloorFrame(point(x,side*(half+.058),.016,origin,sign)),.009,6,.012)
+        kit.Block(tag+'.TopClip%d'%side,GRATE,
+                  FloorFrame(point(run+.015,side*(half+.038),rise-.16,origin,sign)),.065,.075,.16,Round=0)
         for j in range(4):
             x=run*j/3
             bottom=g['foot'](x)
@@ -85,28 +103,51 @@ def Flight(kit, tag, rise, width, tread, origin=(0,0,0), sign=1, start_landing=F
         kit.Pipe(tag+'.Rail%d.Midrail'%side,RAIL,[point(x,sy,g['mid'](x),origin,sign) for x in xs],R*.88,Segments=14)
         kit.Weld(tag+'.Stringer%d'%side,tag+'.FootPlate%d'%side,tag+'.Rail%d.*'%side)
     for i in range(n-1):
-        x=i*tread+tread/2-.015; z=(i+1)*pitch
-        # Open grating bearing bars; no opaque fill plane.
+        # Source's 32 mm overlapping treads: open grating, full-width rear bar,
+        # a yellow bullnose with down-turned lip, and bolted carrier end plates.
+        depth=tread+.032
+        x=i*tread+depth/2-.032; z=(i+1)*pitch
         for j in range(9):
             y=-width/2+.05+j*(width-.10)/8
-            kit.Block(tag+'.Tread%d.Bar%d'%(i,j),GRATE,FloorFrame(point(x,y,z-.032,origin,sign)),tread-.015,.012,.032,Round=.001)
-        for xx in (x-(tread-.02)/2,x+(tread-.02)/2):
-            kit.Block(tag+'.Tread%d.Edge%s'%(i,xx),GRATE,FloorFrame(point(xx,0,z-.032,origin,sign)),.012,width,.032,Round=.001)
-        kit.Block(tag+'.Tread%d.Nose'%i,RAIL,FloorFrame(point(x-tread/2+.025,0,z-.007,origin,sign)),.045,width-.025,.007,Round=.001)
+            kit.Block(tag+'.Tread%d.Bar%d'%(i,j),GRATE,FloorFrame(point(x+.012,y,z-.030,origin,sign)),
+                      depth-.037,.008,.028,Round=0)
+        for j in range(1,max(3,int(depth/.055))):
+            dx=-depth/2+.038+j/max(3,int(depth/.055))*(depth-.048)
+            kit.Block(tag+'.Tread%d.Cross%d'%(i,j),GRATE,FloorFrame(point(x+dx,0,z-.029,origin,sign)),
+                      .005,width-.016,.028,Round=0)
+        kit.Block(tag+'.Tread%d.Rear'%i,GRATE,FloorFrame(point(x+depth/2-.004,0,z-.032,origin,sign)),
+                  .008,width-.004,.032,Round=0)
+        kit.Block(tag+'.Tread%d.Nose'%i,RAIL,FloorFrame(point(x-depth/2+.021,0,z-.007,origin,sign)),
+                  .042,width-.012,.008,Round=0)
+        kit.Block(tag+'.Tread%d.NoseLip'%i,RAIL,FloorFrame(point(x-depth/2+.004,0,z-.034,origin,sign)),
+                  .008,width-.012,.034,Round=0)
+        for side in (-1,1):
+            kit.Block(tag+'.Tread%d.Carrier%d'%(i,side),STEEL,
+                      FloorFrame(point(x+.01,side*(width/2-.008),z-.052,origin,sign)),
+                      depth*.90,.016,.052,Round=0)
+            for j,dx in enumerate((-depth*.25,depth*.26)):
+                kit.Prism(tag+'.Tread%d.Bolt%d.%d'%(i,side,j),'BrushedSteel',
+                          FrameAt(point(x+dx,side*(width/2+.006),z-.028,origin,sign),(0,side,0)),
+                          .0065,6,.008)
     kit.Weld(tag+'.Stringer*',tag+'.Tread*',tag+'.FootPlate*',tag+'.Rail*')
     return g
 
 
 def Deck(kit, tag, x0, x1, y0, y1, z, guards, omit_posts=()):
     """Grated rectangle; guards are explicit edge segments (x,y endpoints)."""
-    for y in (y0,y1):
-        kit.Block(tag+'.RimY%s'%y,STEEL,FloorFrame(((x0+x1)/2,y,z-.11)),x1-x0,.08,.11,Round=.004)
-    for x in (x0,x1):
-        kit.Block(tag+'.RimX%s'%x,STEEL,FloorFrame((x,(y0+y1)/2,z-.11)),.08,y1-y0,.11,Round=.004)
+    # Source deck: 140 mm rim girders, light cross-joists and open grating.
+    for y in (y0+.018,y1-.018):
+        kit.Block(tag+'.RimY%s'%y,STEEL,FloorFrame(((x0+x1)/2,y,z-.14)),x1-x0,.036,.14,Round=0)
+    for x in (x0+.018,x1-.018):
+        kit.Block(tag+'.RimX%s'%x,STEEL,FloorFrame((x,(y0+y1)/2,z-.14)),.036,y1-y0-.072,.14,Round=0)
     count=max(2,int((x1-x0)/.075))
     for i in range(1,count):
         x=x0+(x1-x0)*i/count
-        kit.Block(tag+'.Grate%d'%i,GRATE,FloorFrame((x,(y0+y1)/2,z-.035)),.012,y1-y0-.08,.035,Round=.001)
+        kit.Block(tag+'.Grate%d'%i,GRATE,FloorFrame((x,(y0+y1)/2,z-.035)),.012,y1-y0-.072,.035,Round=.001)
+    joists=max(2,int((x1-x0)/.42))
+    for i in range(1,joists):
+        x=x0+(x1-x0)*i/joists
+        kit.Block(tag+'.Joist%d'%i,GRATE,FloorFrame((x,(y0+y1)/2,z-.0995)),.022,y1-y0-.072,.095,Round=0)
     posts=set(omit_posts)
     for idx,(a,b) in enumerate(guards):
         a=(a[0],a[1],z);b=(b[0],b[1],z)
@@ -124,11 +165,25 @@ def Deck(kit, tag, x0, x1, y0, y1, z, guards, omit_posts=()):
     kit.Weld(tag+'.*')
 
 
-def Columns(kit,tag,xs,ys,height):
+def Columns(kit,tag,xs,ys,height, size=.13):
+    """Source's anchored W columns: plinth, base plate, wide flanges and four anchors."""
+    half=size/2; flange=size*.92/2; web=size*.09/2; lip=size*.12
+    section=[(-flange,-half),(flange,-half),(flange,-half+lip),(web,-half+lip),
+             (web,half-lip),(flange,half-lip),(flange,half),(-flange,half),
+             (-flange,half-lip),(-web,half-lip),(-web,-half+lip),(-flange,-half+lip)]
     for i,x in enumerate(xs):
         for j,y in enumerate(ys):
-            kit.Block('%s.Foot%d%d'%(tag,i,j),STEEL,FloorFrame((x,y,0)),.22,.22,.018,Round=.01)
-            kit.Block('%s.Post%d%d'%(tag,i,j),STEEL,FloorFrame((x,y,.018)),.10,.10,height-.018,Round=.005)
+            name='%s.%d%d'%(tag,i,j)
+            kit.Block(name+'.Plinth','PowderCoatGrey',FloorFrame((x,y,0)),size*2.1,size*2.1,.09,Round=0)
+            kit.Block(name+'.Base',STEEL,FloorFrame((x,y,.09)),size*1.75,size*1.75,.018,Round=0)
+            kit.Profile(name+'.WBeam',STEEL,FloorFrame((x,y,.108)),Outline(section),height-.108)
+            for sx in (-1,1):
+                for sy in (-1,1):
+                    kit.Prism(name+'.Anchor%d%d'%(sx,sy),'BrushedSteel',
+                              FloorFrame((x+sx*size*.68,y+sy*size*.68,.108)),.01,6,.014)
+            for side in (-1,1):
+                kit.Block(name+'.Stiffener%d'%side,STEEL,
+                          FloorFrame((x,y+side*size*.56,.09)),.01,size*.35,.09,Round=0)
     kit.Weld(tag+'.*')
 
 
@@ -141,7 +196,7 @@ def StraightDeck(kit,tag,x0,x1,width,z,closed_end=True):
     if not closed_end:
         omitted.extend(((round(x1,5),round(-w,5)),(round(x1,5),round(w,5))))
     Deck(kit,tag,x0,x1,-w,w,z,guards,omitted)
-    Columns(kit,tag+'.Columns',(x0+.12,x1-.12),(-w+.04,w-.04),z-.04)
+    Columns(kit,tag+'.Columns',(x0+.12,x1-.12),(-w+.10,w-.10),z-.14)
 
 
 def BoltedFlange(kit,tag,center,axis,r,mat):
@@ -223,14 +278,23 @@ def BuildSwitchbackIndustrialStair():
          [((run,-outer),(run+landlen,-outer)),((run+landlen,-outer),(run+landlen,outer)),((run+landlen,outer),(run,outer))],
          ((round(run,5),round(-outer,5)),(round(run,5),round(outer,5))))
     upper=Flight(kit,'Upper',1.48,width,.26,(run,cy,1.48),-1,True)
+    # Join the two inner flight rails across the narrow gap between stair mouths,
+    # not across either walking opening. Endpoints coincide with the two posts.
+    inner=cy-(width/2+.045)
+    for level,label,rad in ((1.06,'Top',R),(.53,'Mid',R*.88)):
+        segment(kit,'TurnLanding.InnerJoin.'+label,RAIL,(run,-inner,1.48+level),
+                (run,inner,1.48+level),rad)
     # Top deck occupies x < 0, with the stair entry on its east edge.
     Deck(kit,'TopLanding',-1.12,0,-outer,outer,2.96,
          [((-1.12,-outer),(0,-outer)),((-1.12,-outer),(-1.12,outer)),((-1.12,outer),(0,outer))], ((0,round(outer,5)),))
-    Columns(kit,'TowerTop',(-1.0,),(-outer+.04,outer-.04),2.85)
-    Columns(kit,'TowerMid',(run+landlen-.12,),(-outer+.04,outer-.04),1.37)
+    Columns(kit,'TowerTop',(-1.0,),(-outer+.10,outer-.10),2.82,.14)
+    Columns(kit,'TowerMid',(run+landlen-.12,),(-outer+.10,outer-.10),1.34,.14)
     for side in (-1,1):
-        beam_between(kit,'TowerBrace%d'%side,STEEL,(-1.0,side*(outer-.04),.25),
-                     (-1.0,-side*(outer-.04),2.70),.045,.045)
+        a=(-1.0,side*(outer-.10),.16); b=(-1.0,-side*(outer-.10),2.78)
+        segment(kit,'TowerBrace%d.Rod'%side,GRATE,a,b,.0085)
+        axis=tuple((b[i]-a[i])/math.dist(a,b) for i in range(3))
+        mid=tuple((a[i]+b[i])/2-axis[i]*.08 for i in range(3))
+        Sleeve(kit,'TowerBrace%d.Turnbuckle'%side,mid,axis,.0086,.018,.16,STEEL,0,12)
     WeldStairStructure(kit,'Lower','Upper','TurnLanding','TopLanding','TowerTop','TowerMid','TowerBrace-1','TowerBrace1')
     kit.Note('Static scene prop; layout is not a code-compliance or structural certification.')
     return kit
@@ -342,7 +406,7 @@ def BuildIndustrialFactoryBay():
     Deck(kit,'BayLanding',g['run'],g['run']+1.24,y-w,y+w,1.92,
          [((g['run'],y-w),(g['run']+1.24,y-w)),((g['run'],y+w),(g['run']+1.24,y+w)),((g['run']+1.24,y-w),(g['run']+1.24,y+w))],
          ((round(g['run'],5),round(y-w,5)),(round(g['run'],5),round(y+w,5))))
-    Columns(kit,'BaySupports',(g['run']+.12,g['run']+1.12),(y-w+.04,y+w-.04),1.88)
+    Columns(kit,'BaySupports',(g['run']+.12,g['run']+1.12),(y-w+.10,y+w-.10),1.78)
     Rack(kit,'BayRack',(1.20,1.10,0))
     Manifold(kit,'BaySkid',(4.40,1.05,0))
     WeldStairStructure(kit,'BayFlight','BayLanding','BaySupports')

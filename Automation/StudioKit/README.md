@@ -149,13 +149,14 @@ use Rest or the timeline controls to pause or scrub. These seven GLBs also conta
 animation, sampled from the same manifest schedule. Latch unlocking and gas struts are not simulated;
 SolidArc and OBJ remain in the closed rest pose.
 
-**Industrial** — six factory scene props adapted (not copied as-is) from the
+**Industrial** — six factory scene props adapted from the
 [industrial factory systems](https://github.com/streamlinkinbox/Frontier/blob/arena%2F2878f9b6-frontier/src/world/industrialFactorySystems.ts)
-on the requested branch. `MezzanineIndustrialStair`, `SwitchbackIndustrialStair` and
-`IndustrialPipeCrossover` retain the source flight proportions and open-grating character; the landing
-rail junctions, stanchions and entrances were rebuilt in the Studio Kit's Z-up format. Stair rails and
-midrails meet the landing guard at shared endpoints, stanchions bear on the stringer or landing, and the
-stair mouths are left clear. `IndustrialPipeRack` is a two-tier five-line rack with a formed expansion loop,
+on the requested branch. The stairs retain the source layout and its mitered C-channel stringers,
+overlapping grated treads with yellow bullnoses, bolted carriers, W-section columns on anchored plinths,
+and braced landings. For the Studio Kit's solid-only exports, the source's textured grating planes are
+represented by open 3D bars; the SolidArc models are a port, not a byte-for-byte copy. Rail junctions,
+stanchions and entrances were corrected: handrails and midrails meet the landing guard, posts bear on
+structure, and stair mouths are left clear. `IndustrialPipeRack` is a two-tier five-line rack with a formed expansion loop,
 `IndustrialManifoldSkid` has a vessel and four handwheel branches, and `IndustrialFactoryBay` combines the
 stair, rack and skid. Crossovers and factory bays comprise separate supported assemblies, not one welded unit.
 The piping, handwheels and stairs are static illustrative geometry: not pressure-rated, mechanically functional,
