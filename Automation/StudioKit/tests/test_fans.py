@@ -41,9 +41,12 @@ class FanTests(unittest.TestCase):
     def test_bored_mounts_and_attachments(self):
         for build in SetFanBuilders:
             kit=build(); records={s.Caption:s for s in kit.Solids}
-            for name in ('Yaw.BaseFlange','Yaw.Bearing','Yaw.Spindle','Yoke.Crossbar'):
+            for name in ('Yaw.BaseFlange','Yaw.Bearing','Yaw.Spindle','Yoke.Cradle'):
                 self.assertIn(name,records)
             self.assertEqual(records['Yaw.Spindle'].Link,'Yaw')
+            cradle=records['Yoke.Cradle']
+            self.assertEqual(cradle.Link,'Yaw')
+            self.assertGreater(len(cradle.Loop),50)  # curved profile, not a rectangular crossbar
             for sx in (-1,1):
                 self.assertEqual(records['Yoke.Side%d'%sx].Link,'Yaw')
                 self.assertEqual(records['Tilt.Saddle%d'%sx].Link,'Pitch')

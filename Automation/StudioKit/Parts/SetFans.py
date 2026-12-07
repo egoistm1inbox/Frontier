@@ -125,8 +125,8 @@ def AimAnimation(kit):
 
 
 def BearingAndYoke(kit, r, z, depth, base_top):
-    """A bored vertical turntable, a cross member and bored side plates for the tilt pivots."""
-    # The entire head fits above the crossbar at every allowed tilt, including the rims.
+    """A bored turntable and a curved cradle with bored side plates for the tilt pivots."""
+    # The entire head fits above the cradle at every allowed tilt, including the rims.
     swept=math.hypot(r+.005,depth/2+.013)
     bar_top=z-swept-.035
     bar_bottom=bar_top-.027
@@ -140,15 +140,27 @@ def BearingAndYoke(kit, r, z, depth, base_top):
            bar_bottom-base_top-.013,DARK,.002,36)
     with kit.On('Yaw'):
         kit.Cylinder('Yaw.Spindle','BrushedSteel',FloorFrame((0,0,base_top)),.012,bar_bottom-base_top,Segments=24)
-        # The crossbar abuts the inner faces of both upright plates.
-        kit.Block('Yoke.Crossbar',BLACK,FloorFrame((0,0,bar_bottom)),2*(r+.029),.070,.027,Round=0)
+        # A swept U-shaped cradle follows the head instead of enclosing it in a box.
+        # The flat ends meet the side plates; the low centre meets the yaw spindle.
+        half=r+.029
+        end=-.120
+        sag=end-(bar_top-z)
+        upper=[]
+        for i in range(49):
+            angle=-math.pi/2+math.pi*i/48
+            x=half*math.sin(angle)
+            height=end-sag*math.cos(angle)
+            upper.append((x,-height))  # local Y points down in this frame
+        lower=[(x,y+.027) for x,y in reversed(upper)]
+        kit.Profile('Yoke.Cradle',BLACK,FrameAt((0,-.035,z),(0,1,0),(1,0,0)),
+                    Outline(upper+lower),.070)
         for sx in (-1,1):
             # Profile local x is vertical; local y is the fore-aft direction.
-            low=bar_bottom-z
-            outline=[(low,-.035),(bar_top-z,-.035),(-.095,-.034),(-.050,-.041),
+            low=-.147
+            outline=[(low,-.035),(-.120,-.035),(-.095,-.034),(-.050,-.041),
                      (-.025,-.047),(.030,-.047),(.052,-.033),(.060,-.016),
                      (.060,.016),(.052,.033),(.030,.047),(-.025,.047),
-                     (-.050,.041),(-.095,.034),(bar_top-z,.035),(low,.035)]
+                     (-.050,.041),(-.095,.034),(-.120,.035),(low,.035)]
             kit.Profile('Yoke.Side%d'%sx,BLACK,FrameAt((sx*(r+.029),0,z),(sx,0,0),(0,0,1)),
                         Outline(outline),.012,Inner=CircleLoop(.0115,24))
             Sleeve(kit,'Yoke.Washer%d'%sx,(sx*(r+.041),0,z),(sx,0,0),.0115,.019,.006,

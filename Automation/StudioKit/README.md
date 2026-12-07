@@ -53,7 +53,7 @@ splayed stands).
 
 **Lighting** — three animated set wind machines: `PedestalSetFan` (pedestal with a clamped control pod),
 `FloorTurboFan` (walnut-coloured drum with four outrigger feet) and `LargeDrumSetFan` (black industrial
-fan with a radiused carry handle). Each has a bored turntable and side-pivot yoke with saddles, washers,
+fan with a radiused carry handle). Each has a bored turntable and curved side-pivot cradle with saddles, washers,
 pins, fasteners and tilt knobs. The head tilts ±15° and turns ±35°; the rotor, motor and guards follow the
 head, while the base remains fixed. The Viewer plays a combined yaw/pitch/spin demo and provides independent
 Yaw and Pitch sliders plus **Auto aim**. The baked GLBs include the same 12-second motion and a constant
