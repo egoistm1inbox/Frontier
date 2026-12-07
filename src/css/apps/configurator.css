@@ -13,14 +13,6 @@
 .cf-banner.show { opacity: 1; transform: translate(-50%, 0); }
 .cf-lock { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 24px; background: var(--bad); color: #fff; font-weight: 700; font-size: 17px; }
 .cf-locked .cf-lock { display: flex; }
-.cf-stats { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; flex: none; }
-.cf-stat { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.cf-stat-h { display: flex; justify-content: space-between; font-size: 14px; font-weight: 300; color: var(--text3); white-space: nowrap; }
-.cf-stat-h em { font-style: normal; font-weight: 700; letter-spacing: 0; } .cf-stat-h em.up { color: var(--ok); } .cf-stat-h em.down { color: var(--bad); }
-.cf-stat-v b { font-size: 34px; font-weight: 200; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .cf-stat-v small { font-size: 13px; color: var(--text3); margin-left: 4px; }
-.cf-stat-bar { position: relative; height: 10px; background: repeating-linear-gradient(90deg, var(--tick2) 0 5px, transparent 5px 8px); overflow: hidden; }
-.cf-stat-bar i { position: absolute; left: 0; top: 0; bottom: 0; transition: width .25s var(--ease); background: repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 8px); }
-.cf-stat-bar i.base { color: var(--text2); } .cf-stat-bar i.new { opacity: .95; } .cf-stat-bar i.new.up { color: var(--ok); } .cf-stat-bar i.new.down { color: var(--bad); }
 
 .cf-panel { width: 780px; flex: none; display: flex; flex-direction: column; background: transparent; margin-left: 24px; }
 .cf-tabs { display: flex; gap: 4px; padding: 10px 12px 0; border-bottom: 1px solid var(--line); flex: none; overflow-x: auto; }
@@ -75,8 +67,33 @@
 .cf-preset b { font-size: 21px; color: var(--text); margin-top: 6px; } .cf-preset span { font-size: 14px; color: var(--text2); }
 .cf-setups-empty { padding: 16px 0; font-size: 17px; }
 /* x-ray colour key */
-.cf-legend { position: absolute; left: 22px; top: 92px; display: flex; flex-direction: column; gap: 4px; transition: opacity .2s; }
-.cf-legend.hide { opacity: 0; pointer-events: none; }
-.cf-leg { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 14px 0 10px; border-radius: 18px; color: var(--text3); font-size: 15px; text-align: left; }
-.cf-leg i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.cf-leg.on { background: var(--surface2); color: var(--text); }
+
+/* ---- selected-system tint: the x-ray colour of the system being tuned drives tabs, sliders and cards ---- */
+.app-configurator { --sys: #3e91ff; --sys-rgb: 62,145,255; }
+.app-configurator .cf-viewer, .app-configurator .cf-tabs, .app-configurator .cf-content { --accent: var(--sys); --accent-rgb: var(--sys-rgb); --on-accent: #0b0d10; }
+.app-configurator .cf-content .slider { --sl-fill: rgba(var(--sys-rgb), .42); --sl-thumb: color-mix(in srgb, var(--sys) 55%, #fff); }
+.app-configurator .cf-content .slider .sl-box { color: var(--sys); }
+.app-configurator .cf-tab.on .ic { color: var(--sys); }
+
+/* ---- stats: colourful infographic cards (own colour + icon per stat; tick meter or ring gauge) ---- */
+.cf-stats { display: grid; grid-template-columns: repeat(8, 1fr); gap: 10px; flex: none; }
+.cf-stat { position: relative; background: var(--surface); border: 1px solid var(--edge); border-radius: 22px; padding: 12px 14px 13px; display: flex; flex-direction: column; gap: 7px; min-width: 0; overflow: hidden; }
+.cf-stat::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--c); opacity: .85; }
+.cf-stat-h { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text2); white-space: nowrap; min-width: 0; }
+.cf-stat-ic { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.04); background: color-mix(in srgb, var(--c) 20%, transparent); color: var(--c); }
+.cf-stat-l { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cf-stat-v em { align-self: center; font-style: normal; font-weight: 600; font-size: 12px; padding: 1px 6px; border-radius: 8px; margin-left: 6px; }
+.cf-stat-v em.up { color: var(--ok); background: rgba(61,220,132,.14); } .cf-stat-v em.down { color: var(--bad); background: rgba(255,59,78,.14); }
+.cf-stat-m { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.cf-stat-v { display: flex; align-items: baseline; min-width: 0; white-space: nowrap; }
+.cf-stat-v b { font-size: 32px; font-weight: 300; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--text); }
+.cf-stat-v small { font-size: 13px; color: var(--c); margin-left: 4px; font-weight: 500; }
+.cf-ticks { display: flex; align-items: flex-end; gap: 3px; height: 16px; }
+.cf-ticks i { flex: 1; height: calc(var(--h) * 100%); border-radius: 2px; background: var(--tick2); transition: background .25s; }
+.cf-ticks i.on { background: var(--c); }
+.cf-ticks i.up { background: var(--ok); } .cf-ticks i.down { background: var(--bad); opacity: .8; }
+.cf-ring { position: relative; display: block; flex: none; width: 44px; height: 44px; margin: -6px -2px -8px 0; }
+.cf-ring svg { width: 100%; height: 100%; display: block; }
+.cf-ring svg circle { transition: stroke-dasharray .3s var(--ease); }
+.cf-ring em { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 11.5px; font-weight: 700; }
+.cf-ring em.up { color: var(--ok); } .cf-ring em.down { color: var(--bad); }

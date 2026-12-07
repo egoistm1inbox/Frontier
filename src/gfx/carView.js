@@ -64,7 +64,7 @@ export class CarView {
   setHighlight(system) {
     const parts = Array.isArray(system) ? system : (SYSTEMS[system] || []);
     this.highlightMask = parts.reduce((m, p) => m | (1 << p), 0) >>> 0;
-    this.tireHighlight = system === 'tires' || system === 'overview' || system === 'drivetrain';
+    this.tireHighlight = system === 'tires';
     this.dirty = true;
   }
   setView(name) { const v = VIEWS[name]; if (!v) return; Object.assign(this.camT, v); if (Math.abs(this.camT.yaw - this.cam.yaw) > Math.PI) this.cam.yaw = this.camT.yaw + Math.sign(this.cam.yaw - this.camT.yaw) * (Math.abs(this.cam.yaw - this.camT.yaw) % (Math.PI * 2)); this.idleUntil = performance.now() + 6000; this.dirty = true; }
@@ -358,7 +358,8 @@ class CanvasBackend {
           const hl = ((s.highlightMask >>> part) & 1) === 1;
           const shell = part <= 3 || part === 7 || part === 8 || part === 16 || part === 21;
           const sys = PART_COLOR[part];
-          const key = sys ? (hl ? 'hl:' : s.highlightMask ? 'dim:' : 'sys:') + sys : hl ? 'hl' : shell ? 'shell' : 'int';
+          // with a selection only the selected system keeps its colour; the rest drop to the neutral x-ray tint
+          const key = hl ? (sys ? 'hl:' + sys : 'hl') : shell ? 'shell' : sys && !s.highlightMask ? 'sys:' + sys : 'int';
           let path = groups.get(key); if (!path) { path = new Path2D(); groups.set(key, path); }
           path.moveTo(PP[a * 3], PP[a * 3 + 1]); path.lineTo(PP[b * 3], PP[b * 3 + 1]);
         }
