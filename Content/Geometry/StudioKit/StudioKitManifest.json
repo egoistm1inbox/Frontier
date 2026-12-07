@@ -9823,12 +9823,12 @@
       "Document": "Content/SolidArc/StudioKit/Iso20Freight.solidarc",
       "Mesh": "Content/Geometry/StudioKit/Iso20Freight.glb",
       "Wavefront": "Content/Geometry/StudioKit/Iso20Freight.obj",
-      "Bodies": 279,
-      "Steps": 558,
-      "Modifiers": 9,
+      "Bodies": 297,
+      "Steps": 594,
+      "Modifiers": 3,
       "Parameters": [],
-      "Triangles": 41876,
-      "Vertices": 43752,
+      "Triangles": 42736,
+      "Vertices": 44654,
       "Hover": 0.0,
       "Links": [
         {
@@ -9836,8 +9836,8 @@
           "Parent": null,
           "Kind": "Revolute",
           "Origin": [
-            2.999,
-            -1.088,
+            3.003,
+            -1.14,
             0.0
           ],
           "Axis": [
@@ -9856,8 +9856,8 @@
           "Parent": null,
           "Kind": "Revolute",
           "Origin": [
-            2.999,
-            1.088,
+            3.003,
+            1.14,
             0.0
           ],
           "Axis": [
@@ -9935,23 +9935,23 @@
         }
       ],
       "Extent": [
-        7111.1,
-        2504.6,
+        7167.1,
+        2629.4,
         2591.0
       ],
       "Rest": [
         6058.0,
-        2440.6,
+        2451.1,
         2591.0
       ],
       "Minimum": [
         -3.029,
-        -1.2416,
+        -1.3035,
         0.0
       ],
       "Maximum": [
-        4.0821,
-        1.263,
+        4.1381,
+        1.326,
         2.591
       ]
     },
@@ -9967,12 +9967,12 @@
       "Document": "Content/SolidArc/StudioKit/Iso40HighCubeFreight.solidarc",
       "Mesh": "Content/Geometry/StudioKit/Iso40HighCubeFreight.glb",
       "Wavefront": "Content/Geometry/StudioKit/Iso40HighCubeFreight.obj",
-      "Bodies": 273,
-      "Steps": 546,
-      "Modifiers": 10,
+      "Bodies": 306,
+      "Steps": 612,
+      "Modifiers": 4,
       "Parameters": [],
-      "Triangles": 43688,
-      "Vertices": 46208,
+      "Triangles": 45528,
+      "Vertices": 47746,
       "Hover": 0.0,
       "Links": [
         {
@@ -9980,8 +9980,8 @@
           "Parent": null,
           "Kind": "Revolute",
           "Origin": [
-            6.066,
-            -1.088,
+            6.07,
+            -1.14,
             0.0
           ],
           "Axis": [
@@ -10000,8 +10000,8 @@
           "Parent": null,
           "Kind": "Revolute",
           "Origin": [
-            6.066,
-            1.088,
+            6.07,
+            1.14,
             0.0
           ],
           "Axis": [
@@ -10079,23 +10079,23 @@
         }
       ],
       "Extent": [
-        13245.1,
-        2504.6,
+        13301.1,
+        2629.4,
         2896.0
       ],
       "Rest": [
         12192.0,
-        2440.6,
+        2451.1,
         2896.0
       ],
       "Minimum": [
         -6.096,
-        -1.2416,
+        -1.3035,
         0.0
       ],
       "Maximum": [
-        7.1491,
-        1.263,
+        7.2051,
+        1.326,
         2.896
       ]
     },
@@ -10111,12 +10111,12 @@
       "Document": "Content/SolidArc/StudioKit/Iso20Refrigerated.solidarc",
       "Mesh": "Content/Geometry/StudioKit/Iso20Refrigerated.glb",
       "Wavefront": "Content/Geometry/StudioKit/Iso20Refrigerated.obj",
-      "Bodies": 299,
-      "Steps": 598,
-      "Modifiers": 2,
+      "Bodies": 320,
+      "Steps": 640,
+      "Modifiers": 1,
       "Parameters": [],
-      "Triangles": 44540,
-      "Vertices": 45720,
+      "Triangles": 44180,
+      "Vertices": 45862,
       "Hover": 0.0,
       "Links": [
         {
@@ -10124,8 +10124,8 @@
           "Parent": null,
           "Kind": "Revolute",
           "Origin": [
-            2.999,
-            -1.088,
+            3.003,
+            -1.14,
             0.0
           ],
           "Axis": [
@@ -10144,8 +10144,8 @@
           "Parent": null,
           "Kind": "Revolute",
           "Origin": [
-            2.999,
-            1.088,
+            3.003,
+            1.14,
             0.0
           ],
           "Axis": [
@@ -10223,8 +10223,8 @@
         }
       ],
       "Extent": [
-        7111.1,
-        2504.6,
+        7167.1,
+        2629.4,
         2591.0
       ],
       "Rest": [
@@ -10234,12 +10234,12 @@
       ],
       "Minimum": [
         -3.029,
-        -1.2416,
+        -1.3035,
         0.0
       ],
       "Maximum": [
-        4.0821,
-        1.263,
+        4.1381,
+        1.326,
         2.591
       ]
     },
@@ -10255,12 +10255,12 @@
       "Document": "Content/SolidArc/StudioKit/Iso10SecureStore.solidarc",
       "Mesh": "Content/Geometry/StudioKit/Iso10SecureStore.glb",
       "Wavefront": "Content/Geometry/StudioKit/Iso10SecureStore.obj",
-      "Bodies": 272,
-      "Steps": 544,
-      "Modifiers": 11,
+      "Bodies": 286,
+      "Steps": 572,
+      "Modifiers": 5,
       "Parameters": [],
-      "Triangles": 40132,
-      "Vertices": 41644,
+      "Triangles": 40756,
+      "Vertices": 42506,
       "Hover": 0.0,
       "Links": [
         {
@@ -10268,8 +10268,8 @@
           "Parent": null,
           "Kind": "Revolute",
           "Origin": [
-            1.4655,
-            -1.088,
+            1.4695,
+            -1.14,
             0.0
           ],
           "Axis": [
@@ -10288,8 +10288,8 @@
           "Parent": null,
           "Kind": "Revolute",
           "Origin": [
-            1.4655,
-            1.088,
+            1.4695,
+            1.14,
             0.0
           ],
           "Axis": [
@@ -10367,23 +10367,23 @@
         }
       ],
       "Extent": [
-        4044.1,
-        2504.6,
+        4100.1,
+        2629.4,
         2591.0
       ],
       "Rest": [
         2991.0,
-        2440.6,
+        2451.1,
         2591.0
       ],
       "Minimum": [
         -1.4955,
-        -1.2416,
+        -1.3035,
         0.0
       ],
       "Maximum": [
-        2.5486,
-        1.263,
+        2.6046,
+        1.326,
         2.591
       ]
     },
@@ -10399,12 +10399,12 @@
       "Document": "Content/SolidArc/StudioKit/StudioOfficeContainer.solidarc",
       "Mesh": "Content/Geometry/StudioKit/StudioOfficeContainer.glb",
       "Wavefront": "Content/Geometry/StudioKit/StudioOfficeContainer.obj",
-      "Bodies": 96,
-      "Steps": 192,
+      "Bodies": 97,
+      "Steps": 194,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 16036,
-      "Vertices": 16378,
+      "Triangles": 13764,
+      "Vertices": 14270,
       "Hover": 0.0,
       "Links": [
         {
@@ -10466,17 +10466,17 @@
       ],
       "Extent": [
         6058.0,
-        4748.0,
+        4758.0,
         2896.0
       ],
       "Rest": [
         6058.0,
-        4748.0,
+        4758.0,
         2896.0
       ],
       "Minimum": [
         -3.029,
-        -3.529,
+        -3.539,
         0.0
       ],
       "Maximum": [
@@ -10497,12 +10497,12 @@
       "Document": "Content/SolidArc/StudioKit/WorkshopServiceContainer.solidarc",
       "Mesh": "Content/Geometry/StudioKit/WorkshopServiceContainer.glb",
       "Wavefront": "Content/Geometry/StudioKit/WorkshopServiceContainer.obj",
-      "Bodies": 110,
-      "Steps": 220,
+      "Bodies": 111,
+      "Steps": 222,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 18032,
-      "Vertices": 18422,
+      "Triangles": 15896,
+      "Vertices": 16450,
       "Hover": 0.0,
       "Links": [
         {
@@ -10610,17 +10610,17 @@
       ],
       "Extent": [
         6058.0,
-        4748.0,
+        4758.0,
         2896.0
       ],
       "Rest": [
         6058.0,
-        4748.0,
+        4758.0,
         2896.0
       ],
       "Minimum": [
         -3.029,
-        -3.529,
+        -3.539,
         0.0
       ],
       "Maximum": [
@@ -10641,12 +10641,12 @@
       "Document": "Content/SolidArc/StudioKit/MarketKioskContainer.solidarc",
       "Mesh": "Content/Geometry/StudioKit/MarketKioskContainer.glb",
       "Wavefront": "Content/Geometry/StudioKit/MarketKioskContainer.obj",
-      "Bodies": 101,
-      "Steps": 202,
+      "Bodies": 102,
+      "Steps": 204,
       "Modifiers": 0,
       "Parameters": [],
-      "Triangles": 16816,
-      "Vertices": 17162,
+      "Triangles": 14544,
+      "Vertices": 15058,
       "Hover": 0.0,
       "Links": [
         {
@@ -10754,17 +10754,17 @@
       ],
       "Extent": [
         6058.0,
-        4748.0,
+        4758.0,
         2896.0
       ],
       "Rest": [
         6058.0,
-        4748.0,
+        4758.0,
         2896.0
       ],
       "Minimum": [
         -3.029,
-        -3.529,
+        -3.539,
         0.0
       ],
       "Maximum": [
@@ -19751,9 +19751,9 @@
       "Document": "Content/SolidArc/StudioKit/ContainerGantryCrane.solidarc",
       "Mesh": "Content/Geometry/StudioKit/ContainerGantryCrane.glb",
       "Wavefront": "Content/Geometry/StudioKit/ContainerGantryCrane.obj",
-      "Bodies": 199,
-      "Steps": 398,
-      "Modifiers": 21,
+      "Bodies": 195,
+      "Steps": 390,
+      "Modifiers": 17,
       "Parameters": [
         {
           "Name": "Bridge.Travel",
@@ -19777,8 +19777,8 @@
           "Description": "rope lift before the falls reach the drum"
         }
       ],
-      "Triangles": 33792,
-      "Vertices": 36368,
+      "Triangles": 35832,
+      "Vertices": 37592,
       "Hover": 0.0,
       "Links": [
         {

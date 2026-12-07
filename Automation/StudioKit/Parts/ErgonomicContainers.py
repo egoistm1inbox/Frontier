@@ -1,6 +1,6 @@
 """Three original ergonomic modular container concepts. These are not certified freight containers."""
 from Assembly import Part, RoundedRectangle
-from Geometry import FloorFrame, FrameAt
+from Geometry import FloorFrame, FrameAt, PolygonLoop
 from Parts.Common import Beam, Outline, Sleeve
 from Parts.ContainerEngineering import ContainerCornerCasting
 
@@ -13,28 +13,36 @@ def Core(kit, colour):
         for x in (-L/2+.089,L/2-.089):
             for y in (-W/2+.081,W/2-.081):
                 ContainerCornerCasting(kit,'Frame.Corner%d' % len(kit.Solids),'CameraShell',(x,y,z))
-    kit.Block('Frame.Floor','CameraShell',FloorFrame((0,0,.045)),L-.16,W-.16,.135,Round=.008)
-    kit.Block('Frame.Deck','Plywood',FloorFrame((0,0,.17)),L-.19,W-.19,.028,Round=.004)
-    kit.Block('Frame.Roof',colour,FloorFrame((0,0,H-.10)),L-.13,W-.13,.084,Round=.010)
-    kit.Block('Frame.Back',colour,FloorFrame((0,W/2-.065,.18)),L-.18,.06,H-.28,Round=.006)
+    # Panels are notched around the hollow corner castings and butt the rails,
+    # rather than running through them and obstructing their twist-lock holes.
+    x, y = L/2-.09, W/2-.08
+    xi, yi = L/2-.178, W/2-.162
+    outline = PolygonLoop([(-xi,-y),(xi,-y),(xi,-yi),(x,-yi),(x,yi),(xi,yi),
+                           (xi,y),(-xi,y),(-xi,yi),(-x,yi),(-x,-yi),(-xi,-yi)])
+    kit.Profile('Frame.Floor','CameraShell',FloorFrame((0,0,.045)),outline,.125)
+    kit.Block('Frame.Deck','Plywood',FloorFrame((0,0,.17)),L-.21,W-.19,.028,Round=.004)
+    kit.Profile('Frame.Roof',colour,FloorFrame((0,0,H-.10)),outline,.084)
+    kit.Block('Frame.Back',colour,FloorFrame((0,W/2-.065,.18)),L-.32,.06,H-.298,Round=0)
     for sign in (-1,1):
-        kit.Block('Frame.End%d' % sign,colour,FloorFrame((sign*(L/2-.075),0,.18)),.06,W-.16,H-.28,Round=.008)
+        kit.Block('Frame.End%d' % sign,colour,FloorFrame((sign*(L/2-.075),0,.18)),.06,W-.21,H-.298,Round=0)
         for sy in (-1,1):
             kit.Block('Frame.Post%d%d' % (sign,sy),'CameraShell',
-                      FloorFrame((sign*(L/2-.11),sy*(W/2-.055),.10)),.10,.10,H-.20,Round=.010)
+                      FloorFrame((sign*(L/2-.11),sy*(W/2-.055),.118)),.10,.10,H-.236,Round=.002)
     # Continuous perimeter rails meet the castings and enclose the exposed floor/roof edges.
     # The deck and the doorway sill both remain above the low rail, so the access path stays clear.
     for sy in (-1,1):
-        kit.Block('Frame.TopSide%d' % sy,'CameraShell',FloorFrame((0,sy*(W/2-.04),H-.118)),L-.16,.08,.118,Round=.003)
-        kit.Block('Frame.LowSide%d' % sy,'CameraShell',FloorFrame((0,sy*(W/2-.04),0)),L-.16,.08,.18,Round=.003)
+        kit.Block('Frame.TopSide%d' % sy,'CameraShell',FloorFrame((0,sy*(W/2-.04),H-.118)),L-.356,.08,.118,Round=0)
+        kit.Block('Frame.LowSide%d' % sy,'CameraShell',FloorFrame((0,sy*(W/2-.04),0)),L-.356,.08,.18,Round=0)
     for sx in (-1,1):
-        kit.Block('Frame.TopEnd%d' % sx,'CameraShell',FloorFrame((sx*(L/2-.045),0,H-.118)),.09,W-.16,.118,Round=.003)
-        kit.Block('Frame.LowEnd%d' % sx,'CameraShell',FloorFrame((sx*(L/2-.045),0,0)),.09,W-.16,.18,Round=.003)
+        kit.Block('Frame.TopEnd%d' % sx,'CameraShell',FloorFrame((sx*(L/2-.045),0,H-.118)),.09,W-.324,.118,Round=0)
+        kit.Block('Frame.LowEnd%d' % sx,'CameraShell',FloorFrame((sx*(L/2-.045),0,0)),.09,W-.324,.18,Round=0)
     kit.Weld('Frame.*','Facade.*','Ramp.*','Awning.*','Counter.*','Hatch.Pin*')
 
 
 def Panel(kit,name,x,width,z,height,colour):
-    kit.Block('Facade.'+name,colour,FloorFrame((x,FRONT+.04,z)),width,.08,height,Round=.004)
+    left, right = max(x-width/2, -L/2+.16), min(x+width/2, L/2-.16)
+    top = min(z+height, H-.118)
+    kit.Block('Facade.'+name,colour,FloorFrame(((left+right)/2,FRONT+.04,z)),right-left,.08,top-z,Round=0)
 
 
 def OpeningFrame(kit,name,x,width,z,height):
@@ -80,7 +88,7 @@ def AnimateDoors(kit, workshop=False, kiosk=False):
 
 def Ramp(kit,x):
     # 1:12.8 slope from the 180 mm deck, 1.1 m clear width; conceptual, not an accessibility certification.
-    plane=FrameAt((x-.55,FRONT+.01,0),(1,0,0),(0,1,0))
+    plane=FrameAt((x-.55,FRONT,0),(1,0,0),(0,1,0))
     kit.Profile('Ramp.Slope','GalvanisedSteel',plane,Outline([(0,0),(-2.32,0),(0,.18)]),1.10)
     for side in (-1,1):
         Beam(kit,'Ramp.Edge%d' % side,'CameraShell',(x+side*.53,FRONT-2.30,.015),
@@ -92,15 +100,16 @@ def BuildStudioOfficeContainer():
              'Modular office · broad glazed window · recessed entry · low-slope access ramp · canopy',
              'Original container-based site office concept with daylight and a low-slope approach; not ISO certified.')
     Core(kit,'ContainerIvory')
-    Panel(kit,'Bottom',-.75,3.95,.18,.70,'ContainerIvory')
-    Panel(kit,'Top',-.75,3.95,2.31,.47,'ContainerIvory')
-    Panel(kit,'Left',-2.72,.35,.88,1.43,'ContainerIvory')
+    Panel(kit,'Bottom',-.7325,3.485,.18,.70,'ContainerIvory')
+    Panel(kit,'Top',-.7325,3.485,2.31,.47,'ContainerIvory')
+    Panel(kit,'Left',-2.672,.394,.18,2.60,'ContainerIvory')
+    Panel(kit,'WindowRight',.8425,.335,.88,1.43,'ContainerIvory')
     Panel(kit,'Mid',1.15,.28,.18,2.60,'ContainerIvory')
     Panel(kit,'Right',2.64,.64,.18,2.60,'ContainerIvory')
     Glazing(kit,'OfficeWindow',-.90,3.15,.88,1.43)
     Door(kit,1.80,'ContainerIvory')
     Ramp(kit,1.80)
-    kit.Block('Awning.Canopy','CameraShell',FloorFrame((0,FRONT-.25,2.42)),5.2,.60,.06,Round=.012)
+    kit.Block('Awning.Canopy','CameraShell',FloorFrame((0,FRONT-.30,2.42)),5.2,.60,.06,Round=.012)
     for x in (-2.1,1.05):
         Beam(kit,'Awning.Bracket%s' % x,'CameraShell',(x,FRONT+.01,2.20),(0,-.78,.63),.45,.035,.035,Round=.004)
     AnimateDoors(kit)
@@ -113,8 +122,9 @@ def BuildWorkshopContainer():
              'Flush wide service bay · task lighting · reachable controls · low-slope loading ramp',
              'Compact modular set workshop with a wide access bay and side entry. Conceptual and not ISO certified.')
     Core(kit,'ContainerSlate')
-    Panel(kit,'Left',-2.78,.24,.18,2.60,'ContainerSlate')
-    Panel(kit,'Top',-.82,3.85,2.38,.40,'ContainerSlate')
+    Panel(kit,'Left',-2.7445,.249,.18,2.60,'ContainerSlate')
+    Panel(kit,'Top',-.805,3.630,2.38,.40,'ContainerSlate')
+    Panel(kit,'BayRight',.995,.030,.18,2.20,'ContainerSlate')
     Panel(kit,'Mid',1.15,.28,.18,2.60,'ContainerSlate')
     Panel(kit,'Right',2.64,.64,.18,2.60,'ContainerSlate')
     OpeningFrame(kit,'Workshop.DoorFrame',-.82,3.60,.18,2.20)
@@ -146,13 +156,14 @@ def BuildMarketKioskContainer():
              'Open service hatch · shaded counter · accessible side entry · warm timber accents',
              'Original container-based service kiosk with open window, counter and shaded working area.')
     Core(kit,'ContainerIvory')
-    Panel(kit,'Bottom',-.90,3.70,.18,.80,'ContainerIvory')
-    Panel(kit,'Top',-.90,3.70,2.20,.58,'ContainerIvory')
-    Panel(kit,'Left',-2.72,.35,.98,1.22,'ContainerIvory')
+    Panel(kit,'Bottom',-.88,3.56,.18,.76,'ContainerIvory')
+    Panel(kit,'Top',-.88,3.56,2.20,.58,'ContainerIvory')
+    Panel(kit,'Left',-2.7645,.209,.18,2.60,'ContainerIvory')
+    Panel(kit,'HatchRight',.88,.04,.98,1.22,'ContainerIvory')
     Panel(kit,'Mid',1.10,.40,.18,2.60,'ContainerIvory')
     Panel(kit,'Right',2.64,.64,.18,2.60,'ContainerIvory')
     # A real opening: a serving counter and shelf are visible through the missing wall section.
-    kit.Block('Counter.Worktop','WalnutTimber',FloorFrame((-.90,FRONT-.12,.94)),3.64,.65,.055,Round=.012)
+    kit.Block('Counter.Worktop','WalnutTimber',FloorFrame((-.90,FRONT-.12,.94)),3.52,.65,.055,Round=.012)
     kit.Block('Counter.InnerShelf','WalnutTimber',FloorFrame((-.90,W/2-.245,1.50)),3.2,.30,.045,Round=.008)
     for xx in (-2.2, .4):
         kit.Block('Counter.Support%s' % xx, 'WalnutTimber', FloorFrame((xx,W/2-.135,1.37)), .08,.08,.13, Round=.004)

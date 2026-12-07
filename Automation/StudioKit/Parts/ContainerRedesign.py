@@ -48,10 +48,10 @@ def Stencil(kit, tag, text, x, y, z, unit, material='ReflectiveTape'):
 
 def Details(kit, length, width, height, skin, code, insulated=False):
     """Service markings, ID panel, cam retention plates and lashing details."""
-    # Small identification panel seats between the outermost corrugations, within the ISO width.
+    # Identification board sits outside the crests rather than cutting through the sheet.
     board_width = min(2.65, length*.72)
     board_centre = max(-length*.18, -length/2+.15+board_width/2)
-    side = -width/2+(.033 if insulated else .005)
+    side = -width/2+(.023 if insulated else -.0055)
     kit.Block('Detail.IDBoard', skin, FloorFrame((board_centre,side,height*.70)),
               board_width, .012, .53, Round=.006)
     mark_y=side-.0068
@@ -78,9 +78,9 @@ def AttachDoorDetails(kit):
 
 
 def AnimateCargoDoors(kit, length, width):
-    pivot=length/2-Recess+.070
+    pivot=length/2-Recess+.074
     for link,side in (('DoorLeft',-1),('DoorRight',1)):
-        kit.Joint(link,(pivot,side*(width/2-.131),0),(0,0,1),
+        kit.Joint(link,(pivot,side*(width/2-.079),0),(0,0,1),
                   Limits=(-105,105),Note='hinged freight door leaf; hardware rotates with the leaf')
     cycle=kit.Motion('Door cycle',12.0,Note='Doors open outward, pause, then close. Locking rods move with the doors; unlatching is not simulated.')
     cycle.Track('DoorRight',[(0,0),(1,0),(4,100),(7,100),(10,0),(12,0)])

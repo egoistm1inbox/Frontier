@@ -78,13 +78,11 @@ def ContainerCornerCasting(Target, Caption, Material, Spot):
 
 def CorrugatedWall(Target, Caption, Material, Spot, Heading, Length, Height, Thick=0.0025, Pitch=0.2740,
                    Depth=0.0360, Crest=0.1020, Flank=0.0440, Margin=0.1500, Ribs=True):
-    """📝 A corrugated panel: the skin, plus ONE live linear array of trapezoidal corrugations standing off it.
+    """📝 A single pressed sheet with trapezoidal corrugations.
 
        Container sheet is pressed, not flat, and the corrugation is structural — it is the only thing stopping
-       a 2 mm wall oil-canning under a stacked load. Modelling it as an array rather than a texture costs a
-       few hundred triangles and keeps the pitch a slider in the document, which matters because the pitch is
-       what the eye reads the size of a container by: the same 275 mm trough on a 6 m box and a 12 m box is
-       the cue that tells you which one you are looking at.
+       a thin wall oil-canning under a stacked load. Modelling the folds as one continuous section rather
+       than a texture keeps the pitch and the wall thickness explicit in the geometry.
 
        `Spot` sits on the INNER face of the skin at mid-length, on the base line. The corrugations stand out
        along the frame's local +y, so run the wall anticlockwise round the box and the ribs face outwards."""
@@ -97,16 +95,18 @@ def CorrugatedWall(Target, Caption, Material, Spot, Heading, Length, Height, Thi
                                     (0.5 * Length, Thick + 0.0075), (-0.5 * Length, Thick + 0.0075)]),
                        Height)
         return 0
-    Target.Profile(Caption, Material, Carrier,
-                   PolygonLoop([(-0.5 * Length, 0.0), (0.5 * Length, 0.0),
-                                (0.5 * Length, Thick), (-0.5 * Length, Thick)]), Height)
+    # Pressed sheet, not separate solid ribs buried in a flat plate. The two sides of
+    # this closed section follow the same corrugated path with a constant gauge.
     Count = max(2, int((Length - 2.0 * Margin) // Pitch) + 1)
     Half = 0.5 * Crest
-    Rib = Target.Profile('%s.Rib' % Caption, Material,
-                         Carrier.ShiftedLocal((-0.5 * (Count - 1) * Pitch, 0.0, 0.0)),
-                         PolygonLoop([(-Half - Flank, Thick - 0.0006), (-Half, Thick + Depth),
-                                      (Half, Thick + Depth), (Half + Flank, Thick - 0.0006)]), Height)
-    Target.Linear(Rib, Count, Heading, Pitch)
+    Outside = [(-0.5 * Length, Thick)]
+    for index in range(Count):
+        centre = (index - 0.5 * (Count - 1)) * Pitch
+        Outside.extend([(centre-Half-Flank, Thick), (centre-Half, Thick+Depth),
+                        (centre+Half, Thick+Depth), (centre+Half+Flank, Thick)])
+    Outside.append((0.5 * Length, Thick))
+    Inside = [(x, y-Thick) for x,y in reversed(Outside)]
+    Target.Profile(Caption, Material, Carrier, PolygonLoop(Outside+Inside), Height)
     return Count
 
 
@@ -171,7 +171,7 @@ def ContainerShell(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Nos
        Returns the door opening the leaves have to fill."""
     HalfLength, HalfWidth = 0.5 * Length, 0.5 * Width
     Post, Rail, Deck = 0.0900, 0.1180, 0.1600                 # corner post across, casting, top of the floor
-    Sill, Head = 0.1500, Height - 0.1000                      # the skin runs between these
+    Sill, Head = 0.1520, Height - 0.1180                      # the skin runs between these
 
     #-- the eight castings, and the posts and rails welded between them -----------------------------------
     for Index, (SignX, SignY, Level) in enumerate(
@@ -181,16 +181,16 @@ def ContainerShell(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Nos
 
     for Index, (SignX, SignY) in enumerate([(X, Y) for Y in (-1.0, 1.0) for X in (-1.0, 1.0)]):
         Beam(Kit, 'Shell.Post%d' % (Index + 1), Skin,
-             (SignX * (HalfLength - 0.0600), SignY * (HalfWidth - 0.0450), Rail),
-             (0.0, 0.0, 1.0), Height - 2.0 * Rail, 0.0900, 0.0800, 0.0120)
+             (SignX * (HalfLength - 0.0600), SignY * (HalfWidth - 0.0175), Rail),
+             (0.0, 0.0, 1.0), Height - 2.0 * Rail, 0.0350, 0.0800, 0.0020)
 
     for Index, SignY in enumerate((-1.0, 1.0)):
         Beam(Kit, 'Shell.RailTop%d' % (Index + 1), Skin,
-             (-HalfLength + Rail, SignY * (HalfWidth - 0.0380), Height - 0.0590), (1.0, 0.0, 0.0),
-             Length - 2.0 * Rail, 0.0760, 0.1180, 0.0060)
+             (-HalfLength + 0.1780, SignY * (HalfWidth - 0.0380), Height - 0.0590), (1.0, 0.0, 0.0),
+             Length - 0.3560, 0.0760, 0.1180, 0.0060)
         #-- the bottom rail, in segments where a forklift pocket runs through it --------------------------
-        Edges = [-HalfLength + Rail] + [Value for Spot in Pockets for Value in
-                                        (Spot - 0.1800, Spot + 0.1800)] + [HalfLength - Rail]
+        Edges = [-HalfLength + 0.1780] + [Value for Spot in Pockets for Value in
+                                        (Spot - 0.1800, Spot + 0.1800)] + [HalfLength - 0.1780]
         for Piece in range(len(Edges) // 2):
             Start, Finish = Edges[2 * Piece], Edges[2 * Piece + 1]
             Beam(Kit, 'Shell.RailLow%d%d' % (Index + 1, Piece + 1), Skin,
@@ -204,44 +204,71 @@ def ContainerShell(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Nos
                       .360, .068, .028, Round=.002)
         Beam(Kit, 'Shell.Pocket%d' % (Pockets.index(Spot) + 1), Steel,
              (Spot, -HalfWidth + 0.0340, 0.0900), (0.0, 1.0, 0.0), Width - 0.0680,
-             0.3600, 0.1240, 0.0090, Bore=0.0080)
+             0.3600, 0.0840, 0.0090, Bore=0.0080)
 
     #-- understructure: cross members on edge under the deck, and the plywood floor on top of them --------
     Gauge = 0.4800
     Spans = max(2, int((Length - 0.5) // Gauge) + 1)
-    Cross = Beam(Kit, 'Shell.Cross', Steel, (-0.5 * (Spans - 1) * Gauge, -HalfWidth + 0.0400, 0.0960),
-                 (0.0, 1.0, 0.0), Width - 0.0800, 0.0600, 0.1100, 0.0060)
-    Kit.Linear(Cross, Spans, (1.0, 0.0, 0.0), Gauge)
+    for index in range(Spans):
+        x = (index - .5*(Spans-1))*Gauge
+        # A cross-member butts the inside faces of the side rails. Fork tubes
+        # already span the floor at their own positions, so do not run through them.
+        if any(abs(x-pocket) < .210 for pocket in Pockets):
+            continue
+        Beam(Kit, 'Shell.Cross%d' % index, Steel, (x, -HalfWidth + .068, .096),
+             (0,1,0), Width-.136, .060, .072, .002)
     #   The floor stops behind the door sill, and behind the back wall of the machinery well rather than
     #   flush with it. A deck sheet run to the full length pokes its edge out under the doors, and an edge
     #   left in the same plane as a panel's face is a stripe of plywood flickering through it — both read
     #   as bare chipboard along the bottom of a closed container.
-    Head_, Foot_ = HalfLength - Recess - Post, -HalfLength + (Bay + 0.0400 if Bay else Post)
+    Head_, Foot_ = HalfLength - Recess - Post, -HalfLength + (Bay + 0.0400 if Bay else 0.1780)
     Kit.Profile('Shell.Deck', 'Plywood',
                 FrameAt((0.5 * (Head_ + Foot_), 0.0, Deck - 0.0280), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0)),
-                RoundedRectangle(Head_ - Foot_, Width - 0.2200, 0.0080), 0.0280, ArcSegments=4)
+                RoundedRectangle(Head_ - Foot_, Width - 0.1360, 0.0), 0.0280, ArcSegments=4)
 
     #-- the skin. Run the walls anticlockwise so every corrugation stands outward ---------------------------
     CorrugatedWall(Kit, 'Shell.Side1', Skin, (0.0, -HalfWidth + Crest, Sill), (-1.0, 0.0, 0.0),
-                   Length - 0.1800, Head - Sill, Ribs=Ribs)
+                   Length - 0.2000, Head - Sill, Ribs=Ribs)
     CorrugatedWall(Kit, 'Shell.Side2', Skin, (0.0, HalfWidth - Crest, Sill), (1.0, 0.0, 0.0),
-                   Length - 0.1800, Head - Sill, Ribs=Ribs)
+                   Length - 0.2000, Head - Sill, Ribs=Ribs)
     if Nose:
         CorrugatedWall(Kit, 'Shell.Nose', Skin, (-HalfLength + Crest, 0.0, Sill), (0.0, 1.0, 0.0),
-                       Width - 0.1600, Head - Sill, Margin=0.1200, Ribs=Ribs)
-    RibbedRoof(Kit, 'Shell.Roof', Skin, (0.0, 0.0, 0.0), Length - 2.0 * Rail, Width - 0.0900,
-               Height - 0.0260, Ribs=Ribs)
+                       Width - 0.0700, Head - Sill, Margin=0.1200, Ribs=Ribs)
+    # Roof sheet butts the inner edges of the longitudinal rails and end headers.
+    # Do not run a sheet through the rails or across the hollow corner castings.
+    RoofStart, RoofEnd = -HalfLength + 0.1780, HalfLength - 0.1900
+    RibbedRoof(Kit, 'Shell.Roof', Skin, ((RoofStart+RoofEnd)/2, 0.0, 0.0),
+               RoofEnd-RoofStart, Width - 0.1520, Height - 0.0260, Depth=0.0235, Ribs=Ribs)
+    if Nose:
+        Beam(Kit, 'Shell.NoseHeader', Skin, (-HalfLength + 0.1200, -HalfWidth + 0.1620, Height - 0.0590),
+             (0.0, 1.0, 0.0), Width - 0.3240, 0.1160, 0.1180, 0.0)
+        Beam(Kit, 'Shell.NoseSill', Skin, (-HalfLength + 0.12775, -HalfWidth + 0.1620, 0.0760),
+             (0.0, 1.0, 0.0), Width - 0.3240, 0.1005, 0.1520, 0.0)
 
     #-- the door end: header and sill between the two door posts ------------------------------------------
     Opening = (Width - 0.1800, Height - 0.3100)
     Mouths = [('Shell', HalfLength - Recess)] + ([('Nose', -HalfLength + 0.0300)] if Bay else [])
     for Caption, Mouth in Mouths:
         Sense = 1.0 if Caption == 'Shell' else -1.0
+        HeaderX = Mouth - Sense * 0.0450 if Caption == 'Shell' else -HalfLength + 0.1040
+        HeaderDepth = 0.0900 if Caption == 'Shell' else 0.1480
         Beam(Kit, '%s.Header' % Caption, Skin,
-             (Mouth - Sense * 0.0450, -HalfWidth + 0.0850, Height - 0.0900),
-             (0.0, 1.0, 0.0), Width - 0.1700, 0.0900, 0.0900, 0.0100)
-        Beam(Kit, '%s.Sill' % Caption, Skin, (Mouth - Sense * 0.0450, -HalfWidth + 0.0850, 0.1015),
-             (0.0, 1.0, 0.0), Width - 0.1700, 0.0900, 0.1470, 0.0100)
+             (HeaderX, -HalfWidth + 0.1620, Height - 0.0700),
+             (0.0, 1.0, 0.0), Width - 0.3240, HeaderDepth, 0.1400, 0.0)
+        Beam(Kit, '%s.Sill' % Caption, Skin, (Mouth - Sense * 0.0450, -HalfWidth + 0.1620, 0.1015),
+             (0.0, 1.0, 0.0), Width - 0.3240, 0.0900, 0.1470, 0.0100)
+
+    # Narrow jambs close the gap between each door leaf and its post. At the top,
+    # short infill pieces finish the header below the castings without entering them.
+    leaf_edge = (Width - .1800) / 2 - .0060 + .0030
+    post_edge = HalfWidth - .0350
+    for side in (-1,1):
+        Kit.Block('Shell.Jamb%d' % side, Skin,
+                  FrameAt((HalfLength-Recess+.0125, side*(leaf_edge+post_edge)/2, .175),
+                          (0,0,1),(1,0,0)), .025, post_edge-leaf_edge, Height-.140-.175)
+        Kit.Block('Shell.HeaderEnd%d' % side, Skin,
+                  FrameAt((HalfLength-Recess-.045, side*((HalfWidth-.162)+post_edge)/2, Height-.140),
+                          (0,0,1),(1,0,0)), .09, post_edge-(HalfWidth-.162), .022)
 
     #-- roof bows, on the long boxes that need them -------------------------------------------------------
     if Bows:
@@ -255,7 +282,7 @@ def ContainerShell(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Nos
 
 
 def ContainerDoors(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Ribs=True):
-    """📝 Two leaves on pinned hinges, each with two locking bars running the full height into cam keepers on
+    """📝 Two leaves on pinned hinges, each with two locking bars reaching open-slotted keepers on
        the header and the sill.
 
        The hinge is the joint worth getting right, and it is a joint in two planes. The PIN stands on a blade
@@ -264,9 +291,9 @@ def ContainerDoors(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Rib
        rather than side by side, because in plan they occupy the same ring of space: that is why a real hinge
        has a gap between its knuckles, and a hinge modelled without one is two castings sharing a volume.
 
-       Each bar runs through two bored guide lugs on its own leaf and into a keeper lug on the frame above
-       and below, so it is captive at four points up its length — which is what lets a container door be
-       slammed — and the cam handle stands off it at hand height, between the guides, where a hand falls."""
+       Each bar runs through two bored guide lugs on its own leaf and seats in an open-slotted keeper above
+       and below. The slots let the bars leave without crossing the frame while the doors swing; the cam
+       latching action is a visual approximation, not a working lock."""
     HalfLength, HalfWidth = 0.5 * Length, 0.5 * Width
     Face = HalfLength - Recess                                # the plane the leaves hang in
     Low, High = 0.1700, Height - 0.1400                       # the opening the leaves fill
@@ -278,30 +305,42 @@ def ContainerDoors(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Rib
     for Index, SignY in enumerate((-1.0, 1.0)):
         Name = 'Leaf%d' % (Index + 1)
         Middle = SignY * (0.5 * Leaf + 0.5 * Clear)
-        Hinge = SignY * (HalfWidth - 0.1310)           # between the leaf's edge and the corner post
+        Hinge = SignY * (HalfWidth - 0.0790)           # between the leaf's edge and the corner post
 
         #-- the leaf: a perimeter frame with a corrugated panel let into it ------------------------------
         Kit.Profile('%s.Frame' % Name, Skin, Section((Face, Middle, 0.5 * (Low + High)), (1.0, 0.0, 0.0)),
                     RoundedRectangle(High - Low, Leaf, 0.0120), Thick,
-                    Inner=RoundedRectangle(High - Low - 0.1600, Leaf - 0.1600, 0.0080), ArcSegments=4)
-        CorrugatedWall(Kit, '%s.Skin' % Name, Skin, (Face + 0.0060, Middle, Low), (0.0, -1.0, 0.0),
-                       Leaf - 0.0400, High - Low, Pitch=0.2480, Depth=0.0300, Crest=0.0900,
+                    Inner=RoundedRectangle(High - Low - 0.1600, Leaf - 0.1600, 0.0), ArcSegments=4)
+        CorrugatedWall(Kit, '%s.Skin' % Name, Skin, (Face + 0.0060, Middle, Low + 0.0800), (0.0, -1.0, 0.0),
+                       Leaf - 0.1600, High - Low - 0.1600, Pitch=0.2480, Depth=0.0300, Crest=0.0900,
                        Flank=0.0380, Margin=0.0800, Ribs=Ribs)
 
         #-- hinges: a blade and pin on the post, a bored barrel on the leaf, stacked clear of each other -
-        Pivot = Face + 0.0700                      # the pin line, clear in front of the leaf's own face
+        Pivot = Face + 0.0740                      # the pin line, clear in front of the leaf's own face
         for Knuckle in range(4):
             Root = Low + 0.0200 + Knuckle * Step
             Kit.Cylinder('Shell.Pin%d%d' % (Index + 1, Knuckle + 1), Steel,
                          FrameAt((Pivot, Hinge, Root), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0)),
                          0.0140, 0.1500, Segments=18)
-            Kit.Profile('Shell.Blade%d%d' % (Index + 1, Knuckle + 1), Steel,
-                        Section((Pivot + 0.0020, SignY * (HalfWidth - 0.1390), Root + 0.0240),
-                                (0.0, SignY, 0.0)),
-                        RoundedRectangle(0.0360, 0.0400, 0.0070), 0.0900, ArcSegments=4)
+            # The pin passes through a clearance bore in the fixed bracket, not a solid block.
+            Carrier = FrameAt((Pivot,Hinge,Root+0.0060), (0,0,1), (1,0,0))
+            extent = HalfWidth - 0.0350 - abs(Hinge)
+            Kit.Profile('Shell.Blade%d%d' % (Index + 1, Knuckle + 1), Steel, Carrier,
+                        PolygonLoop([(-.022, -0.020 if SignY > 0 else -extent),
+                                     (.022, -0.020 if SignY > 0 else -extent),
+                                     (.022, extent if SignY > 0 else 0.020),
+                                     (-.022, extent if SignY > 0 else 0.020)]),
+                        .036, Inner=CircleLoop(.0144, 20))
             Sleeve(Kit, '%s.Hinge%d' % (Name, Knuckle + 1),
                    (Pivot, Hinge, Root + 0.0580), (0.0, 0.0, 1.0),
-                   0.0140 + Slip, 0.0255, 0.0700, Steel, 0.0030, 20)
+                   0.0140 + Slip, 0.0245, 0.0700, Steel, 0.0030, 20)
+            # This plate joins the leaf's front edge to the outside of its barrel;
+            # its circular clearance prevents either solid from occupying the other.
+            Kit.Profile('%s.HingeTab%d' % (Name, Knuckle + 1), Steel,
+                        FrameAt((Pivot,Hinge,Root+0.0720), (0,0,1), (1,0,0)),
+                        PolygonLoop([(-.026,-.0255),(.0255,-.0255),
+                                     (.0255,.0255),(-.026,.0255)]), .038,
+                        Inner=CircleLoop(.0248, 20))
 
         #-- two locking bars per leaf, through bored lugs, into keepers on the header and the sill -------
         for Side, Offset in enumerate((-0.2300, 0.2300)):
@@ -313,17 +352,30 @@ def ContainerDoors(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Rib
                 BoredLug(Kit, '%s.Guide%d%s' % (Name, Side + 1, Level), Steel,
                          (BarX, Spot, Height_), 0.0145 + Slip, 0.0640, 0.0320, 0.0600, 0.0260)
             for Level, Height_ in (('Low', Low - 0.0440), ('Top', High + 0.0180)):
-                BoredLug(Kit, 'Shell.Keeper%d%d%s' % (Index + 1, Side + 1, Level), Steel,
-                         (BarX, Spot, Height_), 0.0145 + Slip, 0.0750, 0.0300, 0.0580, 0.0260)
+                # Open slot toward the outside of the door: the bar can leave the
+                # keeper as the leaf swings. A closed bore would trap it in place.
+                radius = 0.0149
+                arc = [(radius*math.cos(math.pi/2 + i*math.pi/12),
+                        radius*math.sin(math.pi/2 + i*math.pi/12)) for i in range(13)]
+                outline = [(.030,-.029),(-.062,-.029),(-.062,.029),(.030,.029),
+                           (.030,radius)] + arc + [(.030,-radius)]
+                Kit.Profile('Shell.Keeper%d%d%s' % (Index+1,Side+1,Level), Steel,
+                            FrameAt((BarX,Spot,Height_), (0,0,1), (1,0,0)),
+                            PolygonLoop(outline), .0260)
+
             #-- the cam handle, at hand height between the two guides ----------------------------------
+            # A bored handle collar seats around the bar instead of passing through it.
+            arm = -SignY
+            ymin, ymax = (-.220, .020) if arm < 0 else (-.020, .220)
             Kit.Profile('%s.Handle%d' % (Name, Side + 1), Steel,
-                        Section((BarX, Spot, Cam), (0.0, -SignY, 0.0)),
-                        RoundedRectangle(0.0290, 0.0280, 0.0090), 0.2200, ArcSegments=4)
+                        FrameAt((BarX, Spot, Cam-.0145), (0,0,1), (1,0,0)),
+                        PolygonLoop([(-.020,ymin),(.020,ymin),(.020,ymax),(-.020,ymax)]),
+                        .029, Inner=CircleLoop(.0149, 18))
 
         #-- the CSC plate, riveted to the crests where it always is --------------------------------------
         if Index == 0:
             Kit.Profile('%s.Plate' % Name, 'SatinAluminium',
-                        Section((Face + 0.0052 + (0.0325 if Ribs else 0.0100), Middle + 0.2600, 1.3400),
+                        Section((Face + 0.0060 + (0.0325 if Ribs else 0.0100), Middle + 0.2600, 1.3400),
                                 (1.0, 0.0, 0.0)),
                         RoundedRectangle(0.2000, 0.2800, 0.0060), 0.0032, ArcSegments=4)
 

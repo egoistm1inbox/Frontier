@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from BuildStudioKit import KitCatalogue
-from InspectKit import InspectPart, InspectPose, SolidProbe, PointInside
+from InspectKit import (InspectPart, InspectPose, SolidProbe, PosedRecord, PointInside,
+                        BoxesOverlap, Crossing)
 from Parts.ContainerRedesign import (BuildIso20Freight, BuildIso40HighCubeFreight,
                                      BuildIso20Refrigerated, BuildIso10SecureStore)
 from Parts.ErgonomicContainers import ErgonomicContainerBuilders
@@ -71,6 +72,92 @@ class ContainerTests(unittest.TestCase):
                 for x in (-2.5,-1.0,.3,1.0,2.5):
                     self.assertTrue(PointInside(low,(x,side*1.185,.05)),(kit.Name,side,x))
                     self.assertTrue(PointInside(top,(x,side*1.185,2.85)),(kit.Name,side,x))
+
+    def test_roof_seams_and_corner_ports_are_clear(self):
+        for build, length, height in ((BuildIso20Freight,6.058,2.591),
+                                      (BuildIso40HighCubeFreight,12.192,2.896),
+                                      (BuildIso20Refrigerated,6.058,2.591),
+                                      (BuildIso10SecureStore,2.991,2.591)):
+            kit=build()
+            probes=[SolidProbe(s,i) for i,s in enumerate(kit.Solids)]
+            roof=[p for p in probes if p.Caption in ('Shell.Roof','Shell.Header','Nose.Header','Shell.NoseHeader')]
+            # Both sides of each roof/header joint have metal at roof height: no open slit.
+            for x in (-length/2+.177,-length/2+.179,length/2-.191,length/2-.189):
+                self.assertTrue(any(PointInside(p,(x,0,height-.025)) for p in roof),(kit.Name,x))
+            # A casting's real twist-lock port must not be filled by a rail or roof.
+            for x in (-length/2+.089,length/2-.089):
+                for y in (-1.219+.081,1.219-.081):
+                    spot=(x,y,height-.006)
+                    self.assertFalse(any(PointInside(p,spot) for p in probes),(kit.Name,spot))
+
+    def test_site_roof_joints_and_casting_ports(self):
+        length, width, height = 6.058, 2.438, 2.896
+        for build in ErgonomicContainerBuilders:
+            kit=build()
+            probes=[SolidProbe(s,i) for i,s in enumerate(kit.Solids)]
+            roof=[p for p in probes if p.Caption.startswith(('Frame.Roof','Frame.TopSide','Frame.TopEnd'))]
+            for x,y in ((0,width/2-.081),(0,width/2-.079),
+                        (length/2-.091,0),(length/2-.089,0)):
+                self.assertTrue(any(PointInside(p,(x,y,height-.05)) for p in roof),(kit.Name,x,y))
+            for x in (-length/2+.089,length/2-.089):
+                for y in (-width/2+.081,width/2-.081):
+                    spot=(x,y,height-.006)
+                    self.assertFalse(any(PointInside(p,spot) for p in probes),(kit.Name,spot))
+
+    def test_roof_and_hardware_pairs_without_weld_masking(self):
+        builds=(BuildIso20Freight,BuildIso40HighCubeFreight,BuildIso20Refrigerated,
+                BuildIso10SecureStore,*ErgonomicContainerBuilders)
+        for build in builds:
+            kit=build()
+            probes=[SolidProbe(s,i) for i,s in enumerate(kit.Solids)]
+            for i,a in enumerate(probes):
+                for b in probes[i+1:]:
+                    relevant = (
+                        (a.Caption.startswith(('Shell.Casting','Frame.Corner')) and
+                         b.Caption.startswith(('Shell.Rail','Shell.Header','Shell.Sill','Nose.Header',
+                                               'Nose.Sill','Frame.Top','Frame.Low','Frame.Post','Frame.Roof','Facade.'))) or
+                        (a.Caption.startswith(('Shell.RailTop','Frame.TopSide','Frame.TopEnd')) and
+                         b.Caption.startswith(('Shell.Side','Shell.Roof','Frame.Roof','Facade.'))) or
+                        (a.Caption.startswith(('Leaf1.','Leaf2.','Shell.Pin','Shell.Blade','Shell.Header')) and
+                         b.Caption.startswith(('Leaf1.','Leaf2.','Shell.Pin','Shell.Blade','Shell.Keeper'))))
+                    if relevant and BoxesOverlap(a,b):
+                        first,second=Crossing(a,b)
+                        self.assertFalse(first>=2 and second>=2,(kit.Name,a.Caption,b.Caption,first,second))
+
+    def test_dry_freight_rest_parts_without_weld_masking(self):
+        for build in (BuildIso20Freight, BuildIso40HighCubeFreight, BuildIso10SecureStore):
+            kit=build()
+            probes=[SolidProbe(s,i) for i,s in enumerate(kit.Solids)]
+            for i,a in enumerate(probes):
+                for b in probes[i+1:]:
+                    # Ignore exact face-to-face joints; those are butted, not interpenetrating.
+                    if not BoxesOverlap(a,b) or any(min(a.High[j],b.High[j])-max(a.Low[j],b.Low[j])<=.0001
+                                                   for j in range(3)):
+                        continue
+                    first,second=Crossing(a,b)
+                    self.assertFalse(first>=2 and second>=2,(kit.Name,a.Caption,b.Caption,first,second))
+
+    def test_site_facade_has_no_unintended_vertical_holes(self):
+        for build in ErgonomicContainerBuilders:
+            kit=build()
+            panels=[SolidProbe(s,i) for i,s in enumerate(kit.Solids) if s.Caption.startswith('Facade.')]
+            for x,z in ((-2.8,.5),(-2.8,1.5),(-2.8,2.5),(.985,1.5)):
+                self.assertTrue(any(PointInside(p,(x,-1.20,z)) for p in panels),(kit.Name,x,z))
+
+    def test_freight_door_sweep_clears_fixed_hardware(self):
+        for build in (BuildIso20Freight,BuildIso40HighCubeFreight,BuildIso20Refrigerated,BuildIso10SecureStore):
+            kit=build(); clip=kit.Clips[0]
+            fixed=[SolidProbe(s,i) for i,s in enumerate(kit.Solids) if not s.Link and
+                   s.Caption.startswith(('Shell.Keeper','Shell.Pin','Shell.Blade','Shell.Header',
+                                         'Shell.Sill','Shell.Casting','Shell.Rail','Shell.Post','Shell.Jamb','Shell.HeaderEnd'))]
+            for t in (0,1.25,2,2.25,2.5,3,3.5,4,4.5,5,5.5,7,8,8.5,9,9.5,10,11):
+                pose=kit.Pose(clip,t)
+                moving=[SolidProbe(PosedRecord(s,pose[s.Link]),i) for i,s in enumerate(kit.Solids) if s.Link]
+                for a in moving:
+                    for b in fixed:
+                        if BoxesOverlap(a,b):
+                            first,second=Crossing(a,b)
+                            self.assertFalse(first>=2 and second>=2,(kit.Name,t,a.Caption,b.Caption,first,second))
 
     def test_all_doors_animated_and_components_attached(self):
         for build in (BuildIso20Freight, BuildIso40HighCubeFreight, BuildIso20Refrigerated,

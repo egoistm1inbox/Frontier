@@ -122,8 +122,9 @@ bar).
 **Cargo** — seven replacement container assets. `Iso20Freight` (nominal body 6058 × 2438 × 2591 mm)
 and `Iso40HighCubeFreight` (12192 × 2438 × 2896 mm) feature bored corner castings, corrugated
 skins, a plywood deck, two locking rods and four pinned hinges per door leaf, forklift pockets on the
-20 ft model, fictional identification markings and vents. The perimeter rails cover the exposed floor
-and roof edges, and the rebuilt corner castings have top, bottom and side apertures. `Iso20Refrigerated` has insulated flat skins and
+20 ft model, fictional identification markings and vents. The roof and side sheets meet the perimeter rails without an open roof-edge slit, and the hollow
+corner castings retain their intentional top, bottom and side twist-lock apertures. Hinges have bored
+brackets and the door bars leave open-ended keepers when the doors swing. `Iso20Refrigerated` has insulated flat skins and
 a recessed machinery end with guarded condenser, intake louvre, controller and power socket;
 `Iso10SecureStore` is a compact dry storage box with door vents. These are detailed visual approximations,
 not ISO/CSC-certified equipment, functional hardware, real serial numbers or guaranteed working dimensions.
@@ -450,8 +451,8 @@ CornerCasting the 178 x 162 x 118 block every corner is built around, with its o
               A corner casting modelled as a plain block is the clearest tell that a box was eyeballed
 Beam          a rolled or folded member run along a heading from the centre of its section. `Bore` makes it
               a tube — the bottom rail a forklift pocket runs through, the header you can see daylight in
-CorrugatedWall skin plus ONE live linear array of trapezoidal corrugations. The pitch is what the eye reads
-              the size of a box by, so it stays a slider; `Ribs=False` gives the flat skin of an insulated
+CorrugatedWall one continuous pressed sheet with trapezoidal corrugations. The pitch is what the eye reads
+              the size of a box by; `Ribs=False` gives the flat skin of an insulated
               reefer wall, which has no press tool anywhere near it
 BoredLug      the bracket a locking bar runs THROUGH. A bracket that merely touches the bar is a bracket
               the bar falls out of, and one drawn as a block with the bar inside it is two parts in one
