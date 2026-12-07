@@ -228,7 +228,25 @@ the wing. The three undercarriages are solved, not placed: `Tuck` finds the retr
 wheel inside the bay, and the tailwheel aeroplanes solve their own ground angle by fixed point, because a
 stance moves the hinge the gear hangs from.
 
-**Cranes** — four lifting machines for the heavy bay of a mega factory, each **rigged**: two that hang off
+**Port cranes** — five new large-scale container handling concepts, in addition to the older indoor cranes:
+`ShipToShoreContainerCrane` (35 m portal span, 43.5 m waterside outreach, lattice boom and A-frame),
+`RailYardContainerGantry` (38 m span and cantilevered bridge on rail bogies),
+`RubberTyredContainerGantry` (23.6 m span and 16 tyres), `MobileHarbourContainerCrane`
+(multi-axle chassis with outriggers and lattice jib), and `RailPortalHarbourCrane` (harbour crane on
+an open rail portal). All carry a 40 ft spreader with four ISO-casting-spaced twistlock heads, ropes,
+operator cabins and access details. Trolley/hoist or slew/hoist demos are available in the viewer and as
+baked GLB clips; the harbour booms are fixed, and the spreaders do not telescope, lock, or carry a box.
+Ropes use telescoping visual sections. The sampled inter-link clearance tests are not a continuous-motion
+or structural certification, and welded structural members are not a manufacturing design. These are
+scene assets, not real lifting equipment.
+
+Design references: [Liebherr ship-to-shore technical description](https://www.liebherr.com/shared/media/maritime-cranes/downloads-and-brochures/brochures/lcc/liebherr-sts-cranes-technical-description.pdf),
+[Liebherr RMG](https://www.liebherr.com/shared/media/maritime-cranes/downloads-and-brochures/brochures/lcc/liebherr-rmg-technical-description.pdf),
+[Liebherr RTG](https://www.liebherr.com/shared/media/maritime-cranes/downloads-and-brochures/brochures/liebherr-rtg-rubber-tyre-gantry-cranes-brochure.pdf),
+and [Konecranes Gottwald ESP.8](https://www.konecranes.com/port-equipment-services/mobile-harbor-cranes/esp8-mobile-harbor-cranes).
+The models are original interpretations, not manufacturer replicas or rated specifications.
+
+**Earlier indoor cranes** — four lifting machines for the heavy bay of a mega factory, each **rigged**: two that hang off
 the roof steel and two that stand on the slab. `ContainerGantryCrane` (24 m span double-girder gantry on
 runway beams — end trucks under the runway flanges, a trolley with twin rope drums, a four-fall hook block,
 a telescoping spreader that twistlocks a 40 ft container, and a 23 m maintenance walkway with stanchions
@@ -509,7 +527,7 @@ chamfered housing is four sections: a small one, the full one, the full one agai
 ## Rigs and clips
 
 A robot that cannot move is a sculpture of a robot, and the same is true of an aeroplane and a crane. The
-five machines in **Robotics**, the three in **Aircraft**, the four in **Cranes**, the four in
+five machines in **Robotics**, the three in **Aircraft**, the nine in **Cranes**, the four in
 **Automation**, the four in **Armour** and the three in **Ships** therefore declare a
 kinematic chain alongside their geometry, in the same file, built from the same points the castings are built
 from:

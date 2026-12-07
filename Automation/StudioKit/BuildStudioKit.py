@@ -38,6 +38,7 @@ from Parts.Cranes import (                                                      
     BuildCargoDeckGrabCrane, BuildContainerGantryCrane, BuildPillarJibCrane,
     BuildTelescopicBoomCrane,
 )
+from Parts.PortCranes import PortCraneBuilders
 from Parts.ContainerRedesign import (BuildIso20Freight, BuildIso40HighCubeFreight,
                                      BuildIso10SecureStore, BuildIso20Refrigerated)
 from Parts.ErgonomicContainers import ErgonomicContainerBuilders
@@ -137,6 +138,7 @@ KitCatalogue = [
     ('Automation', BuildTuggerAgv),
     ('Automation', BuildForkStackerAgv),
     ('Automation', BuildHeavyTransporterAgv),
+    *[('Cranes', Builder) for Builder in PortCraneBuilders],
     ('Cranes', BuildContainerGantryCrane),
     ('Cranes', BuildCargoDeckGrabCrane),
     ('Cranes', BuildPillarJibCrane),
@@ -179,6 +181,12 @@ def SweptPoses(Kit, Samples=5):
         for Step in range(Samples):
             Time = Motion.Duration * Step / float(Samples)
             Poses.append(('%s@%.1fs' % (Motion.Name, Time), Motion, Time))
+    if Kit.Name in ('ShipToShoreContainerCrane','RailYardContainerGantry','RubberTyredContainerGantry',
+                     'MobileHarbourContainerCrane','RailPortalHarbourCrane'):
+        for Motion in Kit.Clips:
+            for Step in range(37):
+                Time = Motion.Duration * Step / 36.0
+                Poses.append(('%s@%.2fs' % (Motion.Name, Time), Motion, Time))
     # Fan sliders can select pitch/yaw independently, beyond the demo clip's sampled path.
     # Sample their full range for floor and extent checks, with a small conservative envelope below.
     if all(Kit.LinkOf(Name) for Name in ('Yaw', 'Pitch', 'Rotor')):
@@ -277,6 +285,10 @@ def Main():
                 # Covers between-grid arc extrema without altering the floor contact plane.
                 Low = (Low[0]-.012, Low[1]-.012, Low[2])
                 High = (High[0]+.012, High[1]+.012, High[2]+.012)
+            if Builder in PortCraneBuilders:
+                # A little extra horizontal envelope for the interpolated slew between samples.
+                Low = (Low[0]-.10, Low[1]-.10, Low[2])
+                High = (High[0]+.10, High[1]+.10, High[2]+.02)
             #-- Contract: a part sits exactly on the plane it declares, so it drops into a scene with no
             #   fix-up transform. Standing props declare nothing and land on z = 0; a pendant declares the
             #   clearance it hangs at, because a luminaire resting its lens on the floor is the wrong
@@ -293,7 +305,7 @@ def Main():
                 FaultCount += 1
             MeshKit.WriteBinaryGltf(Mesh, StudioFinishes, MeshRoot / ('%s.glb' % Kit.Name), Kit.Name,
                                     Options.crease, (Kit.Links, Kit.LinkMeshes()) if Kit.Links else None,
-                                    Clips=Kit.Clips if (Department == 'Cargo' or Builder in SetFanBuilders) else None)
+                                    Clips=Kit.Clips if (Department == 'Cargo' or Builder in SetFanBuilders or Builder in PortCraneBuilders) else None)
             Vertices, Triangles = MeshKit.WriteWavefront(
                 Mesh, StudioFinishes, MeshRoot / ('%s.obj' % Kit.Name), MeshRoot / ('%s.mtl' % Kit.Name),
                 Kit.Name, Options.crease)

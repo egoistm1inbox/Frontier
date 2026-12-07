@@ -69,8 +69,10 @@ function CheckClips(Entry, Root, Report) {
   const Near = Entry.Minimum;
   const Far = Entry.Maximum;
   for (const Clip of Entry.Clips || []) {
-    for (let Step = 0; Step < 5; Step++) {
-      const Time = (Clip.Duration * Step) / 5;
+    const Samples = ['ShipToShoreContainerCrane', 'RailYardContainerGantry', 'RubberTyredContainerGantry',
+                     'MobileHarbourContainerCrane', 'RailPortalHarbourCrane'].includes(Entry.Name) ? 48 : 5;
+    for (let Step = 0; Step < Samples; Step++) {
+      const Time = (Clip.Duration * Step) / Samples;
       ApplyPose(Links, Clip, Time);
       Root.updateMatrixWorld(true);
       const Box = new THREE.Box3().setFromObject(Root, true);     // precise: per-vertex, not AABB corners
@@ -95,10 +97,13 @@ console.log('%s %s %s %s %s %s', 'PART'.padEnd(20), 'MESHES'.padStart(7), 'MATS'
             'TRIS'.padStart(8), 'SIZE (mm, Y-up)'.padStart(22), 'VERDICT');
 console.log('-'.repeat(86));
 
-// Containers and fans publish standard glTF animation as well as the viewer's manifest-driven rig.
+// Containers, fans and port cranes publish standard glTF animation as well as the viewer rig.
 function CheckBakedMotion(Entry, Gltf, Report) {
   const Fans = ['PedestalSetFan', 'FloorTurboFan', 'LargeDrumSetFan'];
-  const ClipName = Entry.Department === 'Cargo' ? 'Door cycle' : Fans.includes(Entry.Name) ? 'Fan running' : null;
+  const PortCranes = ['ShipToShoreContainerCrane', 'RailYardContainerGantry', 'RubberTyredContainerGantry',
+                      'MobileHarbourContainerCrane', 'RailPortalHarbourCrane'];
+  const ClipName = Entry.Department === 'Cargo' ? 'Door cycle' : Fans.includes(Entry.Name) ? 'Fan running' :
+                   PortCranes.includes(Entry.Name) ? Entry.Clips[0].Name : null;
   if (!ClipName) return;
   const Clip = Gltf.animations.find((Item) => Item.name === ClipName);
   const Schedule = (Entry.Clips || []).find((Item) => Item.Name === ClipName);
@@ -107,14 +112,18 @@ function CheckBakedMotion(Entry, Gltf, Report) {
   ApplyPose(Links, null, 0);
   const Mixer = new THREE.AnimationMixer(Gltf.scene);
   Mixer.clipAction(Clip).play();
-  for (const Time of (ClipName === 'Door cycle' ? [2.5, 5.5, 8.5, 11.5] : [.013, .113, .341, .509, .707, 1.051, 3.127, 6.341, 9.407, 11.987])) {
+  for (const Time of (ClipName === 'Door cycle' ? [2.5, 5.5, 8.5, 11.5] : ClipName === 'Fan running' ? [.013, .113, .341, .509, .707, 1.051, 3.127, 6.341, 9.407, 11.987] : [1.21, 3.37, 6.43, 8.91, 11.72, 14.13])) {
     Mixer.setTime(Time);
     for (const [Name, Keys] of Object.entries(Schedule.Tracks)) {
       const Link = Links.get(Name);
       if (!Link) { Report.push('animation missing node ' + Name); continue; }
-      const Expect = new THREE.Quaternion().setFromAxisAngle(Link.Axis, TrackValue(Keys, Time, (Schedule.TrackInterpolations || {})[Name] || Schedule.Interpolation)*Math.PI/180);
-      if (1 - Math.abs(Expect.dot(Link.Node.quaternion)) > 1e-5) {
-        Report.push('baked ' + Name + ' differs from manifest at ' + Time + 's');
+      const Value = TrackValue(Keys, Time, (Schedule.TrackInterpolations || {})[Name] || Schedule.Interpolation);
+      if (Link.Kind === 'Prismatic') {
+        const Expect = Link.Rest.clone().addScaledVector(Link.Axis, Value);
+        if (Expect.distanceTo(Link.Node.position) > .003) Report.push('baked ' + Name + ' differs from manifest at ' + Time + 's');
+      } else {
+        const Expect = new THREE.Quaternion().setFromAxisAngle(Link.Axis, Value*Math.PI/180);
+        if (1 - Math.abs(Expect.dot(Link.Node.quaternion)) > 1e-5) Report.push('baked ' + Name + ' differs from manifest at ' + Time + 's');
       }
     }
   }

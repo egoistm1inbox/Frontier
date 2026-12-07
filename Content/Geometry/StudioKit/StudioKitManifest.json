@@ -19952,6 +19952,678 @@
       ]
     },
     {
+      "Name": "ShipToShoreContainerCrane",
+      "Title": "Ship-to-Shore Quay Container Crane",
+      "Department": "Cranes",
+      "Description": "35 m portal span \u00b7 extended lattice boom \u00b7 A-frame and ties \u00b7 rail bogies \u00b7 40 ft spreader",
+      "Summary": "Large quayside crane for transferring containers between ship and terminal.",
+      "Notes": [
+        "Boom is shown deployed and is not luffed; not a certified crane or operational load simulation."
+      ],
+      "Document": "Content/SolidArc/StudioKit/ShipToShoreContainerCrane.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/ShipToShoreContainerCrane.glb",
+      "Wavefront": "Content/Geometry/StudioKit/ShipToShoreContainerCrane.obj",
+      "Bodies": 415,
+      "Steps": 830,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 14684,
+      "Vertices": 17288,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "Trolley",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            28.0,
+            0.0,
+            47.59
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -8.0,
+            8.0
+          ],
+          "Note": "trolley traverse"
+        },
+        {
+          "Name": "Hoist",
+          "Parent": "Trolley",
+          "Kind": "Prismatic",
+          "Origin": [
+            28.0,
+            0.0,
+            1.2
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            0.0,
+            2.5
+          ],
+          "Note": "spreader lift"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Container handling",
+          "Duration": 18.0,
+          "Loop": true,
+          "Note": "Illustrative trolley and spreader motion; no container, sway or twistlock actuation.",
+          "Tracks": {
+            "Hoist": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.0,
+                2.5
+              ],
+              [
+                13.0,
+                2.5
+              ],
+              [
+                17.0,
+                0.0
+              ],
+              [
+                18.0,
+                0.0
+              ]
+            ],
+            "Trolley": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.0,
+                0.0
+              ],
+              [
+                9.0,
+                8.0
+              ],
+              [
+                13.0,
+                0.0
+              ],
+              [
+                18.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        93400.0,
+        19940.0,
+        64370.0
+      ],
+      "Rest": [
+        93200.0,
+        19740.0,
+        64350.0
+      ],
+      "Minimum": [
+        -32.2,
+        -9.97,
+        0.0
+      ],
+      "Maximum": [
+        61.2,
+        9.97,
+        64.37
+      ]
+    },
+    {
+      "Name": "RailYardContainerGantry",
+      "Title": "Rail-Mounted Container Yard Gantry",
+      "Department": "Cranes",
+      "Description": "38 m span \u00b7 cantilevered lattice bridge \u00b7 rail bogies \u00b7 40 ft spreader",
+      "Summary": "Widespan rail-mounted container stacking and intermodal crane.",
+      "Notes": [
+        "Illustrative scene asset, not rated or certified lifting equipment."
+      ],
+      "Document": "Content/SolidArc/StudioKit/RailYardContainerGantry.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/RailYardContainerGantry.glb",
+      "Wavefront": "Content/Geometry/StudioKit/RailYardContainerGantry.obj",
+      "Bodies": 358,
+      "Steps": 716,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 12656,
+      "Vertices": 14980,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "Trolley",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            26.79
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -4.0,
+            4.0
+          ],
+          "Note": "trolley traverse"
+        },
+        {
+          "Name": "Hoist",
+          "Parent": "Trolley",
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            1.2
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            0.0,
+            2.5
+          ],
+          "Note": "spreader lift"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Container handling",
+          "Duration": 18.0,
+          "Loop": true,
+          "Note": "Illustrative trolley and spreader motion; no container, sway or twistlock actuation.",
+          "Tracks": {
+            "Hoist": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.0,
+                2.5
+              ],
+              [
+                13.0,
+                2.5
+              ],
+              [
+                17.0,
+                0.0
+              ],
+              [
+                18.0,
+                0.0
+              ]
+            ],
+            "Trolley": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.0,
+                0.0
+              ],
+              [
+                9.0,
+                4.0
+              ],
+              [
+                13.0,
+                0.0
+              ],
+              [
+                18.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        52400.0,
+        19545.0,
+        29150.0
+      ],
+      "Rest": [
+        52200.0,
+        19345.0,
+        29130.0
+      ],
+      "Minimum": [
+        -26.2,
+        -9.0,
+        0.0
+      ],
+      "Maximum": [
+        26.2,
+        10.545,
+        29.15
+      ]
+    },
+    {
+      "Name": "RubberTyredContainerGantry",
+      "Title": "Rubber-Tyred Container Yard Gantry",
+      "Department": "Cranes",
+      "Description": "23.6 m span \u00b7 16 tyre wheels \u00b7 diesel-electric machinery \u00b7 40 ft spreader",
+      "Summary": "Mobile terminal yard stacking crane with a traversing trolley.",
+      "Notes": [
+        "Illustrative scene asset, not rated or certified lifting equipment."
+      ],
+      "Document": "Content/SolidArc/StudioKit/RubberTyredContainerGantry.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/RubberTyredContainerGantry.glb",
+      "Wavefront": "Content/Geometry/StudioKit/RubberTyredContainerGantry.obj",
+      "Bodies": 446,
+      "Steps": 892,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 18668,
+      "Vertices": 21062,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "Trolley",
+          "Parent": null,
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            21.4
+          ],
+          "Axis": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "Limits": [
+            -4.0,
+            4.0
+          ],
+          "Note": "trolley traverse"
+        },
+        {
+          "Name": "Hoist",
+          "Parent": "Trolley",
+          "Kind": "Prismatic",
+          "Origin": [
+            0.0,
+            0.0,
+            1.2
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            0.0,
+            2.5
+          ],
+          "Note": "spreader lift"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Container handling",
+          "Duration": 18.0,
+          "Loop": true,
+          "Note": "Illustrative trolley and spreader motion; no container, sway or twistlock actuation.",
+          "Tracks": {
+            "Hoist": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.0,
+                2.5
+              ],
+              [
+                13.0,
+                2.5
+              ],
+              [
+                17.0,
+                0.0
+              ],
+              [
+                18.0,
+                0.0
+              ]
+            ],
+            "Trolley": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.0,
+                0.0
+              ],
+              [
+                9.0,
+                4.0
+              ],
+              [
+                13.0,
+                0.0
+              ],
+              [
+                18.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        27220.0,
+        13629.2,
+        23760.0
+      ],
+      "Rest": [
+        27020.0,
+        13429.2,
+        23740.0
+      ],
+      "Minimum": [
+        -14.3,
+        -6.5842,
+        0.0
+      ],
+      "Maximum": [
+        12.92,
+        7.045,
+        23.76
+      ]
+    },
+    {
+      "Name": "MobileHarbourContainerCrane",
+      "Title": "Mobile Harbour Container Crane",
+      "Department": "Cranes",
+      "Description": "Lattice luffing jib \u00b7 rotating tower \u00b7 machinery house \u00b7 suspended 40 ft spreader",
+      "Summary": "A dockside harbour crane on a multi-axle rubber-tyred chassis.",
+      "Notes": [
+        "Concept scene prop; luffing, stability, load capacity and structural compliance are not simulated."
+      ],
+      "Document": "Content/SolidArc/StudioKit/MobileHarbourContainerCrane.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/MobileHarbourContainerCrane.glb",
+      "Wavefront": "Content/Geometry/StudioKit/MobileHarbourContainerCrane.obj",
+      "Bodies": 423,
+      "Steps": 847,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 16228,
+      "Vertices": 18768,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "Slew",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.0,
+            3.55
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -12.0,
+            12.0
+          ],
+          "Note": "slewing upperworks"
+        },
+        {
+          "Name": "Hoist",
+          "Parent": "Slew",
+          "Kind": "Prismatic",
+          "Origin": [
+            39.0,
+            0.0,
+            1.3
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            0.0,
+            2.5
+          ],
+          "Note": "spreader lift"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Harbour lift",
+          "Duration": 16.0,
+          "Loop": true,
+          "Note": "Illustrative hoist and upperworks slew; jib is fixed, no sway or lock simulation.",
+          "Tracks": {
+            "Hoist": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.0,
+                2.5
+              ],
+              [
+                12.0,
+                2.5
+              ],
+              [
+                16.0,
+                0.0
+              ]
+            ],
+            "Slew": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.0,
+                0.0
+              ],
+              [
+                8.0,
+                10.0
+              ],
+              [
+                12.0,
+                0.0
+              ],
+              [
+                16.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        49236.6,
+        21582.1,
+        42400.6
+      ],
+      "Rest": [
+        48302.5,
+        16000.0,
+        42380.6
+      ],
+      "Minimum": [
+        -8.1807,
+        -8.1,
+        0.0
+      ],
+      "Maximum": [
+        41.0559,
+        13.4821,
+        42.4006
+      ]
+    },
+    {
+      "Name": "RailPortalHarbourCrane",
+      "Title": "Rail-Portal Harbour Container Crane",
+      "Department": "Cranes",
+      "Description": "Lattice luffing jib \u00b7 rotating tower \u00b7 machinery house \u00b7 suspended 40 ft spreader",
+      "Summary": "A dockside harbour crane on a rail portal.",
+      "Notes": [
+        "Concept scene prop; luffing, stability, load capacity and structural compliance are not simulated."
+      ],
+      "Document": "Content/SolidArc/StudioKit/RailPortalHarbourCrane.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/RailPortalHarbourCrane.glb",
+      "Wavefront": "Content/Geometry/StudioKit/RailPortalHarbourCrane.obj",
+      "Bodies": 398,
+      "Steps": 797,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 14020,
+      "Vertices": 16490,
+      "Hover": 0.0,
+      "Links": [
+        {
+          "Name": "Slew",
+          "Parent": null,
+          "Kind": "Revolute",
+          "Origin": [
+            0.0,
+            0.0,
+            15.35
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            -12.0,
+            12.0
+          ],
+          "Note": "slewing upperworks"
+        },
+        {
+          "Name": "Hoist",
+          "Parent": "Slew",
+          "Kind": "Prismatic",
+          "Origin": [
+            39.0,
+            0.0,
+            1.3
+          ],
+          "Axis": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "Limits": [
+            0.0,
+            2.5
+          ],
+          "Note": "spreader lift"
+        }
+      ],
+      "Clips": [
+        {
+          "Name": "Harbour lift",
+          "Duration": 16.0,
+          "Loop": true,
+          "Note": "Illustrative hoist and upperworks slew; jib is fixed, no sway or lock simulation.",
+          "Tracks": {
+            "Hoist": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.0,
+                2.5
+              ],
+              [
+                12.0,
+                2.5
+              ],
+              [
+                16.0,
+                0.0
+              ]
+            ],
+            "Slew": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                4.0,
+                0.0
+              ],
+              [
+                8.0,
+                10.0
+              ],
+              [
+                12.0,
+                0.0
+              ],
+              [
+                16.0,
+                0.0
+              ]
+            ]
+          }
+        }
+      ],
+      "Extent": [
+        49905.9,
+        20452.1,
+        54200.6
+      ],
+      "Rest": [
+        49202.5,
+        13740.0,
+        54180.6
+      ],
+      "Minimum": [
+        -8.85,
+        -6.97,
+        0.0
+      ],
+      "Maximum": [
+        41.0559,
+        13.4821,
+        54.2006
+      ]
+    },
+    {
       "Name": "ContainerGantryCrane",
       "Title": "Ceiling Container Gantry Crane",
       "Department": "Cranes",
