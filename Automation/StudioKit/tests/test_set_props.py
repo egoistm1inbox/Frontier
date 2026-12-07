@@ -68,8 +68,8 @@ class SetPropTests(unittest.TestCase):
         self.assertFalse(any(dept == 'Airlocks' for dept, _ in KitCatalogue))
         for build in SetFanBuilders:
             kit = build()
-            self.assertEqual(kit.Clips[0].Value('Rotor', .5), 90)
-            self.assertEqual(kit.Clips[0].Value('Rotor', 1.5), 270)
+            self.assertEqual(kit.Clips[0].Value('Rotor', .5), 540)
+            self.assertEqual(kit.Clips[0].Value('Rotor', 1.5), 1620)
             self.assertFalse(kit.CheckRig())
 
 if __name__ == '__main__':

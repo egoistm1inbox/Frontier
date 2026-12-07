@@ -1606,12 +1606,12 @@
       "Document": "Content/SolidArc/StudioKit/PedestalSetFan.solidarc",
       "Mesh": "Content/Geometry/StudioKit/PedestalSetFan.glb",
       "Wavefront": "Content/Geometry/StudioKit/PedestalSetFan.obj",
-      "Bodies": 41,
-      "Steps": 102,
+      "Bodies": 42,
+      "Steps": 139,
       "Modifiers": 2,
       "Parameters": [],
-      "Triangles": 17684,
-      "Vertices": 18038,
+      "Triangles": 19020,
+      "Vertices": 18889,
       "Hover": 0.0,
       "Links": [
         {
@@ -1630,7 +1630,7 @@
           ],
           "Limits": [
             0.0,
-            360.0
+            2160.0
           ],
           "Note": "impeller and shaft"
         }
@@ -1640,7 +1640,7 @@
           "Name": "Fan running",
           "Duration": 2.0,
           "Loop": true,
-          "Note": "Looping rotor demonstration; air movement is not simulated.",
+          "Note": "Constant 180 rpm demonstration; no airflow or motion blur is simulated.",
           "Tracks": {
             "Rotor": [
               [
@@ -1648,23 +1648,12 @@
                 0.0
               ],
               [
-                0.5,
-                90.0
-              ],
-              [
-                1.0,
-                180.0
-              ],
-              [
-                1.5,
-                270.0
-              ],
-              [
                 2.0,
-                360.0
+                2160.0
               ]
             ]
-          }
+          },
+          "Interpolation": "Linear"
         }
       ],
       "Extent": [
@@ -1700,12 +1689,12 @@
       "Document": "Content/SolidArc/StudioKit/FloorTurboFan.solidarc",
       "Mesh": "Content/Geometry/StudioKit/FloorTurboFan.glb",
       "Wavefront": "Content/Geometry/StudioKit/FloorTurboFan.obj",
-      "Bodies": 44,
-      "Steps": 108,
+      "Bodies": 56,
+      "Steps": 175,
       "Modifiers": 2,
       "Parameters": [],
-      "Triangles": 16904,
-      "Vertices": 17238,
+      "Triangles": 18448,
+      "Vertices": 18297,
       "Hover": 0.0,
       "Links": [
         {
@@ -1724,7 +1713,7 @@
           ],
           "Limits": [
             0.0,
-            360.0
+            2160.0
           ],
           "Note": "impeller and shaft"
         }
@@ -1734,7 +1723,7 @@
           "Name": "Fan running",
           "Duration": 2.0,
           "Loop": true,
-          "Note": "Looping rotor demonstration; air movement is not simulated.",
+          "Note": "Constant 180 rpm demonstration; no airflow or motion blur is simulated.",
           "Tracks": {
             "Rotor": [
               [
@@ -1742,42 +1731,31 @@
                 0.0
               ],
               [
-                0.5,
-                90.0
-              ],
-              [
-                1.0,
-                180.0
-              ],
-              [
-                1.5,
-                270.0
-              ],
-              [
                 2.0,
-                360.0
+                2160.0
               ]
             ]
-          }
+          },
+          "Interpolation": "Linear"
         }
       ],
       "Extent": [
-        610.0,
+        608.0,
         489.0,
         669.0
       ],
       "Rest": [
-        610.0,
+        608.0,
         489.0,
         669.0
       ],
       "Minimum": [
-        -0.305,
+        -0.304,
         -0.168,
         0.0
       ],
       "Maximum": [
-        0.305,
+        0.304,
         0.321,
         0.669
       ]
@@ -1794,12 +1772,12 @@
       "Document": "Content/SolidArc/StudioKit/LargeDrumSetFan.solidarc",
       "Mesh": "Content/Geometry/StudioKit/LargeDrumSetFan.glb",
       "Wavefront": "Content/Geometry/StudioKit/LargeDrumSetFan.obj",
-      "Bodies": 45,
-      "Steps": 122,
+      "Bodies": 65,
+      "Steps": 220,
       "Modifiers": 2,
       "Parameters": [],
-      "Triangles": 17148,
-      "Vertices": 17536,
+      "Triangles": 19876,
+      "Vertices": 19592,
       "Hover": 0.0,
       "Links": [
         {
@@ -1818,7 +1796,7 @@
           ],
           "Limits": [
             0.0,
-            360.0
+            2160.0
           ],
           "Note": "impeller and shaft"
         }
@@ -1828,7 +1806,7 @@
           "Name": "Fan running",
           "Duration": 2.0,
           "Loop": true,
-          "Note": "Looping rotor demonstration; air movement is not simulated.",
+          "Note": "Constant 180 rpm demonstration; no airflow or motion blur is simulated.",
           "Tracks": {
             "Rotor": [
               [
@@ -1836,23 +1814,12 @@
                 0.0
               ],
               [
-                0.5,
-                90.0
-              ],
-              [
-                1.0,
-                180.0
-              ],
-              [
-                1.5,
-                270.0
-              ],
-              [
                 2.0,
-                360.0
+                2160.0
               ]
             ]
-          }
+          },
+          "Interpolation": "Linear"
         }
       ],
       "Extent": [

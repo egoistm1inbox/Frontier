@@ -157,17 +157,17 @@ def BuildHollowExtrusion(Target, Frame_, OuterLoop, InnerLoop, Height, Material,
         Target.AddQuad(InnerBase[Index], InnerCap[Index], InnerCap[Following], InnerBase[Following], Material)
 
 
-def BuildLoft(Target, Frame_, Sections, Material, ArcSegments=12):
+def BuildLoft(Target, Frame_, Sections, Material, ArcSegments=12, MatchVertices=False):
     """📝 Skin a solid through a stack of closed sections given as (Loop, Height) in frame-local space. Adjacent
-       rings are merge-walked by arc length, so sections may differ in vertex count — that is what lets a small
-       chamfer ring loft onto a large body ring without tearing."""
+       rings are merge-walked by arc length, so sections may differ in vertex count. MatchVertices instead
+       preserves explicit point correspondence between equally sized polygonal rings, e.g. a swept fan blade."""
     Rings, Parameters = [], []
     Reference = None
     for Loop, Height in Sections:
         Outline = TessellateLoop(Loop, ArcSegments)
         if len(Outline) < 3:
             return
-        Outline = Outline if Reference is None else AlignLoop(Reference, Outline)
+        Outline = Outline if Reference is None or MatchVertices else AlignLoop(Reference, Outline)
         Reference = Reference or Outline
         Rings.append([Target.AddVertex(Frame_.Place((Point[0], Point[1], Height))) for Point in Outline])
         Parameters.append((Outline, LoopParameter(Outline)))
@@ -187,6 +187,13 @@ def BuildLoft(Target, Frame_, Sections, Material, ArcSegments=12):
         Lower, Upper = Rings[Slot], Rings[Slot + 1]
         LowerParameter, UpperParameter = Parameters[Slot][1], Parameters[Slot + 1][1]
         LowerCount, UpperCount = len(Lower), len(Upper)
+        if MatchVertices:
+            if LowerCount != UpperCount:
+                raise ValueError('Matched loft sections must have equal vertex counts')
+            for Index in range(LowerCount):
+                Next = (Index + 1) % LowerCount
+                Target.AddQuad(Lower[Index], Lower[Next], Upper[Next], Upper[Index], Material)
+            continue
         Step = Rise = 0
         while Step < LowerCount or Rise < UpperCount:
             Advance = (Rise >= UpperCount

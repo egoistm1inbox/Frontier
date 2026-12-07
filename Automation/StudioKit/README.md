@@ -54,8 +54,9 @@ splayed stands).
 **Lighting** — three redesigned animated set wind machines: `PedestalSetFan` (slim dark pedestal),
 `FloorTurboFan` (walnut-coloured drum on splayed feet), and `LargeDrumSetFan` (large black production
 fan on a low yoke). These are inspired by the user's supplied references: pitched lofted blades rotate
-independently of the fixed front and rear radial-wire guards and motor; the shaft fits inside the motor's
-bore. The viewer autoplays the spin and the GLBs also contain baked glTF animation. These are visual props,
+independently of the fixed front and rear radial-wire guards and motor; the shaft fits inside the motor's bore. The drum feet have curved saddles and ground-flat rubber boots, and the industrial arms sit
+on bolted mounting plates. The viewer and baked GLB clips spin the blades at a constant 180 rpm
+for a visible demonstration, not as a claim about an actual motor. These are visual props,
 not certified guards or airflow simulations; the walnut finish is a colour, not a photographic wood texture.
 The rest of the lighting kit includes `FresnelSpotLight` (2 kW tungsten: stepped fresnel lens, barn doors, yoke, chimney, mains tail),
 `ParabolicSoftbox` (monoblock on a speedring, parabolic skin, baffle, diffusion, rod array),
@@ -527,8 +528,9 @@ Node names do not survive the trip — three.js strips `:` and `.` out of every 
 node carries its joint in glTF `extras` (`Link`, `Kind`, `Axis` already rotated into the file's Y-up frame,
 `Limits`), which arrives in the browser as `userData`. `Viewer.js` replays a clip from exactly that, and
 `SmokeTest.mjs` runs the same replay under Node and checks every sampled pose against the envelope the build
-measured. That gate caught a real divergence: the clip eases in and out of each key (`f²(3-2f)`) and a
-linear replay in the browser was 200 mm away from the pose the build had audited.
+measured. Tracks ease in and out of each key (`f²(3-2f)`) by default; clips may explicitly select
+`Interpolation="Linear"` for constant-speed mechanisms such as the fan rotors. The viewer and baked glTF
+use the same interpolation choice.
 
 Rigging also changes what a bounding box means, so the manifest now carries both. `Extent` is the envelope the
 machine **sweeps** over all of its clips, which is the number a cell designer needs; `Rest` is the pose the

@@ -189,16 +189,18 @@ class PrismSolid(Solid):
 
 class LoftSolid(Solid):
     """📝 A solid skinned through a stack of closed sections — the kit's chamfers and tapers. Sections are
-       (Loop, Height) in frame-local space; each becomes its own sketch and the Loft step names them in order."""
+       (Loop, Height) in frame-local space; each becomes its own sketch and the Loft step names them in order.
+       MatchVertices preserves explicit per-section point correspondence when tessellating."""
 
-    def __init__(self, Caption, Material, Frame_, Sections, ArcSegments=10):
+    def __init__(self, Caption, Material, Frame_, Sections, ArcSegments=10, MatchVertices=False):
         Solid.__init__(self, Caption, Material)
         self.Frame = Frame_
         self.Sections = list(Sections)
         self.ArcSegments = ArcSegments
+        self.MatchVertices = MatchVertices
 
     def Tessellate(self, Target):
-        MeshKit.BuildLoft(Target, self.Frame, self.Sections, self.Material, self.ArcSegments)
+        MeshKit.BuildLoft(Target, self.Frame, self.Sections, self.Material, self.ArcSegments, self.MatchVertices)
 
     def Author(self, Document):
         Labels = []
@@ -468,9 +470,11 @@ class Link:
 
 
 class Clip:
-    """A named motion: one keyframe track per link, linearly interpolated, optionally looping."""
+    """A named motion with eased (default) or linear interpolation, optionally looping."""
 
-    def __init__(self, Name, Duration, Loop=True, Note=''):
+    def __init__(self, Name, Duration, Loop=True, Note='', Interpolation='Smooth'):
+        assert Interpolation in ('Smooth', 'Linear'), Interpolation
+        self.Interpolation = Interpolation
         self.Name = Name
         self.Duration = float(Duration)
         self.Loop = Loop
@@ -496,14 +500,17 @@ class Clip:
             if When <= After[0]:
                 Span = After[0] - Before[0]
                 Fraction = 0.0 if Span <= 0.0 else (When - Before[0]) / Span
-                Smooth = Fraction * Fraction * (3.0 - 2.0 * Fraction)        # ease in and out of every key
-                return Before[1] + (After[1] - Before[1]) * Smooth
+                Progress = Fraction if self.Interpolation == 'Linear' else Fraction * Fraction * (3.0 - 2.0 * Fraction)
+                return Before[1] + (After[1] - Before[1]) * Progress
         return Keys[-1][1]
 
     def Record(self):
-        return {'Name': self.Name, 'Duration': self.Duration, 'Loop': self.Loop, 'Note': self.Note,
-                'Tracks': {Name: [[round(Time, 4), round(Value, 4)] for Time, Value in Keys]
-                           for Name, Keys in self.Tracks.items()}}
+        Result = {'Name': self.Name, 'Duration': self.Duration, 'Loop': self.Loop, 'Note': self.Note,
+                  'Tracks': {Name: [[round(Time, 4), round(Value, 4)] for Time, Value in Keys]
+                             for Name, Keys in self.Tracks.items()}}
+        if self.Interpolation != 'Smooth':
+            Result['Interpolation'] = self.Interpolation
+        return Result
 
 
 class LinkScope:
@@ -571,8 +578,8 @@ class Part:
         assert Name is None or any(Other.Name == Name for Other in self.Links), Name
         return LinkScope(self, Name)
 
-    def Motion(self, Name, Duration, Loop=True, Note=''):
-        Entry = Clip(Name, Duration, Loop, Note)
+    def Motion(self, Name, Duration, Loop=True, Note='', Interpolation='Smooth'):
+        Entry = Clip(Name, Duration, Loop, Note, Interpolation)
         self.Clips.append(Entry)
         return Entry
 
@@ -630,8 +637,8 @@ class Part:
     def Profile(self, Caption, Material, Frame_, Loop, Height, Start=0.0, Inner=None, ArcSegments=10):
         return self.Add(ProfileSolid(Caption, Material, Frame_, Loop, Height, Start, Inner, ArcSegments))
 
-    def Loft(self, Caption, Material, Frame_, Sections, ArcSegments=10):
-        return self.Add(LoftSolid(Caption, Material, Frame_, Sections, ArcSegments))
+    def Loft(self, Caption, Material, Frame_, Sections, ArcSegments=10, MatchVertices=False):
+        return self.Add(LoftSolid(Caption, Material, Frame_, Sections, ArcSegments, MatchVertices))
 
     def Revolve(self, Caption, Material, Frame_, Profile, Segments=32, ArcSegments=10):
         return self.Add(RevolveSolid(Caption, Material, Frame_, Profile, Segments, ArcSegments))

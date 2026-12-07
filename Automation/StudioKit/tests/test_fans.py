@@ -9,6 +9,48 @@ from InspectKit import SolidProbe, PosedRecord, BoxesOverlap, Crossing
 
 
 class FanTests(unittest.TestCase):
+    def test_constant_speed_and_loop_continuity(self):
+        for build in SetFanBuilders:
+            kit=build(); clip=kit.Clips[0]
+            self.assertEqual(clip.Record()['Interpolation'],'Linear')
+            self.assertEqual(kit.LinkOf('Rotor').Axis,(0.0,1.0,0.0))
+            for start in (0,.107,.499,.901,1.477,1.995):
+                elapsed=.01
+                delta=(clip.Value('Rotor',start+elapsed)-clip.Value('Rotor',start)) % 360
+                self.assertAlmostEqual(delta,1080*elapsed,places=6,msg=(kit.Name,start))
+            for blade in (s for s in kit.Solids if s.Caption.startswith('Rotor.Blade')):
+                self.assertTrue(blade.MatchVertices,blade.Caption)
+                self.assertEqual(len(blade.Sections),12)
+                self.assertTrue(all(len(loop)==10 for loop,_ in blade.Sections))
+                # The root fits the flat facet of the 40-sided hub, rather than
+                # being buried in it or merely touching it at an arbitrary corner.
+                hub=.24 * next(s for s in kit.Solids if s.Caption=='Case.Shell').Radius
+                self.assertAlmostEqual(blade.Sections[0][1],hub*math.cos(math.pi/40))
+
+    def test_mounts_have_continuous_feet_and_fixings(self):
+        floor=SetFanBuilders[1](); large=SetFanBuilders[2]()
+        records={s.Caption:s for s in floor.Solids}
+        for sx in (-1,1):
+            for sy in (-1,1):
+                tag='Leg%d%d'%(sx,sy)
+                saddle=SolidProbe(records[tag+'.Saddle'],0)
+                tube=SolidProbe(records[tag+'.Tube'],1)
+                boot=SolidProbe(records[tag+'.Boot'],2)
+                self.assertAlmostEqual(saddle.Low[2],tube.High[2])
+                self.assertAlmostEqual(tube.Low[2],boot.High[2])
+                self.assertAlmostEqual(boot.Low[2],0)
+                self.assertIn(tag+'.Bolt%d0'%sy,records)
+                self.assertIn(tag+'.Bolt%d1'%sy,records)
+        records={s.Caption:s for s in large.Solids}
+        for sx in (-1,1):
+            plate=SolidProbe(records['Stand.FootPlate%d'%sx],0)
+            arm=SolidProbe(records['Stand.Arm%d'%sx],1)
+            saddle=SolidProbe(records['Stand.Mount%d.Saddle'%sx],2)
+            self.assertAlmostEqual(plate.High[2],arm.Low[2])
+            self.assertAlmostEqual(arm.High[2],saddle.Low[2])
+            self.assertEqual(len([n for n in records if n.startswith('Stand.FootBolt%d'%sx)]),4)
+            self.assertEqual(len([n for n in records if n.startswith('Stand.Mount%d.Bolt'%sx)]),4)
+
     def test_discrete_parts_do_not_intersect(self):
         for build in SetFanBuilders:
             kit=build()

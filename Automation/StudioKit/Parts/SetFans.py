@@ -7,7 +7,7 @@ import math
 
 from Assembly import Part
 from Geometry import FloorFrame, FrameAt, PolygonLoop
-from Parts.Common import Beam, Sleeve
+from Parts.Common import Beam, Outline, Sleeve
 
 
 BLACK = 'PowderCoatBlack'
@@ -15,36 +15,46 @@ DARK = 'CameraShell'
 
 
 def Rotor(kit, radius, axis_z, count):
-    """Thin, pitched lofted aerofoil blades, properly rooted at the hub and clear of the duct."""
+    """Swept, pitched lofted blades rooted on hub facets and clear of the duct."""
     hub=.24*radius
     # Between the fixed front and rear grilles: rotor occupies y=-.054..+.054.
-    kit.Joint('Rotor',(0,0,axis_z),(0,1,0),Limits=(0,360),Note='impeller and shaft')
-    clip=kit.Motion('Fan running',2.0,Note='Looping rotor demonstration; air movement is not simulated.')
-    clip.Track('Rotor',[(0,0),(.5,90),(1,180),(1.5,270),(2,360)])
+    kit.Joint('Rotor',(0,0,axis_z),(0,1,0),Limits=(0,2160),Note='impeller and shaft')
+    clip=kit.Motion('Fan running',2.0,Interpolation='Linear',
+                    Note='Constant 180 rpm demonstration; no airflow or motion blur is simulated.')
+    clip.Track('Rotor',[(0,0),(2,2160)])
     with kit.On('Rotor'):
         kit.Cylinder('Rotor.Hub',DARK,FrameAt((0,-.055,axis_z),(0,1,0)),hub,.11,Segments=40)
         kit.Cylinder('Rotor.Shaft','BrushedSteel',FrameAt((0,.055,axis_z),(0,1,0)),.0115,.053,Segments=20)
         for i in range(count):
-            a=math.tau*i/count
+            # Align each root with a flat facet of the 40-sided hub.
+            a=math.tau*i/count+math.pi/40
             radial=(math.cos(a),0,math.sin(a))
             tangent=(-math.sin(a),0,math.cos(a))
-            # Each cross-section is a swept, tapered airfoil: chord is tangential, thickness is axial.
+            # Thin airfoil sections with a rounded, swept planform and decreasing pitch.
+            # The small root grows into a wide working chord, then rounds off at the tip.
             frame=FrameAt((0,0,axis_z),radial,tangent)
+            foil=[(-.5,0),(-.42,-.55),(-.2,-1),(.14,-.85),(.43,-.30),
+                  (.5,0),(.43,.30),(.14,.85),(-.2,1),(-.42,.55)]
             sections=[]
-            for at,chord,twist,offset in ((hub,.038,.18,0),
-                                          (hub+.045,.112,.27,.005),
-                                          (radius*.66,.150,.22,.024),
-                                          (radius*.89,.110,.12,.035),
-                                          (radius*.91,.045,.08,.033)):
-                chord *= radius/.31
-                half=chord/2
-                t=.004
-                loop=PolygonLoop([(offset-half,-t-twist*half),
-                                  (offset+half,-t+twist*half),
-                                  (offset+half,t+twist*half),
-                                  (offset-half,t-twist*half)])
+            scale=radius/.31
+            for at,chord,pitch,sweep in ((hub*math.cos(math.pi/40),.010,.48,0),
+                                          (radius*.30,.042,.46,.001),
+                                          (radius*.38,.090,.41,.005),
+                                          (radius*.50,.127,.36,.010),
+                                          (radius*.62,.143,.32,.018),
+                                          (radius*.72,.143,.28,.024),
+                                          (radius*.82,.129,.24,.030),
+                                          (radius*.86,.117,.22,.031),
+                                          (radius*.89,.103,.20,.029),
+                                          (radius*.91,.080,.19,.025),
+                                          (radius*.925,.050,.18,.020),
+                                          (radius*.932,.014,.17,.017)):
+                chord *= scale
+                sweep *= scale
+                thick = min(.0045*scale, chord*.10)
+                loop=PolygonLoop([(sweep+u*chord, pitch*u*chord+v*thick) for u,v in foil])
                 sections.append((loop,at))
-            kit.Loft('Rotor.Blade%d'%i,DARK,frame,sections)
+            kit.Loft('Rotor.Blade%d'%i,DARK,frame,sections,MatchVertices=True)
     # Separate bodies meet at their roots; the moving assembly never shares a weld group with the stator.
 
 
@@ -101,6 +111,56 @@ def Head(kit, radius, z, depth, shell, spokes=48, blade_count=5):
     kit.Note('Guard is visual scene geometry, not a certified finger-safe grille; no airflow simulation.')
 
 
+
+def ShellFootBracket(kit, tag, r, z, sx, y, width, drop):
+    """Form a saddle against the actual faceted drum, with a flat lower mounting seat.
+
+    Its curved top follows the shell's five-degree polygon facets instead of a block
+    penetrating the cylinder. Two fastener heads sit outside the end face of the pad.
+    """
+    angles=(45,50,55)
+    base=z-r*math.sin(math.radians(55))-drop
+    edge=[(sx*r*math.cos(math.radians(a)), r*math.sin(math.radians(a))) for a in angles]
+    points=edge+[(edge[-1][0],z-base),(edge[0][0],z-base)]
+    kit.Profile(tag+'.Saddle',BLACK,FrameAt((0,y-width/2,z),(0,1,0),(1,0,0)),
+                Outline(points),width)
+    x=sx*r*math.cos(math.radians(50))
+    outward=1 if y>0 else -1
+    faces=(outward,-outward) if tag.startswith('Stand.') else (outward,)
+    for face in faces:
+        for i,dx in enumerate((-.010,.010)):
+            kit.Cylinder(tag+'.Bolt%d%d'%(face,i),'BrushedSteel',
+                         FrameAt((x+dx,y+face*width/2,base+.009),(0,face,0)),
+                         .0045,.004,Segments=16)
+    return x,base
+
+
+def SlopedRoundLeg(kit, tag, top, bottom_x, sole_z=.025):
+    """Angled round leg with horizontal, mitred contact faces and a ground-flat rubber boot."""
+    x,y,top_z=top
+    dx_dz=(bottom_x-x)/(sole_z-top_z)
+    stretch=math.sqrt(1+dx_dz*dx_dz)
+    phase = 0 if bottom_x > x else math.pi
+    def ring(cx, radius):
+        return PolygonLoop([(cx+radius*stretch*math.cos(phase+math.tau*i/20),
+                             y+radius*math.sin(phase+math.tau*i/20)) for i in range(20)])
+    kit.Loft(tag+'.Tube',BLACK,FloorFrame(),[(ring(bottom_x,.013),sole_z),(ring(x,.013),top_z)],MatchVertices=True)
+    ground_x=bottom_x+dx_dz*(0-sole_z)
+    kit.Loft(tag+'.Boot','ConeRubber',FloorFrame(),
+             [(ring(ground_x,.019),0),(ring(bottom_x,.013),sole_z)],MatchVertices=True)
+
+
+def SlopedSquareArm(kit, tag, x0, x1, y, bottom, top):
+    """A square strut, mitred flat onto a bolted footplate and the curved-shell saddle."""
+    def section(x):
+        corners=[(x-.0225,y-.0225),(x+.0225,y-.0225),
+                 (x+.0225,y+.0225),(x-.0225,y+.0225)]
+        if x0 > x1:
+            corners=corners[1:]+corners[:1]
+        return PolygonLoop(corners)
+    kit.Loft(tag,BLACK,FloorFrame(),[(section(x0),bottom),(section(x1),top)],MatchVertices=True)
+
+
 def BuildPedestalSetFan():
     """Slim, dark, circular pedestal fan like the reference's restrained upright silhouette."""
     r,z,d=.310,1.27,.18
@@ -110,6 +170,7 @@ def BuildPedestalSetFan():
     # Round weighted foot and tubular column; no separate parts poke through the floor.
     kit.Cylinder('Stand.Foot',DARK,FloorFrame((0,.23,0)),.275,.022,Segments=64)
     kit.Cylinder('Stand.Column',BLACK,FloorFrame((0,.23,.022)),.024,z-r*.30-.06-.022,Segments=28)
+    Sleeve(kit,'Stand.BaseCollar',(0,.23,.022),(0,0,1),.0242,.038,.032,DARK,.002,28)
     kit.Block('Stand.Saddle',BLACK,FloorFrame((0,.23,z-r*.30-.06)),.09,.10,.06,Round=.012)
     Head(kit,r,z,d,BLACK,spokes=56,blade_count=5)
     kit.Block('Control.Housing',DARK,FloorFrame((0,.279,.62)),.085,.05,.12,Round=.012)
@@ -126,11 +187,10 @@ def BuildFloorTurboFan():
     Head(kit,r,z,d,'FanWalnut',spokes=48,blade_count=5)
     for sx in (-1,1):
         for sy in (-1,1):
-            a=(sx*.285,sy*.085,.032)
-            b=(sx*.2065,sy*.085,z-.2204)
-            direction=tuple((b[i]-a[i])/math.dist(a,b) for i in range(3))
-            kit.Cylinder('Leg.Tube%d%d'%(sx,sy),BLACK,FrameAt(a,direction),.015,math.dist(a,b),Segments=20)
-            kit.Cylinder('Leg.Foot%d%d'%(sx,sy),'ConeRubber',FloorFrame((a[0],a[1],0)),.020,.024,Segments=20)
+            tag='Leg%d%d'%(sx,sy)
+            y=sy*.085
+            x,top=ShellFootBracket(kit,tag,r,z,sx,y,.070,.018)
+            SlopedRoundLeg(kit,tag,(x,y,top),sx*.250)
     return kit
 
 
@@ -142,10 +202,15 @@ def BuildLargeDrumSetFan():
              'A larger production fan inspired by the ring-framed industrial motor reference.')
     kit.Block('Stand.Base',DARK,FloorFrame((0,.08,0)),1.0,.43,.045,Round=.030)
     for sx in (-1,1):
-        # Joined to the lower shell at its outer sides, leaving the blades and grille unobstructed.
-        a=(sx*.40,.05,.04); b=(sx*.322,.05,z-.322)
-        direction=tuple((b[i]-a[i])/math.dist(a,b) for i in range(3))
-        Beam(kit,'Stand.Arm%d'%sx,BLACK,a,direction,math.dist(a,b),.045,.045,Round=.006)
+        # A mitered arm lands on a bolted plate rather than spearing into the base.
+        x0,y=sx*.40,.05
+        kit.Block('Stand.FootPlate%d'%sx,BLACK,FloorFrame((x0,y,.045)),.13,.14,.006,Round=.004)
+        for ix in (-1,1):
+            for iy in (-1,1):
+                kit.Cylinder('Stand.FootBolt%d%d%d'%(sx,ix,iy),'BrushedSteel',
+                             FloorFrame((x0+ix*.046,y+iy*.048,.051)),.006,.004,Segments=16)
+        x1,top=ShellFootBracket(kit,'Stand.Mount%d'%sx,r,z,sx,y,.080,.025)
+        SlopedSquareArm(kit,'Stand.Arm%d'%sx,x0,x1,y,.051,top)
     Head(kit,r,z,d,BLACK,spokes=48,blade_count=8)
     top_base=z+math.sqrt(r*r-(.09-.0125)**2)
     for sx in (-1,1):

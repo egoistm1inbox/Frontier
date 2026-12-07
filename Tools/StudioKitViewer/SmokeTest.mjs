@@ -14,7 +14,7 @@ let Faults = 0;
 //    same keyframes it has to land inside that envelope. This is the one check that ties the three
 //    representations — document, manifest and mesh — to the same motion.
 
-function TrackValue(Keys, Time) {
+function TrackValue(Keys, Time, Interpolation) {
   if (!Keys || !Keys.length) return 0;
   if (Time <= Keys[0][0]) return Keys[0][1];
   for (let I = 1; I < Keys.length; I++) {
@@ -24,7 +24,7 @@ function TrackValue(Keys, Time) {
       const Span = Now - Was;
       if (Span <= 0) return To;
       const Fraction = (Time - Was) / Span;
-      const Smooth = Fraction * Fraction * (3 - 2 * Fraction);          // ease in and out of every key
+      const Smooth = Interpolation === 'Linear' ? Fraction : Fraction * Fraction * (3 - 2 * Fraction);
       return From + (To - From) * Smooth;
     }
   }
@@ -52,7 +52,7 @@ function CollectLinks(Root) {
 
 function ApplyPose(Links, Clip, Time) {
   for (const [Name, Link] of Links) {
-    const Value = Clip ? TrackValue(Clip.Tracks[Name], Time) : 0;
+    const Value = Clip ? TrackValue(Clip.Tracks[Name], Time, Clip.Interpolation) : 0;
     if (Link.Kind === 'Prismatic') {
       Link.Node.position.copy(Link.Rest).addScaledVector(Link.Axis, Value);
       Link.Node.quaternion.identity();
@@ -107,14 +107,29 @@ function CheckBakedMotion(Entry, Gltf, Report) {
   ApplyPose(Links, null, 0);
   const Mixer = new THREE.AnimationMixer(Gltf.scene);
   Mixer.clipAction(Clip).play();
-  for (const Time of (ClipName === 'Door cycle' ? [2.5, 5.5, 8.5, 11.5] : [.25, .75, 1.25, 1.75, 1.95])) {
+  for (const Time of (ClipName === 'Door cycle' ? [2.5, 5.5, 8.5, 11.5] : [.013, .113, .341, .509, .707, 1.051, 1.337, 1.987])) {
     Mixer.setTime(Time);
     for (const [Name, Keys] of Object.entries(Schedule.Tracks)) {
       const Link = Links.get(Name);
       if (!Link) { Report.push('animation missing node ' + Name); continue; }
-      const Expect = new THREE.Quaternion().setFromAxisAngle(Link.Axis, TrackValue(Keys, Time)*Math.PI/180);
+      const Expect = new THREE.Quaternion().setFromAxisAngle(Link.Axis, TrackValue(Keys, Time, Schedule.Interpolation)*Math.PI/180);
       if (1 - Math.abs(Expect.dot(Link.Node.quaternion)) > 1e-5) {
         Report.push('baked ' + Name + ' differs from manifest at ' + Time + 's');
+      }
+    }
+  }
+  if (ClipName === 'Fan running') {
+    if (Schedule.Interpolation !== 'Linear') Report.push('fan speed is not linear');
+    const Rotor = Links.get('Rotor');
+    if (Rotor) {
+      for (const Start of [.107, .499, 1.337, 1.995]) {
+        Mixer.setTime(Start);
+        const Before = Rotor.Node.quaternion.clone();
+        Mixer.setTime(Start + .01);
+        const Travel = 2 * Math.acos(Math.min(1, Math.abs(Before.dot(Rotor.Node.quaternion))));
+        if (Math.abs(Travel - 10.8 * Math.PI / 180) > .001) {
+          Report.push('baked fan speed discontinuity at ' + Start + 's');
+        }
       }
     }
   }

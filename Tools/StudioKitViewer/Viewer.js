@@ -185,7 +185,7 @@ function CollectLinks(Root) {
   return Found;
 }
 
-function TrackValue(Keys, Time) {
+function TrackValue(Keys, Time, Interpolation) {
   if (!Keys || !Keys.length) return 0;
   if (Time <= Keys[0][0]) return Keys[0][1];
   for (let I = 1; I < Keys.length; I++) {
@@ -195,7 +195,7 @@ function TrackValue(Keys, Time) {
       const Span = Now - Was;
       if (Span <= 0) return To;
       const Fraction = (Time - Was) / Span;
-      const Smooth = Fraction * Fraction * (3 - 2 * Fraction);          // ease in and out of every key
+      const Smooth = Interpolation === 'Linear' ? Fraction : Fraction * Fraction * (3 - 2 * Fraction);
       return From + (To - From) * Smooth;
     }
   }
@@ -204,7 +204,7 @@ function TrackValue(Keys, Time) {
 
 function ApplyPose(Clip, Time) {
   for (const [Name, Link] of State.Links) {
-    const Value = Clip ? TrackValue(Clip.Tracks[Name], Time) : 0;
+    const Value = Clip ? TrackValue(Clip.Tracks[Name], Time, Clip.Interpolation) : 0;
     if (Link.Kind === 'Prismatic') {
       Link.Node.position.copy(Link.Rest).addScaledVector(Link.Axis, Value);
       Link.Node.quaternion.identity();
