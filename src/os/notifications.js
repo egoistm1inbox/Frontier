@@ -61,22 +61,35 @@ export class Shade {
   _build() {
     this.header = h('div', { class: 'shade-head' });
     this.tilesEl = h('div', { class: 'qs-tiles' });
-    const T = (id, label, ic, key, onTap) => {
-      const tile = h('button', { class: 'tile', dataset: { key: key || '' } }, h('span', { class: 'tile-ic' }, icon(ic, 26)), h('span', { class: 'tile-text' }, h('span', { class: 'tile-label' }, label), h('span', { class: 'tile-state' })));
-      tile.addEventListener('click', () => { if (key) OS.settings.set(key, !OS.settings.get(key)); onTap?.(); this._syncTiles(); });
+    // tap toggles; long-press opens the matching Settings page (Android behaviour)
+    const T = (id, label, ic, key, onTap, page) => {
+      const tile = h('button', { class: 'tile', dataset: { key: key || '', id } }, h('span', { class: 'tile-ic' }, icon(ic, 26)), h('span', { class: 'tile-text' }, h('span', { class: 'tile-label' }, label), h('span', { class: 'tile-state' })));
+      let timer = 0, held = false;
+      tile.addEventListener('pointerdown', () => { held = false; clearTimeout(timer); if (page) timer = setTimeout(() => { held = true; OS.audio?.uiSound('tap'); this.openSettings(page); }, 550); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => tile.addEventListener(ev, () => clearTimeout(timer)));
+      tile.addEventListener('click', () => { if (held) { held = false; return; } if (key) OS.settings.set(key, !OS.settings.get(key)); onTap?.(); this._syncTiles(); });
       return tile;
     };
     this.tiles = [
-      T('wifi', 'Wi-Fi', 'wifi', 'wifi'), T('bt', 'Bluetooth', 'bluetooth', 'bluetooth'), T('dnd', 'Do not disturb', 'bellOff', 'dnd'),
-      T('comms', 'Comms mute', 'micOff', null, () => { const c = OS.services.comms; c.setSelfMute(!c.selfMuted); }),
-      T('night', 'Night light', 'moon', 'nightLight'), T('loc', 'Location', 'location', 'location'),
-      T('eco', 'Eco mode', 'leaf', 'ecoMode'), T('theme', 'Day theme', 'sun', null, () => OS.settings.set('theme', OS.settings.get('theme') === 'day' ? 'midnight' : 'day')),
+      T('wifi', 'Wi-Fi', 'wifi', 'wifi', null, 'network'), T('bt', 'Bluetooth', 'bluetooth', 'bluetooth', null, 'network'), T('dnd', 'Do not disturb', 'bellOff', 'dnd', null, 'notifications'),
+      T('comms', 'Comms mute', 'micOff', null, () => { const c = OS.services.comms; c.setSelfMute(!c.selfMuted); }, 'sound'),
+      T('night', 'Night light', 'moon', 'nightLight', null, 'display'), T('loc', 'Location', 'location', 'location', null, 'network'),
+      T('eco', 'Eco mode', 'leaf', 'ecoMode', null, 'display'), T('theme', 'Day theme', 'sun', null, () => OS.settings.set('theme', OS.settings.get('theme') === 'day' ? 'midnight' : 'day'), 'display'),
+      T('vwall', 'Car wallpaper', 'car', null, () => OS.settings.set('homeWall', OS.settings.get('homeWall') === 'vehicle' ? 'image' : 'vehicle'), 'style'),
+      T('sounds', 'System sounds', 'volume', 'uiSounds', null, 'sound'), T('heads', 'Banners', 'bell', 'headsUp', null, 'notifications'),
+      T('lock', 'Lock screen', 'lock', 'lockScreen', null, 'profile'),
     ];
     this.tilesEl.append(...this.tiles);
     this.bright = liveSetting(slider({ label: null, min: 0.3, max: 1, step: 0.01, value: OS.settings.get('brightness'), onInput: (v) => OS.settings.set('brightness', v), cls: 'qs-bright' }), 'brightness');
     this.volume = live(slider({ label: null, min: 0, max: 1, step: 0.01, value: OS.audio?.master ?? 0.7, onInput: (v) => OS.audio?.setMaster(v), cls: 'qs-vol' }), 'audio:master', () => (OS.audio?.muted ? 0 : OS.audio?.master ?? 0.7));
     this.listEl = h('div', { class: 'notif-list' });
     this.vehEl = h('div', { class: 'sh-veh' });
+    // Settings shortcuts: jump straight to a Settings page from the control centre
+    const SC = [['network', 'Network', 'wifi'], ['display', 'Display', 'sun'], ['style', 'Wallpaper', 'palette'], ['sound', 'Sound', 'volume'], ['notifications', 'Alerts', 'bell'], ['units', 'Units', 'globe'], ['access', 'Access', 'accessibility'], ['system', 'System', 'info']];
+    this.setEl = h('div', { class: 'qs-set' },
+      h('div', { class: 'qs-set-h' }, h('span', { class: 'qs-set-ic' }, icon('cog', 22)), h('b', null, 'Settings'), h('span', { class: 'sh-spacer' }),
+        h('button', { class: 'qs-set-all', onClick: () => this.openSettings() }, 'All settings', icon('forward', 18))),
+      h('div', { class: 'qs-set-grid' }, ...SC.map(([page, label, ic]) => h('button', { class: 'qs-set-b', onClick: () => this.openSettings(page) }, h('span', { class: 'qs-set-bi' }, icon(ic, 26)), h('span', null, label)))));
     const sl = (ic, label, el) => h('div', { class: 'qs-sl' }, h('div', { class: 'qs-sl-h' }, icon(ic, 22), h('span', null, label)), el);
     this.panel.append(
       this.header,
@@ -84,6 +97,7 @@ export class Shade {
         h('div', { class: 'sh-col left' },
           this.tilesEl,
           h('div', { class: 'qs-sliders' }, sl('sun', 'Brightness', this.bright), sl('volume', 'Volume', this.volume)),
+          this.setEl,
           this.vehEl),
         h('div', { class: 'sh-col right' },
           h('div', { class: 'notif-head' }, h('span', null, 'Notifications'), h('button', { class: 'btn btn-text btn-sm', onClick: () => OS.notifications.clearAll() }, 'Clear all')),
@@ -124,15 +138,18 @@ export class Shade {
       h('div', { class: 'sh-time' }, s.time()),
       h('div', { class: 'sh-date' }, h('b', null, s.date()), v ? h('span', null, `${s.temp(v.outsideTemp)} outside`) : null),
       h('div', { class: 'sh-spacer' }),
-      h('button', { class: 'icon-btn', title: 'Settings', onClick: () => { this.close(); OS.launch('settings'); }, html: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4L5.3 5.3"/></svg>' }));
+      h('button', { class: 'sh-settings', title: 'Settings', onClick: () => this.openSettings() }, icon('cog', 26), h('span', null, 'Settings')));
   }
+  /** Close the control centre and open Settings (optionally on a page). */
+  openSettings(page) { this.close(); OS.launch('settings', page ? { page } : undefined); }
   _syncTiles() {
     const s = OS.settings;
     for (const t of this.tiles) {
       const key = t.dataset.key;
       let on;
       if (key) on = !!s.get(key);
-      else if (t.textContent.includes('Comms')) on = !!OS.services.comms?.selfMuted;
+      else if (t.dataset.id === 'comms') on = !!OS.services.comms?.selfMuted;
+      else if (t.dataset.id === 'vwall') on = s.get('homeWall') === 'vehicle';
       else on = s.get('theme') === 'day';
       t.classList.toggle('on', on);
       t.querySelector('.tile-state').textContent = on ? 'On' : 'Off';

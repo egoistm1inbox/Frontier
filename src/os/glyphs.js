@@ -1,5 +1,6 @@
 // Line-icon glyph set (24x24, stroke = currentColor). Paths only so they port to an SVG/vector raster in C++.
 export const GLYPHS = {
+  cog: '<path d="M18.78 10.26 L21.08 10.50 L21.08 13.50 L18.78 13.74 L18.03 15.56 L19.48 17.36 L17.36 19.48 L15.56 18.03 L13.74 18.78 L13.50 21.08 L10.50 21.08 L10.26 18.78 L8.44 18.03 L6.64 19.48 L4.52 17.36 L5.97 15.56 L5.22 13.74 L2.92 13.50 L2.92 10.50 L5.22 10.26 L5.97 8.44 L4.52 6.64 L6.64 4.52 L8.44 5.97 L10.26 5.22 L10.50 2.92 L13.50 2.92 L13.74 5.22 L15.56 5.97 L17.36 4.52 L19.48 6.64 L18.03 8.44Z" stroke-linejoin="round"/><circle cx="12" cy="12" r="3"/>',
   swapV: '<path d="M8 4v15M4.5 7.5L8 4l3.5 3.5"/><path d="M16 20V5M12.5 16.5L16 20l3.5-3.5"/>',
   swapH: '<path d="M4 8h15M15.5 4.5L19 8l-3.5 3.5"/><path d="M20 16H5M8.5 12.5L5 16l3.5 3.5"/>',
   chevDown: '<path d="M6.5 9.5l5.5 5.5 5.5-5.5"/>',

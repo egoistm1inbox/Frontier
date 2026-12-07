@@ -377,6 +377,21 @@ body.shade-open #headsup { display: none; }
 .qs-sl-h { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 300; }
 .qs-sl .slider { --sl-h: 56px; --sl-th: 46px; }
 .sh-veh { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+/* control centre: Settings button + shortcuts */
+.sh-col.left { gap: 18px; overflow-y: auto; }
+.sh-col.left .tile { height: 112px; padding-top: 14px; padding-bottom: 14px; }
+.sh-settings { display: inline-flex; align-items: center; gap: 10px; height: 60px; padding: 0 24px 0 18px; border-radius: 30px; background: var(--surface2); border: 1px solid var(--edge); color: var(--text); font-size: 19px; }
+.sh-settings:active { transform: scale(.97); }
+.qs-set { padding: 16px 18px 14px; border-radius: 26px; background: var(--glass); border: 1px solid var(--edge); display: flex; flex-direction: column; gap: 10px; }
+.qs-set-h { display: flex; align-items: center; gap: 10px; font-size: 18px; }
+.qs-set-h b { font-weight: 500; }
+.qs-set-ic { display: flex; color: var(--text2); }
+.qs-set-all { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 12px 0 16px; border-radius: 20px; color: var(--text2); font-size: 16px; }
+.qs-set-all:hover { background: var(--surface2); }
+.qs-set-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.qs-set-b { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0 6px; border-radius: 18px; font-size: 15px; color: var(--text2); }
+.qs-set-b:active { background: var(--surface2); }
+.qs-set-bi { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); color: var(--text); }
 .sh-vi { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border-radius: 26px; background: var(--glass); border: 1px solid var(--edge); }
 .sh-vi .big-num { font-size: 44px; font-weight: 200; line-height: 1; }
 .notif-head { display: flex; align-items: center; justify-content: space-between; font-size: 17px; color: var(--text2); font-weight: 400; padding-left: 4px; flex: none; }
