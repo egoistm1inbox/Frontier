@@ -5,6 +5,7 @@ import { h, icon, appIcon, clear, toggle, segmented, slider, row, section, ViewS
 import { ACCENTS, FONTS, THEMES, WALLPAPERS, ICON_SHAPES } from '../os/settings.js';
 import { gpuInfo } from '../gfx/gpu.js';
 import { glyph } from '../os/glyphs.js';
+import { COINS, coinSvg } from '../services/wallet.js';
 
 const VEHICLE_PREVIEW = new URL('../../assets/wallpaper/vehicle.jpg', import.meta.url).href;
 
@@ -232,12 +233,27 @@ export default class SettingsApp extends App {
       section('Reset', row({ icon: 'refresh', title: 'Reset settings', subtitle: 'Restore display, sound and style defaults', onClick: async () => { if (await OS.ui.confirm('Reset all settings?', 'Theme, fonts, units and other preferences will return to defaults.', 'Reset', true)) { OS.settings.reset(); this._refresh(); } } }),
         row({ icon: 'trash', title: 'Factory reset', subtitle: 'Erase all data, apps and layouts', cls: 'danger-row', onClick: async () => { if (await OS.ui.confirm('Factory reset?', 'Everything will be erased and the system will restart.', 'Erase everything', true)) { OS.storage.wipe(); location.reload(); } } })));
   }
+  /** Fixed exchange rates (value of one coin in Credits) — editable here only. */
+  _rateRows() {
+    const W = OS.services.wallet;
+    return COINS.filter((c) => c.id !== 'CR').map((c) => row({ title: `${c.name} (${c.id})`, subtitle: `${W.isDefault(c.id) ? 'Default' : 'Edited'} · ${c.use}`,
+      trailing: h('span', { style: { display: 'flex', alignItems: 'center', gap: '12px' } }, h('b', { style: { fontWeight: 500, fontVariantNumeric: 'tabular-nums' } }, `${W.price(c.id)} CR`), h('span', { html: coinSvg(c.id, 32), style: { display: 'flex' } })),
+      onClick: async () => {
+        const v = await OS.ui.prompt(`1 ${c.id} = ? CR`, String(W.price(c.id)), String(c.price));
+        if (v == null) return;
+        const n = parseFloat(String(v).replace(',', '.'));
+        if (!(n > 0)) { OS.ui.toast('Enter a number above 0'); return; }
+        W.setPrice(c.id, n); OS.ui.toast(`${c.name} set to ${n} CR`); this.go('dev');
+      } }));
+  }
   p_dev(S) {
     return this.page_(
       section('Developer options', this.sw('Developer mode', 'developer', null, 'code')),
       section('Rendering', row({ icon: 'chip', title: 'Renderer', subtitle: 'Takes effect after restart', trailing: liveSetting(segmented([{ value: 'auto', label: 'Auto' }, { value: 'canvas', label: 'Canvas2D' }], S.get('renderer'), (v) => this.set('renderer', v)), 'renderer') }),
         this.sw('Show FPS counter', 'showFps', null, 'gauge'), this.sw('Show layout bounds', 'layoutBounds', null, 'grid'), this.sw('Show touches', 'showTouches', null, 'target')),
       section('Animation', h('div', { class: 'set-pad' }, liveSetting(slider({ label: 'Animation scale', min: 0.5, max: 3, step: 0.5, value: S.get('animScale'), fmt: (v) => v + '×', onChange: (v) => this.set('animScale', v) }), 'animScale'))),
+      section('Exchange rates', ...this._rateRows(),
+        row({ icon: 'refresh', title: 'Restore default rates', subtitle: 'Back to the values built into the Exchange', onClick: () => { OS.services.wallet.resetPrices(); OS.ui.toast('Exchange rates restored'); this.go('dev'); } })),
       section('Simulation', row({ icon: 'flag', title: 'Trigger matchmaking', subtitle: 'Start a ranked search', onClick: () => OS.services.match.find('ranked') }),
         row({ icon: 'bell', title: 'Post test notification', onClick: () => OS.notifications.post({ app: 'settings', title: 'Test notification', text: 'This is a test from developer options', action: { app: 'settings', intent: { page: 'dev' } } }) }),
         row({ icon: 'refresh', title: 'Restart system UI', onClick: () => location.reload() })));

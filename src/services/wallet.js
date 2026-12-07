@@ -9,18 +9,18 @@
 //   VLT  Voltcoin   — charging & pit services
 //
 // The Epiccoin balance *is* the Marketplace balance (market.credits), so the store keeps working unchanged.
-// Rates are a seeded mean-reverting random walk, ticking every few seconds; the C++ build would replace the
-// simulation with the platform economy backend but keep this API.
-// Events on OS.bus: wallet:changed · wallet:rates
+// Rates are FIXED: each coin's value in Credits is `price` in COINS below. They only change when we decide to —
+// edit the table, or call setPrice(id, value) (Settings → Developer options → Exchange rates), which is persisted.
+// Events on OS.bus: wallet:changed · wallet:rates (a rate was edited)
 import { OS } from '../os/system.js';
 
 export const COINS = [
-  { id: 'CR', name: 'Credits', color: '#d5d9e0', ink: '#16181c', price: 1, vol: 0, dec: 2, use: 'Base currency · buy other coins', app: null },
-  { id: 'EPC', name: 'Epiccoin', color: '#8b7cff', ink: '#fff', price: 1.25, vol: 0.010, dec: 2, use: 'Marketplace purchases', app: 'store', appLabel: 'Marketplace' },
-  { id: 'PGM', name: 'Pigment', color: '#ff5ca8', ink: '#fff', price: 3.4, vol: 0.016, dec: 2, use: 'Resprays in Paint', app: 'paint', appLabel: 'Paint' },
-  { id: 'PXC', name: 'Pixelcoin', color: '#4fc9ff', ink: '#0b1a24', price: 0.082, vol: 0.024, dec: 0, use: 'Earned in arcade games', app: null },
-  { id: 'GRD', name: 'Gridcoin', color: '#ffd23f', ink: '#1d1803', price: 18.5, vol: 0.013, dec: 4, use: 'Race purse · earned by driving', app: null },
-  { id: 'VLT', name: 'Voltcoin', color: '#34d3a6', ink: '#06231a', price: 0.62, vol: 0.011, dec: 2, use: 'Charging & pit services', app: null },
+  { id: 'CR', name: 'Credits', color: '#d5d9e0', ink: '#16181c', price: 1, dec: 2, use: 'Base currency · buy other coins', app: null },
+  { id: 'EPC', name: 'Epiccoin', color: '#8b7cff', ink: '#fff', price: 1.25, dec: 2, use: 'Marketplace purchases', app: 'store', appLabel: 'Marketplace' },
+  { id: 'PGM', name: 'Pigment', color: '#ff5ca8', ink: '#fff', price: 3.4, dec: 2, use: 'Resprays in Paint', app: 'paint', appLabel: 'Paint' },
+  { id: 'PXC', name: 'Pixelcoin', color: '#4fc9ff', ink: '#0b1a24', price: 0.082, dec: 0, use: 'Earned in arcade games', app: null },
+  { id: 'GRD', name: 'Gridcoin', color: '#ffd23f', ink: '#1d1803', price: 18.5, dec: 4, use: 'Race purse · earned by driving', app: null },
+  { id: 'VLT', name: 'Voltcoin', color: '#34d3a6', ink: '#06231a', price: 0.62, dec: 2, use: 'Charging & pit services', app: null },
 ];
 export const COIN = Object.fromEntries(COINS.map((c) => [c.id, c]));
 
@@ -32,8 +32,6 @@ export const SPEEDS = [
 ];
 export const SPREAD = { swap: 0.005, buy: 0.01, send: 0 };
 const START = { CR: 12500, PGM: 1250, PXC: 18400, GRD: 42, VLT: 860 };
-const RANGES = { H: 60, D: 96, W: 84 };      // points per chart range
-const TICK_MS = 3000;
 const GRD_PER_KM = 0.25;
 
 /** Format an amount: fixed decimals for the coin (or `dec`), thousands separators. */
@@ -49,9 +47,6 @@ export function fmtSmart(n, id) {
   return d ? s.replace(/\.?0+$/, '') || '0' : s;
 }
 
-// small deterministic PRNG so the chart history is stable within a session
-function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-const gauss = (r) => { const u = Math.max(1e-9, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 
 export class WalletService {
   constructor() {
@@ -60,25 +55,7 @@ export class WalletService {
     this.activity = st?.activity || [];
     this.speed = st?.speed || 'normal';
     this.odo = st?.odo ?? null;
-    this.px = {}; this.series = {}; this.open = {};
-    const day = Math.floor(Date.now() / 864e5);
-    for (const c of COINS) {
-      const r = rng(day * 131 + c.id.charCodeAt(0) * 7 + c.id.charCodeAt(1));
-      this.series[c.id] = {};
-      let now = c.price * (1 + (r() - 0.5) * c.vol * 6);
-      this.px[c.id] = now;
-      for (const [k, n] of Object.entries(RANGES)) {
-        const step = c.vol * (k === 'H' ? 0.3 : k === 'D' ? 0.5 : 1.1);
-        const a = [now];
-        let v = now;
-        for (let i = 1; i < n; i++) { v = v * Math.exp(step * gauss(r)) + (c.price - v) * 0.03; a.unshift(v); }
-        this.series[c.id][k] = a;
-      }
-      this.open[c.id] = this.series[c.id].D[0];
-    }
-    this._r = rng(Date.now() & 0xffff);
-    this._ticks = 0;
-    setInterval(() => this._tick(), TICK_MS);
+    this.rates = st?.rates || {};          // edited prices (CR per coin); missing → COINS default
     setInterval(() => this._drive(), 5000);
     // keep the ledger in sync with Marketplace purchases
     OS.bus.on('market:changed', (e) => {
@@ -90,18 +67,21 @@ export class WalletService {
 
   /* ------------------------------ queries ------------------------------ */
   coin(id) { return COIN[id]; }
-  price(id) { return this.px[id] ?? 1; }
+  price(id) { return id === 'CR' ? 1 : (this.rates[id] ?? COIN[id]?.price ?? 1); }
+  isDefault(id) { return this.rates[id] == null; }
+  /** Change a coin's fixed value in Credits (persisted). Pass null to restore the default. */
+  setPrice(id, v) {
+    if (!COIN[id] || id === 'CR') return false;
+    if (v == null || !(v > 0)) delete this.rates[id]; else this.rates[id] = +v;
+    this._save(); OS.bus.emit('wallet:rates', { id });
+    return true;
+  }
+  resetPrices() { this.rates = {}; this._save(); OS.bus.emit('wallet:rates', {}); }
   /** units of `b` per one `a` */
   rate(a, b) { return this.price(a) / this.price(b); }
-  change(id, range = 'D') { const s = this.series[id]?.[range]; return s ? this.price(id) / s[0] - 1 : 0; }
-  history(id, range = 'D') { return this.series[id]?.[range] || []; }
   balance(id) { return id === 'EPC' ? (OS.services.market?.credits ?? 0) : (this.bal[id] ?? 0); }
   value(id, amount = this.balance(id)) { return amount * this.price(id); }
   total() { return COINS.reduce((s, c) => s + this.value(c.id), 0); }
-  totalChange() {
-    const now = this.total(), then = COINS.reduce((s, c) => s + this.balance(c.id) * this.open[c.id], 0);
-    return then ? now / then - 1 : 0;
-  }
   speedOf(id = this.speed) { return SPEEDS.find((s) => s.id === id) || SPEEDS[1]; }
   setSpeed(id) { this.speed = id; this._save(); }
   /** Network fee in units of `coin` (always paid on top, from the source balance). */
@@ -130,14 +110,13 @@ export class WalletService {
     if (id === 'EPC' && label) { const M = OS.services.market; M.history.unshift({ id: 'exchange', name: label, price: -d, ts: Date.now() }); M._save(); }
   }
   _log(a) { this.activity.unshift({ id: Math.random().toString(36).slice(2, 9), ts: Date.now(), ...a }); this.activity = this.activity.slice(0, 80); this._save(); OS.bus.emit('wallet:changed', a); }
-  _save() { OS.storage.set('wallet', { bal: this.bal, activity: this.activity, speed: this.speed, odo: this.odo }); }
+  _save() { OS.storage.set('wallet', { bal: this.bal, activity: this.activity, speed: this.speed, odo: this.odo, rates: this.rates }); }
 
   /** Execute a quote from quote(). Returns the activity entry or null. */
   execute(q, extra = {}) {
     const fresh = this.quote(q.from, q.to, q.amount, q.kind, q.speed);
     if (!fresh.ok) return null;
-    // honour the locked quote if the market moved less than 1% against the user, otherwise use the fresh one
-    const receive = fresh.receive >= q.receive * 0.99 ? q.receive : fresh.receive;
+    const receive = fresh.receive;
     if (q.kind === 'send') {
       this._add(q.from, -fresh.total, `Sent to ${extra.toName || 'driver'}`);
       return this._entry({ type: 'send', coin: q.from, amount: -q.amount, fee: fresh.fee, title: `Sent to ${extra.toName}`, sub: extra.note || 'Transfer', to: extra.to });
@@ -161,21 +140,7 @@ export class WalletService {
     return true;
   }
 
-  /* ----------------------------- simulation ---------------------------- */
-  _tick() {
-    const r = this._r; this._ticks++;
-    for (const c of COINS) {
-      if (!c.vol) continue;
-      let v = this.px[c.id];
-      v = v * Math.exp(c.vol * 0.3 * gauss(r)) + (c.price - v) * 0.02;
-      this.px[c.id] = v;
-      const S = this.series[c.id];
-      S.H.push(v); S.H.shift();
-      if (this._ticks % 20 === 0) { S.D.push(v); S.D.shift(); } else S.D[S.D.length - 1] = v;
-      S.W[S.W.length - 1] = v;
-    }
-    OS.bus.emit('wallet:rates');
-  }
+  /* ------------------------------- rewards ------------------------------ */
   _drive() {
     const odo = OS.services.vehicle?.telemetry?.odometer; if (odo == null) return;
     if (this.odo == null || odo < this.odo) { this.odo = odo; this._save(); return; }

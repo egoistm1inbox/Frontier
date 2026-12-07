@@ -1,22 +1,17 @@
-// Exchange — wallet, calculator and exchange for the OS's digital currencies (Epiccoin for the Marketplace,
-// Pigment for Paint, Pixelcoin from games, Gridcoin from driving, Voltcoin for charging, Credits as base).
-//   left   · portfolio: total value, assets with live prices, activity ledger
-//   centre · Swap / Send / Buy / Convert panels
-//   right  · live price chart of the coin in focus + an on-screen keypad that drives every amount field
-// Every transaction goes through a review sheet (rate, spread, network fee + speed, quote countdown) and a
-// confirmation step. Data and rules live in services/wallet.js.
-// C++ port: ExchangeActivity — PortfolioView + ExchangePanel(Swap|Send|Buy|Convert) + Keypad + ReviewSheet.
+// Exchange — calculator and exchange for the OS's digital currencies (Epiccoin for the Marketplace, Pigment for
+// Paint, Pixelcoin from games, Gridcoin from driving, Voltcoin for charging, Credits as base). Rates are fixed
+// (services/wallet.js). One unified card: Swap / Send / Buy / Convert on the left, the keypad that drives every
+// amount field on the right. Every transaction goes through a review sheet (rate, spread, network fee + speed).
+// C++ port: ExchangeActivity — ExchangePanel(Swap|Send|Buy|Convert) + Keypad + ReviewSheet.
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
-import { h, icon, clear, button, segmented, avatar, timeAgo } from '../os/ui.js';
+import { h, icon, clear, button, segmented, avatar } from '../os/ui.js';
 import { COINS, COIN, SPEEDS, SPREAD, fmt, fmtCoin, fmtCR, fmtSmart, coinSvg } from '../services/wallet.js';
 
 const TABS = [{ value: 'swap', label: 'Swap' }, { value: 'send', label: 'Send' }, { value: 'buy', label: 'Buy' }, { value: 'convert', label: 'Convert' }];
 const NOTES = ['Entry fee', 'Thanks!', 'Split the bill', 'Race bet', 'Crew tip'];
-const QUOTE_S = 20;
 
 const token = (id, size = 40, cls = '') => h('span', { class: `ex-tok ${cls}`, html: coinSvg(id, size) });
-const pct = (x) => `${x >= 0 ? '+' : '−'}${fmt(Math.abs(x) * 100, 2)}%`;
 const num = (buf) => parseFloat(buf) || 0;
 /** Keypad editing of a decimal string buffer, limited to `dec` decimals. */
 function press(buf, k, dec) {
@@ -41,46 +36,34 @@ export default class ExchangeApp extends App {
   onCreate(intent) {
     useCss('exchange');
     this.W = OS.services.wallet;
-    this.tab = 'swap'; this.range = 'D'; this.left = 'assets'; this.focus = 'PGM';
+    this.tab = 'swap';
     this.sw = { from: 'EPC', to: 'PGM', buf: '', side: 'from' };
     this.sd = { coin: 'EPC', buf: '', unit: 'coin', to: null, note: '' };
     this.by = { coin: 'PGM', buf: '', unit: 'cr' };
     this.cv = { coin: 'EPC', buf: '100' };
     this.review = null;
 
-    this.bar = appBar({ title: 'Exchange', subtitle: 'Digital currencies · live rates', onBack: () => OS.wm.back() });
+    this.bar = appBar({ title: 'Exchange', subtitle: '', onBack: () => OS.wm.back() });
     this.netBtn = button('', { variant: 'tonal', small: true, icon: 'bolt', cls: 'ex-net', onClick: () => this._cycleSpeed() });
     this.bar.querySelector('.appbar-actions').append(this.netBtn);
-
-    // left · portfolio
-    this.totalEl = h('div', { class: 'ex-total' });
-    this.leftSeg = segmented([{ value: 'assets', label: 'Assets' }, { value: 'activity', label: 'Activity' }], this.left, (v) => { this.left = v; this._renderList(); }, 'ex-lseg');
-    this.listEl = h('div', { class: 'ex-list' });
-    const leftCol = h('aside', { class: 'ex-left' }, this.totalEl, this.leftSeg, this.listEl);
 
     // centre · panels
     this.tabSeg = segmented(TABS, this.tab, (v) => this.setTab(v), 'ex-tabs');
     this.panel = h('div', { class: 'ex-panel' });
     const mid = h('section', { class: 'ex-mid' }, this.tabSeg, this.panel);
 
-    // right · chart + keypad
-    this.chartHead = h('div', { class: 'ex-chead' });
-    this.chartSvg = h('div', { class: 'ex-chart' });
-    this.rangeSeg = segmented([{ value: 'H', label: '1H' }, { value: 'D', label: '1D' }, { value: 'W', label: '1W' }], this.range, (v) => { this.range = v; this._renderChart(); }, 'ex-range');
-    this.chartFoot = h('div', { class: 'ex-cfoot' });
-    const chart = h('div', { class: 'ex-card ex-chartcard' }, this.chartHead, this.chartSvg, h('div', { class: 'ex-crow' }, this.chartFoot, this.rangeSeg));
+    // keypad (same card)
+
     this.quick = h('div', { class: 'ex-quick' });
     const keys = h('div', { class: 'ex-keys' }, ...['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'].map((k) =>
       h('button', { class: `ex-key ${k === 'back' ? 'k-back' : ''}`, onClick: () => this.key(k), onContextmenu: (e) => { e.preventDefault(); if (k === 'back') this.key('clear'); } }, k === 'back' ? icon('backspace', 34) : k === '.' ? h('span', { class: 'k-dot' }) : k)));
-    const pad = h('div', { class: 'ex-card ex-pad' }, this.quick, keys);
-    const right = h('aside', { class: 'ex-right' }, chart, pad);
+    const pad = h('div', { class: 'ex-pad' }, this.quick, keys);
 
-    this.body = h('div', { class: 'ex-body' }, leftCol, mid, right);
+    this.body = h('div', { class: 'ex-body' }, h('div', { class: 'ex-one' }, mid, pad));
     this.root.append(this.bar, this.body);
 
-    this.listen('wallet:rates', () => { this._renderTotal(); if (this.left === 'assets') this._renderList(); this._renderChart(); if (!this.review) this._renderPanel(true); });
-    this.listen('wallet:changed', () => { this._renderTotal(); this._renderList(); if (!this.review) this._renderPanel(true); });
-    this.every(1000, () => this._quoteTick());
+    this.listen('wallet:rates', () => { this._renderSub(); if (!this.review) this._renderPanel(true); });
+    this.listen('wallet:changed', () => { this._renderSub(); if (!this.review) this._renderPanel(true); });
     this._onKey = (e) => {
       if (!this.resumed || /INPUT|TEXTAREA/.test(e.target?.tagName)) return;
       if (/^[0-9]$/.test(e.key)) this.key(e.key);
@@ -93,7 +76,7 @@ export default class ExchangeApp extends App {
     };
     window.addEventListener('keydown', this._onKey);
 
-    this._renderNet(); this._renderTotal(); this._renderList();
+    this._renderNet(); this._renderSub();
     this.setTab(this.tab);
     if (intent) this.onIntent(intent);
   }
@@ -113,10 +96,9 @@ export default class ExchangeApp extends App {
 
   setTab(t) {
     this.tab = t; this.tabSeg.set(t);
-    this.focus = this._panelCoin();
-    this._renderPanel(); this._renderChart(); this._renderQuick();
+    this._renderPanel(); this._renderQuick();
   }
-  _panelCoin() { return { swap: this.sw.to, send: this.sd.coin, buy: this.by.coin, convert: this.cv.coin }[this.tab]; }
+  _renderSub() { this.bar.setTitle('Exchange', `Wallet value ${fmtCR(this.W.total())} · fixed rates`); }
 
   /* ------------------------------- keypad ------------------------------- */
   /** The buffer the keypad currently edits: {get, set, dec} */
@@ -151,76 +133,12 @@ export default class ExchangeApp extends App {
     OS.audio?.uiSound('tap'); this._renderPanel(true);
   }
 
-  /* ------------------------------ portfolio ----------------------------- */
-  _renderTotal() {
-    const W = this.W, ch = W.totalChange();
-    clear(this.totalEl).append(
-      h('div', { class: 'ex-tl' }, icon('wallet', 22), 'Portfolio', h('span', { class: 'ex-grow' }), h('span', { class: 'ex-owner' }, OS.settings.get('driverName') || 'Driver')),
-      h('div', { class: 'ex-tv' }, fmt(W.total(), 2), h('small', null, 'CR')),
-      h('div', { class: `ex-tc ${ch >= 0 ? 'up' : 'down'}` }, icon(ch >= 0 ? 'arrowUpRight' : 'arrowDownLeft', 18), `${pct(ch)} today`));
-  }
-  _renderList() {
-    const W = this.W;
-    if (this.left === 'assets') {
-      clear(this.listEl).append(...COINS.map((c) => {
-        const ch = W.change(c.id);
-        return h('button', { class: `ex-asset ${this.focus === c.id ? 'on' : ''}`, onClick: () => this._focusCoin(c.id) },
-          token(c.id, 46),
-          h('div', { class: 'ex-an' }, h('b', null, c.name), h('small', null, c.use)),
-          h('div', { class: 'ex-av' }, h('b', null, fmtCoin(W.balance(c.id), c.id)),
-            h('small', null, c.id === 'CR' ? 'Base currency' : fmtCR(W.value(c.id)), c.vol ? h('i', { class: ch >= 0 ? 'up' : 'down' }, pct(ch)) : null)));
-      }));
-    } else {
-      const A = W.activity;
-      if (!A.length) { clear(this.listEl).append(h('div', { class: 'ex-empty' }, icon('clock', 40), 'No activity yet', h('small', null, 'Swaps, transfers, rewards and in-app spending show up here.'))); return; }
-      const ic = { swap: 'swapV', buy: 'plus', send: 'arrowUpRight', spend: 'store', earn: 'arrowDownLeft' };
-      clear(this.listEl).append(...A.map((a) => h('div', { class: `ex-act t-${a.type}` },
-        h('span', { class: 'ex-actic' }, icon(ic[a.type] || 'coins', 22), h('span', { class: 'ex-actcoin', html: coinSvg(a.coin, 18) })),
-        h('div', { class: 'ex-an' }, h('b', null, a.title), h('small', null, `${a.sub ? a.sub + ' · ' : ''}${timeAgo(a.ts)}`)),
-        h('b', { class: `ex-amt ${a.amount >= 0 ? 'up' : ''}` }, `${a.amount >= 0 ? '+' : '−'}${fmtCoin(Math.abs(a.amount), a.coin)}`))));
-    }
-  }
-  _focusCoin(id) {
-    this.focus = id;
-    // also point the active panel at it where that makes sense
-    if (this.tab === 'swap' && id !== this.sw.from) this.sw.to = id;
-    if (this.tab === 'send') this.sd.coin = id;
-    if (this.tab === 'buy' && id !== 'CR') this.by.coin = id;
-    if (this.tab === 'convert') { this.cv.coin = id; }
-    this._renderList(); this._renderPanel(); this._renderChart();
-  }
-
-  /* -------------------------------- chart -------------------------------- */
-  _renderChart() {
-    const W = this.W, id = this.focus, c = COIN[id];
-    const s = id === 'CR' ? this._crSeries() : W.history(id, this.range);
-    const ch = id === 'CR' ? 0 : W.change(id, this.range);
-    const quote = id === 'CR' ? 'EPC' : 'CR';
-    clear(this.chartHead).append(token(id, 48),
-      h('div', { class: 'ex-an' }, h('b', null, c.name), h('small', null, `${id} · ${c.use}`)),
-      h('div', { class: 'ex-av' }, h('b', null, `${fmt(id === 'CR' ? W.rate('CR', 'EPC') : W.price(id), id === 'PXC' || id === 'CR' ? 4 : 2)} ${quote}`), h('i', { class: ch >= 0 ? 'up' : 'down' }, pct(ch))));
-    const Wd = 420, Ht = 150, lo = Math.min(...s), hi = Math.max(...s), span = hi - lo || hi * 0.01 || 1;
-    const pts = s.map((v, i) => [(i / (s.length - 1)) * Wd, 8 + (1 - (v - lo) / span) * (Ht - 16)]);
-    const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
-    const [lx, ly] = pts[pts.length - 1];
-    this.chartSvg.innerHTML = `<svg viewBox="0 0 ${Wd} ${Ht}" preserveAspectRatio="none" width="100%" height="100%">
-      <path d="${line}L${Wd} ${Ht}L0 ${Ht}Z" fill="${c.color}" opacity=".08"/>
-      <path d="${line}" fill="none" stroke="${c.color}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
-      <line x1="0" x2="${Wd}" y1="${ly.toFixed(1)}" y2="${ly.toFixed(1)}" stroke="${c.color}" stroke-dasharray="3 5" opacity=".35" vector-effect="non-scaling-stroke"/></svg>
-      <span class="ex-cdot" style="left:${(lx / Wd) * 100}%;top:${(ly / Ht) * 100}%;background:${c.color}"></span>`;
-    const dp = id === 'PXC' || id === 'CR' ? 4 : 2;
-    clear(this.chartFoot).append(h('span', null, 'High ', h('b', null, fmt(hi, dp))), h('span', null, 'Low ', h('b', null, fmt(lo, dp))));
-  }
-  _crSeries() { const s = this.W.history('EPC', this.range); return s.map((v) => 1 / v); }
-
   /* -------------------------------- panels ------------------------------- */
   _renderPanel(soft) {
     const fn = { swap: this._swap, send: this._send, buy: this._buy, convert: this._convert }[this.tab];
     const scroll = this.panel.scrollTop;
     clear(this.panel).append(fn.call(this));
     if (soft) this.panel.scrollTop = scroll;
-    const f = this._panelCoin(); if (f !== this.focus && !soft) { this.focus = f; }
-    if (!soft) this._renderList();
   }
   _chip(id, onClick, cls = '') { return h('button', { class: `ex-chip ${cls}`, onClick }, token(id, 34), h('b', null, id), icon('chevDown', 20)); }
   _amount(text, unit, active, cls = '') { return h('div', { class: `ex-amount ${active ? 'on' : ''} ${cls}` }, h('span', null, text), unit ? h('small', null, unit) : null, active ? h('i', { class: 'ex-caret' }) : null); }
@@ -295,7 +213,7 @@ export default class ExchangeApp extends App {
     return W.quote('CR', S.coin, cr, 'buy');
   }
   _buy() {
-    const W = this.W, S = this.by, q = this._buyQuote(), c = COIN[S.coin], ch = W.change(S.coin);
+    const W = this.W, S = this.by, q = this._buyQuote(), c = COIN[S.coin];
     const big = S.unit === 'cr' ? [show(S.buf), 'CR'] : [show(S.buf), S.coin];
     const sub = S.unit === 'cr' ? `${fmtSmart(q.receive, S.coin)} ${S.coin}` : `${fmtCR(q.amount)}`;
     const pills = h('div', { class: 'ex-pills' },
@@ -303,7 +221,7 @@ export default class ExchangeApp extends App {
       h('button', { class: 'ex-pill', onClick: () => { S.buf = S.unit === 'cr' ? toBuf(q.receive, c.dec) : toBuf(q.amount, 2); S.unit = S.unit === 'cr' ? 'coin' : 'cr'; this._renderPanel(true); } }, S.unit === 'cr' ? 'CR' : S.coin, icon('swapH', 20)));
     const asset = h('div', { class: 'ex-assetrow', onClick: () => this._pick('buy') }, token(S.coin, 48),
       h('div', { class: 'ex-an' }, h('b', null, c.name), h('small', null, S.coin)),
-      h('div', { class: 'ex-av' }, h('b', null, `${fmt(W.price(S.coin), S.coin === 'PXC' ? 4 : 2)} CR`), h('i', { class: ch >= 0 ? 'up' : 'down' }, pct(ch))), icon('chevDown', 20));
+      h('div', { class: 'ex-av' }, h('b', null, `${fmt(W.price(S.coin), S.coin === 'PXC' ? 4 : 2)} CR`), h('small', null, 'per coin')), icon('chevDown', 20));
     const st = !q.amount ? ['Enter an amount', false] : !q.ok ? ['Not enough Credits', false] : ['Continue', true];
     return h('div', { class: 'ex-buy' },
       h('div', { class: 'ex-hero' }, this._amount(big[0], big[1], true, 'xl'), h('div', { class: 'ex-herosub' }, `≈ ${sub}`)),
@@ -318,13 +236,13 @@ export default class ExchangeApp extends App {
     const W = this.W, S = this.cv, a = num(S.buf), src = COIN[S.coin];
     const head = h('div', { class: 'ex-box on ex-cvbox' }, h('div', { class: 'ex-bl' }, 'Amount'),
       h('div', { class: 'ex-brow' }, this._amount(show(S.buf), '', true), this._chip(S.coin, () => this._pick('convert'))),
-      h('div', { class: 'ex-bf' }, h('span', null, `≈ ${fmtCR(W.value(S.coin, a))}`), h('span', { class: 'ex-grow' }), h('span', { class: 'ex-dim' }, 'Mid-market rates · live')));
+      h('div', { class: 'ex-bf' }, h('span', null, `≈ ${fmtCR(W.value(S.coin, a))}`), h('span', { class: 'ex-grow' }), h('span', { class: 'ex-dim' }, 'Fixed rates')));
     const rows = COINS.filter((c) => c.id !== S.coin).map((c) => {
       const v = a * W.rate(S.coin, c.id);
       return h('div', { class: 'ex-cvrow' }, token(c.id, 44),
         h('div', { class: 'ex-an' }, h('b', null, c.name), h('small', null, `1 ${src.id} = ${fmt(W.rate(S.coin, c.id), 4)} ${c.id}`)),
         h('b', { class: 'ex-cvv' }, fmt(v, Math.max(c.dec, v && v < 1 ? 4 : c.dec)), h('small', null, c.id)),
-        h('button', { class: 'ex-pill sm', title: 'Use as amount', onClick: () => { S.coin = c.id; S.buf = toBuf(W.round(v, c.id), c.dec); this.focus = c.id; this._renderPanel(); this._renderChart(); } }, icon('swapV', 18)),
+        h('button', { class: 'ex-pill sm', title: 'Use as amount', onClick: () => { S.coin = c.id; S.buf = toBuf(W.round(v, c.id), c.dec); this._renderPanel(); } }, icon('swapV', 18)),
         h('button', { class: 'ex-pill sm', onClick: () => { this.sw.from = S.coin; this.sw.to = c.id; this.sw.side = 'from'; this.sw.buf = toBuf(Math.min(a, W.max(S.coin)), src.dec); this.setTab('swap'); } }, 'Swap'));
     });
     return h('div', { class: 'ex-convert' }, head, h('div', { class: 'ex-cvlist' }, ...rows),
@@ -378,7 +296,7 @@ export default class ExchangeApp extends App {
 
   /* ------------------------------- review -------------------------------- */
   openReview(q, extra = {}) {
-    this.review = { q, extra, left: QUOTE_S, state: 'review' };
+    this.review = { q, extra, state: 'review' };
     this.scrim = h('div', { class: 'ex-scrim', onClick: (e) => { if (e.target === this.scrim && this.review?.state !== 'busy') this.closeReview(); } });
     this.root.append(this.scrim);
     this._renderReview();
@@ -388,12 +306,6 @@ export default class ExchangeApp extends App {
     const s = this.scrim; this.review = null; this.reviewCta = null;
     if (s) { s.classList.remove('show'); setTimeout(() => s.remove(), 220); }
     this._renderPanel(true);
-  }
-  _quoteTick() {
-    const R = this.review; if (!R || R.state !== 'review') return;
-    R.left--;
-    if (R.left <= 0) { const q = R.q; R.q = this.W.quote(q.from, q.to, q.amount, q.kind, this.W.speed); R.left = QUOTE_S; R.refreshed = true; this._renderReview(); }
-    else { const el = this.scrim?.querySelector('.ex-qt'); if (el) el.textContent = `Quote refreshes in ${R.left} s`; }
   }
   _renderReview() {
     const R = this.review; if (!R || !this.scrim) return;
@@ -448,8 +360,8 @@ export default class ExchangeApp extends App {
       big ? h('div', { class: 'ex-rbig' }, big) : null,
       h('div', { class: 'ex-rrows' }, ...rows),
       pair, h('div', { class: 'ex-rsub' }, 'Network speed'), speeds,
-      h('div', { class: 'ex-disc' }, R.refreshed ? 'Rates moved — the quote was refreshed. ' : '', 'Review the above before confirming. Once made, a transaction can’t be reversed.'),
-      busy ? h('div', { class: 'ex-prog' }, h('i', { style: { animationDuration: sp.ms + 'ms' } })) : h('div', { class: 'ex-qt' }, `Quote refreshes in ${R.left} s`),
+      h('div', { class: 'ex-disc' }, 'Review the above before confirming. Once made, a transaction can’t be reversed.'),
+      busy ? h('div', { class: 'ex-prog' }, h('i', { style: { animationDuration: sp.ms + 'ms' } })) : null,
       this.reviewCta);
     clear(this.scrim).append(card);
   }

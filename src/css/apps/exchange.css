@@ -1,14 +1,15 @@
 /* Exchange — wallet, calculator & currency exchange (Graphite: flat solid panels, 1px edges, no gradients).
    Layout echoes the references: stacked sell/buy cards joined by a round flip button, black coin chips,
    a full-width white pill CTA, a centred hero amount with a quiet keypad, and a dark review sheet. */
-.app-exchange { display: flex; flex-direction: column; }
-.ex-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 470px minmax(0, 1fr) 450px; gap: 22px; padding: 4px 28px 24px; }
+.app-exchange { display: flex; flex-direction: column; --ex-well: rgba(0,0,0,.22); --ex-well2: rgba(0,0,0,.34); }
+[data-theme="day"] .app-exchange { --ex-well: rgba(0,0,0,.04); --ex-well2: rgba(0,0,0,.07); }
+.ex-body { flex: 1; min-height: 0; display: flex; justify-content: center; padding: 4px 28px 24px; }
+/* the single exchange card: panels left, keypad right */
+.ex-one { width: 100%; max-width: 1480px; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 470px; background: var(--surface); border: 1px solid var(--edge); border-radius: 40px; overflow: hidden; }
 .ex-grow { flex: 1; }
 .ex-dim { color: var(--text3); }
-.up { color: var(--ok); } .down { color: var(--bad); }
 .ex-tok { display: inline-flex; flex: none; border-radius: 50%; }
 .ex-tok svg { display: block; }
-.ex-card { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-lg); }
 .ex-an { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; text-align: left; }
 .ex-an b { font-size: 19px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ex-an small { font-size: 15px; font-weight: 300; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -19,42 +20,18 @@
 .app-exchange .appbar-actions .ex-net { height: 48px; }
 .app-exchange .appbar-actions .ex-net .ic { color: var(--warn); }
 
-/* ---------- left · portfolio ---------- */
-.ex-left { display: flex; flex-direction: column; gap: 16px; min-height: 0; padding: 24px 18px 14px; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-lg); }
-.ex-total { padding: 0 8px; display: flex; flex-direction: column; gap: 6px; }
-.ex-tl { display: flex; align-items: center; gap: 10px; font-size: 17px; color: var(--text2); }
-.ex-tl .ic { color: var(--text3); }
-.ex-owner { font-size: 15px; color: var(--text3); }
-.ex-tv { font-size: 50px; font-weight: 200; letter-spacing: -.01em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.ex-tv small { font-size: 20px; font-weight: 400; color: var(--text3); margin-left: 8px; }
-.ex-tc { display: flex; align-items: center; gap: 4px; font-size: 16px; }
-.ex-lseg { align-self: stretch; display: flex; }
-.ex-lseg .seg-btn { flex: 1; justify-content: center; }
-.ex-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; margin: 0 -6px; padding: 0 6px; }
-.ex-asset { display: flex; align-items: center; gap: 14px; padding: 12px 12px; border-radius: 20px; border: 1px solid transparent; transition: background .15s; }
-.ex-asset:hover { background: var(--surface); }
-.ex-asset.on { background: var(--surface2); border-color: var(--edge); }
-.ex-act { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 18px; }
-.ex-actic { position: relative; width: 46px; height: 46px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--surface2); color: var(--text2); }
-.ex-actcoin { position: absolute; right: -3px; bottom: -3px; display: flex; border-radius: 50%; box-shadow: 0 0 0 3px var(--app-bg, #111); }
-.ex-act.t-earn .ex-actic { color: var(--ok); }
-.ex-amt { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ex-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--text2); font-size: 19px; padding: 40px 30px; }
-.ex-empty .ic { color: var(--text3); }
-.ex-empty small { font-size: 15px; color: var(--text3); font-weight: 300; }
-
 /* ---------- centre ---------- */
-.ex-mid { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.ex-mid { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 26px 40px 24px; }
 .ex-tabs { background: transparent; box-shadow: none; padding: 0; gap: 6px; }
 .ex-tabs .seg-btn { height: 46px; padding: 0 24px; font-size: 18px; border-radius: 23px; }
 .ex-tabs .seg-btn.on { background: var(--surface3); color: var(--text); }
-.ex-panel { width: 100%; max-width: 760px; flex: 1; min-height: 0; overflow-y: auto; padding: 2px 4px 8px; }
+.ex-panel { width: 100%; max-width: 780px; flex: 1; min-height: 0; overflow-y: auto; padding: 2px 4px 8px; }
 .ex-swap, .ex-send, .ex-buy, .ex-convert { display: flex; flex-direction: column; gap: 16px; }
 
 /* stacked sell / buy boxes */
 .ex-stack { position: relative; display: flex; flex-direction: column; gap: 8px; }
-.ex-box { position: relative; padding: 24px 28px 22px; border-radius: 32px; background: var(--surface); border: 2px solid transparent; outline: 1px solid var(--edge); outline-offset: -1px; display: flex; flex-direction: column; gap: 14px; cursor: pointer; transition: border-color .15s, background .15s; }
-.ex-box.on { border-color: var(--line2); background: var(--surface2); outline-color: transparent; cursor: default; }
+.ex-box { position: relative; padding: 24px 28px 22px; border-radius: 32px; background: var(--ex-well); border: 2px solid transparent; outline: 1px solid var(--edge); outline-offset: -1px; display: flex; flex-direction: column; gap: 14px; cursor: pointer; transition: border-color .15s, background .15s; }
+.ex-box.on { border-color: var(--line2); background: var(--ex-well2); outline-color: transparent; cursor: default; }
 .ex-bl { font-size: 18px; color: var(--text2); }
 .ex-brow { display: flex; align-items: center; gap: 16px; min-height: 76px; }
 .ex-bf { display: flex; align-items: center; gap: 10px; font-size: 16px; color: var(--text3); font-variant-numeric: tabular-nums; }
@@ -80,12 +57,12 @@
 .ex-sep { width: 1px; height: 16px; background: var(--line2); margin: 0 8px; }
 .ex-feebtn { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border-radius: 15px; color: var(--text2); font-size: 15px; }
 .ex-feebtn:hover { background: var(--surface2); }
-.ex-use { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: 20px; background: var(--surface); border: 1px solid var(--edge); font-size: 16px; color: var(--text2); }
+.ex-use { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: 20px; background: var(--ex-well); border: 1px solid var(--edge); font-size: 16px; color: var(--text2); }
 .ex-use .ic { color: var(--text3); flex: none; }
 .ex-use button { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: 16px; white-space: nowrap; }
 
 /* send / buy */
-.ex-to { display: flex; align-items: center; gap: 14px; height: 66px; padding: 0 18px 0 22px; border-radius: 22px; background: var(--surface); border: 1px solid var(--edge); font-size: 18px; color: var(--text); }
+.ex-to { display: flex; align-items: center; gap: 14px; height: 66px; padding: 0 18px 0 22px; border-radius: 22px; background: var(--ex-well); border: 1px solid var(--edge); font-size: 18px; color: var(--text); }
 .ex-tol { color: var(--text3); }
 .ex-tochip { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 6px; border-radius: 22px; background: var(--surface3); font-weight: 500; }
 .ex-to > .ic { color: var(--text3); }
@@ -99,7 +76,7 @@
 .ex-pill { display: inline-flex; align-items: center; gap: 8px; height: 50px; padding: 0 22px; border-radius: 25px; background: var(--surface3); color: var(--text); font-size: 18px; flex: none; }
 .ex-pill.sm { height: 42px; padding: 0 16px; font-size: 16px; }
 .ex-pill:active { transform: scale(.96); }
-.ex-assetrow { display: flex; align-items: center; gap: 16px; padding: 18px 22px; border-radius: 28px; background: var(--surface); border: 1px solid var(--edge); cursor: pointer; }
+.ex-assetrow { display: flex; align-items: center; gap: 16px; padding: 18px 22px; border-radius: 28px; background: var(--ex-well); border: 1px solid var(--edge); cursor: pointer; }
 .ex-assetrow > .ic { color: var(--text3); }
 .ex-sub { font-size: 15px; color: var(--text3); padding: 4px 6px 0; }
 .ex-notes { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -110,30 +87,20 @@
 
 /* convert */
 .ex-cvbox { cursor: default; }
-.ex-cvlist { display: flex; flex-direction: column; border-radius: 28px; background: var(--surface); border: 1px solid var(--edge); padding: 6px 10px; }
+.ex-cvlist { display: flex; flex-direction: column; border-radius: 28px; background: var(--ex-well); border: 1px solid var(--edge); padding: 6px 10px; }
 .ex-cvrow { display: flex; align-items: center; gap: 14px; padding: 12px; border-bottom: 1px solid var(--line); }
 .ex-cvrow:last-child { border-bottom: 0; }
 .ex-cvv { font-size: 24px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ex-cvv small { font-size: 15px; color: var(--text3); margin-left: 6px; font-weight: 400; }
 
-/* ---------- right · chart + keypad ---------- */
-.ex-right { display: flex; flex-direction: column; gap: 18px; min-height: 0; }
-.ex-chartcard { padding: 20px 22px 16px; display: flex; flex-direction: column; gap: 12px; flex: none; }
-.ex-chead { display: flex; align-items: center; gap: 14px; }
-.ex-chart { position: relative; height: 150px; }
-.ex-chart svg { display: block; }
-.ex-cdot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(0,0,0,.45); }
-.ex-crow { display: flex; align-items: center; gap: 12px; }
-.ex-cfoot { flex: 1; display: flex; gap: 16px; font-size: 14px; color: var(--text3); font-variant-numeric: tabular-nums; }
-.ex-cfoot b { color: var(--text2); font-weight: 400; }
-.ex-range .seg-btn { height: 40px; padding: 0 14px; font-size: 15px; }
-.ex-pad { flex: 1; min-height: 0; padding: 16px 18px 12px; display: flex; flex-direction: column; gap: 8px; }
+/* ---------- keypad ---------- */
+.ex-pad { min-height: 0; padding: 26px 26px 18px; display: flex; flex-direction: column; gap: 10px; border-left: 1px solid var(--line); }
 .ex-quick { display: flex; gap: 8px; align-items: center; }
 .ex-qchip { flex: 1; height: 44px; border-radius: 22px; background: var(--surface2); border: 1px solid var(--edge); color: var(--text2); font-size: 16px; }
 .ex-qchip:active { background: var(--surface3); }
 .ex-qclr { flex: none; padding: 0 18px; }
 .ex-qnote { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--text3); padding-left: 6px; }
-.ex-keys { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; }
+.ex-keys { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, minmax(70px, 140px)); align-content: center; gap: 6px; }
 .ex-key { display: grid; place-items: center; font-size: 42px; font-weight: 300; color: var(--text); border-radius: 22px; font-variant-numeric: tabular-nums; transition: background .1s; }
 .ex-key:active { background: var(--surface2); }
 .ex-key .ic { color: var(--text2); }
@@ -170,13 +137,7 @@
 .ex-speed b { font-size: 17px; font-weight: 500; }
 .ex-speed small { font-size: 14px; color: var(--text3); }
 .ex-speed.on { border-color: var(--text2); background: var(--surface2); }
-.ex-fee { display: flex; justify-content: space-between; align-items: center; }
-.ex-fee > div { display: flex; flex-direction: column; gap: 3px; }
-.ex-fee > div.r { align-items: flex-end; }
-.ex-fee b { font-size: 19px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.ex-fee small { font-size: 14px; color: var(--text3); }
 .ex-disc { text-align: center; font-size: 15px; color: var(--text3); line-height: 1.5; padding: 4px 30px 0; }
-.ex-qt { text-align: center; font-size: 14px; color: var(--text3); font-variant-numeric: tabular-nums; }
 .ex-prog { height: 4px; border-radius: 2px; background: var(--surface3); overflow: hidden; }
 .ex-prog i { display: block; height: 100%; width: 100%; background: var(--text); transform-origin: left; animation: ex-prog linear forwards; }
 @keyframes ex-prog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
