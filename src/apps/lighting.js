@@ -1,6 +1,7 @@
 // Lighting — configurator for every exterior and interior light of the car.
-// Left: a live night preview — the real Controlled Integrator mesh (CarView) with a light layer emitted from its
-// actual lamp geometry (Exterior), or the cabin with ambient strips traced along the trim (Interior). Round scene
+// Left: a live night preview of the real Controlled Integrator mesh (CarView). Exterior: a light layer emitted
+// from its actual lamp geometry. Interior: roof and glass cut away to show the modelled cabin (gfx/cabinMesh.js)
+// whose LED strips, footwell lamps and screens are emissive parts, plus bloom and light pools. Round scene
 // buttons sit under the preview. Right: the zone list, a brightness knob with a glowing arc, a power button,
 // the zone's own controls and the automatic schedule.
 // C++ port: LightingActivity — PreviewPane(CarView+LightLayer | CabinView) + ZoneRail + Knob + ZoneEditor + Schedule.
@@ -13,8 +14,14 @@ import { ZONES, SCENES, AMBIENT_COLORS, AMBIENT_ZONES, kelvin } from '../service
 
 const RED = '#ff3b4e', AMBER = '#ffb21a';
 const CAMS = {
+  above: { yaw: 0.7, pitch: 0.9, dist: 6.6 }, plan: { yaw: Math.PI - 0.0001, pitch: 1.5, dist: 6.8 },
+  cabinRear: { yaw: Math.PI - 0.6, pitch: 0.82, dist: 6.6 }, cabinSide: { yaw: 1.5, pitch: 0.72, dist: 6.8 },
   front: { yaw: 0.62, pitch: 0.2, dist: 7.9 }, rear: { yaw: Math.PI - 0.62, pitch: 0.2, dist: 7.9 },
   side: { yaw: 1.25, pitch: 0.4, dist: 8.8 }, top: { yaw: 0.9, pitch: 0.95, dist: 10 },
+};
+const CAM_SETS = {
+  exterior: [['front', 'Front'], ['side', 'Side'], ['rear', 'Rear'], ['top', 'Top']],
+  interior: [['above', 'Above'], ['plan', 'Top'], ['cabinRear', 'Rear'], ['cabinSide', 'Side']],
 };
 const ZONE_CAM = { head: 'front', drl: 'front', fog: 'front', tail: 'rear', turn: 'rear', under: 'side', puddle: 'side' };
 const toMin = (s) => { const [a, b] = s.split(':').map(Number); return a * 60 + b; };
@@ -95,18 +102,16 @@ export default class LightingApp extends App {
     this.backCv = h('canvas', { class: 'lt-back' });
     this.carCv = h('canvas', { class: 'lt-car' });
     this.fxCv = h('canvas', { class: 'lt-fx' });
-    this.cabCv = h('canvas', { class: 'lt-cab' });
     this.view = new CarView(this.carCv, { mode: 'solid', view: 'three', maxDpr: 1.25, interactive: true, transparent: true, ground: false });
     this.view.setTheme({ bg: '#030405' });
     Object.assign(this.view.camT, CAMS.front); Object.assign(this.view.cam, CAMS.front);
     this.fx = new ExteriorFX(this.fxCv, this.view, this.L, this.backCv);
-    this.cabImg = new Image(); this.cabImg.src = 'assets/lighting/cabin.jpg';
-    this.ifx = new InteriorFX(this.cabCv, this.cabImg, this.L);
-    this.camSeg = segmented(['front', 'side', 'rear', 'top'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) })), 'front', (v) => this._cam(v), 'lt-cams');
+    this.ifx = new InteriorFX(this.fxCv, this.view, this.L);
+    this.camWrap = h('div', { class: 'lt-camwrap' });
     this.status = h('div', { class: 'lt-status' });
     this.scenesEl = h('div', { class: 'lt-scenes' });
-    this.stage = h('div', { class: 'lt-stage ext' }, this.backCv, this.carCv, this.fxCv, this.cabCv,
-      h('div', { class: 'lt-top' }, this.status, this.camSeg), this.scenesEl);
+    this.stage = h('div', { class: 'lt-stage ext' }, this.backCv, this.carCv, this.fxCv,
+      h('div', { class: 'lt-top' }, this.status, this.camWrap), this.scenesEl);
 
     // --- panel (right) ---
     this.rail = h('div', { class: 'lt-rail' });
@@ -130,7 +135,7 @@ export default class LightingApp extends App {
     this._car(true);
     this.setTab(intent?.tab || 'exterior', intent?.zone);
   }
-  onResume() { if (this.tab === 'exterior') this.view.start(); }
+  onResume() { this.view.start(); }
   onPause() { this.view.stop(); }
   onDestroy() { this.ro?.disconnect(); this.view.destroy(); clearTimeout(this._ct); }
   /** Intents: {tab: 'exterior'|'interior', zone, scene} */
@@ -140,7 +145,10 @@ export default class LightingApp extends App {
   setTab(tab, zone) {
     this.tab = tab; this.tabSeg.set(tab);
     this.stage.classList.toggle('ext', tab === 'exterior'); this.stage.classList.toggle('int', tab === 'interior');
-    if (tab === 'exterior' && this.resumed) this.view.start(); else if (tab !== 'exterior') this.view.stop();
+    this.camSeg = segmented(CAM_SETS[tab].map(([value, label]) => ({ value, label })), CAM_SETS[tab][0][0], (v) => this._cam(v), 'lt-cams');
+    clear(this.camWrap).append(this.camSeg);
+    this._cam(CAM_SETS[tab][0][0]);
+    this._car(true);
     const list = ZONES[tab];
     this.setZone(zone && list.some((z) => z.id === zone) ? zone : this.lastZone[tab]);
   }
@@ -149,9 +157,9 @@ export default class LightingApp extends App {
     if (this.tab === 'exterior' && ZONE_CAM[id]) this._cam(ZONE_CAM[id]);
     this._rail(); this._head(); this._editor(); this._scenes(); this._schedule(); this._status();
   }
-  _cam(v) { Object.assign(this.view.camT, CAMS[v]); this.camSeg.set(v); this.view.idleUntil = performance.now() + 4000; }
+  _cam(v) { const c = CAMS[v]; const d = c.yaw - this.view.cam.yaw; Object.assign(this.view.camT, c); if (Math.abs(d) > Math.PI) this.view.cam.yaw += Math.sign(d) * Math.PI * 2; this.camSeg?.set(v); this.view.idleUntil = performance.now() + 4000; }
   _sync(e = {}) {
-    if (e.zone === 'head' || e.scene || e.reset) this._car();
+    if (e.scene || e.reset || (this.tab === 'exterior' ? ['head', 'tail'] : ['ambient', 'display', 'dome']).includes(e.zone)) this._car();
     this._rail(); this._head(); this._scenes(); this._status();
     const P = e.patch || {};
     if (e.zone !== this.zone || e.scene || e.reset || e.zone === 'turn' || 'color' in P || 'zones' in P || 'effect' in P) this._editor();
@@ -163,7 +171,11 @@ export default class LightingApp extends App {
     const go = () => {
       const V = OS.services.vehicle, H = this.L.get('head'), T = this.L.get('tail');
       const paint = { ...V.paint, lights: { head: H.on ? 0.4 + 0.9 * H.level / 100 : 0.08, headColor: this.L.headColor(), tail: T.on ? 0.4 + 0.8 * T.level / 100 : 0.1 } };
+      if (this.tab === 'interior') paint.cabin = { ambient: { ...this.L.get('ambient'), color: this.L.ambientColor() }, display: this.L.get('display') };
       this.view.setCar(V.geo(), paint);
+      // the dome light lifts the exposure of the whole cabin
+      const D = this.L.get('dome');
+      this.carCv.style.filter = this.tab === 'interior' ? `brightness(${(0.42 + (D.on ? 0.35 * D.level / 100 : 0) + (D.readL || D.readR ? 0.06 : 0)).toFixed(2)}) saturate(.85)` : '';
     };
     if (now) go(); else this._ct = setTimeout(go, 140);
   }

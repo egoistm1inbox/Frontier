@@ -9,6 +9,7 @@
 import { MeshBuilder, PART, FINISHES, DEFAULT_PAINT, buildInternals, groundMesh, wingMesh, buildCar, cylinder, box, T, S, RX, RZ, mul } from './carMesh.js';
 import { mat4, vec3, hexToRgb } from './math.js';
 import { numberDecals } from './decals.js';
+import { buildCabin } from './cabinMesh.js';
 
 const ASSET_BASE = new URL('../../assets/vehicle/', import.meta.url);
 const FILES = { body: 'ControlVehicleBody.facet', rim: 'ControlVehicleRim.facet', tyre: 'ControlVehicleTyre.facet' };
@@ -184,9 +185,15 @@ export function buildVehicle(geo = {}, paint = DEFAULT_PAINT) {
     }
   };
   shell.setMatrix(bodyM);
-  const base = shell.n, map = new Int32Array(B.F * 3);
+  const base = shell.n, map = new Int32Array(B.F * 3).fill(-1);
+  // paint.cabin (Lighting app, Interior): cut the glass and the roof / pillars away to look into the cabin
+  const cut = !!paint.cabin;
   for (let f = 0; f < B.F; f++) {
     const a = B.idx[f * 3], b = B.idx[f * 3 + 1], c = B.idx[f * 3 + 2];
+    if (cut) {
+      const fm = B.fam[f], cz = (P[a][2] + P[b][2] + P[c][2]) / 3;
+      if (fm === FAM.GLASS || (fm === FAM.RUBBER && cy[f] > 0.88 && cz > -1.02 && cz < 1.14)) continue;
+    }
     const [col, mat, part] = pick(f, cy[f]);
     const ia = shell.vert(P[a], vn[f * 3], col, mat, part), ib = shell.vert(P[b], vn[f * 3 + 1], col, mat, part), ic = shell.vert(P[c], vn[f * 3 + 2], col, mat, part);
     shell.tri(ia, ib, ic);
@@ -194,10 +201,11 @@ export function buildVehicle(geo = {}, paint = DEFAULT_PAINT) {
   }
   // wireframe edges for the X-ray view: every body edge reads like the reference blueprints
   const firstCorner = new Int32Array(B.V).fill(-1);
-  for (let f = 0; f < B.F; f++) for (let k = 0; k < 3; k++) if (firstCorner[B.idx[f * 3 + k]] < 0) firstCorner[B.idx[f * 3 + k]] = map[f * 3 + k];
+  for (let f = 0; f < B.F; f++) for (let k = 0; k < 3; k++) if (firstCorner[B.idx[f * 3 + k]] < 0 && map[f * 3 + k] >= 0) firstCorner[B.idx[f * 3 + k]] = map[f * 3 + k];
   const be = bodyEdges;
-  for (let i = 0; i < be.length; i += 2) shell.line(firstCorner[be[i]], firstCorner[be[i + 1]]);
+  for (let i = 0; i < be.length; i += 2) if (firstCorner[be[i]] >= 0 && firstCorner[be[i + 1]] >= 0) shell.line(firstCorner[be[i]], firstCorner[be[i + 1]]);
   void base;
+  if (cut) { buildCabin(shell, paint.cabin, bodyM); shell.setMatrix(bodyM); }
   numberDecals(shell, bodySurface(), paint.number);
   shell.setMatrix(bodyM); wingMesh(shell, paint, g.wing ?? 0.4, g.wingEnabled ?? true);
 

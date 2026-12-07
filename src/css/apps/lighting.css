@@ -11,7 +11,7 @@
 .lt-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .lt-car { filter: brightness(.42) saturate(.8); }
 .lt-fx, .lt-back { pointer-events: none; }
-.lt-stage.ext .lt-cab, .lt-stage.int .lt-car, .lt-stage.int .lt-back, .lt-stage.int .lt-fx, .lt-stage.int .lt-cams { display: none; }
+.lt-stage.int .lt-back { display: none; }
 .lt-top { position: absolute; left: 22px; right: 22px; top: 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; pointer-events: none; }
 .lt-top > * { pointer-events: auto; }
 .lt-status { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 22px 0 18px; border-radius: 26px; background: rgba(8,10,13,.66); border: 1px solid rgba(255,255,255,.08); color: #e8ebf0; font-size: 16px; }

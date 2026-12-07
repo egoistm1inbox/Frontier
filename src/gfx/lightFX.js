@@ -3,11 +3,11 @@
 //    HEADLIGHT / TAILLIGHT vertices of the Controlled Integrator mesh (projected with the view's camera, faded by
 //    each vertex normal so lamps facing away go dark), plus projected ground beams, underglow pool, puddle
 //    projections, fog lamps and indicators.
-//  · InteriorFX — the cabin photograph lit by ambient strips traced along its trim lines (spill + glow + core),
-//    footwell pools, dome / reading lights and display backlight.
+//  · InteriorFX — bloom and light pools for the real cabin geometry (gfx/cabinMesh.js) of the same vehicle.
 // Everything is drawn with Canvas2D 'lighter' compositing so it works on both CarView backends.
 // C++ port: LightLayer pass (additive sprites + projected decals) over the vehicle render target.
 import { PART, STRIDE } from './carMesh.js';
+import { CABIN3D } from './cabinMesh.js';
 
 const hexRgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const rgba = (h, a) => { const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${Math.max(0, Math.min(1, a)).toFixed(3)})`; };
@@ -206,108 +206,69 @@ export class ExteriorFX {
 function OS_brake() { try { return globalThis.FrontierOS?.services?.vehicle?.telemetry?.brake || 0; } catch { return 0; } }
 
 /* ================================== interior ================================== */
-// Light paths traced on assets/lighting/cabin.jpg (1376 × 768 image pixels).
-export const CABIN = {
-  w: 1376, h: 768,
-  strips: {
-    dash: [[[340, 352], [380, 340]], [[612, 330], [700, 318], [790, 330], [860, 352], [930, 366], [1010, 362]], [[785, 398], [850, 386], [930, 375], [1012, 367]]],
-    doors: [[[68, 506], [150, 476], [230, 448], [300, 426], [352, 410]], [[1308, 500], [1228, 471], [1146, 446], [1076, 426], [1028, 412]]],
-    console: [[[660, 476], [666, 525], [672, 585], [676, 650]], [[745, 476], [737, 535], [726, 600], [718, 650]]],
-    roof: [[[338, 172], [470, 152], [600, 142], [700, 140], [800, 142], [930, 150], [1048, 168]]],
-  },
-  pools: { footwell: [[520, 560, 150, 60], [880, 548, 160, 62]] },
-  dome: [693, 128], readL: [645, 132], readR: [742, 132], seatL: [480, 660], seatR: [915, 660],
-  screens: [[682, 382, 746, 472, true], [452, 312, 598, 352, false]],   // centre screen (lit panel), cluster hood (glow only)
-};
-
+// The cabin is real geometry (gfx/cabinMesh.js) seen with the roof and glass cut away. This layer adds what a
+// rasteriser does not: bloom along the LED strips (with breathe / wave / speed effects), light pools on the floor,
+// seats and trim from the footwell, dome and reading lights, and the screen glow. Drawing is clipped to the
+// projected cabin opening so nothing leaks over the outside of the body.
 export class InteriorFX {
-  constructor(canvas, img, lighting) {
-    this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.img = img; this.L = lighting; this.t = 0;
-    this.amb = document.createElement('canvas');          // cached ambient spill + glow (re-drawn only on change)
-  }
+  constructor(canvas, view, lighting) { this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.view = view; this.L = lighting; this.t = 0; }
   render(dt, speed = 0) {
     this.t += dt;
-    const { w, h } = fit(this.canvas), ctx = this.ctx, t = this.t, L = this.L.s, img = this.img;
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.filter = 'none';
-    ctx.fillStyle = '#020304'; ctx.fillRect(0, 0, w, h);
-    if (!img.complete || !img.naturalWidth) return;
-    // cover-fit, anchored a little above centre so the dash stays in frame
-    const k = Math.max(w / CABIN.w, h / CABIN.h), ox = (w - CABIN.w * k) / 2, oy = (h - CABIN.h * k) * 0.45;
-    const X = (p) => [ox + p[0] * k, oy + p[1] * k];
-    const A = L.ambient, D = L.dome, domeA = D.on ? D.level / 100 : 0;
-    ctx.filter = `brightness(${(0.6 + domeA * 0.55).toFixed(2)})`;
-    ctx.drawImage(img, ox, oy, CABIN.w * k, CABIN.h * k);
-    ctx.filter = 'none';
+    const { w, h, s } = fit(this.canvas), ctx = this.ctx, t = this.t, L = this.L.s;
+    ctx.clearRect(0, 0, w, h);
+    if (!this.view.mesh) return;
+    const { viewProj: m } = this.view.matrices();
+    const clip = (p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], 0, m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]];
+    const scr = (c) => [(c[0] / c[3] * 0.5 + 0.5) * w, (1 - (c[1] / c[3] * 0.5 + 0.5)) * h, c[3]];
+    const P = (p) => { const c = clip(p); return c[3] > 0.1 ? scr(c) : null; };
+    const path = (pts) => { const q = pts.map(P); if (q.some((x) => !x)) return false; ctx.beginPath(); q.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); return true; };
+    const blob = (p, r, col, a, hard) => { if (!p || a <= 0.003) return; const rr = (r * s * 900) / p[2]; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(sprite(col, hard), p[0] - rr, p[1] - rr, rr * 2, rr * 2); };
+    const pool = (c, rx, rz, col, a) => {
+      // elliptical light pool on a horizontal surface: a radial fall-off mapped onto the projected ellipse
+      const p0 = P(c), px = P([c[0] + rx, c[1], c[2]]), pz = P([c[0], c[1], c[2] + rz]); if (!p0 || !px || !pz) return;
+      ctx.save(); ctx.transform(px[0] - p0[0], px[1] - p0[1], pz[0] - p0[0], pz[1] - p0[1], p0[0], p0[1]);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, rgba(col, Math.min(1, a))); g.addColorStop(0.45, rgba(col, Math.min(1, a) * 0.45)); g.addColorStop(1, rgba(col, 0));
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore();
+    };
+    const O = CABIN3D.opening;
+    ctx.save();
+    if (path([[O.x, O.y, O.z0], [O.x, O.y, O.z1], [-O.x, O.y, O.z1], [-O.x, O.y, O.z0]])) ctx.clip();
     ctx.globalCompositeOperation = 'lighter';
-    const radial = (p, r, col, a) => { const [cx, cy] = X(p); const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * k); g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0)); ctx.fillStyle = g; ctx.fillRect(cx - r * k, cy - r * k, r * k * 2, r * k * 2); };
-
-    if (A.on) {
-      const col = this.L.ambientColor(), core = mix(col, '#ffffff', 0.55);
+    const A = L.ambient, D = L.dome;
+    // dome light: warm wash over the whole cabin + seat pools
+    if (D.on) {
+      const dc = kelvinHex(D.temp), a = D.level / 100;
+      pool([0, 0.4, 0.0], 0.72, 0.95, dc, 0.55 * a);
+      for (const p of CABIN3D.seats) pool(p, 0.24, 0.3, dc, 0.5 * a);
+    }
+    for (const [on, p] of [[D.readL, CABIN3D.seats[0]], [D.readR, CABIN3D.seats[1]]]) if (on) { const dc = kelvinHex(D.temp); pool(p, 0.2, 0.26, dc, 1.1 * (D.level / 100)); blob(P([p[0], p[1] + 0.02, p[2]]), 0.35, dc, 0.35 * (D.level / 100), 0.2); }
+    if (A.on && A.level > 0) {
+      const col = this.L.ambientColor();
       let lv = A.level / 100;
       if (A.effect === 'breathe') lv *= 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 1.5));
       if (A.effect === 'speed') lv *= 0.3 + 0.7 * Math.min(1, speed / 160);
-      const zones = Object.entries(CABIN.strips).filter(([z]) => A.zones[z]);
-      // cached soft layer (spill + glow + footwell pools) at full strength; modulated with globalAlpha
-      const key = [w, h, col, JSON.stringify(A.zones)].join('|');
-      if (key !== this._key) {
-        this._key = key; const c = this.amb; c.width = w; c.height = h; const g = c.getContext('2d');
-        g.globalCompositeOperation = 'lighter';
-        const stroke = (pts, lw, style, blur) => {
-          g.filter = blur ? `blur(${Math.max(1, Math.round(blur * k))}px)` : 'none';
-          g.beginPath(); pts.forEach((p, i) => { const q = X(p); i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); });
-          g.lineWidth = lw * k; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = style; g.stroke();
-        };
-        for (const [, paths] of zones) for (const pts of paths) { stroke(pts, 110, rgba(col, 0.12), 46); stroke(pts, 18, rgba(col, 0.5), 10); }
-        g.filter = 'none';
-        if (A.zones.footwell) for (const [x, y, rx, ry] of CABIN.pools.footwell) {
-          const [cx, cy] = X([x, y]);
-          g.save(); g.translate(cx, cy); g.scale(1, ry / rx);
-          const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx * k); gr.addColorStop(0, rgba(col, 0.5)); gr.addColorStop(1, rgba(col, 0));
-          g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx * k, 0, Math.PI * 2); g.fill(); g.restore();
-        }
-        g.fillStyle = rgba(col, 0.04); g.fillRect(0, 0, w, h);
-      }
-      ctx.globalAlpha = Math.min(1, lv); ctx.drawImage(this.amb, 0, 0); ctx.globalAlpha = 1;
-      // crisp LED cores (live, so the wave effect can run along them)
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 3.2 * k;
-      for (const [, paths] of zones) for (const pts of paths) {
-        if (A.effect === 'wave') {
-          for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < 6; j++) {
-            const a = pts[i], b = pts[i + 1], u0 = j / 6, u1 = (j + 1) / 6, u = (i + u0) / (pts.length - 1);
-            const mm = 0.2 + 0.8 * Math.max(0, Math.sin(u * 6 - t * 3.2));
-            const p0 = X([a[0] + (b[0] - a[0]) * u0, a[1] + (b[1] - a[1]) * u0]), p1 = X([a[0] + (b[0] - a[0]) * u1, a[1] + (b[1] - a[1]) * u1]);
-            ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.strokeStyle = rgba(core, Math.min(1, lv * 1.2 * mm)); ctx.stroke();
+      if (A.zones.footwell) for (const p of CABIN3D.footwell) { pool(p, 0.24, 0.26, col, 0.9 * lv); }
+      for (const [zone, paths] of Object.entries(CABIN3D.strips)) {
+        if (!A.zones[zone]) continue;
+        for (const pts of paths) for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[i], b = pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(2, Math.round(len / 0.035));
+          for (let j = 0; j <= n; j++) {
+            const u = j / n, p = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+            const k = A.effect === 'wave' ? 0.15 + 0.85 * Math.max(0, Math.sin(u * 7 - t * 3.4 + i)) : 1;
+            blob(P(p), 0.075, col, 0.5 * lv * k, 0.35);
           }
-        } else {
-          ctx.beginPath(); pts.forEach((p, i) => { const q = X(p); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
-          ctx.strokeStyle = rgba(core, Math.min(1, lv * 1.25)); ctx.stroke();
+          // soft spill on the trim around each strip
+          const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+          for (const u of [0.2, 0.5, 0.8]) blob(P([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]), Math.min(0.45, len * 0.35), col, 0.12 * lv, 0.1);
+          void mid;
         }
       }
     }
-    // dome + reading spots
-    const dc = kelvinHex(D.temp);
-    if (domeA) { radial(CABIN.dome, 80, '#ffffff', 0.9 * domeA); radial(CABIN.dome, 560, dc, 0.2 * domeA); }
-    for (const [on, src, dst] of [[D.readL, CABIN.readL, CABIN.seatL], [D.readR, CABIN.readR, CABIN.seatR]]) {
-      if (!on) continue;
-      const a = D.level / 100, [sx, sy] = X(src), [ex, ey] = X(dst);
-      radial(src, 28, '#ffffff', 0.95 * a);
-      for (const [wd, al] of [[60, 0.06], [120, 0.05], [190, 0.04]]) {
-        ctx.beginPath(); ctx.moveTo(sx - 6 * k, sy); ctx.lineTo(sx + 6 * k, sy); ctx.lineTo(ex + wd * k, ey); ctx.lineTo(ex - wd * k, ey); ctx.closePath();
-        ctx.fillStyle = rgba(dc, al * a); ctx.fill();
-      }
-      radial(dst, 200, dc, 0.3 * a);
-    }
-    // display backlight
     const Dp = L.display;
-    if (Dp.on) {
-      const a = Dp.level / 100;
-      for (const [x0, y0, x1, y1, main] of CABIN.screens) {
-        const [ax, ay] = X([x0, y0]), [bx, by] = X([x1, y1]);
-        radial([(x0 + x1) / 2, (y0 + y1) / 2], Math.max(x1 - x0, y1 - y0) * 0.75, '#7fb0ff', 0.14 * a);
-        if (main) { ctx.fillStyle = rgba('#4f86d0', 0.22 * a); ctx.beginPath(); ctx.roundRect(ax, ay, bx - ax, by - ay, 6 * k); ctx.fill(); }
-      }
-    }
-    ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.globalAlpha = 1;
+    if (Dp.on) for (const p of CABIN3D.screens) blob(P(p), 0.22, '#7fb0ff', 0.25 * (Dp.level / 100), 0.15);
+    ctx.restore();
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
 }
 function kelvinHex(kv) {

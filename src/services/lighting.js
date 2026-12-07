@@ -27,12 +27,12 @@ export const ZONES = {
     { id: 'puddle', name: 'Puddle & welcome', icon: 'location', desc: 'Logo projectors under the mirrors, the welcome sequence and follow-me-home lighting.' },
   ],
   interior: [
-    { id: 'ambient', name: 'Ambient', icon: 'palette', desc: 'Accent lighting in the dash, doors, console, footwells and headliner.' },
-    { id: 'dome', name: 'Dome & reading', icon: 'bulb', desc: 'Overhead cabin light and the two map-reading spots.' },
+    { id: 'ambient', name: 'Ambient', icon: 'palette', desc: 'LED strips along the dash, doors, centre console and rear bulkhead, plus footwell lamps.' },
+    { id: 'dome', name: 'Dome & reading', icon: 'bulb', desc: 'Overhead cabin light and a reading spot over each seat.' },
     { id: 'display', name: 'Displays', icon: 'gauge', desc: 'Backlight for the instrument cluster and the centre screen.' },
   ],
 };
-export const AMBIENT_ZONES = [['dash', 'Dashboard'], ['doors', 'Doors'], ['console', 'Console'], ['footwell', 'Footwells'], ['roof', 'Headliner']];
+export const AMBIENT_ZONES = [['dash', 'Dashboard'], ['doors', 'Doors'], ['console', 'Console'], ['footwell', 'Footwells'], ['rear', 'Rear bulkhead']];
 
 const DEFAULT = {
   head: { on: true, mode: 'auto', level: 100, temp: 5600, autoHigh: true, cornering: true, aim: 0 },
@@ -42,7 +42,7 @@ const DEFAULT = {
   fog: { on: false, rear: false, level: 90 },
   under: { on: false, level: 70, color: '#3e91ff', effect: 'solid' },
   puddle: { on: true, level: 80, logo: true, welcome: 'sweep', follow: 30 },
-  ambient: { on: true, level: 60, color: '#3e91ff', effect: 'static', zones: { dash: true, doors: true, console: true, footwell: true, roof: false } },
+  ambient: { on: true, level: 60, color: '#3e91ff', effect: 'static', zones: { dash: true, doors: true, console: true, footwell: true, rear: true } },
   dome: { on: false, level: 70, temp: 3800, readL: false, readR: false, autoDoor: true },
   display: { on: true, level: 85, night: true },
   schedule: { on: true, from: '19:00', to: '06:30' },
