@@ -11,12 +11,11 @@ import { projectVehicle, renderLayer } from '../gfx/vehicleSnapshot.js';
 import { computeStats, carGeo, makeRatios, deepMerge, PRESETS } from '../services/vehicle.js';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const SYS_COLOR = { ...Object.fromEntries(SYSTEM_COLORS.map((x) => [x.id, x.color])), aero: '#ff7eb6' };
 const TABS = [
   { id: 'suspension', label: 'Suspension', icon: 'spring', sys: 'suspension', view: 'side', xray: true },
   { id: 'drivetrain', label: 'Drivetrain', icon: 'drivetrain', sys: 'drivetrain', view: 'top', xray: true },
   { id: 'gearbox', label: 'Gearbox', icon: 'gear', sys: 'gearbox', view: 'three', xray: true },
-  { id: 'tires', label: 'Tyres', icon: 'tire', sys: 'tires', view: 'side', xray: true },
+  { id: 'tires', label: 'Tyres', icon: 'tire', sys: 'tires', view: 'side', xray: false },
   { id: 'brakes', label: 'Brakes', icon: 'target', sys: 'brakes', view: 'three', xray: true },
   { id: 'aero', label: 'Aero', icon: 'wing', sys: 'aero', view: 'rear', xray: false },
   { id: 'engine', label: 'Engine', icon: 'engine', sys: 'engine', view: 'three', xray: true },
@@ -26,25 +25,16 @@ const PART_TAB = {
   [PART.GEARBOX]: 'gearbox', [PART.TIRE]: 'tires', [PART.RIM]: 'tires', [PART.DISC]: 'brakes', [PART.CALIPER]: 'brakes',
   [PART.WING]: 'aero', [PART.ACCENT]: 'aero', [PART.ENGINE]: 'engine', [PART.EXHAUST]: 'engine', [PART.COOLING]: 'engine',
 };
-// Each stat has its own colour + icon; scores (0–100) get a ring gauge, measurements a tick meter.
 const STATS = [
-  { k: 'powerHp', label: 'Power', unit: 'hp', fmt: (v) => Math.round(v), max: 900, color: '#ff5c63', icon: 'bolt' },
-  { k: 'accel', label: '0–100', unit: 's', fmt: (v) => v.toFixed(2), lower: true, max: 6, min: 2, color: '#ffc93d', icon: 'timer' },
-  { k: 'topSpeed', label: 'Top speed', unit: () => OS.settings.speedUnit(), fmt: (v) => OS.settings.speed(v, false), max: 380, color: '#3e91ff', icon: 'gauge' },
-  { k: 'braking', label: '100–0', unit: 'm', fmt: (v) => v.toFixed(1), lower: true, max: 50, min: 25, color: '#3fd8ff', icon: 'target' },
-  { k: 'handling', label: 'Handling', fmt: (v) => Math.round(v), max: 100, color: '#3ee08a', icon: 'route', ring: true },
-  { k: 'stability', label: 'Stability', fmt: (v) => Math.round(v), max: 100, color: '#b58cff', icon: 'shield', ring: true },
-  { k: 'comfort', label: 'Comfort', fmt: (v) => Math.round(v), max: 100, color: '#2fd0c4', icon: 'spring', ring: true },
-  { k: 'weight', label: 'Weight', unit: 'kg', fmt: (v) => Math.round(v), lower: true, max: 1600, min: 1300, color: '#ff7eb6', icon: 'storage' },
+  { k: 'powerHp', label: 'Power', unit: 'hp', fmt: (v) => Math.round(v), max: 900 },
+  { k: 'accel', label: '0–100', unit: 's', fmt: (v) => v.toFixed(2), lower: true, max: 6, min: 2 },
+  { k: 'topSpeed', label: 'Top speed', unit: () => OS.settings.speedUnit(), fmt: (v) => OS.settings.speed(v, false), max: 380 },
+  { k: 'braking', label: '100–0', unit: 'm', fmt: (v) => v.toFixed(1), lower: true, max: 50, min: 25 },
+  { k: 'handling', label: 'Handling', fmt: (v) => Math.round(v), max: 100 },
+  { k: 'stability', label: 'Stability', fmt: (v) => Math.round(v), max: 100 },
+  { k: 'comfort', label: 'Comfort', fmt: (v) => Math.round(v), max: 100 },
+  { k: 'weight', label: 'Weight', unit: 'kg', fmt: (v) => Math.round(v), lower: true, max: 1600, min: 1300 },
 ];
-const TICKS = 14;
-/** Ring gauge (SVG): faint track, current value, and the draft's difference in green / red. */
-function ring(pa, pd, color, sig, better) {
-  const R = 19, C = 2 * Math.PI * R, arc = (p, col, w, op = 1) => `<circle cx="24" cy="24" r="${R}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(C * Math.max(0.001, p)).toFixed(2)} ${C.toFixed(2)}" opacity="${op}" transform="rotate(-90 24 24)"/>`;
-  const lo = Math.min(pa, pd), hi = Math.max(pa, pd);
-  return `<svg viewBox="0 0 48 48" width="48" height="48"><circle cx="24" cy="24" r="${R}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="5"/>` +
-    (sig ? arc(hi, better ? '#3ddc84' : '#ff3b4e', 5) + arc(lo, color, 5) : arc(pa, color, 5)) + `</svg>`;
-}
 const COMPOUNDS = [
   { value: 'street', label: 'Street', grip: 2, wear: 5, desc: 'Long life, forgiving, works cold' },
   { value: 'sport', label: 'Sport', grip: 3, wear: 4, desc: 'Balanced road/track tyre' },
@@ -81,7 +71,7 @@ export default class ConfiguratorApp extends App {
     const viewer = h('div', { class: 'cf-viewer' },
       this.canvas,
       h('div', { class: 'cf-vtop' }, this.modeSeg, this.viewSeg),
-      this.tagEl, this.banner, this.lockBanner,
+      this.tagEl, this.banner, this.lockBanner, this.legendEl = h('div', { class: 'cf-legend' }),
       h('div', { class: 'cf-hint' }, icon('target', 18), 'Drag to orbit · tap a component to tune it'));
 
     // panel
@@ -101,7 +91,7 @@ export default class ConfiguratorApp extends App {
     this.listen('vehicle:paint', () => this._rebuild());
     this.listen('settings', () => { this._theme(); this._update(); });
     this.listen('match:update', () => this._lock());
-
+    this._renderLegend();
     this._theme();
     this._rebuild();
     this.setTab(this.tab, true);
@@ -111,7 +101,11 @@ export default class ConfiguratorApp extends App {
     if (intent?.preview) { this.draft = deepMerge(clone(this.V.config), clone(intent.preview)); this.draft.name = this.V.config.name; this.previewName = intent.name || 'Shared build'; this._render(); this._changed(); }
     if (intent?.section && TABS.some((t) => t.id === intent.section)) this.setTab(intent.section);
   }
-  _mode(m) { this.view.setMode(m); }
+  _mode(m) { this.view.setMode(m); this.legendEl?.classList.toggle('hide', m !== 'xray'); }
+  _renderLegend() {
+    // X-ray colour key; each entry jumps to that section
+    clear(this.legendEl).append(...SYSTEM_COLORS.map((s) => h('button', { class: `cf-leg ${this.tab === s.id ? 'on' : ''}`, dataset: { sys: s.id }, onClick: () => this.setTab(s.id) }, h('i', { style: { background: s.color } }), s.label)));
+  }
   onResume() { this.view.start(); this._lock(); }
   onPause() { this.view.stop(); }
   onDestroy() { this.ro?.disconnect(); this.view.destroy(); }
@@ -203,9 +197,7 @@ export default class ConfiguratorApp extends App {
     if (!this.manualMode) { this._mode(t.xray ? 'xray' : 'solid'); this.modeSeg.set(t.xray ? 'xray' : 'solid'); }
     if (!initial) { this.view.setView(t.view); this.viewSeg.set(t.view); }
     this.tagEl.innerHTML = ''; this.tagEl.append(icon(t.icon, 22), h('span', null, t.label));
-    // the selected system's x-ray colour tints the whole bench (tabs, sliders, cards, tag)
-    const col = SYS_COLOR[t.sys] || '#3e91ff';
-    this.view.setTheme({ accent: col }); this.root.style.setProperty('--sys', col); this.root.style.setProperty('--sys-rgb', [1, 3, 5].map((i) => parseInt(col.slice(i, i + 2), 16)).join(','));
+    this.legendEl?.querySelectorAll('.cf-leg').forEach((b) => b.classList.toggle('on', b.dataset.sys === id));
     this._render();
   }
   _render() {
@@ -236,22 +228,10 @@ export default class ConfiguratorApp extends App {
       const min = s.min || 0, pa = Math.max(0, Math.min(1, (va - min) / (s.max - min))), pd = Math.max(0, Math.min(1, (vd - min) / (s.max - min)));
       const sig = Math.abs(diff) > (s.k === 'accel' ? 0.005 : 0.05);
       const unit = typeof s.unit === 'function' ? s.unit() : s.unit || '';
-      const fa = s.lower ? 1 - pa : pa, fd = s.lower ? 1 - pd : pd;     // fill = "how good"
-      let viz;
-      if (s.ring) { viz = h('span', { class: 'cf-ring', html: ring(fa, fd, s.color, sig, better) }); if (sig) viz.append(h('em', { class: better ? 'up' : 'down' }, `${diff > 0 ? '+' : '−'}${s.fmt(Math.abs(diff))}`)); }
-      else {
-        const na = Math.round(fa * TICKS), nd = Math.round(fd * TICKS);
-        viz = h('div', { class: 'cf-ticks' }, ...Array.from({ length: TICKS }, (_, i) => {
-          const inA = i < na, inD = i < nd;
-          const cls = sig && inA !== inD ? (better ? 'up' : 'down') : inA ? 'on' : '';
-          return h('i', { class: cls, style: { '--h': (0.45 + 0.55 * (i / (TICKS - 1))).toFixed(2) } });
-        }));
-      }
-      return h('div', { class: `cf-stat ${s.ring ? 'ringed' : ''}`, style: { '--c': s.color } },
-        h('div', { class: 'cf-stat-h' }, h('span', { class: 'cf-stat-ic' }, icon(s.icon, 16)), h('span', { class: 'cf-stat-l' }, s.label)),
-        h('div', { class: 'cf-stat-m' }, h('div', { class: 'cf-stat-v' }, h('b', null, s.fmt(vd)), unit ? h('small', null, unit) : null,
-          sig && !s.ring ? h('em', { class: better ? 'up' : 'down' }, `${diff > 0 ? '+' : '−'}${s.fmt(Math.abs(diff))}`) : null), s.ring ? viz : null),
-        s.ring ? null : viz);
+      return h('div', { class: 'cf-stat' },
+        h('div', { class: 'cf-stat-h' }, h('span', null, s.label), sig ? h('em', { class: better ? 'up' : 'down' }, `${diff > 0 ? '+' : '−'}${s.fmt(Math.abs(diff))}`) : null),
+        h('div', { class: 'cf-stat-v' }, h('b', null, s.fmt(vd)), h('small', null, unit)),
+        h('div', { class: 'cf-stat-bar' }, h('i', { class: 'base', style: { width: (s.lower ? 1 - pa : pa) * 100 + '%' } }), sig ? h('i', { class: `new ${better ? 'up' : 'down'}`, style: { width: (s.lower ? 1 - pd : pd) * 100 + '%' } }) : null));
     }));
   }
 

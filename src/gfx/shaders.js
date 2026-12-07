@@ -180,8 +180,11 @@ fn xrayColor(part : u32) -> vec3<f32> {
     if (coded) { return mix(sc, vec3<f32>(1.0), 0.18) * 1.15; }
     return u.accent.rgb * (0.75 + 0.25 * u.accent.w);
   }
-  // when one system is selected, only it is coloured: every other system falls back to the quiet x-ray tint
-  if (coded && !anyHighlight()) { return sc; }
+  if (coded) {
+    // when one system is being tuned, the others step back but keep their colour
+    if (anyHighlight()) { return sc * 0.5; }
+    return sc;
+  }
   // un-coded internals (chassis frame) stay quiet so the colour-coded systems carry the view
   return u.xray.rgb * 0.55;
 }
@@ -201,7 +204,6 @@ fn xrayColor(part : u32) -> vec3<f32> {
   var k = 0.02 + fres * 0.35;
   if (hl) { k = 0.12 + fres * 0.7; }
   else if (isShell(i.part)) { k = (0.004 + fres * 0.16) * u.xray.w; }
-  else if (anyHighlight()) { k = 0.015 + fres * 0.25; }
   else if (i.part == 4u || i.part == 5u) { k = 0.03 + fres * 0.4; }
   else if ((sysColor(i.part).x + sysColor(i.part).y + sysColor(i.part).z) > 0.0) { k = 0.05 + fres * 0.5; }
   return vec4<f32>(xrayColor(i.part) * k, 1.0);
@@ -213,7 +215,6 @@ fn xrayColor(part : u32) -> vec3<f32> {
   var k = 0.22;
   if (hl) { k = 0.75; }
   else if (isShell(i.part)) { k = 0.075 * u.xray.w; }
-  else if (anyHighlight()) { k = 0.16; }
   else if (i.part == 4u || i.part == 5u) { k = 0.32; }
   else if ((sysColor(i.part).x + sysColor(i.part).y + sysColor(i.part).z) > 0.0) { k = 0.42; }
   return vec4<f32>(xrayColor(i.part) * k, 1.0);
