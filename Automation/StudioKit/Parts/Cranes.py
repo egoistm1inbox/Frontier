@@ -22,7 +22,7 @@ from Assembly import Part, RoundedRectangle, SpinAbout
 from Geometry import (Add, CircleLoop, Cross, Distance, Dot, FrameAt, Length, Normalize,
                       PolygonLoop, Scale, Subtract)
 from Parts.Common import Beam, Gusset, Knee, Lathe, Outline, Section, Sleeve
-from Parts.Containers import CornerCasting, CorrugatedWall, RibbedRoof
+from Parts.ContainerEngineering import CornerCasting, CorrugatedWall, RibbedRoof
 
 #-----------------------------------------------------------------------------------------------------------------------
 #                                                       BAY DIMENSIONS

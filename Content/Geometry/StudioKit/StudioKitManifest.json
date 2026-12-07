@@ -506,6 +506,36 @@
       "Metallic": 0.0,
       "Roughness": 0.4
     },
+    "ContainerIvory": {
+      "Matcap": "Ceramic",
+      "BaseColour": [
+        0.8,
+        0.79,
+        0.74
+      ],
+      "Metallic": 0.22,
+      "Roughness": 0.58
+    },
+    "ContainerSlate": {
+      "Matcap": "Gunmetal",
+      "BaseColour": [
+        0.17,
+        0.19,
+        0.2
+      ],
+      "Metallic": 0.35,
+      "Roughness": 0.58
+    },
+    "ContainerGlazing": {
+      "Matcap": "GlossBlackPlastic",
+      "BaseColour": [
+        0.09,
+        0.17,
+        0.2
+      ],
+      "Metallic": 0.15,
+      "Roughness": 0.15
+    },
     "ContainerBlue": {
       "Matcap": "BluePaint",
       "BaseColour": [
@@ -9766,54 +9796,39 @@
       ]
     },
     {
-      "Name": "ShippingContainer20",
-      "Title": "Shipping Container 20 ft",
+      "Name": "Iso20Freight",
+      "Title": "ISO 20 ft Dry Freight Container",
       "Department": "Cargo",
-      "Description": "ISO 1CC dry van \u00b7 6058 x 2438 x 2591 mm \u00b7 corrugated steel \u00b7 forklift pockets \u00b7 twin cargo doors",
-      "Summary": "Standard 20-foot intermodal shipping container with cargo doors and forklift pockets.",
+      "Description": "Detailed ISO-size corrugated dry freight box \u00b7 four locking bars \u00b7 8 pinned hinges \u00b7 stencilled markings",
+      "Summary": "Closed dry-cargo container with corner castings, fork handling, door hardware and service details.",
       "Notes": [
-        "Container.Length re-counts the corrugations and re-spans the understructure."
+        "Fictional identification markings; dimensions are nominal scene geometry, not a certified shipping unit."
       ],
-      "Document": "Content/SolidArc/StudioKit/ShippingContainer20.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/ShippingContainer20.glb",
-      "Wavefront": "Content/Geometry/StudioKit/ShippingContainer20.obj",
-      "Bodies": 83,
-      "Steps": 166,
-      "Modifiers": 7,
-      "Parameters": [
-        {
-          "Name": "Container.Length",
-          "Value": 6.058,
-          "Low": 2.991,
-          "High": 12.192,
-          "Description": "length over the corner castings"
-        },
-        {
-          "Name": "Container.Height",
-          "Value": 2.591,
-          "Low": 2.2,
-          "High": 2.896,
-          "Description": "height over the corner castings"
-        }
-      ],
-      "Triangles": 11420,
-      "Vertices": 12632,
+      "Document": "Content/SolidArc/StudioKit/Iso20Freight.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/Iso20Freight.glb",
+      "Wavefront": "Content/Geometry/StudioKit/Iso20Freight.obj",
+      "Bodies": 235,
+      "Steps": 470,
+      "Modifiers": 9,
+      "Parameters": [],
+      "Triangles": 33188,
+      "Vertices": 35016,
       "Hover": 0.0,
       "Links": [],
       "Clips": [],
       "Extent": [
         6058.0,
-        2438.0,
+        2440.6,
         2591.0
       ],
       "Rest": [
         6058.0,
-        2438.0,
+        2440.6,
         2591.0
       ],
       "Minimum": [
         -3.029,
-        -1.219,
+        -1.2216,
         0.0
       ],
       "Maximum": [
@@ -9823,54 +9838,39 @@
       ]
     },
     {
-      "Name": "HighCubeContainer40",
-      "Title": "High Cube Container 40 ft",
+      "Name": "Iso40HighCubeFreight",
+      "Title": "ISO 40 ft High-Cube Dry Freight Container",
       "Department": "Cargo",
-      "Description": "ISO 1AAA high cube \u00b7 12192 x 2438 x 2896 mm \u00b7 roof bows \u00b7 twin cargo doors",
-      "Summary": "40-foot high-cube intermodal container in oxide red, the long box of the stack.",
+      "Description": "Detailed ISO-size corrugated dry freight box \u00b7 four locking bars \u00b7 8 pinned hinges \u00b7 stencilled markings",
+      "Summary": "Closed dry-cargo container with corner castings, fork handling, door hardware and service details.",
       "Notes": [
-        "Container.Length drives the corrugation count, the cross members and the roof bows together."
+        "Fictional identification markings; dimensions are nominal scene geometry, not a certified shipping unit."
       ],
-      "Document": "Content/SolidArc/StudioKit/HighCubeContainer40.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/HighCubeContainer40.glb",
-      "Wavefront": "Content/Geometry/StudioKit/HighCubeContainer40.obj",
-      "Bodies": 78,
-      "Steps": 156,
-      "Modifiers": 8,
-      "Parameters": [
-        {
-          "Name": "Container.Length",
-          "Value": 12.192,
-          "Low": 6.058,
-          "High": 13.716,
-          "Description": "length over the corner castings"
-        },
-        {
-          "Name": "Container.Height",
-          "Value": 2.896,
-          "Low": 2.4,
-          "High": 2.896,
-          "Description": "height over the corner castings"
-        }
-      ],
-      "Triangles": 13360,
-      "Vertices": 15220,
+      "Document": "Content/SolidArc/StudioKit/Iso40HighCubeFreight.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/Iso40HighCubeFreight.glb",
+      "Wavefront": "Content/Geometry/StudioKit/Iso40HighCubeFreight.obj",
+      "Bodies": 233,
+      "Steps": 466,
+      "Modifiers": 10,
+      "Parameters": [],
+      "Triangles": 35560,
+      "Vertices": 38048,
       "Hover": 0.0,
       "Links": [],
       "Clips": [],
       "Extent": [
         12192.0,
-        2438.0,
+        2440.6,
         2896.0
       ],
       "Rest": [
         12192.0,
-        2438.0,
+        2440.6,
         2896.0
       ],
       "Minimum": [
         -6.096,
-        -1.219,
+        -1.2216,
         0.0
       ],
       "Maximum": [
@@ -9880,45 +9880,23 @@
       ]
     },
     {
-      "Name": "ReeferContainer",
-      "Title": "Reefer Container 20 ft",
+      "Name": "Iso20Refrigerated",
+      "Title": "20 ft Refrigerated Freight Container",
       "Department": "Cargo",
-      "Description": "ISO 1CC integral reefer \u00b7 flat insulated skins \u00b7 recessed machinery end \u00b7 twin condenser fans",
-      "Summary": "Refrigerated 20-foot container with its machinery end: condenser fans, control panel and plug box.",
+      "Description": "Insulated reefer \u00b7 recessed refrigeration machinery \u00b7 guarded fan, condenser grille and control box",
+      "Summary": "Refrigerated intermodal container with flat insulated panels and detailed machinery end.",
       "Notes": [
-        "Reefer.FanBlades is a live circular array on both condenser fans; the guards are a\n              second one."
+        "Fictional identification markings; dimensions are nominal scene geometry, not a certified shipping unit."
       ],
-      "Document": "Content/SolidArc/StudioKit/ReeferContainer.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/ReeferContainer.glb",
-      "Wavefront": "Content/Geometry/StudioKit/ReeferContainer.obj",
-      "Bodies": 92,
-      "Steps": 184,
-      "Modifiers": 6,
-      "Parameters": [
-        {
-          "Name": "Container.Length",
-          "Value": 6.058,
-          "Low": 5.0,
-          "High": 12.192,
-          "Description": "length over the corner castings"
-        },
-        {
-          "Name": "Container.Height",
-          "Value": 2.591,
-          "Low": 2.4,
-          "High": 2.896,
-          "Description": "height over the corner castings"
-        },
-        {
-          "Name": "Reefer.FanBlades",
-          "Value": 6.0,
-          "Low": 3.0,
-          "High": 9.0,
-          "Description": "blades on each condenser fan"
-        }
-      ],
-      "Triangles": 13720,
-      "Vertices": 14284,
+      "Document": "Content/SolidArc/StudioKit/Iso20Refrigerated.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/Iso20Refrigerated.glb",
+      "Wavefront": "Content/Geometry/StudioKit/Iso20Refrigerated.obj",
+      "Bodies": 255,
+      "Steps": 510,
+      "Modifiers": 2,
+      "Parameters": [],
+      "Triangles": 35852,
+      "Vertices": 36984,
       "Hover": 0.0,
       "Links": [],
       "Clips": [],
@@ -9944,67 +9922,171 @@
       ]
     },
     {
-      "Name": "SiteStoreContainer",
-      "Title": "Site Store Container 10 ft",
+      "Name": "Iso10SecureStore",
+      "Title": "10 ft Secure Site Storage Container",
       "Department": "Cargo",
-      "Description": "ISO 1D site store \u00b7 2991 x 2438 x 2591 mm \u00b7 welded lock box \u00b7 louvre vents both sides",
-      "Summary": "10-foot site storage container: the lockable green box tools and materials live in on a job.",
+      "Description": "Detailed ISO-size corrugated dry freight box \u00b7 four locking bars \u00b7 8 pinned hinges \u00b7 stencilled markings",
+      "Summary": "Closed dry-cargo container with corner castings, fork handling, door hardware and service details.",
       "Notes": [
-        "Store.VentSlats is a live array in both louvres; the lock box hoods the right-hand handle."
+        "Fictional identification markings; dimensions are nominal scene geometry, not a certified shipping unit."
       ],
-      "Document": "Content/SolidArc/StudioKit/SiteStoreContainer.solidarc",
-      "Mesh": "Content/Geometry/StudioKit/SiteStoreContainer.glb",
-      "Wavefront": "Content/Geometry/StudioKit/SiteStoreContainer.obj",
-      "Bodies": 83,
-      "Steps": 166,
-      "Modifiers": 9,
-      "Parameters": [
-        {
-          "Name": "Container.Length",
-          "Value": 2.991,
-          "Low": 2.4,
-          "High": 6.058,
-          "Description": "length over the corner castings"
-        },
-        {
-          "Name": "Container.Height",
-          "Value": 2.591,
-          "Low": 2.2,
-          "High": 2.896,
-          "Description": "height over the corner castings"
-        },
-        {
-          "Name": "Store.VentSlats",
-          "Value": 5.0,
-          "Low": 3.0,
-          "High": 9.0,
-          "Description": "slats in each louvre vent"
-        }
-      ],
-      "Triangles": 10748,
-      "Vertices": 11632,
+      "Document": "Content/SolidArc/StudioKit/Iso10SecureStore.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/Iso10SecureStore.glb",
+      "Wavefront": "Content/Geometry/StudioKit/Iso10SecureStore.obj",
+      "Bodies": 232,
+      "Steps": 464,
+      "Modifiers": 11,
+      "Parameters": [],
+      "Triangles": 32004,
+      "Vertices": 33484,
       "Hover": 0.0,
       "Links": [],
       "Clips": [],
       "Extent": [
         2991.0,
-        2438.0,
+        2440.6,
         2591.0
       ],
       "Rest": [
         2991.0,
-        2438.0,
+        2440.6,
         2591.0
       ],
       "Minimum": [
         -1.4955,
-        -1.219,
+        -1.2216,
         0.0
       ],
       "Maximum": [
         1.4955,
         1.219,
         2.591
+      ]
+    },
+    {
+      "Name": "StudioOfficeContainer",
+      "Title": "Minimal Daylight Studio Office Module",
+      "Department": "Cargo",
+      "Description": "Modular office \u00b7 broad glazed window \u00b7 recessed entry \u00b7 low-slope access ramp \u00b7 canopy",
+      "Summary": "Original container-based site office concept with daylight and a low-slope approach; not ISO certified.",
+      "Notes": [
+        "A conceptual site office, not a shipping-certified container; ramp dimensions are illustrative."
+      ],
+      "Document": "Content/SolidArc/StudioKit/StudioOfficeContainer.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/StudioOfficeContainer.glb",
+      "Wavefront": "Content/Geometry/StudioKit/StudioOfficeContainer.obj",
+      "Bodies": 38,
+      "Steps": 76,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 5448,
+      "Vertices": 5698,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        6058.0,
+        4748.0,
+        2896.0
+      ],
+      "Rest": [
+        6058.0,
+        4748.0,
+        2896.0
+      ],
+      "Minimum": [
+        -3.029,
+        -3.529,
+        0.0
+      ],
+      "Maximum": [
+        3.029,
+        1.219,
+        2.896
+      ]
+    },
+    {
+      "Name": "WorkshopServiceContainer",
+      "Title": "Minimal Set Workshop Container",
+      "Department": "Cargo",
+      "Description": "Flush wide service bay \u00b7 task lighting \u00b7 reachable controls \u00b7 low-slope loading ramp",
+      "Summary": "Compact modular set workshop with a wide access bay and side entry. Conceptual and not ISO certified.",
+      "Notes": [
+        "Conceptual workshop facade. Loading bay is shown closed; the side entry and ramp are modeled as static scene geometry."
+      ],
+      "Document": "Content/SolidArc/StudioKit/WorkshopServiceContainer.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/WorkshopServiceContainer.glb",
+      "Wavefront": "Content/Geometry/StudioKit/WorkshopServiceContainer.obj",
+      "Bodies": 44,
+      "Steps": 88,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 6380,
+      "Vertices": 6654,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        6058.0,
+        4748.0,
+        2896.0
+      ],
+      "Rest": [
+        6058.0,
+        4748.0,
+        2896.0
+      ],
+      "Minimum": [
+        -3.029,
+        -3.529,
+        0.0
+      ],
+      "Maximum": [
+        3.029,
+        1.219,
+        2.896
+      ]
+    },
+    {
+      "Name": "MarketKioskContainer",
+      "Title": "Minimal Service Kiosk Container",
+      "Department": "Cargo",
+      "Description": "Open service hatch \u00b7 shaded counter \u00b7 accessible side entry \u00b7 warm timber accents",
+      "Summary": "Original container-based service kiosk with open window, counter and shaded working area.",
+      "Notes": [
+        "Service hatch is shown open in its rest pose. Conceptual site module, not a certified cargo container."
+      ],
+      "Document": "Content/SolidArc/StudioKit/MarketKioskContainer.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/MarketKioskContainer.glb",
+      "Wavefront": "Content/Geometry/StudioKit/MarketKioskContainer.obj",
+      "Bodies": 39,
+      "Steps": 78,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 5608,
+      "Vertices": 5854,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        6058.0,
+        4748.0,
+        2896.0
+      ],
+      "Rest": [
+        6058.0,
+        4748.0,
+        2896.0
+      ],
+      "Minimum": [
+        -3.029,
+        -3.529,
+        0.0
+      ],
+      "Maximum": [
+        3.029,
+        1.219,
+        2.896
       ]
     },
     {

@@ -64,6 +64,9 @@ StudioFinishes = {
     'ReflectiveTape':  {'Matcap': 'Ceramic',          'BaseColour': (0.905, 0.912, 0.918), 'Metallic': 0.00, 'Roughness': 0.52},
     'SignFace':        {'Matcap': 'Ceramic',          'BaseColour': (0.918, 0.922, 0.930), 'Metallic': 0.00, 'Roughness': 0.40},
     #-- intermodal containers: marine paint over corrugated steel, and the castings it is welded to --------
+    'ContainerIvory': {'Matcap': 'Ceramic', 'BaseColour': (0.80, 0.79, 0.74), 'Metallic': 0.22, 'Roughness': 0.58},
+    'ContainerSlate': {'Matcap': 'Gunmetal', 'BaseColour': (0.17, 0.19, 0.20), 'Metallic': 0.35, 'Roughness': 0.58},
+    'ContainerGlazing': {'Matcap': 'GlossBlackPlastic', 'BaseColour': (0.09, 0.17, 0.20), 'Metallic': 0.15, 'Roughness': 0.15},
     'ContainerBlue':   {'Matcap': 'BluePaint',        'BaseColour': (0.055, 0.232, 0.418), 'Metallic': 0.25, 'Roughness': 0.60},
     'ContainerOxide':  {'Matcap': 'RedPlastic',       'BaseColour': (0.432, 0.148, 0.098), 'Metallic': 0.25, 'Roughness': 0.66},
     'ContainerGreen':  {'Matcap': 'SatinPlastic',     'BaseColour': (0.118, 0.268, 0.182), 'Metallic': 0.25, 'Roughness': 0.64},

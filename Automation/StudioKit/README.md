@@ -114,14 +114,21 @@ tip carrying a triangular sign), `RacingPylon` (460 mm soft autotest pylon, clos
 bands), `DrivingCone` (300 mm fluorescent-lime training marker with a bored eye over the crown for a slalom
 bar).
 
-**Cargo** — four intermodal containers, each the real thing underneath: eight bored corner castings, four
-corner posts and four rails welded into a frame, corrugated sheet skinned onto it, a plywood deck on cross
-members, and doors that are a separate weldment hung on pins. `ShippingContainer20` (ISO 1CC dry van,
-6058 x 2438 x 2591 mm, forklift pockets straight through the understructure), `HighCubeContainer40`
-(12192 x 2438 x 2896 mm, five roof bows on a live array), `ReeferContainer` (integral reefer — flat insulated
-skins instead of corrugations, and a 450 mm machinery well holding twin condenser fans, their guards, the
-intake grille, the control panel and the plug box), `SiteStoreContainer` (10 ft site store: louvre vents
-bolted to both door leaves and a welded lock box hooding the right-hand cam handle).
+**Cargo** — seven replacement container assets. `Iso20Freight` (nominal body 6058 × 2438 × 2591 mm)
+and `Iso40HighCubeFreight` (12192 × 2438 × 2896 mm) feature bored corner castings, corrugated
+skins, a plywood deck, two locking rods and four pinned hinges per door leaf, forklift pockets on the
+20 ft model, fictional identification markings and vents. `Iso20Refrigerated` has insulated flat skins and
+a recessed machinery end with guarded condenser, intake louvre, controller and power socket;
+`Iso10SecureStore` is a compact dry storage box with door vents. These are detailed visual approximations,
+not ISO/CSC-certified equipment, functional hardware, real serial numbers or guaranteed working dimensions.
+Reference dimensions and door hardware: [20 ft technical drawing](https://shipped.com/tech/20DV_ISO_shipping_container_techincal_drawings_specifications_SHIPPED.pdf)
+and [container technical description](https://www.containi.de/pdf/Technische-Beschreibung-Seecontainer.pdf).
+
+Three **original site module concepts** complement the freight set: `StudioOfficeContainer` (daylit glazing
+and canopy), `WorkshopServiceContainer` (wide closed service bay and controls), and `MarketKioskContainer`
+(open counter and shade hatch). Each has a roughly 1:13 approach ramp; the geometry is static and does not
+include complete interiors, safety equipment, compliant landings or handrails. They are not accessibility
+certifications, construction plans or cargo-rated containers.
 
 **Robotics** — five automotive machines, each **rigged** and each carrying the fixture its job actually needs,
 because a robot arm hanging in space is a render and an arm on its pedestal with its dress pack is a cell.
@@ -410,7 +417,7 @@ Rise          the unit vector square to a tilted axis that points as near straig
 Outline       winds a point list counter-clockwise before rounding it (see the closure note below)
 ```
 
-`Parts/Containers.py` carries the container vocabulary. A container is a big simple object made entirely of
+`Parts/ContainerEngineering.py` carries the shared container vocabulary. A container is a big simple object made entirely of
 details, and each of these is a detail that is wrong on most models of one:
 
 ```

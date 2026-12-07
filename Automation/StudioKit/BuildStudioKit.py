@@ -38,10 +38,9 @@ from Parts.Cranes import (                                                      
     BuildCargoDeckGrabCrane, BuildContainerGantryCrane, BuildPillarJibCrane,
     BuildTelescopicBoomCrane,
 )
-from Parts.Containers import (                                                               # noqa: E402
-    BuildHighCubeContainer40, BuildReeferContainer, BuildShippingContainer20,
-    BuildSiteStoreContainer,
-)
+from Parts.ContainerRedesign import (BuildIso20Freight, BuildIso40HighCubeFreight,
+                                     BuildIso10SecureStore, BuildIso20Refrigerated)
+from Parts.ErgonomicContainers import ErgonomicContainerBuilders
 from Parts.Fixtures import (                                                                 # noqa: E402
     BuildChevronLineArray, BuildDomeShadePendant, BuildFoldedPlatePendant, BuildLinearTubePendant,
     BuildStrapSpotPendant, BuildTrackSpotRun, BuildTroughBattenPendant, BuildTwinTubeYokePendant,
@@ -109,10 +108,11 @@ KitCatalogue = [
     ('Traffic', BuildWarningCone),
     ('Traffic', BuildRacingPylon),
     ('Traffic', BuildDrivingCone),
-    ('Cargo', BuildShippingContainer20),
-    ('Cargo', BuildHighCubeContainer40),
-    ('Cargo', BuildReeferContainer),
-    ('Cargo', BuildSiteStoreContainer),
+    ('Cargo', BuildIso20Freight),
+    ('Cargo', BuildIso40HighCubeFreight),
+    ('Cargo', BuildIso20Refrigerated),
+    ('Cargo', BuildIso10SecureStore),
+    *[('Cargo', Builder) for Builder in ErgonomicContainerBuilders],
     ('Grip', BuildCenturyStand),
     ('Grip', BuildCStandGripArm),
     ('Grip', BuildRoundReflector),

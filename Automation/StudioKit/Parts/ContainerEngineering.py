@@ -1,5 +1,5 @@
 #==========================================================================================================================================
-#                                                          CONTAINERS.PY
+#                                                          CONTAINERENGINEERING.PY
 #==========================================================================================================================================
 # 🧩 Intermodal cargo containers: the 20 ft dry van, the 40 ft high cube, a 20 ft reefer with its machinery
 #    end, and the 10 ft site store that materials actually live in on a job.
@@ -170,7 +170,7 @@ def ContainerShell(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Nos
              Length - 2.0 * Rail, 0.0760, 0.1080, 0.0100)
         #-- the bottom rail, in segments where a forklift pocket runs through it --------------------------
         Edges = [-HalfLength + Rail] + [Value for Spot in Pockets for Value in
-                                        (Spot - 0.2050, Spot + 0.2050)] + [HalfLength - Rail]
+                                        (Spot - 0.1800, Spot + 0.1800)] + [HalfLength - Rail]
         for Piece in range(len(Edges) // 2):
             Start, Finish = Edges[2 * Piece], Edges[2 * Piece + 1]
             Beam(Kit, 'Shell.RailLow%d%d' % (Index + 1, Piece + 1), Skin,
@@ -180,7 +180,7 @@ def ContainerShell(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Nos
     for Spot in Pockets:
         Beam(Kit, 'Shell.Pocket%d' % (Pockets.index(Spot) + 1), Steel,
              (Spot, -HalfWidth + 0.0340, 0.0900), (0.0, 1.0, 0.0), Width - 0.0680,
-             0.4100, 0.1240, 0.0090, Bore=0.0080)
+             0.3600, 0.1240, 0.0090, Bore=0.0080)
 
     #-- understructure: cross members on edge under the deck, and the plywood floor on top of them --------
     Gauge = 0.4800
@@ -209,13 +209,13 @@ def ContainerShell(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Nos
                Height - 0.0260, Ribs=Ribs)
 
     #-- the door end: header and sill between the two door posts ------------------------------------------
-    Opening = (Width - 2.0 * Post - 0.0120, Height - 0.2600 - Deck)
+    Opening = (Width - 0.1800, Height - 0.3100)
     Mouths = [('Shell', HalfLength - Recess)] + ([('Nose', -HalfLength + 0.0300)] if Bay else [])
     for Caption, Mouth in Mouths:
         Sense = 1.0 if Caption == 'Shell' else -1.0
         Beam(Kit, '%s.Header' % Caption, Skin,
-             (Mouth - Sense * 0.0450, -HalfWidth + 0.0850, Height - 0.1355),
-             (0.0, 1.0, 0.0), Width - 0.1700, 0.0900, 0.2190, 0.0100)
+             (Mouth - Sense * 0.0450, -HalfWidth + 0.0850, Height - 0.0900),
+             (0.0, 1.0, 0.0), Width - 0.1700, 0.0900, 0.0900, 0.0100)
         Beam(Kit, '%s.Sill' % Caption, Skin, (Mouth - Sense * 0.0450, -HalfWidth + 0.0850, 0.1015),
              (0.0, 1.0, 0.0), Width - 0.1700, 0.0900, 0.1470, 0.0100)
 
@@ -226,7 +226,7 @@ def ContainerShell(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Nos
                    (0.0, 1.0, 0.0), Width - 0.0840, 0.0620, 0.0620, 0.0070)
         Kit.Linear(Bow, Bows, (1.0, 0.0, 0.0), Length / (Bows + 1.0))
 
-    Kit.Weld('Shell.*', 'Nose.*')
+    Kit.Weld('Shell.*', 'Nose.*', 'Detail.IDBoard')
     return Opening
 
 
@@ -245,11 +245,11 @@ def ContainerDoors(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Rib
        slammed — and the cam handle stands off it at hand height, between the guides, where a hand falls."""
     HalfLength, HalfWidth = 0.5 * Length, 0.5 * Width
     Face = HalfLength - Recess                                # the plane the leaves hang in
-    Low, High = 0.1800, Height - 0.2500                       # the opening the leaves fill
+    Low, High = 0.1700, Height - 0.1400                       # the opening the leaves fill
     Clear, Thick = 0.0060, 0.0480
     Leaf = 0.5 * (Width - 0.1800) - Clear      # the leaves meet the posts, with a seal's worth of gap
     BarX = Face + 0.0620                                      # the locking bars stand clear of the crests
-    Step = 0.5 * (High - Low - 0.1900)
+    Step = (High - Low - 0.1900) / 3.0
 
     for Index, SignY in enumerate((-1.0, 1.0)):
         Name = 'Leaf%d' % (Index + 1)
@@ -266,7 +266,7 @@ def ContainerDoors(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Rib
 
         #-- hinges: a blade and pin on the post, a bored barrel on the leaf, stacked clear of each other -
         Pivot = Face + 0.0700                      # the pin line, clear in front of the leaf's own face
-        for Knuckle in range(3):
+        for Knuckle in range(4):
             Root = Low + 0.0200 + Knuckle * Step
             Kit.Cylinder('Shell.Pin%d%d' % (Index + 1, Knuckle + 1), Steel,
                          FrameAt((Pivot, Hinge, Root), (0.0, 0.0, 1.0), (1.0, 0.0, 0.0)),
@@ -307,171 +307,3 @@ def ContainerDoors(Kit, Length, Width, Height, Skin, Steel='WeatheredSteel', Rib
                  '%s.Plate' % Name, '%s.Lock*' % Name, '%s.Vent*' % Name)
         Kit.Weld('%s.Bar1' % Name, '%s.Handle1' % Name)
         Kit.Weld('%s.Bar2' % Name, '%s.Handle2' % Name)
-
-
-#------------------------------------------------------------------------------------------------------------------------
-#                                                      20 FT DRY VAN
-#------------------------------------------------------------------------------------------------------------------------
-
-
-def BuildShippingContainer20():
-    """📝 The 1AAA-series 20 ft dry van: 6058 × 2438 × 2591 over the castings, forklift pockets through the
-       understructure, doors on the aft end."""
-    Kit = Part(
-        'ShippingContainer20',
-        'Shipping Container 20 ft',
-        'ISO 1CC dry van · 6058 x 2438 x 2591 mm · corrugated steel · forklift pockets · twin cargo doors',
-        'Standard 20-foot intermodal shipping container with cargo doors and forklift pockets.')
-
-    Long = Kit.Parameter('Container.Length', 6.058, 2.991, 12.192, 'length over the corner castings')
-    Tall = Kit.Parameter('Container.Height', 2.591, 2.200, 2.896, 'height over the corner castings')
-    Wide = 2.438
-
-    ContainerShell(Kit, Long.Current, Wide, Tall.Current, 'ContainerBlue', Pockets=(-1.0250, 1.0250))
-    ContainerDoors(Kit, Long.Current, Wide, Tall.Current, 'ContainerBlue')
-
-    Kit.Note('Container.Length re-counts the corrugations and re-spans the understructure.')
-    return Kit
-
-
-#------------------------------------------------------------------------------------------------------------------------
-#                                                    40 FT HIGH CUBE
-#------------------------------------------------------------------------------------------------------------------------
-
-
-def BuildHighCubeContainer40():
-    """📝 The 40 ft high cube: 12192 mm long and 2896 mm tall — 305 mm taller than a standard box, which is why
-       it carries roof bows across the span and no forklift pockets. Nothing picks a 40 up from the side."""
-    Kit = Part(
-        'HighCubeContainer40',
-        'High Cube Container 40 ft',
-        'ISO 1AAA high cube · 12192 x 2438 x 2896 mm · roof bows · twin cargo doors',
-        '40-foot high-cube intermodal container in oxide red, the long box of the stack.')
-
-    Long = Kit.Parameter('Container.Length', 12.192, 6.058, 13.716, 'length over the corner castings')
-    Tall = Kit.Parameter('Container.Height', 2.896, 2.400, 2.896, 'height over the corner castings')
-    Wide = 2.438
-
-    ContainerShell(Kit, Long.Current, Wide, Tall.Current, 'ContainerOxide', Bows=5)
-    ContainerDoors(Kit, Long.Current, Wide, Tall.Current, 'ContainerOxide')
-
-    Kit.Note('Container.Length drives the corrugation count, the cross members and the roof bows together.')
-    return Kit
-
-
-#------------------------------------------------------------------------------------------------------------------------
-#                                                      20 FT REEFER
-#------------------------------------------------------------------------------------------------------------------------
-
-
-def BuildReeferContainer():
-    """📝 The 20 ft integral reefer. Two things make it read as one rather than as a white dry van: the walls
-       are FLAT, because the insulation is foamed between skins and there is nothing to press a corrugation
-       into, and one whole end is the machinery — condenser grille, two fans, the control panel and the
-       plug box, recessed back behind the line of the castings so nothing hangs outside the ISO envelope."""
-    Kit = Part(
-        'ReeferContainer',
-        'Reefer Container 20 ft',
-        'ISO 1CC integral reefer · flat insulated skins · recessed machinery end · twin condenser fans',
-        'Refrigerated 20-foot container with its machinery end: condenser fans, control panel and plug box.')
-
-    Long = Kit.Parameter('Container.Length', 6.058, 5.000, 12.192, 'length over the corner castings')
-    Tall = Kit.Parameter('Container.Height', 2.591, 2.400, 2.896, 'height over the corner castings')
-    Fans = Kit.Parameter('Reefer.FanBlades', 6.0, 3.0, 9.0, 'blades on each condenser fan')
-    Wide = 2.438
-
-    ContainerShell(Kit, Long.Current, Wide, Tall.Current, 'ReeferSkin', Nose=False, Ribs=False,
-                   Bay=0.4500, Pockets=(-1.0250, 1.0250))
-    ContainerDoors(Kit, Long.Current, Wide, Tall.Current, 'ReeferSkin', Ribs=False)
-
-    #-- the machinery, standing in the well and facing OUT of it ------------------------------------------
-    #   Everything here is built from the back wall of the well forwards, towards -x. Built the other way
-    #   round — which is the easy mistake, because the rest of the box is drawn from the middle out — the
-    #   fans, the panel and the plug all end up inside the cargo space behind a blank white end.
-    Back = -0.5 * Long.Current + 0.4500
-    Kit.Profile('Shell.Plant', 'ReeferSkin', Section((Back, 0.0, 1.2600), (1.0, 0.0, 0.0)),
-                RoundedRectangle(2.4600, Wide - 0.1400, 0.0300), 0.0400, ArcSegments=5)
-
-    Blades = int(round(Fans.Current))
-    for Index, Spot in enumerate((-0.5200, 0.5200)):
-        Sleeve(Kit, 'Shell.Fan%d' % (Index + 1), (Back, Spot, 1.8000), (-1.0, 0.0, 0.0),
-               0.2700, 0.3200, 0.0900, 'WeatheredSteel', 0.0040, 36)
-        Kit.Cylinder('Shell.Fan%d.Hub' % (Index + 1), 'WeatheredSteel',
-                     FrameAt((Back - 0.0260, Spot, 1.8000), (-1.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
-                     0.0620, 0.0460, Segments=24)
-        Blade = Kit.Profile('Shell.Fan%d.Blade' % (Index + 1), 'MattPlastic',
-                            Section((Back - 0.0480, Spot + 0.0560, 1.8000), (0.0, 1.0, 0.0)),
-                            RoundedRectangle(0.1300, 0.0170, 0.0060), 0.2080, ArcSegments=4)
-        Kit.Radial(Blade, Blades, (Back, Spot, 1.8000), (1.0, 0.0, 0.0))
-        Guard = Kit.Profile('Shell.Fan%d.Guard' % (Index + 1), 'WeatheredSteel',
-                            Section((Back - 0.0880, Spot - 0.2720, 1.8000), (0.0, 1.0, 0.0)),
-                            RoundedRectangle(0.0150, 0.0090, 0.0035), 0.5440, ArcSegments=3)
-        Kit.Radial(Guard, 3, (Back, Spot, 1.8000), (1.0, 0.0, 0.0), math.pi)
-
-    #-- the condenser intake, the control panel and the plug box ------------------------------------------
-    Louvre(Kit, 'Shell.Grille', 'WeatheredSteel', (Back, 0.0, 0.6000), (-1.0, 0.0, 0.0),
-           1.5600, 0.5200, 9, 0.0200, 0.0260)
-    Kit.Profile('Shell.Panel', 'MattPlastic', Section((Back - 0.0700, -0.8000, 1.1400), (1.0, 0.0, 0.0)),
-                RoundedRectangle(0.3400, 0.4600, 0.0180), 0.0700, ArcSegments=5)
-    Kit.Profile('Shell.Panel.Screen', 'ScreenPanel',
-                Section((Back - 0.0760, -0.8000, 1.1900), (1.0, 0.0, 0.0)),
-                RoundedRectangle(0.1300, 0.2200, 0.0090), 0.0070, ArcSegments=5)
-    Kit.Profile('Shell.Plug', 'WeatheredSteel', Section((Back - 0.1300, 0.8000, 1.0600), (1.0, 0.0, 0.0)),
-                RoundedRectangle(0.3000, 0.2600, 0.0160), 0.1300, ArcSegments=5)
-
-    Kit.Note('Reefer.FanBlades is a live circular array on both condenser fans; the guards are a\n              second one.')
-    return Kit
-
-
-#------------------------------------------------------------------------------------------------------------------------
-#                                                   10 FT SITE STORE
-#------------------------------------------------------------------------------------------------------------------------
-
-
-def BuildSiteStoreContainer():
-    """📝 The 10 ft site store — the one materials actually live in. Same ISO frame, half the length, and the
-       two things that turn a shipping box into a store: a welded lock box over the right-hand cam handle so
-       nobody gets a bolt cropper to the padlock, and louvre vents in both side walls so what is inside does
-       not sweat."""
-    Kit = Part(
-        'SiteStoreContainer',
-        'Site Store Container 10 ft',
-        'ISO 1D site store · 2991 x 2438 x 2591 mm · welded lock box · louvre vents both sides',
-        '10-foot site storage container: the lockable green box tools and materials live in on a job.')
-
-    Long = Kit.Parameter('Container.Length', 2.991, 2.400, 6.058, 'length over the corner castings')
-    Tall = Kit.Parameter('Container.Height', 2.591, 2.200, 2.896, 'height over the corner castings')
-    Vents = Kit.Parameter('Store.VentSlats', 5.0, 3.0, 9.0, 'slats in each louvre vent')
-    Wide = 2.438
-
-    ContainerShell(Kit, Long.Current, Wide, Tall.Current, 'ContainerGreen')
-    ContainerDoors(Kit, Long.Current, Wide, Tall.Current, 'ContainerGreen')
-
-    #   The vents go on the doors, not the side walls. A side wall has 36 mm corrugations and no room
-    #   inside the envelope for a hood to clear them; a door leaf is recessed 100 mm, so a vent bolted over
-    #   its crests still sits well inside the castings — which is where the real ones are for the same
-    #   reason.
-    Slats = int(round(Vents.Current))
-    Leaf = 0.5 * (Wide - 0.1800) - 0.0060
-    for Index, SignY in enumerate((-1.0, 1.0)):
-        Louvre(Kit, 'Leaf%d.Vent' % (Index + 1), 'ContainerGreen',
-               (0.5 * Long.Current - Recess + 0.0385, SignY * (0.5 * Leaf + 0.0030), 1.7400),
-               (1.0, 0.0, 0.0), 0.4000, 0.3000, Slats, 0.0160, 0.0220)
-
-    #-- the lock box: a steel hood welded over the right-hand handle --------------------------------------
-    #   A C-section, open on the side the handle swings in from. A sealed box would be a box with the locking
-    #   bar driven through its roof and its floor; the hood has to stop short of the bar, which is exactly
-    #   what the real pressing does.
-    Face = 0.5 * Long.Current - Recess
-    Hood = [(Cam - 0.0700, 0.0300), (Cam - 0.0700, 0.2800), (Cam - 0.0350, 0.2800),
-            (Cam - 0.0350, 0.0650), (Cam + 0.0350, 0.0650), (Cam + 0.0350, 0.2800),
-            (Cam + 0.0700, 0.2800), (Cam + 0.0700, 0.0300)]
-    Kit.Profile('Leaf2.Lock', 'WeatheredSteel',
-                Section((Face + 0.0220, 0.0000, 0.0000), (1.0, 0.0, 0.0)),
-                Outline([(Z, -Y) for Z, Y in Hood], 0.0100), 0.0620, ArcSegments=4)
-    Kit.Profile('Leaf2.Lock.Lip', 'WeatheredSteel',
-                Section((Face + 0.0840, 0.1550, Cam), (1.0, 0.0, 0.0)),
-                RoundedRectangle(0.1400, 0.2500, 0.0120), 0.0080, ArcSegments=4)
-
-    Kit.Note('Store.VentSlats is a live array in both louvres; the lock box hoods the right-hand handle.')
-    return Kit
