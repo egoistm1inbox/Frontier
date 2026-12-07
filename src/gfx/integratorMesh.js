@@ -157,8 +157,9 @@ export function buildVehicle(geo = {}, paint = DEFAULT_PAINT) {
     glass: [hexToRgb(paint.glass ? paint.glass.color : '#0b1014').map((v) => v * 0.5), { metallic: 0, rough: 0.03, pearl: 0, emissive: 0 }, PART.GLASS],
     rubber: [[0.045, 0.047, 0.05], { metallic: 0, rough: 0.75, pearl: 0, emissive: 0 }, PART.ACCENT],
     under: [[0.05, 0.052, 0.056], { metallic: 0.2, rough: 0.7, pearl: 0, emissive: 0 }, PART.CHASSIS],
-    head: [[0.85, 0.92, 1.0], { metallic: 0, rough: 0.2, pearl: 0, emissive: 1.2 }, PART.HEADLIGHT],
-    tail: [[1.0, 0.06, 0.08], { metallic: 0, rough: 0.2, pearl: 0, emissive: 1.1 }, PART.TAILLIGHT],
+    // paint.lights (optional, from the Lighting app): emissive scale + lens colour for head and tail lamps
+    head: [paint.lights?.headColor ? hexToRgb(paint.lights.headColor) : [0.85, 0.92, 1.0], { metallic: 0, rough: 0.2, pearl: 0, emissive: 1.2 * (paint.lights?.head ?? 1) }, PART.HEADLIGHT],
+    tail: [[1.0, 0.06, 0.08], { metallic: 0, rough: 0.2, pearl: 0, emissive: 1.1 * (paint.lights?.tail ?? 1) }, PART.TAILLIGHT],
   };
 
   // --- body -------------------------------------------------------------------------------------------

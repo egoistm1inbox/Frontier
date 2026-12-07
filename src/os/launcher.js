@@ -4,7 +4,7 @@
 import { OS } from './system.js';
 import { h, icon, appIcon, clear } from './ui.js';
 
-const DEFAULT_ORDER = ['configurator', 'paint', 'telemetry', 'radio', 'gallery', 'store', 'settings'];
+const DEFAULT_ORDER = ['configurator', 'paint', 'lighting', 'telemetry', 'radio', 'gallery', 'store', 'settings'];
 
 export class Launcher {
   constructor(root, drawerRoot) {

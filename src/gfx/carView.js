@@ -38,10 +38,10 @@ export class CarView {
   async _init() {
     const gpu = await getGPU();
     if (gpu) {
-      try { this.backend = new GPUBackend(gpu, this.canvas); }
+      try { this.backend = new GPUBackend(gpu, this.canvas, this.opts.transparent); }
       catch (e) { console.warn('[carview] WebGPU backend failed, falling back', e); this.backend = null; }
     }
-    if (!this.backend) this.backend = new CanvasBackend(this.canvas);
+    if (!this.backend) this.backend = new CanvasBackend(this.canvas, this.opts.transparent);
     this.backendName = this.backend.name;
     if (this.mesh) this.backend.setMesh(this.mesh);
     this.dirty = true;
@@ -200,12 +200,12 @@ export class CarView {
 
 // ---------------------------------------------------------------------------
 class GPUBackend {
-  constructor({ device, format }, canvas) {
+  constructor({ device, format }, canvas, transparent = false) {
     this.name = 'webgpu';
-    this.device = device; this.format = format; this.canvas = canvas;
+    this.device = device; this.format = format; this.canvas = canvas; this.transparent = transparent;
     this.ctx = canvas.getContext('webgpu');
     if (!this.ctx) throw new Error('no webgpu context');
-    this.ctx.configure({ device, format, alphaMode: 'opaque' });
+    this.ctx.configure({ device, format, alphaMode: transparent ? 'premultiplied' : 'opaque' });   // transparent: layers composite under/over it
     const module = device.createShaderModule({ code: CAR_WGSL });
     this.ubo = device.createBuffer({ size: 208, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.uboData = new ArrayBuffer(208);
@@ -275,7 +275,7 @@ class GPUBackend {
       target = this.device.createTexture({ size: [this.canvas.width, this.canvas.height], format: this.format, usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
     } else target = this.ctx.getCurrentTexture();
     const pass = enc.beginRenderPass({
-      colorAttachments: [{ view: this.msaa.createView(), resolveTarget: target.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: { r: bg[0], g: bg[1], b: bg[2], a: 1 } }],
+      colorAttachments: [{ view: this.msaa.createView(), resolveTarget: target.createView(), loadOp: 'clear', storeOp: 'discard', clearValue: this.transparent && !s.capture ? { r: 0, g: 0, b: 0, a: 0 } : { r: bg[0], g: bg[1], b: bg[2], a: 1 } }],
       depthStencilAttachment: { view: this.depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard' },
     });
     pass.setBindGroup(0, this.bind);
@@ -316,7 +316,7 @@ const acesF = (x) => clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.
 const L_DIR = vec3.norm([0.45, 0.9, 0.35]);
 
 class CanvasBackend {
-  constructor(canvas) { this.name = 'canvas2d'; this.canvas = canvas; this.ctx = canvas.getContext('2d'); }
+  constructor(canvas, transparent = false) { this.name = 'canvas2d'; this.canvas = canvas; this.transparent = transparent; this.ctx = canvas.getContext('2d'); }
   setMesh(mesh) { this.mesh = mesh; }
   _project(V, vp, w, h) {
     const n = V.length / STRIDE, out = new Float32Array(n * 3);
@@ -332,7 +332,7 @@ class CanvasBackend {
   render(s) {
     const ctx = this.ctx, w = this.canvas.width, h = this.canvas.height, th = s.theme;
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h);
+    if (this.transparent) ctx.clearRect(0, 0, w, h); else { ctx.fillStyle = th.bg; ctx.fillRect(0, 0, w, h); }
     if (!this.mesh) return;
     const vp = s.viewProj;
     const proj3 = (p) => { const q = mat4.transformPoint(vp, p); return [(q[0] * 0.5 + 0.5) * w, (1 - (q[1] * 0.5 + 0.5)) * h, q[2], q[3]]; };

@@ -19,6 +19,7 @@ import { MarketService } from './services/market.js';
 import { GalleryService } from './services/gallery.js';
 import { ClusterService } from './services/clusters.js';
 import { ContactsService } from './services/contacts.js';
+import { LightingService } from './services/lighting.js';
 import { WalletService } from './services/wallet.js';
 import { VehicleStage } from './gfx/vehicleStage.js';
 import { Wallpaper } from './gfx/wallpaper.js';
@@ -66,6 +67,7 @@ async function boot() {
   OS.services.clusters = new ClusterService();
   OS.services.contacts = new ContactsService();
   OS.services.wallet = new WalletService();
+  OS.services.lighting = new LightingService();
 
   step(65, 'Starting window manager…');
   OS.wm = new WindowManager($('layer'), $('ov-ui'));
