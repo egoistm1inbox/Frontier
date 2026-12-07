@@ -43,6 +43,7 @@ StudioFinishes = {
     'GalvanisedSteel': {'Matcap': 'BrushedSteel',     'BaseColour': (0.600, 0.616, 0.640), 'Metallic': 1.00, 'Roughness': 0.54},
     'MillScaleSteel':  {'Matcap': 'Gunmetal',         'BaseColour': (0.188, 0.198, 0.216), 'Metallic': 0.88, 'Roughness': 0.56},
     'ArchitecturalBronze': {'Matcap': 'TurnedBrass',  'BaseColour': (0.295, 0.214, 0.148), 'Metallic': 0.86, 'Roughness': 0.38},
+    'FanWalnut':      {'Matcap': 'CadClay',          'BaseColour': (0.430, 0.252, 0.116), 'Metallic': 0.00, 'Roughness': 0.48},
     'WalnutTimber':    {'Matcap': 'CadClay',          'BaseColour': (0.320, 0.195, 0.114), 'Metallic': 0.00, 'Roughness': 0.64},
     'CreamEnamel':     {'Matcap': 'Ceramic',          'BaseColour': (0.948, 0.868, 0.752), 'Metallic': 0.00, 'Roughness': 0.30,
                         'Emissive': (0.340, 0.260, 0.170)},

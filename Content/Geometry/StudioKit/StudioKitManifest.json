@@ -339,6 +339,16 @@
       "Metallic": 0.86,
       "Roughness": 0.38
     },
+    "FanWalnut": {
+      "Matcap": "CadClay",
+      "BaseColour": [
+        0.43,
+        0.252,
+        0.116
+      ],
+      "Metallic": 0.0,
+      "Roughness": 0.48
+    },
     "WalnutTimber": {
       "Matcap": "CadClay",
       "BaseColour": [
@@ -1586,20 +1596,22 @@
     },
     {
       "Name": "PedestalSetFan",
-      "Title": "Pedestal Production Wind Fan",
+      "Title": "Slim Pedestal Production Fan",
       "Department": "Lighting",
-      "Description": "Industrial production wind machine \u00b7 guarded axial rotor \u00b7 adjustable stand \u00b7 animated fan",
-      "Summary": "Practical set fan with caged spinning blades for creating wind effects.",
-      "Notes": [],
+      "Description": "Slim black pedestal fan \u00b7 dense radial grille \u00b7 five pitched blades \u00b7 rear motor \u00b7 animated rotor",
+      "Summary": "A clean, compact pedestal fan inspired by the black radial-grille reference.",
+      "Notes": [
+        "Guard is visual scene geometry, not a certified finger-safe grille; no airflow simulation."
+      ],
       "Document": "Content/SolidArc/StudioKit/PedestalSetFan.solidarc",
       "Mesh": "Content/Geometry/StudioKit/PedestalSetFan.glb",
       "Wavefront": "Content/Geometry/StudioKit/PedestalSetFan.obj",
-      "Bodies": 37,
-      "Steps": 74,
-      "Modifiers": 0,
+      "Bodies": 41,
+      "Steps": 102,
+      "Modifiers": 2,
       "Parameters": [],
-      "Triangles": 5380,
-      "Vertices": 5340,
+      "Triangles": 17684,
+      "Vertices": 18038,
       "Hover": 0.0,
       "Links": [
         {
@@ -1609,7 +1621,7 @@
           "Origin": [
             0.0,
             0.0,
-            1.25
+            1.27
           ],
           "Axis": [
             0.0,
@@ -1620,7 +1632,7 @@
             0.0,
             360.0
           ],
-          "Note": "axial impeller"
+          "Note": "impeller and shaft"
         }
       ],
       "Clips": [
@@ -1628,7 +1640,7 @@
           "Name": "Fan running",
           "Duration": 2.0,
           "Loop": true,
-          "Note": "Looped demonstration of the impeller spinning; no airflow simulation.",
+          "Note": "Looping rotor demonstration; air movement is not simulated.",
           "Tracks": {
             "Rotor": [
               [
@@ -1656,42 +1668,44 @@
         }
       ],
       "Extent": [
-        660.0,
-        420.0,
-        1560.0
+        628.0,
+        613.0,
+        1584.0
       ],
       "Rest": [
-        660.0,
-        420.0,
-        1560.0
+        628.0,
+        613.0,
+        1584.0
       ],
       "Minimum": [
-        -0.33,
-        -0.21,
+        -0.314,
+        -0.108,
         0.0
       ],
       "Maximum": [
-        0.33,
-        0.21,
-        1.56
+        0.314,
+        0.505,
+        1.584
       ]
     },
     {
       "Name": "FloorTurboFan",
-      "Title": "Floor Turbo Production Fan",
+      "Title": "Walnut Drum Floor Production Fan",
       "Department": "Lighting",
-      "Description": "Industrial production wind machine \u00b7 guarded axial rotor \u00b7 adjustable stand \u00b7 animated fan",
-      "Summary": "Practical set fan with caged spinning blades for creating wind effects.",
-      "Notes": [],
+      "Description": "Warm walnut drum \u00b7 fine black circular grille \u00b7 four splayed feet \u00b7 five pitched blades",
+      "Summary": "A compact floor wind machine inspired by the supplied timber-drum fan.",
+      "Notes": [
+        "Guard is visual scene geometry, not a certified finger-safe grille; no airflow simulation."
+      ],
       "Document": "Content/SolidArc/StudioKit/FloorTurboFan.solidarc",
       "Mesh": "Content/Geometry/StudioKit/FloorTurboFan.glb",
       "Wavefront": "Content/Geometry/StudioKit/FloorTurboFan.obj",
-      "Bodies": 39,
-      "Steps": 78,
-      "Modifiers": 0,
+      "Bodies": 44,
+      "Steps": 108,
+      "Modifiers": 2,
       "Parameters": [],
-      "Triangles": 5700,
-      "Vertices": 5668,
+      "Triangles": 16904,
+      "Vertices": 17238,
       "Hover": 0.0,
       "Links": [
         {
@@ -1701,7 +1715,7 @@
           "Origin": [
             0.0,
             0.0,
-            0.47
+            0.365
           ],
           "Axis": [
             0.0,
@@ -1712,7 +1726,7 @@
             0.0,
             360.0
           ],
-          "Note": "axial impeller"
+          "Note": "impeller and shaft"
         }
       ],
       "Clips": [
@@ -1720,7 +1734,7 @@
           "Name": "Fan running",
           "Duration": 2.0,
           "Loop": true,
-          "Note": "Looped demonstration of the impeller spinning; no airflow simulation.",
+          "Note": "Looping rotor demonstration; air movement is not simulated.",
           "Tracks": {
             "Rotor": [
               [
@@ -1748,42 +1762,44 @@
         }
       ],
       "Extent": [
-        700.0,
-        500.0,
-        837.0
+        610.0,
+        489.0,
+        669.0
       ],
       "Rest": [
-        700.0,
-        500.0,
-        837.0
+        610.0,
+        489.0,
+        669.0
       ],
       "Minimum": [
-        -0.35,
-        -0.25,
+        -0.305,
+        -0.168,
         0.0
       ],
       "Maximum": [
-        0.35,
-        0.25,
-        0.837
+        0.305,
+        0.321,
+        0.669
       ]
     },
     {
       "Name": "LargeDrumSetFan",
-      "Title": "Large Drum Production Wind Machine",
+      "Title": "Industrial Drum Set Wind Machine",
       "Department": "Lighting",
-      "Description": "Industrial production wind machine \u00b7 guarded axial rotor \u00b7 adjustable stand \u00b7 animated fan",
-      "Summary": "Practical set fan with caged spinning blades for creating wind effects.",
-      "Notes": [],
+      "Description": "Black metal ring \u00b7 eight broad pitched blades \u00b7 rear motor \u00b7 radial safety grille \u00b7 low yoke",
+      "Summary": "A larger production fan inspired by the ring-framed industrial motor reference.",
+      "Notes": [
+        "Guard is visual scene geometry, not a certified finger-safe grille; no airflow simulation."
+      ],
       "Document": "Content/SolidArc/StudioKit/LargeDrumSetFan.solidarc",
       "Mesh": "Content/Geometry/StudioKit/LargeDrumSetFan.glb",
       "Wavefront": "Content/Geometry/StudioKit/LargeDrumSetFan.obj",
-      "Bodies": 38,
-      "Steps": 76,
-      "Modifiers": 0,
+      "Bodies": 45,
+      "Steps": 122,
+      "Modifiers": 2,
       "Parameters": [],
-      "Triangles": 5252,
-      "Vertices": 5216,
+      "Triangles": 17148,
+      "Vertices": 17536,
       "Hover": 0.0,
       "Links": [
         {
@@ -1793,7 +1809,7 @@
           "Origin": [
             0.0,
             0.0,
-            0.67
+            0.64
           ],
           "Axis": [
             0.0,
@@ -1804,7 +1820,7 @@
             0.0,
             360.0
           ],
-          "Note": "axial impeller"
+          "Note": "impeller and shaft"
         }
       ],
       "Clips": [
@@ -1812,7 +1828,7 @@
           "Name": "Fan running",
           "Duration": 2.0,
           "Loop": true,
-          "Note": "Looped demonstration of the impeller spinning; no airflow simulation.",
+          "Note": "Looping rotor demonstration; air movement is not simulated.",
           "Tracks": {
             "Rotor": [
               [
@@ -1840,24 +1856,24 @@
         }
       ],
       "Extent": [
-        1020.0,
-        620.0,
-        1130.0
+        1000.0,
+        433.2,
+        1189.2
       ],
       "Rest": [
-        1020.0,
-        620.0,
-        1130.0
+        1000.0,
+        433.2,
+        1189.2
       ],
       "Minimum": [
-        -0.51,
-        -0.31,
+        -0.5,
+        -0.138,
         0.0
       ],
       "Maximum": [
-        0.51,
-        0.31,
-        1.13
+        0.5,
+        0.2952,
+        1.1892
       ]
     },
     {

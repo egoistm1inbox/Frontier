@@ -237,8 +237,8 @@ function DrawMotion(Entry) {
   Clock.className = 'Clock';
   Clock.id = 'MotionClock';
   Row.appendChild(Clock);
-  // Signals and container doors demonstrate their state without an extra click.
-  PlayClip(Clips.find((Clip) => Clip.Name === 'Signal cycle' || Clip.Name === 'Door cycle') || null);
+  // Signals, container doors and fans demonstrate their motion without an extra click.
+  PlayClip(Clips.find((Clip) => ['Signal cycle', 'Door cycle', 'Fan running'].includes(Clip.Name)) || null);
 }
 
 function PlayClip(Clip) {

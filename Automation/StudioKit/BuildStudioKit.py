@@ -278,7 +278,7 @@ def Main():
                 FaultCount += 1
             MeshKit.WriteBinaryGltf(Mesh, StudioFinishes, MeshRoot / ('%s.glb' % Kit.Name), Kit.Name,
                                     Options.crease, (Kit.Links, Kit.LinkMeshes()) if Kit.Links else None,
-                                    Clips=Kit.Clips if Department == 'Cargo' else None)
+                                    Clips=Kit.Clips if (Department == 'Cargo' or Builder in SetFanBuilders) else None)
             Vertices, Triangles = MeshKit.WriteWavefront(
                 Mesh, StudioFinishes, MeshRoot / ('%s.obj' % Kit.Name), MeshRoot / ('%s.mtl' % Kit.Name),
                 Kit.Name, Options.crease)

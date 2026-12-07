@@ -95,17 +95,19 @@ console.log('%s %s %s %s %s %s', 'PART'.padEnd(20), 'MESHES'.padStart(7), 'MATS'
             'TRIS'.padStart(8), 'SIZE (mm, Y-up)'.padStart(22), 'VERDICT');
 console.log('-'.repeat(86));
 
-// Containers publish standard glTF animation in addition to the viewer's manifest-driven rig.
-function CheckBakedDoorAnimation(Entry, Gltf, Report) {
-  if (Entry.Department !== 'Cargo') return;
-  const Clip = Gltf.animations.find((Item) => Item.name === 'Door cycle');
-  const Schedule = (Entry.Clips || []).find((Item) => Item.Name === 'Door cycle');
-  if (!Clip || !Schedule) { Report.push('missing baked Door cycle'); return; }
+// Containers and fans publish standard glTF animation as well as the viewer's manifest-driven rig.
+function CheckBakedMotion(Entry, Gltf, Report) {
+  const Fans = ['PedestalSetFan', 'FloorTurboFan', 'LargeDrumSetFan'];
+  const ClipName = Entry.Department === 'Cargo' ? 'Door cycle' : Fans.includes(Entry.Name) ? 'Fan running' : null;
+  if (!ClipName) return;
+  const Clip = Gltf.animations.find((Item) => Item.name === ClipName);
+  const Schedule = (Entry.Clips || []).find((Item) => Item.Name === ClipName);
+  if (!Clip || !Schedule) { Report.push('missing baked ' + ClipName); return; }
   const Links = CollectLinks(Gltf.scene);
   ApplyPose(Links, null, 0);
   const Mixer = new THREE.AnimationMixer(Gltf.scene);
   Mixer.clipAction(Clip).play();
-  for (const Time of [2.5, 5.5, 8.5, 11.5]) {
+  for (const Time of (ClipName === 'Door cycle' ? [2.5, 5.5, 8.5, 11.5] : [.25, .75, 1.25, 1.75, 1.95])) {
     Mixer.setTime(Time);
     for (const [Name, Keys] of Object.entries(Schedule.Tracks)) {
       const Link = Links.get(Name);
@@ -167,7 +169,7 @@ for (const Entry of Manifest.Parts) {
         Local.push('has ' + Joints.size + ' link nodes, manifest declares ' + Entry.Links.length);
       }
       CheckClips(Entry, Gltf.scene, Local);
-      CheckBakedDoorAnimation(Entry, Gltf, Local);
+      CheckBakedMotion(Entry, Gltf, Local);
       if (Math.round(Triangles) !== Entry.Triangles) Local.push('tris ' + Triangles + ' vs ' + Entry.Triangles);
       const Hover = Entry.Hover || 0;
       if (Math.abs(Box.min.y - Hover) > 1e-3) {
@@ -186,3 +188,5 @@ for (const Entry of Manifest.Parts) {
 console.log('-'.repeat(86));
 console.log(Faults ? Faults + ' fault(s)'
     : 'All ' + Manifest.Parts.length + ' GLBs parse cleanly through the same loader the page uses.');
+
+if (Faults) process.exitCode = 1;

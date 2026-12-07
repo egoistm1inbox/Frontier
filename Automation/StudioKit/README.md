@@ -51,8 +51,13 @@ base, quick-release plate and a live centre-column parameter), `CameraSliderRail
 motorised slider — twin rods over a telescoping inner rail, stepper motor, wheeled carriage and three
 splayed stands).
 
-**Lighting** — three animated set wind machines (`PedestalSetFan`, `FloorTurboFan`, and
-`LargeDrumSetFan`) with guarded axial rotors, plus `FresnelSpotLight` (2 kW tungsten: stepped fresnel lens, barn doors, yoke, chimney, mains tail),
+**Lighting** — three redesigned animated set wind machines: `PedestalSetFan` (slim dark pedestal),
+`FloorTurboFan` (walnut-coloured drum on splayed feet), and `LargeDrumSetFan` (large black production
+fan on a low yoke). These are inspired by the user's supplied references: pitched lofted blades rotate
+independently of the fixed front and rear radial-wire guards and motor; the shaft fits inside the motor's
+bore. The viewer autoplays the spin and the GLBs also contain baked glTF animation. These are visual props,
+not certified guards or airflow simulations; the walnut finish is a colour, not a photographic wood texture.
+The rest of the lighting kit includes `FresnelSpotLight` (2 kW tungsten: stepped fresnel lens, barn doors, yoke, chimney, mains tail),
 `ParabolicSoftbox` (monoblock on a speedring, parabolic skin, baffle, diffusion, rod array),
 `LedPanelLight` (bi-colour panel, egg-crate, control box with V-mount battery),
 `EllipsoidalProfileSpot` (Source Four class profile spot — bored lamp barrel with the reflector mirror sealed

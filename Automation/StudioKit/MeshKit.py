@@ -497,11 +497,12 @@ def WriteBinaryGltf(Mesh_, Materials, Path, Name, CreaseAngle=42.0, Rig=None, Cl
     for Entry in Links:
         Nodes[Slots[Parents.get(Entry.Name)]].setdefault('children', []).append(Slots[Entry.Name])
 
-    # Bake optional standard glTF clips. Sample the same eased manifest tracks at 0.1 s,
-    # so ordinary glTF viewers can play the motion without StudioKit's runtime.
+    # Bake optional standard glTF clips, sampling the eased manifest tracks. Fast clips
+    # need denser sampling so their glTF motion stays close to the viewer at loop boundaries.
     Animations = []
     for Motion in Clips or []:
-        Count = max(2, int(math.ceil(Motion.Duration * 10)) + 1)
+        Rate = 50 if Motion.Duration <= 2.0 else 10
+        Count = max(2, int(math.ceil(Motion.Duration * Rate)) + 1)
         Times = [Motion.Duration * Index / (Count - 1) for Index in range(Count)]
         TimeView = AddView(b''.join(struct.pack('<f', T) for T in Times), None)
         Accessors.append({'bufferView': TimeView, 'componentType': 5126, 'count': Count,
