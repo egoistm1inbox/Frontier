@@ -45,6 +45,7 @@ from Parts.Fixtures import (                                                    
     BuildChevronLineArray, BuildDomeShadePendant, BuildFoldedPlatePendant, BuildLinearTubePendant,
     BuildStrapSpotPendant, BuildTrackSpotRun, BuildTroughBattenPendant, BuildTwinTubeYokePendant,
 )
+from Parts.IndustrialFactory import IndustrialFactoryBuilders
 from Parts.SetFans import SetFanBuilders                                                    # noqa: E402
 from Parts.StreetTraffic import StreetTrafficBuilders                                          # noqa: E402
 from Parts.TrafficSignals import TrafficSignalBuilders                                      # noqa: E402
@@ -118,6 +119,7 @@ KitCatalogue = [
     ('Grip', BuildRoundReflector),
     ('Grip', BuildSolidFlag),
     ('Grip', BuildLightingTruss),
+    *[('Industrial', Builder) for Builder in IndustrialFactoryBuilders],
     ('Robotics', BuildCarWashGantry),
     ('Robotics', BuildWheelChangeRobot),
     ('Robotics', BuildWheelCarryFitRobot),

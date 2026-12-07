@@ -10389,6 +10389,258 @@
       ]
     },
     {
+      "Name": "MezzanineIndustrialStair",
+      "Title": "Industrial Mezzanine Stair and Catwalk",
+      "Department": "Industrial",
+      "Description": "Steel channel flight, open-grated treads, supported dual-height rails and grated landing",
+      "Summary": "A 1.92 m rise flight inspired by the source factory staircase.",
+      "Notes": [
+        "Static scene prop, not a certified stair or construction drawing."
+      ],
+      "Document": "Content/SolidArc/StudioKit/MezzanineIndustrialStair.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/MezzanineIndustrialStair.glb",
+      "Wavefront": "Content/Geometry/StudioKit/MezzanineIndustrialStair.obj",
+      "Bodies": 165,
+      "Steps": 330,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 21648,
+      "Vertices": 21932,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        3820.0,
+        1220.0,
+        2999.0
+      ],
+      "Rest": [
+        3820.0,
+        1220.0,
+        2999.0
+      ],
+      "Minimum": [
+        -0.11,
+        -0.61,
+        0.0
+      ],
+      "Maximum": [
+        3.71,
+        0.61,
+        2.999
+      ]
+    },
+    {
+      "Name": "SwitchbackIndustrialStair",
+      "Title": "Industrial Switchback Stair Tower",
+      "Department": "Industrial",
+      "Description": "Two grated flights \u00b7 open turn landing \u00b7 four columns \u00b7 connected yellow rails",
+      "Summary": "Two 1.48 m rise flights with a 180-degree turn landing.",
+      "Notes": [
+        "Static scene prop; layout is not a code-compliance or structural certification."
+      ],
+      "Document": "Content/SolidArc/StudioKit/SwitchbackIndustrialStair.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/SwitchbackIndustrialStair.glb",
+      "Wavefront": "Content/Geometry/StudioKit/SwitchbackIndustrialStair.obj",
+      "Bodies": 271,
+      "Steps": 542,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 35420,
+      "Vertices": 35416,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        4080.0,
+        2115.0,
+        4039.0
+      ],
+      "Rest": [
+        4080.0,
+        2115.0,
+        4039.0
+      ],
+      "Minimum": [
+        -1.16,
+        -1.06,
+        0.0
+      ],
+      "Maximum": [
+        2.92,
+        1.055,
+        4.039
+      ]
+    },
+    {
+      "Name": "IndustrialPipeCrossover",
+      "Title": "Industrial Pipe Crossover Stair Bridge",
+      "Department": "Industrial",
+      "Description": "Twin stairs and open grated bridge over three colour-coded flanged pipes",
+      "Summary": "A matched pair of 1.38 m rise flights crossing a pipe header.",
+      "Notes": [
+        "Decorative piping and railings, not a certified access bridge or pressure system."
+      ],
+      "Document": "Content/SolidArc/StudioKit/IndustrialPipeCrossover.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/IndustrialPipeCrossover.glb",
+      "Wavefront": "Content/Geometry/StudioKit/IndustrialPipeCrossover.obj",
+      "Bodies": 286,
+      "Steps": 572,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 33548,
+      "Vertices": 34486,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        4580.0,
+        3100.0,
+        2459.0
+      ],
+      "Rest": [
+        4580.0,
+        3100.0,
+        2459.0
+      ],
+      "Minimum": [
+        -2.29,
+        -1.55,
+        0.0
+      ],
+      "Maximum": [
+        2.29,
+        1.55,
+        2.459
+      ]
+    },
+    {
+      "Name": "IndustrialPipeRack",
+      "Title": "Two-Tier Industrial Pipe Rack",
+      "Department": "Industrial",
+      "Description": "Structural portal frames \u00b7 five colour-coded lines \u00b7 bolted flanges",
+      "Summary": "A two-level pipe rack inspired by the source factory system.",
+      "Notes": [
+        "Static scene prop; pipe colours are illustrative and convey no actual fluid or pressure rating."
+      ],
+      "Document": "Content/SolidArc/StudioKit/IndustrialPipeRack.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/IndustrialPipeRack.glb",
+      "Wavefront": "Content/Geometry/StudioKit/IndustrialPipeRack.obj",
+      "Bodies": 119,
+      "Steps": 238,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 10000,
+      "Vertices": 10658,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        3500.0,
+        1580.0,
+        2903.0
+      ],
+      "Rest": [
+        3500.0,
+        1580.0,
+        2903.0
+      ],
+      "Minimum": [
+        -1.75,
+        -0.79,
+        0.0
+      ],
+      "Maximum": [
+        1.75,
+        0.79,
+        2.903
+      ]
+    },
+    {
+      "Name": "IndustrialManifoldSkid",
+      "Title": "Industrial Pressure Vessel and Manifold Skid",
+      "Department": "Industrial",
+      "Description": "Vertical vessel, four-branch header, flanges and handwheel valves on a steel skid",
+      "Summary": "Visual industrial manifold prop adapted from the factory source.",
+      "Notes": [
+        "Static visual prop; not a pressure-vessel design or functional valve assembly."
+      ],
+      "Document": "Content/SolidArc/StudioKit/IndustrialManifoldSkid.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/IndustrialManifoldSkid.glb",
+      "Wavefront": "Content/Geometry/StudioKit/IndustrialManifoldSkid.obj",
+      "Bodies": 72,
+      "Steps": 144,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 7164,
+      "Vertices": 7448,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        2400.0,
+        1080.0,
+        1655.0
+      ],
+      "Rest": [
+        2400.0,
+        1080.0,
+        1655.0
+      ],
+      "Minimum": [
+        -1.15,
+        -0.6,
+        0.0
+      ],
+      "Maximum": [
+        1.25,
+        0.48,
+        1.655
+      ]
+    },
+    {
+      "Name": "IndustrialFactoryBay",
+      "Title": "Integrated Factory Stair and Pipe Bay",
+      "Department": "Industrial",
+      "Description": "Grated mezzanine stair beside two-tier overhead piping and a manifold skid",
+      "Summary": "Combined factory module based on the source integrated bay layout.",
+      "Notes": [
+        "Static illustrative factory module, not a certified installation."
+      ],
+      "Document": "Content/SolidArc/StudioKit/IndustrialFactoryBay.solidarc",
+      "Mesh": "Content/Geometry/StudioKit/IndustrialFactoryBay.glb",
+      "Wavefront": "Content/Geometry/StudioKit/IndustrialFactoryBay.obj",
+      "Bodies": 356,
+      "Steps": 712,
+      "Modifiers": 0,
+      "Parameters": [],
+      "Triangles": 38812,
+      "Vertices": 40038,
+      "Hover": 0.0,
+      "Links": [],
+      "Clips": [],
+      "Extent": [
+        6200.0,
+        3950.0,
+        2999.0
+      ],
+      "Rest": [
+        6200.0,
+        3950.0,
+        2999.0
+      ],
+      "Minimum": [
+        -0.55,
+        -2.06,
+        0.0
+      ],
+      "Maximum": [
+        5.65,
+        1.89,
+        2.999
+      ]
+    },
+    {
       "Name": "CarWashGantry",
       "Title": "Car Wash Gantry Robot",
       "Department": "Robotics",

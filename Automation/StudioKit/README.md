@@ -130,6 +130,18 @@ and canopy), `WorkshopServiceContainer` (wide closed service bay and controls), 
 include complete interiors, safety equipment, compliant landings or handrails. They are not accessibility
 certifications, construction plans or cargo-rated containers.
 
+**Industrial** — six factory scene props adapted (not copied as-is) from the
+[industrial factory systems](https://github.com/streamlinkinbox/Frontier/blob/arena%2F2878f9b6-frontier/src/world/industrialFactorySystems.ts)
+on the requested branch. `MezzanineIndustrialStair`, `SwitchbackIndustrialStair` and
+`IndustrialPipeCrossover` retain the source flight proportions and open-grating character; the landing
+rail junctions, stanchions and entrances were rebuilt in the Studio Kit's Z-up format. Stair rails and
+midrails meet the landing guard at shared endpoints, stanchions bear on the stringer or landing, and the
+stair mouths are left clear. `IndustrialPipeRack` is a two-tier five-line rack with a formed expansion loop,
+`IndustrialManifoldSkid` has a vessel and four handwheel branches, and `IndustrialFactoryBay` combines the
+stair, rack and skid. Crossovers and factory bays comprise separate supported assemblies, not one welded unit.
+The piping, handwheels and stairs are static illustrative geometry: not pressure-rated, mechanically functional,
+or certified to OSHA, ASME or accessibility standards. Pipe colours are illustrative, not fluid identification.
+
 **Robotics** — five automotive machines, each **rigged** and each carrying the fixture its job actually needs,
 because a robot arm hanging in space is a render and an arm on its pedestal with its dress pack is a cell.
 Every one of them presents the same ISO 9409-1 tool flange through the same tool changer — a master plate, a

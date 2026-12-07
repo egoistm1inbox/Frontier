@@ -412,7 +412,8 @@ def Main():
     Height = Options.height or int(Options.width * 0.72)
     #   📝 A few parts have a business end, and the house angle looks at the wrong one. A reefer seen from
     #      its doors is a white box: everything that makes it a reefer is on the other end.
-    HouseAngles = {'Iso20Refrigerated': (-150.0, 16.0),
+    HouseAngles = {'SwitchbackIndustrialStair': (-38.0, 18.0),
+                   'Iso20Refrigerated': (-150.0, 16.0),
                    'Iso20Freight': (-38.0, 18.0),
                    'Iso40HighCubeFreight': (-38.0, 18.0),
                    'Iso10SecureStore': (-38.0, 18.0),
