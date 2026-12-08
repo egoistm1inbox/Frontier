@@ -4,7 +4,8 @@ import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, appIcon, clear, toggle, segmented, slider, row, section, ViewStack, button, avatar, live, liveSetting, timeAgo } from '../os/ui.js';
 import { LOGIN_METHODS, REGIONS, RANKS } from '../services/account.js';
 import { signIn } from './shared/epicLogin.js';
-import { RankBadge } from '../gfx/rankBadge.js';
+import { XpMeter } from '../gfx/rankBadge.js';
+import { RankEmblem, EMBLEMS } from '../gfx/rankEmblem.js';
 import { ACCENTS, FONTS, THEMES, WALLPAPERS, ICON_SHAPES } from '../os/settings.js';
 import { gpuInfo } from '../gfx/gpu.js';
 import { glyph } from '../os/glyphs.js';
@@ -60,9 +61,9 @@ export default class SettingsApp extends App {
       h('button', { class: `rail-item ${p.id === this.page ? 'on' : ''}`, onClick: () => this.go(p.id) }, icon(p.icon, 26), p.title)),
     OS.settings.get('developer') ? h('button', { class: `rail-item ${this.page === 'dev' ? 'on' : ''}`, onClick: () => this.go('dev') }, icon('code', 26), 'Developer options') : null);
   }
-  onDestroy() { this._badge?.destroy(); }
+  onDestroy() { this._badge?.destroy(); this._xpm?.destroy(); }
   go(id) {
-    if (id !== 'stats' && id !== 'profile') { this._badge?.destroy(); this._badge = null; }
+    if (id !== 'stats' && id !== 'profile') { this._badge?.destroy(); this._badge = null; this._xpm?.destroy(); this._xpm = null; }
     this.page = id;
     this._renderRail();
     const meta = PAGES.find((p) => p.id === id) || { title: 'Developer options' };
@@ -247,7 +248,7 @@ export default class SettingsApp extends App {
   _copy(text, what) { navigator.clipboard?.writeText(text).catch(() => {}); OS.ui.toast(`${what} copied`); }
   _miniBadge(rank, size = 120) {
     const c = h('canvas', { class: 'acc-minibadge', style: { width: size + 'px', height: size + 'px' } });
-    requestAnimationFrame(() => { c._b = new RankBadge(c, { tier: rank.tier, progress: rank.progress, interactive: false, animate: false, yaw: -0.5, pitch: 0.42 }); });
+    requestAnimationFrame(() => { c._b = new RankEmblem(c, { tier: rank.tier, interactive: false, animate: false }); });
     return c;
   }
   p_profile(S) {
@@ -255,8 +256,14 @@ export default class SettingsApp extends App {
     const nameRow = row({ icon: 'edit', title: 'Driver name', subtitle: `${S.get('driverName')} · shown in races and on the lock screen`, trailing: icon('forward', 22), onClick: async () => { const n = await OS.ui.prompt('Driver name', S.get('driverName')); if (n && n.trim()) this.set('driverName', n.trim().slice(0, 20)); this._refresh(); } });
     const security = section('Security', this.sw('Lock screen on start', 'lockScreen', 'Show the lock screen when the vehicle starts', 'lock'));
     if (!s) {
-      const methods = LOGIN_METHODS.filter((m) => !m.dev || S.get('developer'));
+      const methods = LOGIN_METHODS.filter((m) => !m.backend && (!m.dev || S.get('developer')));
+      const ost = A.stats({ scope: 'offline' });
       return this.page_(
+        h('div', { class: 'profile-card acc-card acc-offline' }, avatar(S.get('driverName'), 110),
+          h('div', { class: 'acc-card-main' }, h('div', { class: 'acc-kicker' }, icon('car', 16), 'Offline profile · this vehicle'), h('h2', null, S.get('driverName')),
+            h('div', { class: 'muted' }, `${ost.races} offline race${ost.races === 1 ? '' : 's'} · ${ost.xp.toLocaleString()} XP · nothing leaves this vehicle`),
+            h('div', { class: 'acc-rankline' }, h('b', null, ost.rank.name), h('span', null, ost.rank.next ? `${ost.rank.toNext.toLocaleString()} XP to ${ost.rank.next.name}` : 'Top rank'), button('Offline stats', { variant: 'tonal', small: true, icon: 'trophy', onClick: () => this.go('stats') }))),
+          this._miniBadge(ost.rank, 130)),
         h('div', { class: 'acc-hero' }, h('div', { class: 'acc-hero-ic' }, icon('connection', 54)),
           h('div', null, h('h2', null, 'Sign in to Frontier Online'), h('p', null, 'Race online, keep your garage and paint in the cloud, and climb the ranks. Sign-in uses Epic Online Services; you can also use just your platform account.'),
             h('div', { class: 'acc-guest' }, icon('info', 18), `Playing as guest “${S.get('driverName')}” · progress stays on this vehicle`))),
@@ -266,14 +273,15 @@ export default class SettingsApp extends App {
             subtitle: h('span', null, m.desc, h('code', { class: 'acc-api' }, m.api)), trailing: icon('forward', 22), cls: off ? 'acc-disabled' : '',
             onClick: off ? () => OS.ui.toast('Sign in once with “Remember me” to use this') : () => signIn(m.id) });
         })),
+        section('Other servers', row({ icon: 'globe', title: 'Frontier Online', subtitle: 'Sign in to Photon, Amazon GameLift or a dedicated server in the browser-style Online app', trailing: icon('forward', 22), onClick: () => OS.launch('online') })),
         section('Profile', nameRow), security,
         A.liveMode ? null : h('div', { class: 'set-sub acc-note' }, 'Demo mode: sign-in runs locally. Add an EOS client in Developer options → EOS configuration to use the live Epic sign-in page.'));
     }
-    const M = LOGIN_METHODS.find((m) => m.id === s.method), st = A.stats();
+    const M = LOGIN_METHODS.find((m) => m.id === s.method), st = A.stats({ scope: 'online' }), O = OS.services.online, ost = A.stats({ scope: 'offline' });
     const idRow = (t, v, ic) => row({ icon: ic, title: t, subtitle: h('code', { class: 'acc-id' }, v), trailing: icon('copy', 20), onClick: () => this._copy(v, t) });
     return this.page_(
       h('div', { class: 'profile-card acc-card' }, avatar(s.displayName, 110, 'var(--accent)'),
-        h('div', { class: 'acc-card-main' }, h('h2', null, s.displayName),
+        h('div', { class: 'acc-card-main' }, h('div', { class: 'acc-kicker on' }, icon('globe', 16), 'Online profile'), h('h2', null, s.displayName),
           h('div', { class: 'muted' }, s.epicId ? 'Epic Games account' : `${s.linked[0] || 'Platform'} account · Connect only`, ' · ', h('span', { class: `acc-state ${A.status}` }, { online: 'Online', offline: 'Offline', signedOut: '' }[A.status])),
           h('div', { class: 'acc-rankline' }, h('b', null, st.rank.name), h('span', null, st.rank.next ? `${st.rank.toNext.toLocaleString()} XP to ${st.rank.next.name}` : 'Top rank'), button('Stats & rank', { variant: 'tonal', small: true, icon: 'trophy', onClick: () => this.go('stats') }))),
         this._miniBadge(st.rank, 130)),
@@ -289,6 +297,9 @@ export default class SettingsApp extends App {
         row({ icon: 'timer', title: 'Access token expires in', subtitle: h('span', { dataset: { live: 'expiry' } }, '…') }),
         row({ icon: 'shield', title: 'Permissions', subtitle: s.scopes.join(' · ') }),
         row({ icon: 'fingerprint', title: 'Remember this device', subtitle: 'Sign back in automatically (EOS_LCT_PersistentAuth)', trailing: toggle(!!s.remember, (v) => A.setRemember(v)) })),
+      section('Frontier Online',
+        row({ icon: 'globe', title: O?.connected ? `Connected to ${O.info.name}` : 'Not connected to a game server', subtitle: O?.connected ? `${O.region().name} · ${O.friends.filter((f) => f.friend).length} friends${O.lobby ? ` · in ${O.lobby.name}` : ''}` : 'Open the Online app to pick EOS, Photon, GameLift or your own server', trailing: icon('forward', 22), onClick: () => OS.launch('online') }),
+        row({ icon: 'car', title: 'Offline profile on this vehicle', subtitle: `${ost.races} offline race${ost.races === 1 ? '' : 's'} · ${ost.xp.toLocaleString()} XP · kept separately from your online career` })),
       section('Profile', nameRow),
       security,
       h('div', { class: 'acc-actions' },
@@ -297,7 +308,7 @@ export default class SettingsApp extends App {
         button('Sign out and forget this device', { variant: 'text', icon: 'trash', onClick: async () => { if (await OS.ui.confirm('Forget this device?', 'Signs out and deletes the remembered sign-in, so the next sign-in needs your Epic credentials.', 'Forget', true)) A.signOut({ forget: true }); } })));
   }
   p_stats(S) {
-    const A = OS.services.account, st = A.stats(), R = st.rank, s = A.session;
+    const A = OS.services.account, s = A.session, scope = s ? (this._scope || 'online') : 'offline', st = A.stats({ scope }), R = st.rank, online = scope === 'online';
     const f = (n) => Math.round(n).toLocaleString();
     const lap = (t) => t >= 999 ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
     const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
@@ -313,14 +324,16 @@ export default class SettingsApp extends App {
     const reg = A.region();
     const timeline = st.log.slice(0, 22).reverse();
     const profile = card('sd-profile',
-      h('div', { class: 'sd-who' }, avatar(s ? s.displayName : S.get('driverName'), 104, s ? '#e8899a' : null),
-        h('div', null, h('h2', null, s ? s.displayName : S.get('driverName')), h('div', { class: 'sd-mail' }, s ? (s.email || `${s.linked[0] || 'Platform'} account`) : 'Guest driver · not signed in'))),
+      h('div', { class: 'sd-who' }, avatar(online ? s.displayName : S.get('driverName'), 104, online ? '#e8899a' : null),
+        h('div', null, h('h2', null, online ? s.displayName : S.get('driverName')), h('div', { class: 'sd-mail' }, online ? (s.email || `${s.linked[0] || 'Platform'} account`) : s ? 'Offline career · races without online services' : 'Guest driver · not signed in')),
+        s ? segmented([{ value: 'online', label: 'Online' }, { value: 'offline', label: 'Offline' }], scope, (v) => { this._scope = v; this._refresh(); }, 'sd-scope') : null),
       h('div', { class: 'sd-facts' },
-        h('div', { class: 'sd-fact' }, h('span', { class: 'sd-logo epic' }, 'E'), h('b', null, s ? (s.epicId ? 'Epic Games' : (s.linked[0] || 'Connect')) : 'Offline profile')),
-        h('div', { class: 'sd-fact' }, icon('location', 26), h('b', { dataset: { live: 'clock' } }, now), h('span', null, ` in ${reg.name}${s ? `, ${s.country}` : ''}`)),
+        online ? h('div', { class: 'sd-fact' }, h('span', { class: 'sd-logo epic' }, 'E'), h('b', null, s.epicId ? 'Epic Games' : (s.linked[0] || 'Connect')))
+          : h('div', { class: 'sd-fact' }, h('span', { class: 'sd-logo local' }, icon('car', 18)), h('b', null, 'Offline profile'), h('span', null, ' · this vehicle')),
+        h('div', { class: 'sd-fact' }, icon('location', 26), h('b', { dataset: { live: 'clock' } }, now), h('span', null, online ? ` in ${reg.name}, ${s.country}` : ' local time')),
         h('div', { class: 'sd-fact' }, icon('trophy', 26), h('b', null, f(st.xp)), h('span', null, ` XP · ${R.name}`))),
       timeline.length ? h('div', { class: 'sd-pills', title: 'Last races, oldest → newest' }, ...timeline.map((r) => h('i', { class: r.dur < 230 ? 'dot' : '', style: { flexGrow: r.dur < 230 ? 0 : Math.round(r.dur / 60), background: COL[r.cls] }, title: `${r.map} · ${r.dnf ? 'DNF' : `P${r.position}`}` })))
-        : h('div', { class: 'sd-empty' }, s ? 'No races yet' : button('Sign in to sync your career', { small: true, icon: 'person', onClick: () => this.go('profile') })));
+        : h('div', { class: 'sd-empty' }, online ? 'No races yet' : s ? 'No offline races on this vehicle yet' : h('span', null, 'No offline races yet · ', button('Sign in for your online career', { small: true, variant: 'tonal', icon: 'person', onClick: () => this.go('profile') }))));
 
     // --- sessions card (filtered by the selected stat card)
     const filt = this._sdSel || 'podium';
@@ -353,7 +366,11 @@ export default class SettingsApp extends App {
 
     // --- connect rows (EOS account linking)
     const LOGO = { steam: ['#1b2838', 'S'], psn: ['#0070d1', 'P'], xbl: ['#107c10', 'X'], nintendo: ['#e60012', 'N'] };
-    const connect = card('sd-connect', ...['steam', 'psn', 'xbl', 'nintendo'].map((id) => {
+    const connect = !online ? card('sd-connect sd-goonline', h('div', { class: 'sd-card-h' }, icon('globe', 22), h('b', null, s ? 'Offline career' : 'Go online')),
+      h('p', null, s ? 'These are races driven with online services off. They stay on this vehicle and never count towards your online rank.' : 'Your offline profile lives on this vehicle. Sign in to start an online career, link Steam, PlayStation, Xbox or Nintendo, add friends and join lobbies.'),
+      s ? button('Show online career', { variant: 'tonal', icon: 'globe', onClick: () => { this._scope = 'online'; this._refresh(); } }) : button('Sign in', { icon: 'person', onClick: () => this.go('profile') }),
+      button('Open Frontier Online', { variant: 'text', icon: 'forward', onClick: () => OS.launch('online') }))
+      : card('sd-connect', ...['steam', 'psn', 'xbl', 'nintendo'].map((id) => {
       const P = { steam: 'Steam', psn: 'PlayStation Network', xbl: 'Xbox network', nintendo: 'Nintendo Account' }[id];
       const linked = s?.linked.includes(P);
       return h('button', { class: 'sd-conn', onClick: async () => {
@@ -364,23 +381,26 @@ export default class SettingsApp extends App {
     }));
 
     // --- rank card with the 3D badge
-    const canvas = h('canvas', { class: 'sd-badge' });
+    const canvas = h('canvas', { class: 'sd-badge' }), xpc = h('canvas', { class: 'sd-xpm' });
+    const xpt = h('span', { class: 'sd-xpt' });
     const rname = h('b', { class: 'sd-rank-n' }, R.name), rsub = h('span', { class: 'sd-rank-s' });
     const dots = h('div', { class: 'sd-tiers' });
     const show = (tier) => {
       const t = tier ?? R.tier;
-      this._badge?.set({ tier: t, progress: tier == null ? R.progress : 0 });
-      rname.textContent = RANKS[t].name;
+      this._badge?.set({ tier: t });
+      this._xpm?.set({ tier: t, progress: tier == null ? R.progress : 0 });
+      rname.textContent = `${RANKS[t].name}`;
+      xpt.textContent = tier == null ? (R.next ? `${f(st.xp - RANKS[R.tier].xp)} / ${f(R.next.xp - RANKS[R.tier].xp)} XP` : `${f(st.xp)} XP`) : `${EMBLEMS[t].name} emblem`;
       rsub.textContent = tier == null ? (R.next ? `${f(R.toNext)} XP to ${R.next.name}` : 'Top rank') : `Preview · from ${f(RANKS[t].xp)} XP`;
       [...dots.children].forEach((d, i) => { d.classList.toggle('on', i === t); d.classList.toggle('done', i <= R.tier); });
     };
     dots.append(...RANKS.map((r, i) => h('button', { title: r.name, onClick: () => show(i === R.tier ? null : i) }, String(i))));
-    requestAnimationFrame(() => { this._badge?.destroy(); this._badge = new RankBadge(canvas, { tier: R.tier, progress: R.progress }); show(null); });
+    requestAnimationFrame(() => { this._badge?.destroy(); this._xpm?.destroy(); this._badge = new RankEmblem(canvas, { tier: R.tier }); this._xpm = new XpMeter(xpc, { tier: R.tier, progress: R.progress, interactive: false }); show(null); });
     const rank = card('sd-rank',
-      h('div', { class: 'sd-rank-h' }, h('span', { class: 'sd-logo rk' }, icon('trophy', 18)), h('b', null, 'Driver rank')),
+      h('div', { class: 'sd-rank-h' }, h('span', { class: 'sd-logo rk' }, icon('trophy', 18)), h('b', null, online ? 'Driver rank' : 'Offline rank')),
       h('div', { class: 'sd-badge-wrap' }, canvas), rname,
-      h('div', { class: 'sd-xp' }, h('i', { style: { width: `${R.progress * 100}%` } })), rsub, dots,
-      h('div', { class: 'sd-hint' }, 'Drag the badge to rotate · tap a number to preview'));
+      h('div', { class: 'sd-xprow' }, xpc, h('div', null, xpt, rsub)), dots,
+      h('div', { class: 'sd-hint' }, 'Drag the emblem to rotate · tap a number to preview'));
 
     // --- career card
     const kv = (ic, label, v) => h('div', { class: 'sd-kv' }, icon(ic, 24), h('div', null, h('b', null, v), h('span', null, label)));

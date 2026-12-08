@@ -181,7 +181,7 @@
 .sd-rank { grid-column: 5; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 22px 18px; }
 .sd-rank-h { align-self: stretch; display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 21px; }
 .sd-rank-h b { font-weight: 500; }
-.sd-badge-wrap { position: relative; width: 100%; aspect-ratio: 1; max-width: 270px; border-radius: 50%; background: radial-gradient(circle, #1d1410 0%, #121213 70%); }
+.sd-badge-wrap { position: relative; width: 100%; aspect-ratio: 1; max-width: 300px; border-radius: 22px; background: radial-gradient(circle, #19181d 0%, #121213 70%); }
 .sd-badge { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sd-rank-n { font-size: 30px; font-weight: 400; }
 .sd-xp { align-self: stretch; height: 8px; border-radius: 4px; background: #2c2c2f; overflow: hidden; }
@@ -202,3 +202,17 @@
 .sd-kv .ic { color: #8e8e93; flex: none; }
 .sd-kv b { display: block; font-size: 24px; font-weight: 400; white-space: nowrap; }
 .sd-kv span { font-size: 15px; color: #8e8e93; }
+
+/* Phase 25: rank emblem + XP meter, offline / online profile split */
+.sd-xprow { align-self: stretch; display: flex; align-items: center; gap: 10px; }
+.sd-xpm { width: 92px; height: 92px; flex: none; display: block; }
+.sd-xprow > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sd-xpt { font-size: 17px; color: #ffb347; font-variant-numeric: tabular-nums; }
+.sd-logo.local { background: #2a2b31; color: #c9ccd3; }
+.sd-who .sd-scope { margin-left: auto; align-self: flex-start; }
+.sd-goonline { display: flex; flex-direction: column; gap: 12px; }
+.sd-goonline p { margin: 0; color: #a0a0a6; font-size: 16px; line-height: 1.45; flex: 1; }
+.sd-goonline .btn { align-self: flex-start; }
+.acc-kicker { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text3); }
+.acc-kicker.on { color: var(--ok); }
+.acc-offline { margin-bottom: 18px; }

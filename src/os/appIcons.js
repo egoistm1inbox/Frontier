@@ -86,6 +86,11 @@ const ICONS = {
       `<path d="M${x0} ${y0}A${R} ${R} 0 1 1 ${x1} ${y1}" fill="none" stroke="#ff5a1f" stroke-width="8" stroke-linecap="round"/>` +
       `<circle cx="${x1}" cy="${y1}" r="6" fill="#fff"/><path d="M53 33L40 53h9l-3 14 13-20h-9z" fill="#fff"/>`;
   },
+  // Frontier Online: a globe with an orbit ring and three connected player dots on deep blue
+  online: () => base('#123a8a', '#1a4bb0') + shadow(`<circle cx="50" cy="50" r="24" fill="#3e91ff"/>`, 0.2) +
+    `<path d="M26 50h48M50 26c-9 7-9 41 0 48M50 26c9 7 9 41 0 48" fill="none" stroke="#cfe3ff" stroke-width="2.6"/>` +
+    `<ellipse cx="50" cy="50" rx="40" ry="14" fill="none" stroke="#fff" stroke-width="3" transform="rotate(-24 50 50)"/>` +
+    `<circle cx="16" cy="62" r="6" fill="#fff"/><circle cx="84" cy="38" r="6" fill="#ffd23f"/><circle cx="72" cy="70" r="5" fill="#3ddc84"/>`,
   lighting: () => base('#1d2742', '#25335a') + `<circle cx="50" cy="44" r="30" fill="#ffd23f" opacity=".12"/><circle cx="50" cy="44" r="22" fill="#ffd23f" opacity=".2"/>` +
     shadow(`<path d="M50 22a17 17 0 0 0-10.4 30.5c2.2 1.8 3.4 3.8 3.4 6.5v2h14v-2c0-2.7 1.2-4.7 3.4-6.5A17 17 0 0 0 50 22z" fill="#ffd23f"/>`, 0.22) +
     `<path d="M44 36a8 8 0 0 1 6-5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/><rect x="42" y="63" width="16" height="5" rx="2" fill="#d7dbe4"/><rect x="43.5" y="70" width="13" height="5" rx="2" fill="#aab1bf"/><rect x="46" y="77" width="8" height="3.5" rx="1.75" fill="#7c8496"/>`,

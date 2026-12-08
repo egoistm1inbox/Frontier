@@ -29,7 +29,7 @@ Keyboard: `Esc`/`Backspace` back · `Home` or `Alt+H` home · `F3` or `Alt+R` re
 
 Back (or an app closing itself) returns to the **App grid**; the Home button returns to the home screen.
 
-Eight apps are registered by default: Tune, Energy, Paint, Telemetry, Team Radio, Gallery, Marketplace and Settings. Games and the Magazines reader are added when you buy them in Marketplace.
+Nine apps are registered by default: Tune, Energy, Paint, Frontier Online, Telemetry, Team Radio, Gallery, Marketplace and Settings. Games and the Magazines reader are added when you buy them in Marketplace.
 
 | App | What it does |
 |---|---|
@@ -68,10 +68,35 @@ The code for the retired apps (Feed, Navigation, Game Center, Vehicle Audio, Lap
   - a results legend;
   - three stat cards (Wins, Podiums, Safety rating), each with this week's change, a percentage and a mini bar chart. Tapping a card highlights it and filters the sessions list;
   - Steam, PlayStation, Xbox and Nintendo *Connect* rows that link the account (`EOS_Connect_LinkAccount`);
-  - the rank card with the 3D badge;
+  - the rank card with the layered rank emblem and the XP meter;
   - Career and vehicle cards.
   Rank comes from XP across 8 tiers: Beginner, Rookie, Amateur, Club Racer, Semi-Pro, Pro, Elite, Master.
-- **Rank badge (`src/gfx/rankBadge.js`).** A tilted holographic rev counter. At Beginner it is a plain grey ring with the needle at 0 and a glowing **0** in the gear box. Each rank adds more: a lit redline arc, a dashed outer ring, satellite nodes, a HUD bracket and sparks. At **Master** the counter is fully lit, its rings spin in opposite directions, and the needle bounces on the limiter. Drag to rotate it; double-click to reset. Tap any rank to preview its badge.
+  When signed in, an *Online / Offline* switch flips the whole dashboard between your online career and the races driven offline on this vehicle.
+- **Offline vs online profile.** Signed out, *Account & profile* shows an **Offline profile** card (driver name, offline races and XP, offline rank — nothing leaves the vehicle) above the sign-in methods. Signed in, it shows the **Online profile** (Epic IDs, session, linked accounts) plus a *Frontier Online* section with the game server you're connected to and your offline record kept separately. Offline races are stored by `account.recordOffline({ position, of, map, mode, bestLap })`; `account.stats({ scope: 'online' | 'offline' })` returns either career.
+- **Rank emblems (`src/gfx/rankEmblem.js`).** Each rank has its own emblem built like an After Effects comp: flat layers (rings, brackets, chips, panels, grids, particles) stacked at different depths, so tilting gives real parallax. Far layers get depth-of-field blur, some get chromatic aberration, and everything glows more as you rank up. Changing rank plays a staggered layer fly-in. Drag to rotate; double-click to reset.
+  | Rank | Emblem |
+  |---|---|
+  | Beginner | *Ignition*: thin steel ring, hex core, amber 0 |
+  | Rookie | *Chevron*: teal bracket arcs, dashed halo, stacked chevrons |
+  | Amateur | *Grid*: green perspective grid, translucent band, wired tags, aberrated arcs |
+  | Club Racer | *Iris*: white lens ring, yellow side arcs, cyan settings panels |
+  | Semi-Pro | *Wing*: white swept brackets, orange core pillar, yellow base bar, echo copy behind |
+  | Pro | *Orbit*: orange ring, segmented arcs, satellites on wires, red chips, floating tag |
+  | Elite | *Crown*: magenta double hexagon, turning prisms, gold crown |
+  | Master | *Apex*: gold — all of the above, counter-rotating, with sparks and light rays |
+- **XP meter (`src/gfx/rankBadge.js`, exported as `XpMeter`).** The holographic rev counter now shows XP, not rank: the needle is your XP inside the current rank (redline = about to rank up) and the gear box shows the rank number.
+
+## Frontier Online — servers, lobbies, sessions (`src/apps/online.js`, `src/services/online.js`)
+
+A browser-style social app (tab, back/forward/reload, address bar).
+
+1. **Pick a server** on the start page (`frontier://online`): **Epic Online Services**, **Photon Cloud**, **Amazon GameLift** or a **dedicated server**.
+2. **Sign in on that provider's login page.** Each one looks like its real page: Epic (email/password, or Steam/PlayStation/Xbox/Nintendo/Google/Apple), Photon (email/password, App ID, region), AWS Cognito hosted UI (federated buttons, username/password, fleet region) or a server address + token. If you are already signed in on the vehicle, *Continue as …* reuses that account. The page lists the calls being made (e.g. `EOS_Connect_Login`, `ConnectUsingSettings`, `Cognito InitiateAuth`).
+3. **Social site** (`online.frontier.gg`): a home feed (friends' stories, posts, records, rank-ups, hosted races with *Join*), lobby search (text, 6-letter code, mode, track, has space, friends, crossplay), *Create* (name, mode, track incl. Inverted Reef, players, privacy/password, ranked, crossplay, voice, join-in-progress — with the matching native call shown: `EOS_Lobby_CreateLobby`, `OpCreateRoom`, `CreateGameSession` or `POST /lobbies`), friends and an online profile with the emblem.
+4. **Lobby room**: driver slots with rank and ping, ready-up, host start (kick, invite), chat, invite friends, share code / link, and the backend's ID (LobbyId, room name or GameSessionId). Words follow the backend: lobby (EOS), room (Photon), game session (GameLift), server.
+5. **Session hand-off**: when the host starts, a countdown runs and the service emits `OS.bus 'online:session'` with `{ backend, lobby, level, mode, sessionId, server: { ip, port, region }, players }` (also `OS.services.online.onSession(fn)`). The game / level code takes over there; `online.endSession()` returns everyone to the lobby.
+
+The backend is simulated (players, lobbies, chat) until wired to real SDKs.
 
 ## Energy — fuel type, fuel & charge (`src/apps/energy.js`, `src/services/energy.js`)
 

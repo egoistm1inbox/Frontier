@@ -1,4 +1,4 @@
-// Energy — manage the car's powertrain and energy: pick gas / diesel / hybrid / electric on the tilted type
+// Energy — manage the car's powertrain and energy: pick gas / diesel / hybrid / electric on the flat type
 // selector, watch the digital energy gauges (round pods, also shown in the instrument cluster), fill up or charge
 // (paid in Voltcoin), and set the reserve warning, charge limit, regen, hybrid mode and fuel-flap lock.
 // C++ port: EnergyActivity — PowertrainSelector + PodRow(EnergyPodRenderer) + FillPanel / SettingsPanel / History.
@@ -22,7 +22,7 @@ export default class EnergyApp extends App {
     this.bal = h('button', { class: 'en-bal', onClick: () => OS.launch('exchange', { tab: 'buy', coin: 'VLT' }) });
     this.bar = appBar({ title: 'Energy', subtitle: '', onBack: () => OS.wm.back(), actions: [this.bal] });
 
-    // powertrain selector (tilted, like a dashboard decal)
+    // powertrain selector (flat 2D row)
     this.types = POWERTRAINS.map((p) => h('button', { class: 'en-type', style: { '--tc': p.color }, onClick: () => this.pickType(p.id) },
       h('span', { class: 'en-ti', html: ptIcon(p.id) }), h('span', { class: 'en-tl' }, p.name), h('i', { class: 'en-tu' })));
     this.heroInfo = h('div', { class: 'en-hero-info' });

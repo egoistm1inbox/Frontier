@@ -21,6 +21,9 @@ export const LOGIN_METHODS = [
   { id: 'exchangeCode', name: 'Epic Games Launcher', api: 'EOS_LCT_ExchangeCode', icon: 'store', desc: 'Uses the one-time exchange code the launcher passes when it starts the game (-AUTH_PASSWORD).' },
   { id: 'persistentAuth', name: 'Remembered sign-in', api: 'EOS_LCT_PersistentAuth', icon: 'fingerprint', desc: 'Signs straight back in with the refresh token stored when you chose “Remember this device”.' },
   { id: 'connect', name: 'Platform account only', api: 'EOS_Connect_Login', icon: 'controller', desc: 'Steam, PlayStation, Xbox, Nintendo or this device’s ID. Creates a Product User ID without an Epic account (no Epic friends or presence).' },
+  { id: 'photon', name: 'Photon account', api: 'Photon Custom Authentication', icon: 'globe', desc: 'Signed in through the Online app on Photon Cloud.', backend: true },
+  { id: 'gamelift', name: 'Amazon Cognito', api: 'Cognito InitiateAuth → GameLift', icon: 'globe', desc: 'Signed in through the Online app on Amazon GameLift.', backend: true },
+  { id: 'custom', name: 'Dedicated server', api: 'Token auth', icon: 'storage', desc: 'Signed in to a dedicated server through the Online app.', backend: true },
   { id: 'developer', name: 'Developer Authentication Tool', api: 'EOS_LCT_Developer', icon: 'code', desc: 'Signs in with a credential from the EOS DevAuthTool running on host:port. Development only.', dev: true },
 ];
 export const CONNECT_PLATFORMS = [
@@ -159,25 +162,36 @@ export class AccountService {
     const p = CONNECT_PLATFORMS.find((x) => x.id === platformId), s = this.session; if (!p || !s) return false;
     s.linked = s.linked.filter((n) => n !== p.name); this._save(); return true;
   }
-  stats() {
-    const hist = OS.services.match?.state.history || [];
+  /** Offline races (no account needed). The level / race code calls this with { position, of, map, mode, bestLap }. */
+  recordOffline(r) {
+    const list = OS.storage.get('account.offline', []);
+    list.unshift({ position: r.position, of: r.of || 8, map: r.map || 'Free roam', mode: r.mode || 'Offline race', bestLap: r.bestLap || 999, delta: 0, ts: Date.now() });
+    OS.storage.set('account.offline', list.slice(0, 50)); OS.bus.emit('account:stats', { offline: true });
+  }
+  get offlineHistory() { return OS.storage.get('account.offline', []); }
+  /** Career stats. scope 'online' = synced account career (needs sign-in) · 'offline' = races on this vehicle without an account. */
+  stats({ scope } = {}) {
+    scope = scope || (this.session ? 'online' : 'offline');
+    const online = scope === 'online' && !!this.session;
+    const hist = online ? (OS.services.match?.state.history || []) : this.offlineHistory;
     const local = { races: hist.length, wins: hist.filter((r) => r.position === 1).length, podiums: hist.filter((r) => r.position <= 3).length,
       xp: hist.reduce((a, r) => a + 300 + Math.max(0, (r.of || 8) - r.position) * 60, 0), best: hist.reduce((b, r) => Math.min(b, r.bestLap || 999), 999) };
     let base = { races: 0, wins: 0, podiums: 0, poles: 0, fastest: 0, dnf: 0, km: 0, hours: 0, xp: 0, topSpeed: 0, best: 999, streak: 0 };
-    if (this.session) {
+    if (online) {
       const R = rnd(this.session.seed || 'x'), races = 260 + Math.floor(R() * 140);
       base = { races, wins: Math.floor(races * (0.14 + R() * 0.06)), podiums: Math.floor(races * (0.36 + R() * 0.08)), poles: Math.floor(races * 0.11), fastest: Math.floor(races * 0.09),
         dnf: Math.floor(races * 0.04), km: Math.round(races * (38 + R() * 10)), hours: Math.round(races * 0.42), xp: 21000 + Math.floor(R() * 6000), topSpeed: 318 + Math.floor(R() * 24), best: 60.4 + R() * 2, streak: 2 + Math.floor(R() * 5) };
     }
     const s = { ...base, races: base.races + local.races, wins: base.wins + local.wins, podiums: base.podiums + local.podiums, xp: base.xp + local.xp, best: Math.min(base.best, local.best) };
     s.winRate = s.races ? s.wins / s.races : 0;
-    s.rating = OS.services.match?.state.rating ?? 1480;
+    s.scope = online ? 'online' : 'offline';
+    s.rating = online ? (OS.services.match?.state.rating ?? 1480) : 1000;
     s.rank = rankFor(s.xp);
     s.recent = hist.slice(0, 6);
     // Race log: this vehicle's results first, then the account's synced history (seeded in demo mode).
     const MAPS = ['Desert Run', 'Neon Docks', 'Highland Pass', 'Metro Circuit', 'Coastal Sprint'], MODES = ['Ranked Race', 'Time Trial', 'Quick Race', 'Team Race'];
     const synced = [];
-    if (this.session) {
+    if (online) {
       const R = rnd((this.session.seed || 'x') + ':log'); let t = Date.now() - 3600000 * (2 + R() * 5);
       for (let i = 0; i < 24; i++) {
         const of = 8 + Math.floor(R() * 5), roll = R(), dnf = roll < 0.05;

@@ -1,8 +1,8 @@
-// Rank badge: a holographic rev-counter drawn in 3D on a 2D canvas (all geometry is projected by hand, so it
-// ports 1:1 to an immediate-mode renderer). The rank drives the gauge: a Beginner gets a plain, cold cluster
-// with the needle resting on 0 and only the gear readout glowing "0"; every rank sweeps the needle further,
-// lights more of the scale, warms the colour and adds motion, until Master pins the needle on the limiter
-// with counter-rotating rings, satellites, shift lights and sparks. Drag to rotate; double-click resets.
+// XP meter: a holographic rev-counter drawn in 3D on a 2D canvas (all geometry is projected by hand, so it
+// ports 1:1 to an immediate-mode renderer). The needle is your XP inside the current rank (0 = just ranked up,
+// redline = about to rank up); the gear readout shows the rank number. The cluster itself gets richer with rank
+// (warmer colour, dashed ring, satellites, HUD bracket, sparks), and at Master the needle bounces on the limiter.
+// The rank *emblem* (unique layered design per rank) lives in rankEmblem.js. Drag to rotate; double-click resets.
 
 const TAU = Math.PI * 2;
 // colour per rank: cold steel → amber → hot orange
@@ -18,6 +18,7 @@ const SEG7 = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgc
 const SEGS = { a: [[0, 1], [1, 1]], b: [[1, 1], [1, 0.5]], c: [[1, 0.5], [1, 0]], d: [[0, 0], [1, 0]], e: [[0, 0], [0, 0.5]], f: [[0, 0.5], [0, 1]], g: [[0, 0.5], [1, 0.5]] };
 
 export class RankBadge {
+  // also exported as XpMeter
   /** @param {HTMLCanvasElement} canvas */
   constructor(canvas, { tier = 0, tiers = 8, progress = 0, interactive = true, animate = true, yaw = -0.62, pitch = 0.5 } = {}) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d');
@@ -30,7 +31,7 @@ export class RankBadge {
     if (interactive) this._bind();
     if (animate) this.start(); else requestAnimationFrame(() => this.render());
   }
-  _target() { return this.tiers > 1 ? this.tier / (this.tiers - 1) : 0; }
+  _target() { return Math.max(0, Math.min(1, this.progress)) * 0.97; }
   set({ tier = this.tier, progress = this.progress } = {}) {
     this.tier = tier; this.progress = progress; this.sparks = [];
     if (!this.animate) { this.val = this._target(); this.render(); }
@@ -60,7 +61,7 @@ export class RankBadge {
       this.camT.pitch += (this.rest.pitch + Math.sin(this.time * 0.27) * sway * 0.5 - this.camT.pitch) * Math.min(1, dt * 0.8);
     }
     for (const k of ['yaw', 'pitch']) this.cam[k] += (this.camT[k] - this.cam[k]) * Math.min(1, dt * 9);
-    // the needle sweeps to the rank's position; Master bounces off the limiter
+    // the needle sweeps to the XP progress; Master bounces off the limiter
     let tgt = this._target();
     if (this.tier >= this.tiers - 1) tgt = 0.975 - 0.035 * Math.abs(Math.sin(this.time * 17)) * (0.6 + 0.4 * Math.sin(this.time * 2.3));
     this.val += (tgt - this.val) * Math.min(1, dt * (this.tier >= this.tiers - 1 ? 14 : 3));
@@ -168,8 +169,8 @@ export class RankBadge {
       this._stroke(lit ? (red ? RED : col) : red ? rgba(RED, 0.4) : dim, major ? 3 : 1.6, lit ? glow * 0.5 : 0);
       if (major) {
         const n = i / 2, rr = 0.74, x = Math.cos(a) * rr, y = Math.sin(a) * rr;
-        const on = T === 0 ? n === 0 : n <= v * 8 + 0.01;
-        this._digit(String(n), x, y, 0.02, 0.085, on ? (red ? RED : col) : dim, 2, on ? glow * 0.6 + (T === 0 ? 10 : 0) : 0);
+        const on = n <= v * 8 + 0.01;
+        this._digit(String(n), x, y, 0.02, 0.085, on ? (red ? RED : col) : dim, 2, on ? glow * 0.6 + (n === 0 ? 10 : 0) : 0);
       }
     }
     // lit sweep just inside the scale
@@ -182,7 +183,6 @@ export class RankBadge {
       }
     }
     // progress to the next rank (inner arc)
-    if (this.progress > 0 && !master) { this._poly(this._arc(0.66, 0.03, ANG(0), ANG(Math.min(1, this.progress)))); this._stroke(rgba(col, 0.9), 3, glow * 0.6 + 6); }
     this._poly(this._arc(0.66, 0.03, ANG(1), ANG(0))); this._stroke(rgba(col, 0.12), 1.2);
     // Master: counter-rotating inner rings
     if (master) {
@@ -239,3 +239,5 @@ export class RankBadge {
     this.dirty = false;
   }
 }
+
+export { RankBadge as XpMeter };
