@@ -58,6 +58,7 @@ svg{display:block}
    ============================================================ */
 .hero{position:relative;flex:none;height:196px;background:var(--blue);padding:20px 24px 18px;display:flex;flex-direction:column}
 .nav{display:flex;align-items:center;gap:14px;height:32px}
+.logo.cx{gap:7px;letter-spacing:.12em}.logo svg{width:15px;height:15px;flex:none}
 .logo{height:32px;padding:0 14px;border-radius:16px;background:#fff;color:var(--blue);font-weight:800;font-size:12px;letter-spacing:.14em;display:flex;align-items:center}
 .tabs{height:32px;padding:3px;border-radius:16px;background:rgba(255,255,255,.14);display:flex;align-items:center;gap:2px;position:relative}
 .tab{position:relative;height:26px;padding:0 14px;border-radius:13px;font-size:12px;font-weight:500;color:#fff;white-space:nowrap;z-index:1;transition:color .2s;display:inline-flex;align-items:center;text-decoration:none}
@@ -429,7 +430,7 @@ body.embed .screen{border-radius:0}
             <span class="logo">FRNT</span>
             <div class="tabs" id="tabs">
               <i class="tab-ink" id="tabInk"></i>
-              <a class="tab" href="index.html">Home</a>
+              <button class="tab">Home</button>
               <button class="tab is-on">Lobby</button>
               <button class="tab">Leaderboard</button>
             </div>
@@ -530,8 +531,10 @@ body.embed .screen{border-radius:0}
 </div>
 
 <script>
-const Q = new URLSearchParams(location.search), EMBED = Q.has('embed');
-if (EMBED) document.body.classList.add('embed');
+// Always full-screen on the HMI (the tablet frame of the original mock-up is gone).
+// ?host=connect — running as the Lobby section of the Connect app: Connect logo, its tabs post nav messages.
+const Q = new URLSearchParams(location.search), EMBED = true, CONNECT = Q.get('host') === 'connect';
+document.body.classList.add('embed');
 if (/^#[0-9a-f]{6}$/i.test(Q.get('accent') || '')){
   const r = document.documentElement.style, a = Q.get('accent');
   r.setProperty('--blue', a); r.setProperty('--blue-soft', `color-mix(in srgb, ${a} 72%, #fff)`); r.setProperty('--blue-deep', `color-mix(in srgb, ${a} 85%, #000)`);
@@ -581,11 +584,18 @@ new ResizeObserver(([e]) => {
 }).observe($('#screen'));
 
 /* tabs */
+if (CONNECT){
+  $('.logo').classList.add('cx');
+  $('.logo').innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M62.6 30.2A26 26 0 1 0 62.6 69.8" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/><circle cx="74" cy="50" r="9" fill="currentColor"/></svg>CONNECT';
+  $('#tabs').innerHTML = '<i class="tab-ink" id="tabInk"></i>' + [['home','Home'],['lobbies','Lobby'],['leaderboard','Leaderboard'],['friends','Friends']]
+    .map(([p, l]) => `<button class="tab ${p === 'lobbies' ? 'is-on' : ''}" data-page="${p}">${l}</button>`).join('');
+}
 const ink = t => { const i = $('#tabInk'); i.style.left = t.offsetLeft + 'px'; i.style.width = t.offsetWidth + 'px'; };
 ink($('.tab.is-on'));
 addEventListener('load', () => ink($('.tab.is-on')));
 $('#tabs').addEventListener('click', e => {
   const t = e.target.closest('.tab'); if (!t || t.tagName === 'A') return;
+  if (CONNECT && t.textContent !== 'Lobby'){ host('nav', { page: t.dataset.page }); return; }
   $$('.tab').forEach(x => x.classList.toggle('is-on', x === t)); ink(t);
   if (t.textContent !== 'Lobby') toast(`${t.textContent} — coming next`);
 });
@@ -1233,6 +1243,8 @@ function toast(msg, sub){ const t = $('#toast'); t.innerHTML = esc(msg) + (sub ?
 
 /* init */
 renderHero(); renderFilter(); renderChips(); renderList();
+if (Q.get('q')){ const q = $('#q'); q.value = Q.get('q').slice(0, 40); q.dispatchEvent(new Event('input', { bubbles: true })); }
+if (Q.has('create')) setTimeout(openModal, 120);
 </script>
 </body>
 </html>

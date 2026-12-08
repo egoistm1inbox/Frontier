@@ -86,18 +86,15 @@ const ICONS = {
       `<path d="M${x0} ${y0}A${R} ${R} 0 1 1 ${x1} ${y1}" fill="none" stroke="#ff5a1f" stroke-width="8" stroke-linecap="round"/>` +
       `<circle cx="${x1}" cy="${y1}" r="6" fill="#fff"/><path d="M53 33L40 53h9l-3 14 13-20h-9z" fill="#fff"/>`;
   },
-  // Frontier Online: a globe with an orbit ring and three connected player dots on deep blue
-  online: () => base('#123a8a', '#1a4bb0') + shadow(`<circle cx="50" cy="50" r="24" fill="#3e91ff"/>`, 0.2) +
-    `<path d="M26 50h48M50 26c-9 7-9 41 0 48M50 26c9 7 9 41 0 48" fill="none" stroke="#cfe3ff" stroke-width="2.6"/>` +
-    `<ellipse cx="50" cy="50" rx="40" ry="14" fill="none" stroke="#fff" stroke-width="3" transform="rotate(-24 50 50)"/>` +
-    `<circle cx="16" cy="62" r="6" fill="#fff"/><circle cx="84" cy="38" r="6" fill="#ffd23f"/><circle cx="72" cy="70" r="5" fill="#3ddc84"/>`,
+  // Connect: a bold open "C" whose gap holds a live node, with a signal arc — racers linking up
+  online: () => base('#1f5eff', '#2f6cff') +
+    shadow(`<path d="M62.6 30.2A26 26 0 1 0 62.6 69.8" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/>`, 0.22) +
+    `<circle cx="73" cy="50" r="8.5" fill="#ffd23f"/><path d="M83 38.5a17 17 0 0 1 0 23" fill="none" stroke="#bcd0ff" stroke-width="4.5" stroke-linecap="round"/>` +
+    '',
   // Wallet: a dark membership card with a gold chip and the Frontier chevron, tucked into a pocket
   finance: () => base('#16171c', '#22242b') + shadow(`<rect x="18" y="28" width="64" height="42" rx="7" fill="#e7b84a" transform="rotate(-10 50 49)"/>`, 0.3) +
     `<g transform="rotate(-10 50 49)"><rect x="29" y="39" width="10" height="8" rx="2" fill="#7a5410" opacity=".55"/><path d="M60 55l7 5-7 5h-6l7-5-7-5z" fill="#7a5410" opacity=".7"/></g>` +
     `<path d="M14 58h72v20a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z" fill="#3e91ff"/><path d="M14 58h72" stroke="#8cbcff" stroke-width="2.5"/><circle cx="74" cy="71" r="4" fill="#fff"/>`,
-  // Lobby: three player seats around a chat bubble on blue
-  lobby: () => base('#1f5eff', '#3a72ff') + shadow(`<path d="M26 26h48a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H48l-12 10v-10H26a8 8 0 0 1-8-8V34a8 8 0 0 1 8-8z" fill="#fff"/>`, 0.22) +
-    `<circle cx="37" cy="45" r="5" fill="#1f5eff"/><circle cx="50" cy="45" r="5" fill="#1f5eff"/><circle cx="63" cy="45" r="5" fill="#9cb8ff"/>`,
   lighting: () => base('#1d2742', '#25335a') + `<circle cx="50" cy="44" r="30" fill="#ffd23f" opacity=".12"/><circle cx="50" cy="44" r="22" fill="#ffd23f" opacity=".2"/>` +
     shadow(`<path d="M50 22a17 17 0 0 0-10.4 30.5c2.2 1.8 3.4 3.8 3.4 6.5v2h14v-2c0-2.7 1.2-4.7 3.4-6.5A17 17 0 0 0 50 22z" fill="#ffd23f"/>`, 0.22) +
     `<path d="M44 36a8 8 0 0 1 6-5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/><rect x="42" y="63" width="16" height="5" rx="2" fill="#d7dbe4"/><rect x="43.5" y="70" width="13" height="5" rx="2" fill="#aab1bf"/><rect x="46" y="77" width="8" height="3.5" rx="1.75" fill="#7c8496"/>`,

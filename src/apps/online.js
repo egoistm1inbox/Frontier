@@ -16,6 +16,8 @@ import { RankEmblem } from '../gfx/rankEmblem.js';
 import { XpMeter } from '../gfx/rankBadge.js';
 
 const SITE = 'connect.frontier.gg';
+/** Connect mark: an open "C" with a live node in the gap (same as the launcher icon). */
+const MARK = (sz = 18) => h('span', { class: 'cx-mark', style: { width: sz + 'px', height: sz + 'px' }, html: '<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><path d="M62.6 30.2A26 26 0 1 0 62.6 69.8" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round"/><circle cx="74" cy="50" r="9" fill="currentColor"/></svg>' });
 const ART = { 'Inverted Reef': ['#2fd3c8', '#06243a'], 'Desert Run': ['#e8a640', '#3a1c08'], 'Neon Docks': ['#a46bff', '#0b1a4a'], 'Highland Pass': ['#3cf5a6', '#123a2a'], 'Metro Circuit': ['#3fa9ff', '#10203a'], 'Coastal Sprint': ['#3fc8ff', '#0a3048'] };
 const art = (lv) => { const [a, b] = ART[lv] || ['#888', '#222']; return `radial-gradient(120% 140% at 85% 0%, ${a}cc, transparent 60%), linear-gradient(160deg, ${b}, #0b0c10)`; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -53,21 +55,26 @@ export default class OnlineApp extends App {
     this.listen('account:changed', () => this._chrome());
     this.every(1000, () => { this.root.querySelectorAll('[data-ping]').forEach((e) => { e.textContent = this.O.connected ? `${this.O.ping()} ms` : '—'; }); });
 
+    this._msg = (e) => this._onFrameMsg(e); window.addEventListener('message', this._msg);
+    this.listen('settings:accent', () => this._frameAccent());
     this.nav(this._routeFor(intent));
   }
   onIntent(it) { this.nav(this._routeFor(it)); }
   onBack() { if (this.hi > 0) { this.back(); return true; } return false; }
-  onDestroy() { this._gfxClear(); }
+  onDestroy() { this._gfxClear(); window.removeEventListener('message', this._msg); }
   _routeFor(it) {
     if (it?.page) return it;
     if (!this.O.connected) return { page: 'start' };
-    return this.O.lobby ? { page: 'lobby', id: this.O.lobby.id } : { page: 'home' };
+    return { page: 'home' };
   }
 
   // ---- browser history ---------------------------------------------------------------------------------
   nav(route, replace = false) {
     const need = !['start', 'login'].includes(route.page);
     if (need && !this.O.connected) route = { page: 'start' };
+    // The Lobby section is the full lobby + chat page (lobby/index.html): browse, create and rooms all live there.
+    if (route.page === 'create') route = { page: 'lobbies', create: true };
+    if (route.page === 'lobby') route = { page: 'lobbies', q: this.O.byId(route.id)?.host || '' };
     if (replace && this.hi >= 0) this.hist[this.hi] = route; else { this.hist = this.hist.slice(0, this.hi + 1); this.hist.push(route); this.hi++; }
     this.render(true);
   }
@@ -114,7 +121,7 @@ export default class OnlineApp extends App {
     this.btnBack.disabled = this.hi <= 0; this.btnFwd.disabled = this.hi >= this.hist.length - 1;
     const titles = { start: 'New tab', login: r.b && `Sign in · ${BK[r.b].name}`, home: 'Home', lobbies: 'Lobby', leaderboard: 'Leaderboard', create: this.O.terms.create, lobby: this.O.byId(r.id)?.name || this.O.terms.one, friends: 'Friends', profile: 'Profile', notfound: 'Not found' };
     this.tabTitle.textContent = `${titles[r.page] || 'Connect'}${['start', 'login'].includes(r.page) ? '' : ' · Connect'}`;
-    clear(this.tabFav).append(r.page === 'login' ? logo(BK[r.b], 18) : h('span', { class: 'on-fo' }, icon('connection', 14)));
+    clear(this.tabFav).append(r.page === 'login' ? logo(BK[r.b], 18) : h('span', { class: 'on-fo' }, MARK(14)));
     const b = this.O.info;
     clear(this.conn).append(this.O.connected
       ? h('button', { class: 'ob-conn-b', title: 'Connection', onClick: () => this._connMenu() }, logo(b, 26), h('span', null, b.short), h('i', { class: 'ob-dot' }), h('b', { dataset: { ping: 1 } }, `${this.O.ping()} ms`))
@@ -130,11 +137,11 @@ export default class OnlineApp extends App {
 
   render(navigated = false) {
     const r = this.cur; if (!r) return;
-    this._chrome(); this._gfxClear(); this._rail = null; this._list = null; this._lobbyParts = null;
+    this._chrome(); this._gfxClear(); this._rail = null; this._list = null; this._lobbyParts = null; this._frame = null;
     if (navigated) this._loading();
     const fn = this['pg_' + r.page] || this.pg_notfound;
     const el = fn.call(this, r);
-    const page = ['start', 'login', 'notfound'].includes(r.page) ? el : this._shell(r, el);
+    const page = ['start', 'login', 'notfound', 'lobbies'].includes(r.page) ? el : this._shell(r, el);
     clear(this.view).append(page);
     if (navigated) this.view.scrollTop = 0;
   }
@@ -143,7 +150,7 @@ export default class OnlineApp extends App {
   pg_start() {
     const A = this.A, s = A.session, off = OS.settings.get('onlineServices') === false;
     return h('div', { class: 'on-start' },
-      h('div', { class: 'on-start-h' }, h('span', { class: 'on-fo big' }, icon('connection', 48)), h('div', null, h('h1', null, 'Connect'), h('p', null, 'Choose a server to sign in to. Once you are in, find a lobby or start your own.'))),
+      h('div', { class: 'on-start-h' }, h('span', { class: 'on-fo big' }, MARK(48)), h('div', null, h('h1', null, 'Connect'), h('p', null, 'Choose a server to sign in to. Once you are in, find a lobby or start your own.'))),
       off ? h('div', { class: 'on-warn' }, icon('warning', 22), h('span', null, 'Online services are switched off on this vehicle.'), button('Turn on', { small: true, onClick: () => { OS.settings.set('onlineServices', true); this.render(); } })) : null,
       h('div', { class: 'on-servers' }, ...BACKENDS.map((b) => {
         const r = regionsFor(b.id).filter((x) => x.ping).sort((x, y) => x.ping - y.ping)[0];
@@ -246,9 +253,8 @@ export default class OnlineApp extends App {
     const O = this.O, me = O.me(), b = O.info;
     const pill = (page, label, extra) => h('button', { class: `cx-pill ${r.page === page ? 'on' : ''}`, onClick: () => this.nav(page === 'lobby' ? { page, id: O.lobby?.id } : { page }) }, label, extra || null);
     const top = h('div', { class: 'cx-top' },
-      h('button', { class: 'cx-logo', onClick: () => this.nav({ page: 'home' }) }, 'CONNECT'),
-      h('nav', { class: 'cx-pills' }, pill('home', 'Home'), pill('lobbies', 'Lobby'), pill('leaderboard', 'Leaderboard'), pill('friends', 'Friends'), pill('create', O.terms.create),
-        O.lobby ? pill('lobby', `Your ${O.terms.one.toLowerCase()}`, h('em', { dataset: { nav: 'mine' } }, `${O.lobby.members.length}/${O.lobby.max}`)) : null),
+      h('button', { class: 'cx-logo', onClick: () => this.nav({ page: 'home' }) }, MARK(20), 'CONNECT'),
+      h('nav', { class: 'cx-pills' }, pill('home', 'Home'), pill('lobbies', 'Lobby'), pill('leaderboard', 'Leaderboard'), pill('friends', 'Friends')),
       h('button', { class: 'cx-srv', title: 'Server', onClick: () => this._connMenu() }, logo(b, 24), h('span', null, b.short), h('i', { class: 'ob-dot' }), h('b', { dataset: { ping: 1 } }, `${O.ping()} ms`)),
       h('button', { class: `cx-me ${r.page === 'profile' ? 'on' : ''}`, onClick: () => this.nav({ page: 'profile' }) }, avatar(me.name, 34, 'rgba(0,0,0,.35)'), h('span', null, me.name), icon('chevDown', 16)));
     const hero = h('section', { class: `cx-hero ${P.small ? 'small' : ''}` }, top,
@@ -324,7 +330,30 @@ export default class OnlineApp extends App {
   async leave() { const L = this.O.lobby; if (!L) return; if (!(await OS.ui.confirm(`Leave ${L.name}?`, L.mine ? `You're the host — the ${this.O.terms.one.toLowerCase()} closes when you leave.` : 'You can join again if there is space.', 'Leave'))) return; this.O.leave(); if (this.cur?.page === 'lobby') this.nav({ page: 'lobbies' }, true); else this.render(); }
 
   // ---- lobby browser (tables grouped by mode) ----------------------------------------------------------
-  pg_lobbies() {
+  /** Lobby section: the full-screen lobby + chat page, hosted in the browser view. */
+  pg_lobbies(r) {
+    const S = OS.settings, me = this.O.me();
+    const q = new URLSearchParams({ host: 'connect', name: me.name || S.get('driverName') || 'Driver', accent: S.get('accent') || '#3e91ff', car: OS.services.vehicle?.config?.short || 'GT-X' });
+    if (r.q || this.filters.q) q.set('q', r.q || this.filters.q);
+    if (r.create) q.set('create', '1');
+    const f = h('iframe', { class: 'cx-frame', src: `lobby/index.html?${q}`, title: 'Lobby', allow: 'microphone; autoplay' });
+    this._frame = f;
+    return h('div', { class: 'cx-lobbyframe' }, f);
+  }
+  _onFrameMsg(e) {
+    if (!this._frame || e.source !== this._frame.contentWindow || e.data?.src !== 'frontier-lobby') return;
+    const d = e.data;
+    if (d.type === 'nav' && d.page) this.nav({ page: d.page });
+    if (d.type === 'session') {
+      OS.bus.emit('online:session', { backend: this.O.backend, lobby: d.lobby, level: d.track, mode: d.mode, sessionId: 'cn-' + Date.now().toString(36), server: d.region, players: d.players });
+      OS.notifications?.post?.({ app: 'online', icon: 'online', title: 'Session live', text: `${d.lobby} · ${d.track}`, silent: true });
+    }
+  }
+  _frameAccent() {
+    try { const a = OS.settings.get('accent'), st = this._frame.contentDocument.documentElement.style; st.setProperty('--blue', a); st.setProperty('--blue-soft', `color-mix(in srgb, ${a} 72%, #fff)`); st.setProperty('--blue-deep', `color-mix(in srgb, ${a} 85%, #000)`); } catch {}
+  }
+  /** Previous built-in lobby table (kept for reference, not routed). */
+  pg_lobbiesOld() {
     const O = this.O, F = this.filters;
     const body = h('div', { class: 'cx-groups' });
     this._list = () => {
@@ -339,7 +368,7 @@ export default class OnlineApp extends App {
     return {
       title: 'Lobby',
       desc: `${O.terms.many} on ${O.info.name} · ${O.region().name}. Pick a ${O.terms.one.toLowerCase()} and join, enter a 6-letter code from a friend, or create your own. Public ${O.terms.many.toLowerCase()} are open to everyone; friends-only and private ones need an invite or a password.`,
-      actions: [h('label', { class: 'cx-code' }, code, h('button', { onClick: () => this._joinCode(code.value) }, 'Join code')), this._hb(O.terms.create, () => this.nav({ page: 'create' }), 'plus'), this._hb('Lobby + chat app', () => OS.launch('lobby'), 'comment')],
+      actions: [h('label', { class: 'cx-code' }, code, h('button', { onClick: () => this._joinCode(code.value) }, 'Join code')), this._hb(O.terms.create, () => this.nav({ page: 'create' }), 'plus')],
       bar: [this._find(`Find a ${O.terms.one.toLowerCase()}, host or track…`, F.q, (v) => { F.q = v; this.url.value = this._urlFor(this.cur); this._list(); }), h('span', { class: 'cx-grow' }),
         this._sel(F.mode, [['all', 'All modes'], ...MODES.map((m) => [m.id, m.name])], (v) => { F.mode = v; this._list(); }),
         this._sel(F.level, [['all', 'All tracks'], ...LEVELS.map((l) => [l, l])], (v) => { F.level = v; this._list(); }),
@@ -371,6 +400,7 @@ export default class OnlineApp extends App {
   async _joinCode(c) { const res = this.O.joinCode(c || ''); if (res.error) OS.ui.toast(res.error); else this.nav({ page: 'lobby', id: res.lobby.id }); }
   async join(id) {
     const L = this.O.byId(id); if (!L) return;
+    return this.nav({ page: 'lobbies' });            // joining happens inside the Lobby page
     if (this.O.lobby && this.O.lobby !== L && !(await OS.ui.confirm(`Leave ${this.O.lobby.name}?`, `You'll leave your current ${this.O.terms.one.toLowerCase()} to join ${L.name}.`, 'Leave & join'))) return;
     let res = this.O.join(id);
     if (res.needPassword) { const pw = await OS.ui.prompt('Password', '', `${L.name} is private`); if (pw == null) return; res = this.O.join(id, pw); }

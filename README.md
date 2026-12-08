@@ -29,7 +29,7 @@ Keyboard: `Esc`/`Backspace` back · `Home` or `Alt+H` home · `F3` or `Alt+R` re
 
 Back (or an app closing itself) returns to the **App grid**; the Home button returns to the home screen.
 
-Eleven apps are registered by default: Tune, Energy, Paint, Connect, Lobby, Wallet, Telemetry, Team Radio, Gallery, Marketplace and Settings. Games and the Magazines reader are added when you buy them in Marketplace.
+Ten apps are registered by default: Tune, Energy, Paint, Connect, Wallet, Telemetry, Team Radio, Gallery, Marketplace and Settings. Games and the Magazines reader are added when you buy them in Marketplace.
 
 | App | What it does |
 |---|---|
@@ -100,17 +100,21 @@ A browser-style social app (tab, back/forward/reload, address bar).
 
 The backend is simulated (players, lobbies, chat) until wired to real SDKs.
 
-## Lobby — lobbies + chat (`lobby/index.html`, hosted by `src/apps/lobby.js`)
+## Connect → Lobby — lobbies + chat (`lobby/index.html`, shown by `src/apps/online.js`)
 
-The full lobby app with chat. It came from the lobby reference page (`Frontier/Projects/Project-Networking/Reference/Lobby.html` on branch `arena/c72075b5-frontier`). That page is a copy of `app/lobby.html` from streamlinkinbox/Frontier; the linked branch no longer contains it.
+Connect's **Lobby** section is the full lobby + chat page. It came from the lobby reference page (`Frontier/Projects/Project-Networking/Reference/Lobby.html` on branch `arena/c72075b5-frontier`), which is a copy of `app/lobby.html` from streamlinkinbox/Frontier.
 
-- **Browse:** filter by series, type, region, entry and access, plus a status filter; keyboard shortcuts (`/` search, `N` new, arrows + Enter).
-- **Create lobby.**
-- **Room:** the driver roster, lobby chat, voice with open mic or push-to-talk (hold `V`), the session card with its barcode, pit boxes, ready-up and the start countdown.
-- **Inside the OS:** it runs in an iframe with `?embed=1`. There is no tablet frame and the canvas widens to the window. The signed-in driver name, car and the **system accent colour** are passed in; the accent also updates live.
-- **Session hand-off:** when a session goes live, the page posts a message and the OS emits `online:session`.
-- **Standalone:** open `/lobby/` to see the original tablet view.
-- **Access from Connect:** Connect's Lobby page has a "Lobby + chat app" button.
+- **Full screen.** There is no tablet frame. The page fills the browser view, and the canvas widens to the HMI's aspect ratio. Opened directly at `/lobby/`, it is also full screen.
+- **Features.**
+  - Browse: series, type, region, entry and access filters, plus a status filter.
+  - Create lobby (Connect's *Create* and `/lobbies/new` open its create dialog).
+  - Room: driver roster, lobby chat, voice with open mic or push-to-talk (hold `V`), session card, pit boxes, ready-up and countdown.
+- **In Connect** (`?host=connect`):
+  - It shows the CONNECT logo and the tabs Home · Lobby · Leaderboard · Friends. Those tabs navigate Connect.
+  - It gets the driver name, the car and the system accent colour; the accent updates live.
+  - Friends' *Join* / *Open* buttons go to the Lobby section.
+  - When a session goes live, Connect emits `online:session`.
+- **Connect icon.** It is an open "C" with a live node and a signal arc on blue. The same mark is used for the in-app logo and the tab icon.
 
 ## Wallet — funds, membership card, daily rewards (`src/apps/finance.js`, `src/services/finance.js`, `src/services/xsolla.js`)
 

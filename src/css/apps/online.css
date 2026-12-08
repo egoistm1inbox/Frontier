@@ -350,7 +350,9 @@
 .cx-hero > * { position: relative; z-index: 1; }
 .cx-hero.small { min-height: 300px; }
 .cx-top { display: flex; align-items: center; gap: 12px; margin-left: -14px; }
-.cx-logo { height: 44px; padding: 0 20px; border-radius: 22px; background: #fff; color: var(--accent); font-weight: 800; font-size: 16px; letter-spacing: .08em; }
+.cx-logo { height: 44px; padding: 0 20px 0 16px; border-radius: 22px; background: #fff; color: var(--accent); font-weight: 800; font-size: 16px; letter-spacing: .08em; display: inline-flex; align-items: center; gap: 9px; }
+.cx-mark { display: inline-flex; flex: none; }
+.cx-mark svg { display: block; }
 .cx-pills { display: flex; gap: 2px; padding: 4px; border-radius: 26px; background: rgba(0,0,0,.14); }
 .cx-pill { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 20px; color: inherit; font-size: 16px; opacity: .92; }
 .cx-pill:hover { background: rgba(0,0,0,.12); }
@@ -443,3 +445,7 @@
 .cx-rk { font-size: 13px; color: var(--text2); }
 .cx-chip { justify-self: center; min-width: 64px; padding: 6px 10px; border-radius: 14px; background: rgba(255,255,255,.07); text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--text); }
 .cx-lrow.me .cx-chip { background: rgba(var(--accent-rgb), .22); }
+
+/* Lobby section: the full-screen lobby + chat page fills the browser view */
+.cx-lobbyframe { height: 100%; display: flex; background: #0a0a0a; }
+.cx-frame { flex: 1; width: 100%; height: 100%; border: 0; display: block; background: #0a0a0a; }
