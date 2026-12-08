@@ -65,6 +65,20 @@ Every car view uses the **Controlled Integrator** model taken from the Frontier 
 
 `src/services/gallery.js` owns the photo library. Built-in photos are in `assets/gallery/` (1920×1080 plus 480×270 thumbnails). Imported photos and vehicle renders are downscaled, JPEG-encoded and stored in IndexedDB. Settings refer to wallpapers by photo id (`wallpaperPhoto`, `lockPhoto`), so Settings → Wallpaper & style and the Gallery always agree. Choosing a solid colour clears the photo, and deleting a photo that is in use falls back to the colour.
 
+## Levels — Inverted Reef (`levels/undersea/`)
+
+A standalone level page, separate from the OS: open `http://localhost:5173/levels/undersea/`. The ocean hangs overhead and the seabed lies below in open air, yet marine life swims through that air as though it were water.
+
+- **Seabed:** a 760 m procedural landscape with a central basin, a winding trench, plateaus and rim cliffs that rise into the water. It is ridged-noise terrain with sand ripples, strata, moss and coralline crust.
+- **Vegetation:** instanced, current-swayed giant kelp, seagrass meadows, brain, branching and table corals, lace sea fans, tube sponges, anemones, boulders, starfish and urchins.
+- **Life:**
+  - About 1,260 boids in five species (sardine bait balls, yellow and blue tangs, clownfish, grunts) that flee from the sharks.
+  - Hunting sharks, a humpback mother with her calf plus a lone bull, manta rays and pulsing jellyfish.
+  - Electric eels with a 40-point spine that discharge jagged forked lightning and light the seabed.
+- **Light:** the rippling underside of the water surface uses refraction, Fresnel reflection and the sun's glint. Chromatic caustics fall on everything below, and the whales and sharks cast moving shadows into them. Volumetric god rays are rendered at half resolution, followed by bloom and an ACES grade.
+- **Controls:** a cinematic tour runs by default. Drag to look, use WASD to swim, Space/Q to move up and down, Shift to go faster, C to return to the cinematic tour and H to hide the HUD. Add `?q=low|med|high` for quality, `?free` to start in free-swim mode and `?cam=0..5` to hold one shot.
+- **Portability:** raw WebGL2 and GLSL ES 3.0, written as plain ES modules (math, noise, gl, world, terrain, flora, fauna, shaders and main), so it maps directly onto C++ with OpenGL and glm.
+
 ## Controls stay in sync
 
 Every duplicated control reflects the shared state, wherever it was changed. `ui.live(ctrl, events, get)` re-reads the value on a bus event and skips the control while a finger is on it; `ui.liveSetting(ctrl, key)` binds to a settings key. Listeners drop themselves when the page is rebuilt. Examples:
@@ -104,6 +118,8 @@ src/
   services/  audio engine, vehicle sim, nav/routing, comms, match, feed, people
   apps/      one module per app (+ games/)
   gfx/       WebGPU car renderer, Integrator mesh loader, snapshot rasteriser, procedural car mesh, shaders, wallpaper, 2D map renderer
+levels/
+  undersea/  Inverted Reef: standalone WebGL2 underwater level
 assets/
   vehicle/   Controlled Integrator facet meshes (body, rim, tyre)
   css/       os.css + apps/<id>.css (loaded on demand)
