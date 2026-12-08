@@ -77,6 +77,15 @@ const ICONS = {
     shadow(`<path d="M72 46 h4 a7 7 0 0 1 7 7 v13 a7 7 0 0 1 -7 7 h-2 v7 l-9 -7 h-10 a7 7 0 0 1 -6 -3.5 h13 a10 10 0 0 0 10 -10 z" fill="#cfe0ff"/>`, 0.12),
   // Exchange: two coins (pigment pink behind, white front with swap arrows) on Epiccoin violet
   // Lighting: a lit bulb on a night-blue base with layered glow rings
+  // Energy: an orange digital gauge pod (ring with a white knob) around a bolt
+  energy: () => {
+    const R = 30, a0 = 0.35, a1 = 0.35 + 4.4;
+    const pt = (a) => [(50 + Math.sin(a) * R).toFixed(2), (50 - Math.cos(a) * R).toFixed(2)];
+    const [x0, y0] = pt(a0), [x1, y1] = pt(a1);
+    return base('#1b1c20', '#26272c') + `<circle cx="50" cy="50" r="40" fill="none" stroke="#4a4b51" stroke-width="3" stroke-dasharray="5 4"/>` +
+      `<path d="M${x0} ${y0}A${R} ${R} 0 1 1 ${x1} ${y1}" fill="none" stroke="#ff5a1f" stroke-width="8" stroke-linecap="round"/>` +
+      `<circle cx="${x1}" cy="${y1}" r="6" fill="#fff"/><path d="M53 33L40 53h9l-3 14 13-20h-9z" fill="#fff"/>`;
+  },
   lighting: () => base('#1d2742', '#25335a') + `<circle cx="50" cy="44" r="30" fill="#ffd23f" opacity=".12"/><circle cx="50" cy="44" r="22" fill="#ffd23f" opacity=".2"/>` +
     shadow(`<path d="M50 22a17 17 0 0 0-10.4 30.5c2.2 1.8 3.4 3.8 3.4 6.5v2h14v-2c0-2.7 1.2-4.7 3.4-6.5A17 17 0 0 0 50 22z" fill="#ffd23f"/>`, 0.22) +
     `<path d="M44 36a8 8 0 0 1 6-5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/><rect x="42" y="63" width="16" height="5" rx="2" fill="#d7dbe4"/><rect x="43.5" y="70" width="13" height="5" rx="2" fill="#aab1bf"/><rect x="46" y="77" width="8" height="3.5" rx="1.75" fill="#7c8496"/>`,

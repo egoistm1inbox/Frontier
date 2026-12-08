@@ -20,7 +20,7 @@ export const COINS = [
   { id: 'PGM', name: 'Pigment', color: '#ff5ca8', ink: '#fff', price: 3.4, dec: 2, use: 'Resprays in Paint', app: 'paint', appLabel: 'Paint' },
   { id: 'PXC', name: 'Pixelcoin', color: '#4fc9ff', ink: '#0b1a24', price: 0.082, dec: 0, use: 'Earned in arcade games', app: null },
   { id: 'GRD', name: 'Gridcoin', color: '#ffd23f', ink: '#1d1803', price: 18.5, dec: 4, use: 'Race purse · earned by driving', app: null },
-  { id: 'VLT', name: 'Voltcoin', color: '#34d3a6', ink: '#06231a', price: 0.62, dec: 2, use: 'Charging & pit services', app: null },
+  { id: 'VLT', name: 'Voltcoin', color: '#34d3a6', ink: '#06231a', price: 0.62, dec: 2, use: 'Fuel, charging & pit services', app: 'energy', appLabel: 'Energy' },
 ];
 export const COIN = Object.fromEntries(COINS.map((c) => [c.id, c]));
 

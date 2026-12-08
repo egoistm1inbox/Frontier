@@ -29,7 +29,7 @@ Keyboard: `Esc`/`Backspace` back · `Home` or `Alt+H` home · `F3` or `Alt+R` re
 
 Back (or an app closing itself) returns to the **App grid**; the Home button returns to the home screen.
 
-Seven apps are registered by default: Tune, Paint, Telemetry, Team Radio, Gallery, Marketplace and Settings. Games and the Magazines reader are added when you buy them in Marketplace.
+Eight apps are registered by default: Tune, Energy, Paint, Telemetry, Team Radio, Gallery, Marketplace and Settings. Games and the Magazines reader are added when you buy them in Marketplace.
 
 | App | What it does |
 |---|---|
@@ -62,8 +62,35 @@ The code for the retired apps (Feed, Navigation, Game Center, Vehicle Audio, Lap
   - **DevAuthTool**, shown in developer mode only.
 - **Signed-in details.** The page shows the display name, Epic Account ID, Product User ID, masked email, country, linked accounts, login method, token expiry (tokens refresh automatically) and permissions. It also has *Remember this device*, *Switch account*, *Sign out*, and *Sign out and forget this device*.
 - **Demo vs live mode.** Sign-in runs locally (demo) until you fill in Settings → Developer options → **EOS configuration**. Live mode needs a client ID and a token endpoint. With those set, *Epic Games account (web)* opens the real Epic authorize page. `auth/epic-callback.html` passes the code back to the OS, and the OS POSTs it to your backend, which holds the client secret.
-- **Settings → Stats & rank.** It shows career stats (races, wins, podiums, win rate, poles, fastest laps, distance, time, top speed, safety rating, best lap, streak) and recent races. Your rank comes from XP across 8 tiers: Beginner, Rookie, Amateur, Club Racer, Semi-Pro, Pro, Elite, Master.
+- **Settings → Stats & rank.** A dark card dashboard. It has:
+  - a profile card with a coloured strip of your last races (yellow win, orange 2nd–3rd, green 4th–5th, cyan points, grey finished, red DNF);
+  - a *Last race / Last sessions* card;
+  - a results legend;
+  - three stat cards (Wins, Podiums, Safety rating), each with this week's change, a percentage and a mini bar chart. Tapping a card highlights it and filters the sessions list;
+  - Steam, PlayStation, Xbox and Nintendo *Connect* rows that link the account (`EOS_Connect_LinkAccount`);
+  - the rank card with the 3D badge;
+  - Career and vehicle cards.
+  Rank comes from XP across 8 tiers: Beginner, Rookie, Amateur, Club Racer, Semi-Pro, Pro, Elite, Master.
 - **Rank badge (`src/gfx/rankBadge.js`).** A tilted holographic rev counter. At Beginner it is a plain grey ring with the needle at 0 and a glowing **0** in the gear box. Each rank adds more: a lit redline arc, a dashed outer ring, satellite nodes, a HUD bracket and sparks. At **Master** the counter is fully lit, its rings spin in opposite directions, and the needle bounces on the limiter. Drag to rotate it; double-click to reset. Tap any rank to preview its badge.
+
+## Energy — fuel type, fuel & charge (`src/apps/energy.js`, `src/services/energy.js`)
+
+- **Powertrain selector.** A tilted Gas / Diesel / Hybrid / Electric selector drawn with line icons. The selected type is large and white with a coloured underline. Switching type changes:
+  - tank and battery size, consumption and range;
+  - the figures in Tune (gas 560 kW, diesel 430 kW, hybrid 600 kW, electric 620 kW, plus the battery's weight);
+  - the status-bar icon (a fuel pump or a battery);
+  - the home clock and the control-centre summary.
+- **Digital gauges (`src/apps/shared/energyGauges.js`).** Round dark SVG pods with an orange accent:
+  - **Level**: ring with a reserve knob.
+  - **Range**: range left against the trip still to drive, next to a top-down car.
+  - **Consumption**: live reading; the knob marks your average.
+  - **Fuel flap**: lock and car.
+  - **Low level**: warning triangle that lights up at reserve.
+  - **Stations**: radar of nearby stations.
+  - **Route**: compass with the route to the nearest station.
+- **Gauges in the instrument cluster.** Tap any two gauges to show them in the cluster. Cockpit draws them as pods in the lower corners of the binnacle, configured in Cockpit → Display → Energy gauges. The clusters' own fuel bars follow the energy level.
+- **Fill up / Charge.** Pick a fuel grade or a charger (home 11 kW up to 800 V 350 kW) and a target %. The quote shows amount, time, range after, and the cost in Voltcoin (VLT). The session plays back in compressed time, then is logged under History.
+- **Settings.** Low-level warning (raises a notification), charge limit, regen level, battery preconditioning, hybrid mode (Auto / Pure EV / Hold / Charge), fuel-flap and charge-port lock, trip distance, and which gauges go in the cluster pods.
 
 ## Vehicle — Controlled Integrator
 

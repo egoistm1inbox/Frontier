@@ -149,6 +149,16 @@ export class AccountService {
 
   // ---- stats ---------------------------------------------------------------------------------------------
   /** Career stats: the account's history from the stats service plus the races driven on this car. */
+  /** Link / unlink a platform account to the signed-in Epic account (EOS_Connect_LinkAccount). */
+  link(platformId) {
+    const p = CONNECT_PLATFORMS.find((x) => x.id === platformId), s = this.session; if (!p || !s) return false;
+    if (!s.linked.includes(p.name)) s.linked = [...s.linked, p.name];
+    this._save(); return true;
+  }
+  unlink(platformId) {
+    const p = CONNECT_PLATFORMS.find((x) => x.id === platformId), s = this.session; if (!p || !s) return false;
+    s.linked = s.linked.filter((n) => n !== p.name); this._save(); return true;
+  }
   stats() {
     const hist = OS.services.match?.state.history || [];
     const local = { races: hist.length, wins: hist.filter((r) => r.position === 1).length, podiums: hist.filter((r) => r.position <= 3).length,
@@ -164,6 +174,24 @@ export class AccountService {
     s.rating = OS.services.match?.state.rating ?? 1480;
     s.rank = rankFor(s.xp);
     s.recent = hist.slice(0, 6);
+    // Race log: this vehicle's results first, then the account's synced history (seeded in demo mode).
+    const MAPS = ['Desert Run', 'Neon Docks', 'Highland Pass', 'Metro Circuit', 'Coastal Sprint'], MODES = ['Ranked Race', 'Time Trial', 'Quick Race', 'Team Race'];
+    const synced = [];
+    if (this.session) {
+      const R = rnd((this.session.seed || 'x') + ':log'); let t = Date.now() - 3600000 * (2 + R() * 5);
+      for (let i = 0; i < 24; i++) {
+        const of = 8 + Math.floor(R() * 5), roll = R(), dnf = roll < 0.05;
+        const position = dnf ? of : roll < 0.2 ? 1 : roll < 0.42 ? 2 + Math.floor(R() * 2) : roll < 0.62 ? 4 + Math.floor(R() * 2) : 6 + Math.floor(R() * (of - 5));
+        synced.push({ position, of, dnf, map: MAPS[Math.floor(R() * MAPS.length)], mode: MODES[Math.floor(R() * MODES.length)], bestLap: 60.4 + R() * 5, delta: Math.round((of / 2 - position) * 4 + (R() - 0.5) * 6), ts: t, events: 1 + Math.floor(R() * 4), dur: 180 + Math.floor(R() * 420) });
+        t -= 3600000 * (4 + R() * 30);
+      }
+    }
+    s.log = [...hist.map((r) => ({ ...r, dnf: false, events: 1, dur: Math.round((r.bestLap || 62) * 3) })), ...synced].sort((a, b) => b.ts - a.ts);
+    const cls = (r) => (r.dnf ? 'dnf' : r.position === 1 ? 'win' : r.position <= 3 ? 'podium' : r.position <= 5 ? 'top5' : r.position <= r.of / 2 ? 'points' : 'finish');
+    s.log.forEach((r) => { r.cls = cls(r); });
+    s.breakdown = { win: s.wins, podium: Math.max(0, s.podiums - s.wins), top5: Math.round(s.races * 0.16), points: Math.round(s.races * 0.18), finish: Math.max(0, s.races - s.podiums - Math.round(s.races * 0.34) - s.dnf), dnf: s.dnf, poles: s.poles, fastest: s.fastest };
+    const week = s.log.filter((r) => Date.now() - r.ts < 7 * 86400000);
+    s.week = { races: week.length, wins: week.filter((r) => r.position === 1 && !r.dnf).length, podiums: week.filter((r) => r.position <= 3 && !r.dnf).length, sr: week.reduce((a, r) => a + (r.delta || 0), 0) };
     return s;
   }
 }

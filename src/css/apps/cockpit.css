@@ -65,3 +65,10 @@
 .ck-prof .seg-btn { flex: 1; padding: 0 8px; }
 .ck-prof.off { opacity: .4; pointer-events: none; }
 .ck-display > .btn { align-self: flex-start; }
+
+/* energy pods (digital gauges from the Energy app) in the binnacle's lower corners */
+.ck-epod { position: absolute; bottom: 14px; width: 128px; z-index: 2; pointer-events: none; filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); }
+.ck-epod.l { left: 14px; } .ck-epod.r { right: 14px; }
+.ck-select { height: 42px; min-width: 170px; font-size: 15px; }
+.ck-display { overflow: auto; }
+.ck-line .cf-line-t { white-space: nowrap; }

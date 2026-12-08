@@ -54,7 +54,7 @@ export class StatusBar {
       acc?.signedIn && s.get('cloudSave') ? h('span', { class: `sb-ic ${acc.online ? '' : 'dim'}`, title: acc.online ? 'Cloud save on' : 'Cloud save paused (offline)', html: glyph(acc.online ? 'cloudCheck' : 'cloudOff', 22) }) : null,
       acc ? h('span', { class: `sb-ic sb-conn ${acc.status}`, title: { online: `Connected · ${acc.session?.displayName}`, offline: 'Offline mode', signedOut: 'Not signed in' }[acc.status], html: glyph(acc.online ? 'connection' : 'connectionOff', 22) }) : null,
       icon('signal', 22),
-      v ? h('span', { class: 'sb-batt' }, h('span', null, Math.round(v.charge) + '%'), icon('battery', 26)) : null].filter(Boolean));
+      v ? h('span', { class: 'sb-batt' }, h('span', null, Math.round(v.charge) + '%'), icon(v.fuel != null ? 'fuel' : 'battery', v.fuel != null ? 22 : 26)) : null].filter(Boolean));
   }
 }
 

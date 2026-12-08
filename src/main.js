@@ -25,6 +25,7 @@ import { VehicleStage } from './gfx/vehicleStage.js';
 import { Wallpaper } from './gfx/wallpaper.js';
 import { setRendererPreference, getGPU, gpuInfo } from './gfx/gpu.js';
 import { AccountService } from './services/account.js';
+import { EnergyService } from './services/energy.js';
 
 const $ = (id) => document.getElementById(id);
 const bootBar = document.querySelector('#boot .boot-bar i');
@@ -59,6 +60,7 @@ async function boot() {
 
   step(45, 'Starting vehicle services…');
   OS.services.vehicle = new VehicleService();
+  OS.services.energy = new EnergyService();
   OS.services.match = new MatchService();
   OS.services.comms = new CommsService();
   OS.services.nav = new NavService();

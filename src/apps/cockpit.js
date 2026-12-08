@@ -10,6 +10,8 @@ import { h, icon, clear, button, segmented, toggle, slider } from '../os/ui.js';
 import { CLUSTERS, PROFILES } from '../services/clusters.js';
 import { needCoins } from './shared/coins.js';
 import { ClusterGL, clusterReading } from '../gfx/cluster/clusterGL.js';
+import { pod, gaugeState } from './shared/energyGauges.js';
+import { GAUGES } from '../services/energy.js';
 
 const TRANSITION_S = 1.15;
 const cr = (n) => `${Math.round(n).toLocaleString('en-US')} EPC`;
@@ -37,7 +39,8 @@ export default class CockpitApp extends App {
     this.replay = button('Start-up', { variant: 'tonal', small: true, icon: 'refresh', onClick: () => this.slots?.a.boot() });
     const stage = h('div', { class: 'ck-stage' },
       h('div', { class: 'ck-stagebar' }, this.kicker, h('div', { class: 'ck-grow' }), this.modeSeg, this.replay),
-      h('div', { class: 'ck-binnacle' }, this.hero, this.still, this.status));
+      this.binnacle = h('div', { class: 'ck-binnacle' }, this.hero, this.still, this.status));
+    this._pods();
 
     // design strip (static stills keep the GPU on the hero)
     this.cards = CLUSTERS.map((c, i) => h('button', { class: 'ck-card', style: { '--ca': c.accent }, onClick: () => this.show(i) },
@@ -53,12 +56,14 @@ export default class CockpitApp extends App {
     this.root.append(this.bar, h('div', { class: 'ck-body' }, h('div', { class: 'ck-main' }, stage, strip), side));
 
     this.listen('market:changed', () => this.render());
+    this.listen('energy:changed', (e) => { if (e.key === 'pods' || e.key === 'podsOn' || e.key === 'type') { this._pods(); if (this.panel === 'display') this.renderPanel(); } });
+    this.every(500, () => this._podTick());
     this.listen('cockpit:changed', (e) => { if (e.key === 'brightness') this._bright(); else this.render(); });
     this.render(); this._bright();
     this.loop((dt) => this.frame(dt));
     // defer the typeface bake + shader compile until the window has animated in
     setTimeout(() => this.boot(), 120);
-    if (intent?.theme != null) this.onIntent(intent);
+    if (intent?.theme != null || intent?.panel) this.onIntent(intent);
   }
   onIntent(it) { if (Number.isInteger(it?.theme)) this.show(it.theme); if (it?.panel) { this.panel = it.panel; this.tabs.set(it.panel); this.renderPanel(); } }
   onDestroy() { if (this.slots) { ClusterGL.release(this.slots.a); ClusterGL.release(this.slots.b); } }
@@ -152,8 +157,29 @@ export default class CockpitApp extends App {
       button('Replay start-up', { variant: 'tonal', icon: 'refresh', small: true, onClick: () => this.slots?.a.boot() }),
       h('div', { class: 'ck-h' }, 'Brightness'),
       slider({ label: 'Cluster brightness', min: 30, max: 100, step: 1, value: C.get('brightness'), unit: '%', onInput: (v) => C.set('brightness', v) }),
+      ...this._energyPanel(),
       h('div', { class: 'ck-grow' }),
       h('div', { class: 'cf-note' }, 'Units follow Settings · Units & region. Telemetry comes from the vehicle bus in Live mode.'));
+  }
+  /** Digital energy pods (Energy app gauges) at the binnacle's lower corners. */
+  _pods() {
+    const E = OS.services.energy; if (!this.binnacle || !E) return;
+    this.binnacle.querySelectorAll('.ck-epod').forEach((e) => e.remove());
+    this.epods = [];
+    if (!E.get('podsOn')) return;
+    E.get('pods').slice(0, 2).forEach((k, i) => { const p = pod(k, { label: false, cls: `ck-epod ${i ? 'r' : 'l'}` }); this.epods.push(p); this.binnacle.append(p); });
+    this._podTick();
+  }
+  _podTick() { if (!this.epods?.length) return; const st = gaugeState(); this.epods.forEach((p) => p.update(st)); }
+  _energyPanel() {
+    const E = OS.services.energy, pods = E.get('pods');
+    const sel = (slot) => h('select', { class: 'field ck-select', onchange: (e) => { const p = [...E.get('pods')]; p[slot] = e.target.value; E.setPods(p.filter(Boolean)); } },
+      h('option', { value: '' }, 'None'), ...GAUGES.map((g) => h('option', { value: g.id, selected: pods[slot] === g.id }, g.name)));
+    const line = (t, s, ctl) => h('div', { class: 'ck-line' }, h('div', null, h('div', { class: 'cf-line-t' }, t), s ? h('div', { class: 'cf-line-s' }, s) : null), ctl);
+    return [h('div', { class: 'ck-h' }, 'Energy gauges'),
+      line('Show energy pods', `${E.spec.long} · digital pods in the cluster corners`, toggle(E.get('podsOn'), (v) => E.set('podsOn', v))),
+      line('Left pod', null, sel(0)), line('Right pod', null, sel(1)),
+      button('Manage fuel & charge', { variant: 'tonal', icon: 'bolt', small: true, onClick: () => OS.launch('energy') })];
   }
   _bright() { const b = this.C.get('brightness') / 100; this.hero.style.filter = this.still.style.filter = b < 1 ? `brightness(${b})` : ''; }
 

@@ -171,7 +171,7 @@ export class Shade {
     const v = OS.services.vehicle?.telemetry; if (!v || !this.vehEl) return;
     const S = OS.settings, item = (k, val, unit) => h('div', { class: 'sh-vi' }, h('span', { class: 'kv-k' }, k), h('b', { class: 'big-num' }, val, unit ? h('small', null, unit) : null));
     clear(this.vehEl).append(
-      item('Battery', Math.round(v.charge), '%'),
+      item(v.fuel != null ? 'Fuel' : 'Battery', Math.round(v.charge), '%'),
       item('Range', S.dist(v.range * 1000).split(' ')[0], S.dist(v.range * 1000).split(' ')[1]),
       item('Cabin', S.temp(Math.round(v.cabinTemp ?? 21)).replace(/°.*/, ''), S.temp(Math.round(v.cabinTemp ?? 21)).replace(/^-?\d+/, '')),
       item('Tyres', S.pressure(v.tires?.[0]?.pressure ?? 230, false), S.pressureUnitLabel()));

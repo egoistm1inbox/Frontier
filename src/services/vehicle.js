@@ -42,8 +42,9 @@ export function setPartMods(m) { PART_MODS = { power: 0, weight: 0, grip: 0, bra
 
 export function computeStats(c) {
   const s = c.suspension, d = c.drivetrain, g = c.gearbox, t = c.tires, b = c.brakes, a = c.aero, e = c.engine, P = PART_MODS;
-  const powerKw = 560 * MAP[e.map] * (1 + (e.boost - 1.2) * 0.4) * (e.revLimit / 8200) ** 0.3 * (1 + P.power);
-  const weight = 1460 + (a.wing ? 9 : 0) + (d.layout === 'AWD' ? 35 : 0) + (g.type === 'manual' ? -12 : 0) + P.weight;
+  const pt = OS.services?.energy?.spec; // powertrain from the Energy app: power and battery/tank mass
+  const powerKw = (pt?.kw || 560) * MAP[e.map] * (1 + (e.boost - 1.2) * 0.4) * (e.revLimit / 8200) ** 0.3 * (1 + P.power);
+  const weight = 1460 + ({ diesel: 40, hybrid: 150, electric: 230 }[pt?.id] || 0) + (a.wing ? 9 : 0) + (d.layout === 'AWD' ? 35 : 0) + (g.type === 'manual' ? -12 : 0) + P.weight;
   const avgW = (t.widthFront + t.widthRear) / 2;
   const pressF = (p) => 1 - Math.abs(p - 215) / 520;
   const downforce = (a.front * 0.6 + (a.wing ? a.rear : 0) * 0.9) / 100 + P.downforce; // 0..1.5
@@ -161,8 +162,8 @@ export class VehicleService {
     });
     T.coolant += ((88 + T.throttle * 8) - T.coolant) * 0.01;
     T.odometer += (nv * dt) / 1000;
-    T.charge = Math.max(5, T.charge - nv * dt * 0.00009 * (OS.settings.get('ecoMode') ? 0.8 : 1));
-    T.range = T.charge * 5.1;
+    if (OS.services.energy) OS.services.energy.consume(nv * dt, dt, T); // fuel / battery, range (energy service)
+    else { T.charge = Math.max(5, T.charge - nv * dt * 0.00009); T.range = T.charge * 5.1; }
     T.outsideTemp = 24 + Math.sin(now / 600000) * 1.5;
     if (Math.random() < 0.01) OS.storage.set('vehicle.odo', T.odometer);
     OS.bus.emit('vehicle:telemetry', T);

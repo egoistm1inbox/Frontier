@@ -60,7 +60,9 @@ export default class SettingsApp extends App {
       h('button', { class: `rail-item ${p.id === this.page ? 'on' : ''}`, onClick: () => this.go(p.id) }, icon(p.icon, 26), p.title)),
     OS.settings.get('developer') ? h('button', { class: `rail-item ${this.page === 'dev' ? 'on' : ''}`, onClick: () => this.go('dev') }, icon('code', 26), 'Developer options') : null);
   }
+  onDestroy() { this._badge?.destroy(); }
   go(id) {
+    if (id !== 'stats' && id !== 'profile') { this._badge?.destroy(); this._badge = null; }
     this.page = id;
     this._renderRail();
     const meta = PAGES.find((p) => p.id === id) || { title: 'Developer options' };
@@ -87,6 +89,7 @@ export default class SettingsApp extends App {
     const A = OS.services.account; if (!A) return;
     this.root.querySelectorAll('[data-live="ping"]').forEach((e) => { e.textContent = A.online ? `${A.ping()} ms` : '—'; });
     this.root.querySelectorAll('[data-live="expiry"]').forEach((e) => { const s = A.session; if (!s) return; const m = Math.max(0, Math.round((s.expiresAt - Date.now()) / 60000)); e.textContent = `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min · refreshes automatically`; });
+    this.root.querySelectorAll('[data-live="clock"]').forEach((e) => { e.textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); });
     this.root.querySelectorAll('[data-live="sync"]').forEach((e) => { e.textContent = A.lastSync ? `Last synced ${timeAgo(A.lastSync)}` : 'Not synced yet'; });
   }
   _connCard() {
@@ -294,38 +297,105 @@ export default class SettingsApp extends App {
         button('Sign out and forget this device', { variant: 'text', icon: 'trash', onClick: async () => { if (await OS.ui.confirm('Forget this device?', 'Signs out and deletes the remembered sign-in, so the next sign-in needs your Epic credentials.', 'Forget', true)) A.signOut({ forget: true }); } })));
   }
   p_stats(S) {
-    const A = OS.services.account, st = A.stats(), R = st.rank;
-    const canvas = h('canvas', { class: 'rk-canvas' });
-    let preview = null;
-    const name = h('h2', { class: 'rk-name' }), sub = h('div', { class: 'rk-sub' }), xpFill = h('i'), xpTxt = h('span'), back = h('button', { class: 'rk-back', onClick: () => show(null) }, icon('undo', 18), 'Back to my rank');
-    const ladder = h('div', { class: 'rk-ladder' });
+    const A = OS.services.account, st = A.stats(), R = st.rank, s = A.session;
+    const f = (n) => Math.round(n).toLocaleString();
+    const lap = (t) => t >= 999 ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
+    const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+    const COL = { win: '#e6b416', podium: '#ea6c35', top5: '#2bb35c', points: '#1ea6e0', poles: '#d457b4', fastest: '#7a55e0', finish: '#5b5c61', dnf: '#e0475a' };
+    const LBL = { win: 'Wins', podium: '2nd – 3rd', top5: '4th – 5th', points: 'Points', poles: 'Poles', fastest: 'Fastest laps', finish: 'Finished', dnf: 'DNF' };
+    const when = (ts) => { const d = new Date(ts), today = new Date(), y = new Date(Date.now() - 86400000);
+      const t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      return d.toDateString() === today.toDateString() ? `Today, ${t}` : d.toDateString() === y.toDateString() ? `Yesterday, ${t}` : `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${t}`; };
+    const card = (cls, ...kids) => h('div', { class: `sd-card ${cls}` }, ...kids);
+
+    // --- profile card
+    const now = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const reg = A.region();
+    const timeline = st.log.slice(0, 22).reverse();
+    const profile = card('sd-profile',
+      h('div', { class: 'sd-who' }, avatar(s ? s.displayName : S.get('driverName'), 104, s ? '#e8899a' : null),
+        h('div', null, h('h2', null, s ? s.displayName : S.get('driverName')), h('div', { class: 'sd-mail' }, s ? (s.email || `${s.linked[0] || 'Platform'} account`) : 'Guest driver · not signed in'))),
+      h('div', { class: 'sd-facts' },
+        h('div', { class: 'sd-fact' }, h('span', { class: 'sd-logo epic' }, 'E'), h('b', null, s ? (s.epicId ? 'Epic Games' : (s.linked[0] || 'Connect')) : 'Offline profile')),
+        h('div', { class: 'sd-fact' }, icon('location', 26), h('b', { dataset: { live: 'clock' } }, now), h('span', null, ` in ${reg.name}${s ? `, ${s.country}` : ''}`)),
+        h('div', { class: 'sd-fact' }, icon('trophy', 26), h('b', null, f(st.xp)), h('span', null, ` XP · ${R.name}`))),
+      timeline.length ? h('div', { class: 'sd-pills', title: 'Last races, oldest → newest' }, ...timeline.map((r) => h('i', { class: r.dur < 230 ? 'dot' : '', style: { flexGrow: r.dur < 230 ? 0 : Math.round(r.dur / 60), background: COL[r.cls] }, title: `${r.map} · ${r.dnf ? 'DNF' : `P${r.position}`}` })))
+        : h('div', { class: 'sd-empty' }, s ? 'No races yet' : button('Sign in to sync your career', { small: true, icon: 'person', onClick: () => this.go('profile') })));
+
+    // --- sessions card (filtered by the selected stat card)
+    const filt = this._sdSel || 'podium';
+    const pick = { win: (r) => r.position === 1 && !r.dnf, podium: (r) => r.position <= 3 && !r.dnf, sr: () => true }[filt];
+    const last = st.log[0], rows = st.log.filter(pick).slice(0, 3);
+    const sessions = card('sd-sessions',
+      h('div', { class: 'sd-h' }, 'Last race'),
+      last ? h('div', { class: 'sd-line' }, icon('globe', 26), h('span', null, `${last.map} · ${last.mode}`), h('em', null, `${timeAgo(last.ts)} ago`)) : h('div', { class: 'sd-line muted' }, 'No races yet'),
+      h('div', { class: 'sd-h' }, { win: 'Last wins', podium: 'Last podiums', sr: 'Last sessions' }[filt]),
+      ...(rows.length ? rows.map((r) => h('div', { class: 'sd-line sd-sess' }, h('span', { class: 'sd-play' }, icon('play', 14)), h('span', null, when(r.ts)),
+        h('em', null, `${r.dnf ? 'DNF' : `P${r.position} of ${r.of}`} • ${mmss(r.dur)}`))) : [h('div', { class: 'sd-line muted' }, 'Nothing here yet')]));
+
+    // --- legend
+    const B = st.breakdown;
+    const legend = card('sd-legend', ...['win', 'podium', 'top5', 'points', 'poles', 'fastest', 'finish', 'dnf'].map((k) =>
+      h('div', { class: 'sd-leg' }, h('i', { style: { background: COL[k] } }), h('span', null, LBL[k]), h('b', null, f(B[k] || 0)))));
+
+    // --- stat cards
+    const spark = (vals) => { const m = Math.max(1, ...vals); return h('div', { class: 'sd-spark' }, ...vals.map((v, i) => h('i', { style: { height: `${Math.max(12, (v / m) * 100)}%`, opacity: 0.35 + (i / vals.length) * 0.65 } }))); };
+    const recent = st.log.slice(0, 9).reverse();
+    const stat = (id, label, color, delta, big, sub, vals) => h('button', { class: `sd-stat ${filt === id ? 'on' : ''}`, onClick: () => { this._sdSel = id; this._refresh(); } },
+      h('div', { class: 'sd-stat-t' }, h('i', { style: { background: color } }), label),
+      h('div', { class: `sd-delta ${delta < 0 ? 'neg' : ''}` }, `${delta < 0 ? '−' : '+'}${Math.abs(delta)}`),
+      h('b', null, big), h('div', { class: 'sd-stat-f' }, h('span', null, sub), spark(vals)));
+    const stats = [
+      stat('win', 'Wins', COL.win, st.week.wins, f(st.wins), `${(st.winRate * 100).toFixed(1)}%`, recent.map((r) => (r.position === 1 ? 3 : 1))),
+      stat('podium', 'Podiums', COL.podium, st.week.podiums, f(st.podiums), `${st.races ? ((st.podiums / st.races) * 100).toFixed(0) : 0}%`, recent.map((r) => Math.max(1, (r.of || 8) - r.position + 1))),
+      stat('sr', 'Safety rating', COL.points, st.week.sr, f(st.rating), 'SR', recent.map((r) => Math.max(1, 20 + (r.delta || 0)))),
+    ];
+
+    // --- connect rows (EOS account linking)
+    const LOGO = { steam: ['#1b2838', 'S'], psn: ['#0070d1', 'P'], xbl: ['#107c10', 'X'], nintendo: ['#e60012', 'N'] };
+    const connect = card('sd-connect', ...['steam', 'psn', 'xbl', 'nintendo'].map((id) => {
+      const P = { steam: 'Steam', psn: 'PlayStation Network', xbl: 'Xbox network', nintendo: 'Nintendo Account' }[id];
+      const linked = s?.linked.includes(P);
+      return h('button', { class: 'sd-conn', onClick: async () => {
+        if (!s) { this.go('profile'); return; }
+        if (linked) { if (await OS.ui.confirm(`Unlink ${P}?`, 'You can link it again at any time.', 'Unlink')) A.unlink(id); } else { A.link(id); OS.ui.toast(`${P} linked`); }
+      } }, h('span', { class: 'sd-logo', style: { background: LOGO[id][0] } }, LOGO[id][1]), h('b', null, P.replace(' Network', '').replace(' network', '').replace(' Account', '')),
+        h('span', { class: `sd-conn-a ${linked ? 'ok' : ''}` }, linked ? 'Linked' : 'Connect', icon(linked ? 'check' : 'forward', 18)));
+    }));
+
+    // --- rank card with the 3D badge
+    const canvas = h('canvas', { class: 'sd-badge' });
+    const rname = h('b', { class: 'sd-rank-n' }, R.name), rsub = h('span', { class: 'sd-rank-s' });
+    const dots = h('div', { class: 'sd-tiers' });
     const show = (tier) => {
-      preview = tier;
       const t = tier ?? R.tier;
       this._badge?.set({ tier: t, progress: tier == null ? R.progress : 0 });
-      name.textContent = RANKS[t].name;
-      sub.textContent = tier == null ? `Rank ${t} of ${RANKS.length - 1}${A.signedIn ? '' : ' · guest'}` : `Preview · from ${RANKS[t].xp.toLocaleString()} XP`;
-      xpFill.style.width = (tier == null ? R.progress * 100 : t / (RANKS.length - 1) * 100) + '%';
-      xpTxt.textContent = tier == null ? (R.next ? `${st.xp.toLocaleString()} XP · ${R.toNext.toLocaleString()} to ${R.next.name}` : `${st.xp.toLocaleString()} XP · top rank`) : `${RANKS[t].xp.toLocaleString()} XP`;
-      back.style.display = tier == null ? 'none' : '';
-      [...ladder.children].forEach((b, i) => { b.classList.toggle('on', i === t); b.classList.toggle('mine', i === R.tier); b.classList.toggle('done', i < R.tier); });
+      rname.textContent = RANKS[t].name;
+      rsub.textContent = tier == null ? (R.next ? `${f(R.toNext)} XP to ${R.next.name}` : 'Top rank') : `Preview · from ${f(RANKS[t].xp)} XP`;
+      [...dots.children].forEach((d, i) => { d.classList.toggle('on', i === t); d.classList.toggle('done', i <= R.tier); });
     };
-    ladder.append(...RANKS.map((r, i) => h('button', { class: 'rk-step', title: `Preview ${r.name}`, onClick: () => show(i === R.tier && preview != null ? null : i) }, h('b', null, String(i)), h('span', null, r.name))));
+    dots.append(...RANKS.map((r, i) => h('button', { title: r.name, onClick: () => show(i === R.tier ? null : i) }, String(i))));
     requestAnimationFrame(() => { this._badge?.destroy(); this._badge = new RankBadge(canvas, { tier: R.tier, progress: R.progress }); show(null); });
-    const f = (n) => n.toLocaleString();
-    const lap = (t) => t >= 999 ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
-    const tiles = [['flag', 'Races', f(st.races)], ['trophy', 'Wins', f(st.wins)], ['star', 'Podiums', f(st.podiums)], ['chart', 'Win rate', `${(st.winRate * 100).toFixed(1)}%`], ['target', 'Poles', f(st.poles)], ['timer', 'Fastest laps', f(st.fastest)],
-      ['route', 'Distance', S.dist ? S.dist(st.km * 1000) : `${f(st.km)} km`], ['clock', 'Time driven', `${f(st.hours)} h`], ['gauge', 'Top speed', S.speed ? S.speed(st.topSpeed) : `${st.topSpeed} km/h`], ['shield', 'Safety rating', f(st.rating)], ['bolt', 'Best lap', lap(st.best)], ['fire', 'Win streak', f(st.streak)]];
-    return this.page_(
-      h('div', { class: 'rk-top' },
-        h('div', { class: 'rk-stage' }, canvas, h('div', { class: 'rk-hint' }, icon('refresh', 16), 'Drag to rotate · double-click to reset')),
-        h('div', { class: 'rk-info' },
-          h('div', { class: 'rk-kicker' }, A.signedIn ? `${A.session.displayName} · Frontier Online` : 'Guest driver'), name, sub,
-          h('div', { class: 'rk-xp' }, h('div', { class: 'rk-xpbar' }, xpFill), xpTxt), back,
-          h('div', { class: 'rk-k' }, 'Ranks · tap to preview the badge'), ladder,
-          A.signedIn ? null : h('div', { class: 'rk-cta' }, icon('info', 18), h('span', null, 'Sign in to sync your career and rank across vehicles.'), button('Sign in', { small: true, onClick: () => this.go('profile') })))),
-      section('Career', h('div', { class: 'rk-grid' }, ...tiles.map(([ic, t, v]) => h('div', { class: 'rk-tile' }, icon(ic, 22), h('b', null, v), h('span', null, t))))),
-      section('Recent races', ...(st.recent.length ? st.recent.map((r) => row({ icon: 'flag', title: `P${r.position} of ${r.of} · ${r.map}`, subtitle: `${r.mode} · best lap ${lap(r.bestLap)} · ${timeAgo(r.ts)}`, trailing: h('span', { class: `rk-delta ${r.delta >= 0 ? 'up' : 'down'}` }, `${r.delta >= 0 ? '+' : ''}${r.delta} SR`) })) : [h('div', { class: 'set-none' }, 'No races on this vehicle yet. Find a match in Game Center.')])));
+    const rank = card('sd-rank',
+      h('div', { class: 'sd-rank-h' }, h('span', { class: 'sd-logo rk' }, icon('trophy', 18)), h('b', null, 'Driver rank')),
+      h('div', { class: 'sd-badge-wrap' }, canvas), rname,
+      h('div', { class: 'sd-xp' }, h('i', { style: { width: `${R.progress * 100}%` } })), rsub, dots,
+      h('div', { class: 'sd-hint' }, 'Drag the badge to rotate · tap a number to preview'));
+
+    // --- career card
+    const kv = (ic, label, v) => h('div', { class: 'sd-kv' }, icon(ic, 24), h('div', null, h('b', null, v), h('span', null, label)));
+    const career = card('sd-career', h('div', { class: 'sd-card-h' }, icon('flag', 22), h('b', null, 'Career')),
+      h('div', { class: 'sd-kvs' }, kv('flag', 'Races', f(st.races)), kv('route', 'Distance', S.dist(st.km * 1000)), kv('clock', 'Time driven', `${f(st.hours)} h`),
+        kv('gauge', 'Top speed', S.speed(st.topSpeed)), kv('timer', 'Best lap', lap(st.best)), kv('fire', 'Win streak', f(st.streak))));
+    const energy = OS.services.energy;
+    const garage = card('sd-career', h('div', { class: 'sd-card-h' }, icon('car', 22), h('b', null, OS.services.vehicle.config.name || 'Vehicle'), h('button', { class: 'sd-more', onClick: () => OS.launch('energy') }, 'Energy', icon('forward', 16))),
+      h('div', { class: 'sd-kvs' }, kv('bolt', 'Powertrain', energy ? energy.spec.name : '—'), kv(energy?.hasTank ? 'fuel' : 'battery', energy?.hasTank ? 'Fuel' : 'Charge', `${Math.round((energy?.level ?? 0.8) * 100)}%`),
+        kv('route', 'Range', S.dist((energy?.range().total ?? 400) * 1000)), kv('gauge', 'Odometer', S.dist(OS.services.vehicle.telemetry.odometer * 1000))));
+
+    return h('div', { class: 'set-page wide sd' },
+      h('div', { class: 'sd-row2' }, profile, sessions),
+      h('div', { class: 'sd-mid' }, legend, ...stats, connect, rank),
+      h('div', { class: 'sd-row2' }, career, garage));
   }
   p_system(S) {
     let taps = 0;

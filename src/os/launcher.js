@@ -46,7 +46,7 @@ export class Launcher {
     const d = S.date(now, { weekday: 'short', day: 'numeric', month: 'long' }); if (this.clockDate.textContent !== d) this.clockDate.textContent = d;
     const v = OS.services.vehicle?.telemetry;
     if (v && (meta || !this.clockMeta.childElementCount || now.getSeconds() % 10 === 0)) {
-      clear(this.clockMeta).append(h('span', null, icon('sun', 22), S.temp(v.outsideTemp)), h('span', null, icon('battery', 24), `${Math.round(v.charge)}% · ${S.dist(v.range * 1000)}`));
+      clear(this.clockMeta).append(h('span', null, icon('sun', 22), S.temp(v.outsideTemp)), h('span', null, icon(v.fuel != null ? 'fuel' : 'battery', 24), `${Math.round(v.charge)}% · ${S.dist(v.range * 1000)}`));
     }
   }
 
