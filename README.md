@@ -120,18 +120,17 @@ The real-money wallet, kept separate from Exchange (Exchange only trades in-game
 - **Convert.** Funds go one way into Credits, Epiccoin, Pigment or Voltcoin. The rate is $1 = 1,000 CR, plus the card bonus.
 - **One membership card per player.** Each card is a one-time lifetime purchase. Upgrading charges only the difference (Aurum $1 → Iridium $5 = **$4**). Cards never downgrade, and you keep every lower card's unlocks.
 
-| Card | Tier | Price | Daily rewards | Conversion bonus | Unlocks |
-|---|---|---|---|---|---|
-| **Carbon** (carbon-fibre weave) | Free | $0 | ×1 | — | Daily rewards and free currency for everyone |
-| **Titanium** (brushed titanium) | Standard | $0.50 | ×1.5 | +5% | Car *Vanta GT·Ti*, level *Granite Pass*, member-only lobbies |
-| **Aurum** (grained gold) | Gold | $1.00 | ×2 | +10% | **Magazines in Marketplace**, car *Sovereign V12 Aurum*, level *Gilded Canyon* |
-| **Iridium** (gloss black, iridescent) | Platinum | $5.00 | ×3 | +20% | **Sneak peeks**, early access (*Inverted Reef*), car *Hyperion IR*, level *Aurora Ring*, priority matchmaking |
+| Card | Tier | Price | Conversion bonus | Unlocks |
+|---|---|---|---|---|
+| **Carbon** (carbon-fibre weave) | Free | $0 | — | Funds, conversions, standard cars and levels |
+| **Titanium** (brushed titanium) | Standard | $0.50 | +5% | Car *Vanta GT·Ti*, level *Granite Pass*, member-only lobbies |
+| **Aurum** (grained gold) | Gold | $1.00 | +10% | **Magazines in Marketplace**, car *Sovereign V12 Aurum*, level *Gilded Canyon* |
+| **Iridium** (gloss black, iridescent) | Platinum | $5.00 | +20% | Early access (*Inverted Reef*), car *Hyperion IR*, level *Aurora Ring*, priority matchmaking |
 
 - **Prices and gates.** Edit them in `TIERS` and `GATES`.
 - **Content locks.** Marketplace locks magazines below Aurum, showing a banner and a "card needed" dialog that opens Wallet. `market.buy` enforces it as well.
 - **Entitlements.** The game reads them from `finance.entitlements()`, or the `finance:card` event (car, level and feature IDs).
-- **Daily rewards.** One claim per day, and a 7-day streak grows the reward (day 7 adds Pigment and Voltcoin). The card multiplier applies, and missing a day restarts the streak.
-- **The app.** The card stands on a lit pedestal and tilts with the pointer; tap any card to preview it there. The Funds panel shows your coin balances. Tabs: Overview (daily reward, unlocks, content access), Cards, Rewards, Sneak peeks (blurred until Iridium), Activity.
+- **The app.** It is kept simple. The card stands straight on a lit pedestal; tap a card in the list to preview it there. The Funds panel has *Add funds*, *Convert* and your coin balances. There are two tabs: **Cards** (compare and upgrade) and **History** (top-ups, card purchases, conversions). Daily rewards and sneak peeks are still in `services/finance.js`, but the app doesn't show them.
 
 ## Energy — fuel type, fuel & charge (`src/apps/energy.js`, `src/services/energy.js`)
 

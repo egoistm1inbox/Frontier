@@ -5,9 +5,9 @@
 //   · Card    — one membership card per player, bought once (lifetime, no subscription):
 //                 Carbon (free) → Titanium → Aurum → Iridium
 //               Upgrading costs only the difference to what was already paid (Aurum $1 → Iridium $5 = $4).
-//               Cards never downgrade. Each card unlocks content (magazines from Aurum, sneak peeks from
-//               Iridium), exclusive cars and levels, bigger daily rewards and conversion bonuses.
-//   · Daily   — everyone, including free Carbon members, claims a daily reward; a 7-day streak grows it.
+//               Cards never downgrade. Each card unlocks content (magazines from Aurum), exclusive cars
+//               and levels, and conversion bonuses.
+//   · (Daily rewards and sneak peeks are kept in the service but not shown in the app.)
 // Money is stored in cents. Events on OS.bus: finance:changed {what}
 import { OS } from '../os/system.js';
 
@@ -22,17 +22,17 @@ export const CR_PER_USD = 1000;
  */
 export const TIERS = [
   { id: 'carbon', rank: 0, name: 'Carbon', kicker: 'Free', price: 0, sku: null, mult: 1, bonus: 0,
-    color: '#8b9099', glow: '#5d6470', blurb: 'Every driver starts here. Daily rewards and free currency, no purchase needed.',
-    perks: ['Daily rewards with a 7-day streak', 'Free currency every day', 'Convert funds to in-game currency', 'Standard cars and levels'] },
+    color: '#8b9099', glow: '#5d6470', blurb: 'Every driver starts here. No purchase needed.',
+    perks: ['Convert funds to in-game currency', 'Standard cars and levels', 'Upgrade any time, pay only the difference'] },
   { id: 'titanium', rank: 1, name: 'Titanium', kicker: 'Standard', price: 50, sku: 'card_titanium', mult: 1.5, bonus: 0.05,
-    color: '#a9b4c2', glow: '#6f86a6', blurb: 'Brushed titanium. Your first exclusive car and level, 1.5× daily rewards.',
-    perks: ['1.5× daily rewards', '+5% bonus currency on conversions', 'Member-only lobbies'] },
+    color: '#a9b4c2', glow: '#6f86a6', blurb: 'Brushed titanium. Your first exclusive car and level.',
+    perks: ['+5% bonus currency on conversions', 'Member-only lobbies'] },
   { id: 'aurum', rank: 2, name: 'Aurum', kicker: 'Gold', price: 100, sku: 'card_aurum', mult: 2, bonus: 0.10,
-    color: '#e7b84a', glow: '#d08a1c', blurb: 'Solid gold finish. Unlocks Magazines in Marketplace, 2× daily rewards.',
-    perks: ['Magazines in Marketplace', '2× daily rewards', '+10% bonus currency on conversions'] },
+    color: '#e7b84a', glow: '#d08a1c', blurb: 'Solid gold finish. Unlocks Magazines in Marketplace.',
+    perks: ['Magazines in Marketplace', '+10% bonus currency on conversions'] },
   { id: 'iridium', rank: 3, name: 'Iridium', kicker: 'Platinum', price: 500, sku: 'card_iridium', mult: 3, bonus: 0.20,
-    color: '#b9a8ff', glow: '#6d7dff', blurb: 'Rarer than platinum. Sneak peeks, early access and 3× daily rewards.',
-    perks: ['Sneak peeks of upcoming content', 'Early access to new levels', '3× daily rewards', '+20% bonus currency on conversions', 'Priority matchmaking'] },
+    color: '#b9a8ff', glow: '#6d7dff', blurb: 'Rarer than platinum. Early access to new levels and the biggest bonus.',
+    perks: ['Early access to new levels', '+20% bonus currency on conversions', 'Priority matchmaking'] },
 ];
 export const TIER = Object.fromEntries(TIERS.map((t) => [t.id, t]));
 

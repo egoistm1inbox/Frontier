@@ -1,39 +1,36 @@
 // Wallet (Frontier Pay) — the real-money side of the game, separate from Exchange:
-//   · the membership card on a lit pedestal (drag/hover to tilt), one card per player
+//   · the membership card standing straight on a lit pedestal, one card per player
 //   · Funds in USD: Add funds → Xsolla Pay Station (simulated until the SDK is configured)
 //   · Convert funds → Credits / Epiccoin / Pigment / Voltcoin, with the card's bonus
 //   · Cards: Carbon (free) · Titanium · Aurum · Iridium — bought once, upgraded by paying the difference
-//   · Rewards: daily reward calendar with a 7-day streak (free for everyone, multiplied by the card)
-//   · Sneak peeks (Iridium) and Activity
-// C++ port: FinanceActivity — CardStage + FundsPanel + Tabs(Overview, Cards, Rewards, SneakPeeks, Activity).
+//   · History of top-ups, card purchases and conversions
+// C++ port: FinanceActivity — CardStage + FundsPanel + Tabs(Cards, History).
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, clear, segmented, timeAgo } from '../os/ui.js';
-import { TIERS, TIER, UNLOCKS, SNEAKS, PACKS, DAILY, GATES, CR_PER_USD, usd } from '../services/finance.js';
+import { TIERS, TIER, UNLOCKS, PACKS, CR_PER_USD, usd } from '../services/finance.js';
 import { COIN, coinSvg, fmtSmart } from '../services/wallet.js';
 import { memberCard, MARK } from './shared/memberCard.js';
 
-const TABS = [{ value: 'overview', label: 'Overview' }, { value: 'cards', label: 'Cards' }, { value: 'rewards', label: 'Rewards' }, { value: 'peeks', label: 'Sneak peeks' }, { value: 'activity', label: 'Activity' }];
+const TABS = [{ value: 'cards', label: 'Cards' }, { value: 'activity', label: 'History' }];
 const CONVERT_TO = ['CR', 'EPC', 'PGM', 'VLT'];
-const FEATURE_LABEL = { memberLobbies: 'Member-only lobbies', magazines: 'Magazines in Marketplace', sneakpeeks: 'Sneak peeks', earlyAccess: 'Early access levels', priorityQueue: 'Priority matchmaking' };
 const btn = (label, cls, onClick, ic) => h('button', { class: `fn-btn ${cls || ''}`, onClick }, ic ? icon(ic, 22) : null, h('span', null, label));
 const holderName = () => OS.services.account?.session?.displayName || OS.settings.get('driverName') || 'Driver';
 const money = (c) => { const s = usd(c), i = s.lastIndexOf('.'); return h('span', { class: 'fn-money' }, s.slice(0, i), h('em', null, s.slice(i))); };
-const untilMidnight = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); const s = Math.max(0, (m - n) / 1000); return `${Math.floor(s / 3600)}h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}m`; };
 
 export default class FinanceApp extends App {
   onCreate(intent) {
     useCss('finance');
     this.F = OS.services.finance; this.X = OS.services.xsolla; this.W = OS.services.wallet;
-    this.tab = TABS.some((t) => t.value === intent?.tab) ? intent.tab : 'overview';
+    this.tab = TABS.some((t) => t.value === intent?.tab) ? intent.tab : 'cards';
     this.preview = null;
 
     this.xs = h('button', { class: 'fn-xs', onClick: () => this.xsollaInfo() });
-    this.bar = appBar({ title: 'Wallet', subtitle: 'Frontier Pay · funds, card and rewards', onBack: () => OS.wm.back(), actions: [this.xs] });
+    this.bar = appBar({ title: 'Wallet', subtitle: 'Frontier Pay · funds and card', onBack: () => OS.wm.back(), actions: [this.xs] });
 
     // ---- card stage
     this.stage = h('div', { class: 'fn-stage' });
-    this.card = memberCard(this.F.card, { width: 560, holder: holderName(), last4: this.F.last4, since: this.F.cardSince, tilt: this.stage });
+    this.card = memberCard(this.F.card, { width: 560, holder: holderName(), last4: this.F.last4, since: this.F.cardSince, tilt: false });
     this.stageTag = h('div', { class: 'fn-stag' });
     this.stage.append(h('i', { class: 'fn-rings' }), h('i', { class: 'fn-glow' }), this.stageTag,
       h('div', { class: 'fn-float' }, this.card),
@@ -53,7 +50,6 @@ export default class FinanceApp extends App {
     this.listen('market:changed', () => this.renderFunds());
     this.listen('xsolla:config', () => this.renderXs());
     this.listen('settings:driverName', () => this.card.setHolder(holderName()));
-    this.every(30000, () => { if (this.tab === 'rewards' || this.tab === 'overview') this.renderPane(); });
     this.render();
     this.onIntent(intent);
   }
@@ -82,7 +78,7 @@ export default class FinanceApp extends App {
     const cost = F.upgradeCost(id);
     const actions = mine
       ? [F.tier.rank < 3 ? btn(`Upgrade to ${TIERS[F.tier.rank + 1].name} · ${usd(F.upgradeCost(TIERS[F.tier.rank + 1].id))}`, 'white', () => this.upgrade(TIERS[F.tier.rank + 1].id), 'arrowUpRight') : h('span', { class: 'fn-top' }, icon('starFill', 20), 'Highest card'),
-        btn('Compare cards', 'soft', () => { this.tab = 'cards'; this.tabs.set('cards'); this.renderPane(); }, 'list')]
+        btn('History', 'soft', () => { this.tab = 'activity'; this.tabs.set('activity'); this.renderPane(); }, 'list')]
       : [cost != null ? btn(`${F.tier.rank ? 'Upgrade' : 'Get'} ${t.name} · ${usd(cost)}`, 'white', () => this.upgrade(id), 'arrowUpRight') : h('span', { class: 'fn-top' }, icon('check', 20), `Your ${F.tier.name} card already includes this`),
         btn('Back to my card', 'soft', () => this.setPreview(null), 'back')];
     clear(this.cinfo).append(
@@ -108,41 +104,9 @@ export default class FinanceApp extends App {
   /* ---------------------------------------------------------------- panes */
   renderPane() {
     const sc = this.pane.scrollTop;
-    clear(this.pane).append(({ overview: () => this.paneOverview(), cards: () => this.paneCards(), rewards: () => this.paneRewards(), peeks: () => this.panePeeks(), activity: () => this.paneActivity() })[this.tab]());
+    clear(this.pane).append(this.tab === 'activity' ? this.paneActivity() : this.paneCards());
     this.pane.scrollTop = sc;
   }
-  sec(title, sub, ...kids) { return h('section', { class: 'fn-sec' }, h('div', { class: 'fn-sec-h' }, h('b', null, title), sub ? h('span', null, sub) : null), ...kids); }
-
-  dailyBox(compact) {
-    const d = this.F.daily(), r = d.reward;
-    return h('div', { class: `fn-daily ${d.claimed ? 'done' : ''} ${compact ? 'compact' : ''}` },
-      h('div', { class: 'fn-d-ic' }, icon(d.claimed ? 'check' : 'sparkle', 30)),
-      h('div', { class: 'fn-d-t' }, h('b', null, d.claimed ? 'Today\u2019s reward claimed' : `Day ${d.day} reward ready`),
-        h('span', null, d.claimed ? `Next reward in ${untilMidnight()} · streak ${d.streak} day${d.streak === 1 ? '' : 's'}` : `${d.broke ? 'Streak reset · ' : d.streak ? `Streak ${d.streak} · ` : ''}${Object.entries(r).map(([k, v]) => `${v.toLocaleString('en-US')} ${k}`).join(' + ')}`)),
-      d.claimed ? h('span', { class: 'fn-d-x' }, `×${this.F.tier.mult}`) : btn('Claim', 'accent', () => this.claim()));
-  }
-
-  paneOverview() {
-    const F = this.F;
-    return h('div', { class: 'fn-stack' },
-      this.dailyBox(true),
-      this.sec('Card unlocks', `${F.unlocks().length} of ${UNLOCKS.length} unlocked`,
-        h('div', { class: 'fn-unlocks' }, ...UNLOCKS.map((u) => this.unlockTile(u)))),
-      this.sec('Content access', 'What your card lets you buy and see',
-        h('div', { class: 'fn-access' }, ...Object.entries(GATES).map(([f, tid]) => {
-          const ok = F.allows(f);
-          return h('button', { class: `fn-acc ${ok ? 'ok' : ''}`, onClick: () => (ok ? (f === 'magazines' ? OS.launch('store', { tab: 'magazines' }) : f === 'sneakpeeks' ? (this.tab = 'peeks', this.tabs.set('peeks'), this.renderPane()) : null) : this.setPreview(tid)) },
-            icon(ok ? 'unlock' : 'lock', 22), h('span', null, FEATURE_LABEL[f]), h('em', { class: `fn-tb t-${tid}` }, TIER[tid].name));
-        }))));
-  }
-  unlockTile(u) {
-    const ok = this.F.unlocked(u);
-    return h('button', { class: `fn-un ${ok ? 'ok' : ''}`, onClick: () => (ok ? OS.ui.toast(`${u.name} is in your garage`) : this.setPreview(u.tier)) },
-      h('span', { class: 'fn-un-art', style: { backgroundImage: `url(${u.art})` } }, h('em', { class: `fn-tb t-${u.tier}` }, TIER[u.tier].name)),
-      h('div', { class: 'fn-un-t' }, h('small', null, u.kind), h('b', null, u.name), h('span', null, u.desc)),
-      h('span', { class: 'fn-un-s' }, icon(ok ? 'check' : 'lock', 20), ok ? 'Unlocked' : 'Locked'));
-  }
-
   paneCards() {
     const F = this.F;
     return h('div', { class: 'fn-stack' },
@@ -163,46 +127,9 @@ export default class FinanceApp extends App {
       }));
   }
 
-  paneRewards() {
-    const F = this.F, d = F.daily();
-    const cur = d.claimed ? d.day : d.day;   // highlighted day
-    const days = DAILY.map((_, i) => {
-      const n = i + 1, r = F.rewardFor(n);
-      const state = n < cur || (d.claimed && n === cur) ? 'got' : n === cur ? 'now' : '';
-      return h('div', { class: `fn-day ${state} ${n === 7 ? 'big' : ''}` },
-        h('small', null, `Day ${n}`),
-        h('span', { class: 'fn-day-c', html: coinSvg('CR', n === 7 ? 46 : 38) }),
-        h('b', null, r.CR.toLocaleString('en-US')),
-        h('div', { class: 'fn-day-x' }, ...Object.entries(r).filter(([k]) => k !== 'CR').map(([k, v]) => h('span', null, h('i', { html: coinSvg(k, 16) }), `+${v}`))),
-        state === 'got' ? h('i', { class: 'fn-day-ok' }, icon('check', 16)) : null);
-    });
-    return h('div', { class: 'fn-stack' },
-      this.dailyBox(false),
-      this.sec('7-day streak', 'Claim every day to reach the day-7 bonus. Missing a day restarts the streak.', h('div', { class: 'fn-days' }, ...days)),
-      this.sec('Card multiplier', 'Every card gets daily rewards — free Carbon members included',
-        h('div', { class: 'fn-mults' }, ...TIERS.map((t) => h('div', { class: `fn-mult ${t.id === F.card ? 'on' : ''}` },
-          h('em', { class: `fn-tb t-${t.id}` }, t.name), h('b', null, `×${t.mult}`), h('span', null, `${Math.round(DAILY.reduce((s, x) => s + x.CR, 0) * t.mult).toLocaleString('en-US')} CR / week`))))));
-  }
-
-  panePeeks() {
-    const F = this.F, ok = F.allows('sneakpeeks');
-    return h('div', { class: 'fn-stack' },
-      ok ? h('div', { class: 'fn-note ir' }, icon('eye', 22), h('span', null, 'Iridium sneak peeks: upcoming cars, levels and features before anyone else. Please keep them to yourself.'))
-        : h('div', { class: 'fn-lockban' }, h('div', null, h('b', null, 'Sneak peeks need an Iridium card'), h('span', null, `See upcoming cars, levels and modes before release. ${F.tier.rank ? `Upgrade from ${F.tier.name} for ${usd(F.upgradeCost('iridium'))}.` : `Iridium is ${usd(TIER.iridium.price)} once.`}`)),
-          btn(`${F.tier.rank ? 'Upgrade' : 'Get'} Iridium`, 'white sm', () => this.upgrade('iridium'), 'arrowUpRight')),
-      h('div', { class: `fn-peeks ${ok ? '' : 'locked'}` }, ...SNEAKS.map((s) => h('button', { class: 'fn-peek', onClick: () => (ok ? this.openPeek(s) : this.setPreview('iridium')) },
-        h('span', { class: 'fn-peek-art', style: { backgroundImage: `url(${s.art})` } }, ok ? (F.seen.includes(s.id) ? null : h('em', { class: 'fn-new' }, 'New')) : h('i', { class: 'fn-peek-lock' }, icon('lock', 30))),
-        h('div', { class: 'fn-peek-t' }, h('small', null, `${s.kind} · ${s.when}`), h('b', null, ok ? s.name : 'Iridium sneak peek'), ok ? h('span', null, s.desc) : h('span', null, 'Hidden until you hold an Iridium card'))))));
-  }
-  openPeek(s) {
-    this.F.markSeen(s.id);
-    OS.ui.dialog({ title: s.name, body: h('div', { class: 'fn-peekd' }, h('span', { class: 'fn-peekd-art', style: { backgroundImage: `url(${s.art})` } }), h('small', null, `${s.kind} · coming ${s.when}`), h('p', null, s.desc)), actions: [{ label: 'Close', value: 1, variant: 'filled' }] });
-    this.renderPane();
-  }
-
   paneActivity() {
     const A = this.F.activity;
-    if (!A.length) return h('div', { class: 'fn-empty' }, icon('wallet', 48), h('b', null, 'No activity yet'), h('span', null, 'Funds you add, cards you buy, conversions and daily rewards show up here.'));
+    if (!A.length) return h('div', { class: 'fn-empty' }, icon('wallet', 48), h('b', null, 'No activity yet'), h('span', null, 'Funds you add, cards you buy and conversions show up here.'));
     const ic = { topup: 'plus', card: 'starFill', convert: 'swapH', reward: 'sparkle' };
     return h('div', { class: 'fn-acts' }, ...A.map((a) => h('div', { class: `fn-act ${a.type}` },
       h('span', { class: 'fn-act-ic' }, icon(ic[a.type] || 'wallet', 22)),
@@ -211,12 +138,6 @@ export default class FinanceApp extends App {
   }
 
   /* ---------------------------------------------------------------- flows */
-  claim() {
-    const r = this.F.claimDaily(); if (!r) return;
-    OS.audio?.uiSound?.('unlock');
-    OS.ui.toast(`Daily reward · ${Object.entries(r).map(([k, v]) => `+${v.toLocaleString('en-US')} ${k}`).join(' · ')}`);
-  }
-
   /** A dialog we fully control (live body, enable/disable buttons). build(close) → element. */
   modal(build, cls = '') {
     return new Promise((res) => {
