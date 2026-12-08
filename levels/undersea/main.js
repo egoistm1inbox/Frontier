@@ -133,6 +133,7 @@ async function init() {
     const time = now - t0;
     // camera
     if (cam.mode === 'cine') { const c = cine(time); cam.p = c.p; cam.look = c.t; }
+    else if (cam.mode === 'fixed' && cam.fn) { const c = cam.fn(); cam.p = c.p; cam.look = c.t; }   // debug / QA close-ups
     else {
       const f = [Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)], r = v3.norm(v3.cross(f, [0, 1, 0]));
       const sp = keysDown.has('ShiftLeft') || keysDown.has('ShiftRight') ? 40 : 12; let mv = [0, 0, 0];
@@ -162,7 +163,7 @@ async function init() {
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     P.terrain.use(U); terrain.draw();
     P.flora.use(U);
-    for (const g of flora) { P.flora.set({ uKind: g.kind, uSwayAmp: g.sway, uSwayFreq: g.freq }); g.mesh.draw(); }
+    for (const g of flora) { P.flora.set({ uKind: g.kind, uSwayAmp: g.sway, uSwayFreq: g.freq }); g.mesh.draw(); if (g.lo) g.lo.mesh.draw(); }
     P.fauna.use(U);
     P.fauna.set({ uBend: 0 }); fauna.fishMesh.draw(); fauna.sharkMesh.draw();
     P.fauna.set({ uBend: 1 }); fauna.whaleMesh.draw();
@@ -195,7 +196,7 @@ async function init() {
     if (now - fpsT > 0.5) { ui.fps.textContent = `${Math.round(frames / (now - fpsT))} fps`; frames = 0; fpsT = now; }
     requestAnimationFrame(frame);
   }
-  window.__level = { cam, fauna, shot: (k) => { freezeCam = k; cam.mode = 'cine'; if (k === 3) fauna.eels.forEach((e) => { e.timer = 0; }); }, time: () => performance.now() / 1000 - t0 };
+  window.__level = { cam, fauna, flora, heightAt, view: (fn) => { cam.mode = 'fixed'; cam.fn = fn; }, shot: (k) => { freezeCam = k; cam.mode = 'cine'; if (k === 3) fauna.eels.forEach((e) => { e.timer = 0; }); }, time: () => performance.now() / 1000 - t0 };
   requestAnimationFrame(frame);
 }
 

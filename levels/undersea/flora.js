@@ -1,7 +1,7 @@
 // Seabed life: kelp forests, seagrass meadows, coral reefs (brain, branching, table, sea fans), tube sponges,
 // anemones, starfish, urchins and rocks. Every species is a procedural mesh drawn instanced, swaying in the current.
 import { Geo } from './gl.js';
-import { rng, simplex, fbm } from './noise.js';
+import { rng, simplex, fbm, ridged } from './noise.js';
 import { v3 } from './math.js';
 import { heightAt, normalAt, kelpAt, grassAt, reefAt, rockAt, formAt, inBasin, SITES, ARCH, archPoint } from './world.js';
 
@@ -22,6 +22,22 @@ function tube(g, p0, p1, r0, r1, sides, v0, v1, sway0 = 0, sway1 = 0, uvx = 0) {
     }
   }
   for (let i = 0; i < sides; i++) g.quad(base + i, base + i + 1, base + sides + 2 + i, base + sides + 1 + i);
+}
+// A smooth tapered tube along a polyline (parallel-transported frames, so there are no seams or twists).
+// uvY(k) gives each ring's uv.y; sway(k) its sway weight.
+function tubePath(g, pts, radii, sides, uvY, sway = () => 0) {
+  let prevN = null; const rows = [];
+  for (let k = 0; k < pts.length; k++) {
+    const t = v3.norm(v3.sub(pts[Math.min(k + 1, pts.length - 1)], pts[Math.max(k - 1, 0)]));
+    let n = prevN ? v3.norm(v3.sub(prevN, v3.scale(t, v3.dot(prevN, t)))) : v3.norm(v3.cross(t, Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+    prevN = n; const b = v3.cross(t, n), base = g.n;
+    for (let i = 0; i <= sides; i++) {
+      const a = (i / sides) * TAU, d = v3.add(v3.scale(n, Math.cos(a)), v3.scale(b, Math.sin(a)));
+      g.vert(v3.add(pts[k], v3.scale(d, radii[k])), d, [i / sides, uvY(k)], sway(k));
+    }
+    rows.push(base);
+  }
+  for (let k = 0; k < pts.length - 1; k++) for (let i = 0; i < sides; i++) g.quad(rows[k] + i, rows[k] + i + 1, rows[k + 1] + i + 1, rows[k + 1] + i);
 }
 function sphere(g, c, r, segs, rings, yMin = -1, disp = null, uv = [0, 0]) {
   const base = g.n;
@@ -49,28 +65,35 @@ function kelpMesh() {
   for (let k = 3; k < S + 2; k++) {
     const y0 = Math.min(0.995, k / S + (R() - 0.5) * 0.02), th = k * 2.4 + R() * 0.5;
     const d = [Math.cos(th), 0, Math.sin(th)], wd = [-Math.sin(th), 0, Math.cos(th)];
-    const L = 0.06 + R() * 0.04 - y0 * 0.02, Wd = 0.012 + R() * 0.008, b = g.n, SEG = 6;
+    const L = 0.06 + R() * 0.04 - y0 * 0.02, Wd = 0.012 + R() * 0.008, b = g.n, SEG = 10, ph = R() * 6;
     const base = v3.add([0, y0, 0], v3.scale(d, 0.012));
     const pt = (s) => v3.add(base, v3.add(v3.scale(d, s * L * 0.5 + s * s * L * 0.15), [0, s * L * 0.85 - s * s * L * 0.2, 0]));
     for (let i = 0; i <= SEG; i++) {
       const s = i / SEG, p = pt(s), tg = v3.norm(v3.sub(pt(Math.min(1, s + 0.05)), pt(Math.max(0, s - 0.05)))), n = v3.norm(v3.cross(tg, wd));
       const w = Wd * Math.sin(Math.PI * (0.08 + s * 0.92)) * (1 + 0.15 * Math.sin(s * 23));
-      g.vert(v3.add(p, v3.scale(wd, -w)), n, [0, p[1]], p[1]); g.vert(v3.add(p, v3.scale(wd, w)), n, [1, p[1]], p[1]);
+      // ruffled margins: each edge undulates out of the blade plane on its own rhythm
+      const r1 = w * 0.55 * Math.sin(s * 19 + ph) * s, r2 = w * 0.55 * Math.sin(s * 17 + ph + 1.9) * s;
+      g.vert(v3.add(v3.add(p, v3.scale(wd, -w)), v3.scale(n, r1)), n, [0, p[1]], p[1]); g.vert(v3.add(v3.add(p, v3.scale(wd, w)), v3.scale(n, r2)), n, [1, p[1]], p[1]);
     }
     for (let i = 0; i < SEG; i++) g.quad(b + i * 2, b + i * 2 + 1, b + i * 2 + 3, b + i * 2 + 2);
     const bb = g.n; sphere(g, base, 0.0045, 6, 4); for (let q = bb; q < g.n; q++) { g.v[q * 9 + 7] = y0; g.v[q * 9 + 8] = y0; g.v[q * 9 + 6] = 0.5; }
   }
   return g;
 }
+// Seagrass tuft: many narrow strap leaves, arching and twisting, with rounded tips.
 function grassMesh() {
-  const g = new Geo(), R = rng(11), SEG = 5;
-  for (let b = 0; b < 7; b++) {
-    const a = R() * TAU, r = R() * 0.35, ox = Math.cos(a) * r, oz = Math.sin(a) * r, h = 0.55 + R() * 0.45, lean = (R() - 0.3) * 0.5, th = R() * TAU;
-    const d = [Math.cos(th), 0, Math.sin(th)], wd = [-Math.sin(th), 0, Math.cos(th)], base = g.n, W = 0.035 + R() * 0.02;
+  const g = new Geo(), R = rng(11), SEG = 8;
+  for (let b = 0; b < 16; b++) {
+    const a = R() * TAU, r = Math.sqrt(R()) * 0.28, ox = Math.cos(a) * r, oz = Math.sin(a) * r;
+    const h = 0.45 + R() * 0.55, lean = 0.15 + R() * 0.55, th = R() * TAU, tw = (R() - 0.5) * 1.6, W = 0.011 + R() * 0.009;
+    const d = [Math.cos(th), 0, Math.sin(th)], base = g.n;
     for (let i = 0; i <= SEG; i++) {
-      const s = i / SEG, p = [ox + d[0] * lean * s * s * h, s * h, oz + d[2] * lean * s * s * h], w = W * (1 - s * 0.85);
-      const n = v3.norm(v3.cross([d[0] * lean * 2 * s, 1, d[2] * lean * 2 * s], wd));
-      g.vert(v3.add(p, v3.scale(wd, -w)), n, [0, s], s * h); g.vert(v3.add(p, v3.scale(wd, w)), n, [1, s], s * h);
+      const s2 = i / SEG, arch = lean * s2 * s2;
+      const p = [ox + d[0] * arch * h, h * (s2 - 0.35 * arch * s2), oz + d[2] * arch * h];
+      const ang = th + Math.PI / 2 + tw * s2, wd = [Math.cos(ang), 0, Math.sin(ang)];
+      const w = W * (s2 > 0.9 ? Math.sqrt(Math.max(0, 1 - (s2 - 0.9) / 0.1)) * 0.9 + 0.1 : 1) * (0.7 + 0.3 * Math.min(1, s2 * 6));
+      const tg = v3.norm([d[0] * 2 * lean * s2, 1 - 0.7 * lean * s2, d[2] * 2 * lean * s2]), n = v3.norm(v3.cross(tg, wd));
+      g.vert(v3.add(p, v3.scale(wd, -w)), n, [0, s2], p[1]); g.vert(v3.add(p, v3.scale(wd, w)), n, [1, s2], p[1]);
     }
     for (let i = 0; i < SEG; i++) g.quad(base + i * 2, base + i * 2 + 1, base + i * 2 + 3, base + i * 2 + 2);
   }
@@ -82,24 +105,30 @@ function brainMesh() {
   for (let q = 0; q < g.n; q++) g.v[q * 9 + 1] = Math.max(-0.3, g.v[q * 9 + 1]);
   return flip(g).normals();
 }
+// Staghorn coral: smooth, curving, tapering antler branches with rounded pale tips.
 function branchMesh(seed) {
   const g = new Geo(), R = rng(seed);
+  let maxY = 0;
   const grow = (p, d, len, r, depth) => {
-    const q = v3.add(p, v3.scale(d, len));
-    tube(g, p, q, r, r * 0.72, 6, 0, 0);
-    if (depth >= 4) { sphere(g, q, r * 0.75, 6, 4); return; }
-    const kids = depth === 0 ? 3 : 2 + (R() < 0.45 ? 1 : 0);
+    const pts = [p], radii = [r]; let q = p, dir = d;
+    for (let k = 1; k <= 4; k++) {
+      dir = v3.norm(v3.add(dir, [(R() - 0.5) * 0.25, 0.06, (R() - 0.5) * 0.25]));
+      q = v3.add(q, v3.scale(dir, len / 4)); pts.push(q); radii.push(r * (1 - 0.28 * k / 4));
+    }
+    maxY = Math.max(maxY, q[1]);
+    tubePath(g, pts, radii, 7, (k) => pts[k][1]);
+    const rEnd = radii[4];
+    if (depth >= 3 || rEnd < 0.018) { const b = g.n; sphere(g, v3.add(q, v3.scale(dir, rEnd * 0.3)), rEnd * 1.05, 7, 4); for (let i = b; i < g.n; i++) g.v[i * 9 + 7] = 99; return; }
+    const kids = depth === 0 ? 4 : 2 + (R() < 0.45 ? 1 : 0);
     for (let k = 0; k < kids; k++) {
-      const ang = 0.35 + R() * 0.45, az = R() * TAU;
-      const side = v3.norm(v3.cross(d, [Math.cos(az), 0.01, Math.sin(az)]));
-      let nd = v3.norm(v3.add(v3.scale(d, Math.cos(ang)), v3.scale(side, Math.sin(ang))));
-      nd = v3.norm(v3.add(nd, [0, 0.25, 0]));
-      grow(q, nd, len * (0.7 + R() * 0.2), r * 0.72, depth + 1);
+      const ang = 0.35 + R() * 0.45, az = (k / kids) * TAU + R() * 0.8;
+      const side = v3.norm(v3.cross(dir, [Math.cos(az), 0.01, Math.sin(az)]));
+      const nd = v3.norm(v3.add(v3.add(v3.scale(dir, Math.cos(ang)), v3.scale(side, Math.sin(ang))), [0, 0.28, 0]));
+      grow(q, nd, len * (0.72 + R() * 0.2), rEnd * 0.95, depth + 1);
     }
   };
-  grow([0, -0.05, 0], [0, 1, 0], 0.32, 0.07, 0);
-  let my = 0; for (let q = 0; q < g.n; q++) my = Math.max(my, g.v[q * 9 + 1]);
-  for (let q = 0; q < g.n; q++) { g.v[q * 9 + 7] = g.v[q * 9 + 1] / my; g.v[q * 9 + 8] = 0; }
+  grow([0, -0.05, 0], [0, 1, 0], 0.34, 0.075, 0);
+  for (let q = 0; q < g.n; q++) { g.v[q * 9 + 7] = g.v[q * 9 + 7] > 50 ? 1 : Math.min(0.95, g.v[q * 9 + 1] / maxY); g.v[q * 9 + 8] = 0; }
   return g;
 }
 function fanMesh() {
@@ -177,15 +206,16 @@ function tableMesh(tiers = 1) {
 // Finger / cauliflower coral: a low mound bristling with short capped branches. uv.y 0 base -> 1 tip.
 function fingerMesh() {
   const g = new Geo(), R = rng(61);
-  sphere(g, [0, -0.15, 0], 0.8, 16, 8, -0.1, null, [0, 0]);
-  for (let k = 0; k < 100; k++) {
-    const u = R() * 0.9 + 0.1, th = R() * TAU, sr = Math.sqrt(1 - u * u);
+  sphere(g, [0, -0.2, 0], 0.78, 18, 9, -0.1, (n) => 1 + 0.05 * simplex(n[0] * 4, n[2] * 4), [0, 0]);
+  for (let k = 0; k < 85; k++) {
+    const u = 0.15 + R() * 0.85, th = R() * TAU, sr = Math.sqrt(1 - u * u);
     const n = v3.norm([sr * Math.cos(th), u, sr * Math.sin(th)]);
-    const p0 = v3.add([0, -0.15, 0], v3.scale(n, 0.74));
-    const dir = v3.norm(v3.add(n, [0, 0.9, 0])), L = 0.22 + R() * 0.25, r = 0.065 + R() * 0.025;
-    const p1 = v3.add(p0, v3.scale(dir, L));
-    tube(g, p0, p1, r, r * 0.92, 5, 0.2, 0.85);
-    const b = g.n; sphere(g, p1, r * 0.95, 5, 3, -1); for (let q = b; q < g.n; q++) g.v[q * 9 + 7] = 1;
+    const p0 = v3.add([0, -0.2, 0], v3.scale(n, 0.7));
+    let dir = v3.norm(v3.add(n, [0, 1.1, 0])); const L = 0.2 + R() * 0.38, r = 0.05 + R() * 0.04;
+    const pts = [p0], radii = [r * 1.15]; let q = p0;
+    for (let s2 = 1; s2 <= 3; s2++) { dir = v3.norm(v3.add(dir, [(R() - 0.5) * 0.3, 0.1, (R() - 0.5) * 0.3])); q = v3.add(q, v3.scale(dir, L / 3)); pts.push(q); radii.push(r * (1 - 0.12 * s2) * (1 + 0.1 * Math.sin(s2 * 2.3 + k))); }
+    tubePath(g, pts, radii, 7, (s2) => 0.15 + s2 * 0.25);
+    const b = g.n; sphere(g, q, radii[3] * 1.04, 7, 4, -0.2); for (let i = b; i < g.n; i++) g.v[i * 9 + 7] = 1;
   }
   return g;
 }
@@ -194,10 +224,10 @@ function fingerMesh() {
 function softMesh(seed) {
   const g = new Geo(), R = rng(seed);
   const grow = (p, d, len, r, depth) => {
-    const q = v3.add(p, v3.scale(d, len));
-    tube(g, p, q, r, r * 0.7, 6, 0, 0, 0, 0);
+    const mid = v3.add(v3.add(p, v3.scale(d, len * 0.5)), [(R() - 0.5) * len * 0.15, 0, (R() - 0.5) * len * 0.15]), q = v3.add(mid, v3.scale(v3.norm(v3.sub(mid, p)), len * 0.5));
+    tubePath(g, [p, mid, q], [r, r * 0.85, r * 0.7], 7, () => 0);
     if (depth >= 3) {
-      for (let k = 0; k < 6; k++) { const o = v3.add(q, [(R() - 0.5) * 0.14, (R() - 0.2) * 0.12, (R() - 0.5) * 0.14]); const b = g.n; sphere(g, o, 0.05 + R() * 0.035, 6, 4); for (let i = b; i < g.n; i++) g.v[i * 9 + 6] = 1; }
+      for (let k = 0; k < 6; k++) { const o = v3.add(q, [(R() - 0.5) * 0.14, (R() - 0.2) * 0.12, (R() - 0.5) * 0.14]); const b = g.n; sphere(g, o, 0.05 + R() * 0.035, 6, 4); for (let i = b; i < g.n; i++) g.v[i * 9 + 6] = 2; }
       return;
     }
     const kids = 2 + (R() < 0.6 ? 1 : 0);
@@ -214,17 +244,17 @@ function softMesh(seed) {
 }
 // Overhanging rock shelf: a weathered slab, flat-topped with a rounded, undercut edge. Top at y=0, base at y=-1.
 function slabMesh(seed) {
-  const g = new Geo(), S = 48, o = seed * 7.31;
+  const g = new Geo(), S = 96, o = seed * 7.31;
   const outline = (th) => 1 + 0.22 * fbm(Math.cos(th) * 1.3 + o, Math.sin(th) * 1.3 - o, 3) + 0.06 * Math.sin(th * 5 + o);
   // profile from the centre of the top, over the lip, down the undercut to the centre of the base
-  const prof = [[0, 0.04], [0.35, 0.035], [0.65, 0.02], [0.86, 0], [0.97, -0.08], [1.02, -0.25], [1.0, -0.45], [0.94, -0.65], [0.84, -0.85], [0.66, -0.98], [0.35, -1.02], [0, -1.0]];
+  const prof = [[0, 0.04], [0.35, 0.035], [0.65, 0.02], [0.86, 0], [0.95, -0.05], [0.99, -0.14], [1.02, -0.22], [0.97, -0.3], [1.0, -0.4], [0.96, -0.52], [0.93, -0.62], [0.88, -0.74], [0.84, -0.85], [0.66, -0.98], [0.35, -1.02], [0, -1.0]];
   const rows = [];
   prof.forEach(([r, y], j) => {
     const b = g.n;
     for (let i = 0; i <= S; i++) {
-      const th = (i / S) * TAU, ol = outline(th), jag = j > 3 && j < 10 ? 0.05 * fbm(th * 4 + o, y * 6, 2) : 0;
+      const th = (i / S) * TAU, ol = outline(th), jag = j > 3 && j < 14 ? 0.06 * fbm(th * 6 + o, y * 6, 3) + 0.02 * fbm(th * 22 - o, y * 9, 2) : 0;
       const rr = r * ol * (1 + jag);
-      g.vert([Math.cos(th) * rr, y + (j > 0 && j < 11 ? 0.03 * fbm(th * 3, o + j, 2) : 0), Math.sin(th) * rr], [0, 1, 0], [r, j < 4 ? 1 : j > 9 ? 0 : 0.5], 0);
+      g.vert([Math.cos(th) * rr, y + (j > 0 && j < 15 ? 0.03 * fbm(th * 3, o + j, 2) : 0), Math.sin(th) * rr], [0, 1, 0], [r, j < 4 ? 1 : j > 13 ? 0 : 0.5], 0);
     }
     rows.push(b);
   });
@@ -233,7 +263,7 @@ function slabMesh(seed) {
 }
 // The great arch, built in world space along archPoint(): thick legs, an elliptical section and weathered noise.
 function archMesh() {
-  const g = new Geo(), A = 96, SIDES = 28;
+  const g = new Geo(), A = 200, SIDES = 48;
   const P = (s) => { if (s >= 0 && s <= 1) return archPoint(s); const e = s < 0 ? archPoint(0) : archPoint(1); return [e[0], e[1] - Math.abs(s < 0 ? s : s - 1) * 40, e[2]]; };
   const side = [-Math.sin(ARCH.yaw), 0, Math.cos(ARCH.yaw)];          // horizontal, across the span
   const rows = [];
@@ -248,8 +278,11 @@ function archMesh() {
       const a = (i / SIDES) * TAU, ca = Math.cos(a), sa = Math.sin(a);
       let dir = v3.add(v3.scale(nm, ca), v3.scale(side, sa * 1.45));
       const wp0 = v3.add(c, v3.scale(dir, rr));
-      const d = 1 + 0.22 * fbm(wp0[0] * 0.06, wp0[2] * 0.06 + wp0[1] * 0.07, 4) + 0.07 * fbm(wp0[0] * 0.3 + wp0[1] * 0.2, wp0[2] * 0.3, 2);
-      const strata = 0.06 * Math.sin(wp0[1] * 1.3 + fbm(wp0[0] * 0.05, wp0[2] * 0.05, 2) * 4);
+      const d = 1 + 0.2 * fbm(wp0[0] * 0.06, wp0[2] * 0.06 + wp0[1] * 0.07, 4) + 0.06 * fbm(wp0[0] * 0.3 + wp0[1] * 0.2, wp0[2] * 0.3, 3)
+        - 0.1 * Math.pow(Math.max(0, ridged(wp0[0] * 0.09 + wp0[1] * 0.05, wp0[2] * 0.09, 3) - 0.35), 1.5);   // erosion pockets
+      // bedding: alternating hard and soft layers weather into ledges
+      const bed = wp0[1] * 0.75 + fbm(wp0[0] * 0.04, wp0[2] * 0.04, 2) * 2.5, fr = bed - Math.floor(bed);
+      const strata = 0.07 * (fr < 0.7 ? fr / 0.7 : (1 - fr) / 0.3) - 0.035 + 0.02 * Math.sin(wp0[1] * 5.1);
       g.vert(v3.add(c, v3.scale(dir, rr * (d + strata))), dir, [s, 0.5], 0);
     }
     rows.push(b);
@@ -274,22 +307,34 @@ function urchinMesh() {
   }
   return g;
 }
-function rockMesh(seed) {
-  // subdivided icosahedron, displaced and flattened at the base
+// Fractured boulder: a dense icosphere pushed through noise, then cleaved by random fracture planes so it has
+// the flat broken faces and sharp edges of real rock (rather than a smooth blob).
+const ICOS = {};
+const ICO_ = (sub) => ICOS[sub] || (ICOS[sub] = (() => {
   const t = (1 + Math.sqrt(5)) / 2;
   let V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(v3.norm);
   let F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
-  for (let s = 0; s < 3; s++) {
+  for (let s = 0; s < sub; s++) {
     const mid = new Map(), m = (a, b) => { const k = a < b ? a + '_' + b : b + '_' + a; if (!mid.has(k)) { V.push(v3.norm(v3.scale(v3.add(V[a], V[b]), 0.5))); mid.set(k, V.length - 1); } return mid.get(k); };
     F = F.flatMap(([a, b, c]) => { const ab = m(a, b), bc = m(b, c), ca = m(c, a); return [[a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]]; });
   }
-  const g = new Geo(), o = seed * 13.7;
-  for (const p of V) {
-    let r = 1 + 0.28 * fbm(p[0] * 1.6 + o, p[2] * 1.6 + p[1] * 1.3, 4) + 0.12 * fbm(p[0] * 5 + p[1] * 3, p[2] * 5 - o, 3);
-    const q = [p[0] * r * (1 + (seed % 2) * 0.3), Math.max(-0.35, p[1] * r * 0.72), p[2] * r];
+  return { V, F };
+})());
+function rockMesh(seed, sub = 4) {
+  const ICO = ICO_(sub), R = rng(seed * 977 + 13), o = seed * 13.7;
+  const ell = [1 + R() * 0.5, 0.62 + R() * 0.25, 0.85 + R() * 0.3];
+  const planes = Array.from({ length: 7 + Math.floor(R() * 5) }, () => { const n = v3.norm([R() * 2 - 1, (R() * 2 - 1) * 0.8, R() * 2 - 1]); return [n, 0.5 + R() * 0.35, 0.75 + R() * 0.25]; });
+  const g = new Geo();
+  for (const p of ICO.V) {
+    let r = 1 + 0.16 * fbm(p[0] * 1.4 + o, p[2] * 1.4 + p[1] * 1.2, 4) + 0.05 * fbm(p[0] * 4.5 + p[1] * 3, p[2] * 4.5 - o, 3);
+    let q = [p[0] * r * ell[0], p[1] * r * ell[1], p[2] * r * ell[2]];
+    for (const [n, d, k] of planes) { const e = v3.dot(q, n) - d; if (e > 0) q = v3.sub(q, v3.scale(n, e * k)); }
+    // fine chipping and horizontal bedding on the faces
+    q = v3.add(q, v3.scale(p, 0.025 * fbm(q[0] * 7 + o, q[2] * 7 + q[1] * 5, 2) + 0.012 * Math.sin(q[1] * 26 + fbm(q[0] * 2, q[2] * 2, 2) * 3)));
+    q[1] = Math.max(-0.3, q[1]);
     g.vert(q, p, [0, 0], 0);
   }
-  for (const [a, b, c] of F) g.tri(a, b, c);
+  for (const [a, b, c] of ICO.F) g.tri(a, b, c);
   return g.normals();
 }
 
@@ -323,8 +368,9 @@ export function buildFlora(gl) {
     list.forEach((it, i) => arr.set(it, i * 12));
     const m = geo.build(gl, { instanced: list.length, dynamic: true });
     m.setInstances(arr, list.length);
+    const lo = opts.lo ? { mesh: opts.lo.build(gl, { instanced: list.length, dynamic: true }), vis: new Float32Array(arr.length) } : null;
     let rad = 0; for (const it of list) rad = Math.max(rad, it[4], it[5]);
-    groups.push({ kind, mesh: m, sway: opts.sway || 0, freq: opts.freq || 0.8, n: list.length, data: arr, vis: new Float32Array(arr.length), rad: opts.noCull ? 1e9 : rad * 1.5 });
+    groups.push({ kind, mesh: m, lo, loDist: opts.loDist || 70, sway: opts.sway || 0, freq: opts.freq || 0.8, n: list.length, data: arr, vis: new Float32Array(arr.length), rad: opts.noCull ? 1e9 : rad * 1.5 });
   };
   const inst = (x, y, z, yaw, sx, sy, phase, tilt, col, variant = 0) => [x, y, z, yaw, sx, sy, phase, tilt, col[0], col[1], col[2], variant];
   const nearSite = (x, z, k, r) => Math.hypot(x - SITES[k][0], z - SITES[k][1]) < r;
@@ -362,13 +408,27 @@ export function buildFlora(gl) {
   add(13, slabMesh(1), slabs.filter((_, i) => i % 2 === 0));
   add(13, slabMesh(2), slabs.filter((_, i) => i % 2 === 1));
 
-  const rockSpots = scatter(R, 520, (x, z, r) => r() < 0.06 + rockAt(x, z) * 0.6 && heightAt(x, z) < 50);
-  const rockLists = [[], [], [], []];
+  const rockSpots = scatter(R, 300, (x, z, r) => r() < 0.06 + rockAt(x, z) * 0.6 && heightAt(x, z) < 50);
+  // talus: fallen blocks piled at the foot of each riser and perched on ledge lips, breaking up the cliff lines
+  const talus = [];
+  for (let n = 0; talus.length < 900 && n < 60000; n++) {
+    const x = (R() * 2 - 1) * 212, z = (R() * 2 - 1) * 212;
+    if (!inBasin(x, z, 4) || slope(x, z) < 0.55) continue;
+    const nr = normalAt(x, z), l = Math.hypot(nr[0], nr[2]) || 1, dx = nr[0] / l, dz = nr[2] / l;
+    const foot = R() < 0.75;
+    for (let k = 0; k < 2 + Math.floor(R() * 3); k++) {
+      const off = foot ? 1.5 + R() * 3 : -1 - R() * 1.5, sx = x + dx * off + (R() - 0.5) * 3, sz = z + dz * off + (R() - 0.5) * 3;
+      const s = foot ? 0.6 + Math.pow(R(), 2) * 3.2 : 0.5 + R() * 1.4;
+      talus.push(inst(sx, heightAt(sx, sz) - s * 0.3, sz, R() * TAU, s * (0.8 + R() * 0.5), s * (0.6 + R() * 0.5), 0, (R() - 0.5) * 0.6, jitterCol(R, pick(R, [[0.52, 0.47, 0.54], [0.46, 0.43, 0.5], [0.58, 0.51, 0.5]]), 0.08), R()));
+    }
+  }
+  const rockLists = [[], [], [], [], [], []];
+  talus.forEach((t, i) => rockLists[i % 6].push(t));
   rockSpots.forEach(([x, z], i) => {
     const s = 1 + Math.pow(R(), 2.2) * (3.5 + rockAt(x, z) * 6);
-    rockLists[i % 4].push(inst(x, heightAt(x, z) - s * 0.25, z, R() * TAU, s * (0.8 + R() * 0.5), s * (0.6 + R() * 0.6), 0, (R() - 0.5) * 0.4, jitterCol(R, pick(R, [[0.48, 0.42, 0.56], [0.42, 0.4, 0.52], [0.58, 0.5, 0.52]])), R()));
+    rockLists[i % 6].push(inst(x, heightAt(x, z) - s * 0.25, z, R() * TAU, s * (0.8 + R() * 0.5), s * (0.6 + R() * 0.6), 0, (R() - 0.5) * 0.4, jitterCol(R, pick(R, [[0.52, 0.48, 0.52], [0.46, 0.44, 0.48], [0.6, 0.53, 0.48]])), R()));
   });
-  rockLists.forEach((l, i) => add(0, rockMesh(i + 1), l));
+  rockLists.forEach((l, i) => add(0, rockMesh(i + 1), l, { lo: rockMesh(i + 1, 3), loDist: 60 }));
 
   // ---- surfaces corals can grow on: terrain spots plus shelf tops and the arch
   const ground = (x, z) => [x, heightAt(x, z), z];
@@ -396,7 +456,7 @@ export function buildFlora(gl) {
   const brInst = ([x, y, z]) => { const s = 1.6 + Math.pow(R(), 1.6) * 5; return inst(x, y - 0.2, z, R() * TAU, s, s, 0, 0, jitterCol(R, pick(R, P.stag), 0.08), R()); };
   add(4, branchMesh(51), br.slice(0, half).map(brInst));
   add(4, branchMesh(77), br.slice(half).map(brInst));
-  add(11, fingerMesh(), spots(2, 14, 0.25).map(([x, y, z]) => { const s = 1.0 + Math.pow(R(), 1.4) * 2.6; return inst(x, y - 0.1, z, R() * TAU, s, s * (0.8 + R() * 0.4), 0, 0, jitterCol(R, pick(R, P.finger), 0.08), R()); }));
+  add(11, fingerMesh(), spots(1, 14, 0.25).map(([x, y, z]) => { const s = 1.0 + Math.pow(R(), 1.4) * 2.6; return inst(x, y - 0.1, z, R() * TAU, s, s * (0.8 + R() * 0.4), 0, 0, jitterCol(R, pick(R, P.finger), 0.08), R()); }));
   const soft = spots(2, 16, 0.3), sh = Math.floor(soft.length / 2);
   const softInst = ([x, y, z]) => { const s = 1.8 + Math.pow(R(), 1.5) * 3.6; return inst(x, y - 0.1, z, R() * TAU, s, s, R() * TAU, 0, jitterCol(R, pick(R, P.soft), 0.06), R()); };
   add(12, softMesh(91), soft.slice(0, sh).map(softInst), { sway: 0.05, freq: 0.7 });
@@ -429,15 +489,16 @@ export function cullFlora(groups, cam, fwd, maxDist = 330, cosHalf = 0.5) {
   const md2 = maxDist * maxDist;
   for (const g of groups) {
     if (g.rad > 1e8) continue;
-    const D = g.data, V = g.vis; let k = 0;
+    const D = g.data, V = g.vis, VL = g.lo ? g.lo.vis : null, ld2 = g.loDist * g.loDist; let k = 0, kl = 0;
     for (let i = 0; i < g.n; i++) {
       const o = i * 12, dx = D[o] - cam[0], dy = D[o + 1] - cam[1], dz = D[o + 2] - cam[2], d2 = dx * dx + dy * dy + dz * dz;
       if (d2 > md2) continue;
       const d = Math.sqrt(d2), r = g.rad;
       if (d > r && (dx * fwd[0] + dy * fwd[1] + dz * fwd[2]) < d * cosHalf - r) continue;
-      for (let q = 0; q < 12; q++) V[k * 12 + q] = D[o + q];
-      k++;
+      if (VL && d2 > ld2) { for (let q = 0; q < 12; q++) VL[kl * 12 + q] = D[o + q]; kl++; }
+      else { for (let q = 0; q < 12; q++) V[k * 12 + q] = D[o + q]; k++; }
     }
     g.mesh.setInstances(V, k);
+    if (g.lo) g.lo.mesh.setInstances(VL, kl);
   }
 }

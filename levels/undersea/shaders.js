@@ -129,7 +129,85 @@ in vec3 aPos; in vec3 aNrm; in vec2 aUv;
 out vec3 vP; out vec3 vN; out vec2 vM;
 void main() { vP = aPos; vN = aNrm; vM = aUv; gl_Position = uVP * vec4(aPos, 1.0); }`;
 
-export const TERRAIN_FS = COMMON + `
+// fragment-only helpers (screen-space derivatives) shared by rock, coral and terrain shading
+const FRAG_LIB = `
+vec2 hash22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
+// derivative bump mapping: perturb N by a scalar height field h (any space, screen-space derivatives)
+vec3 bumpN(vec3 N, vec3 P, float h, float k) {
+  vec3 dpx = dFdx(P), dpy = dFdy(P); float bx = dFdx(h), by = dFdy(h);
+  k *= 1.0 - smoothstep(0.12, 0.5, length(dpx) + length(dpy));          // fade the bump out before it can alias
+  vec3 r1 = cross(dpy, N), r2 = cross(N, dpx); float det = dot(dpx, r1);
+  if (abs(det) < 1e-8) return N;
+  return normalize(abs(det) * N - sign(det) * (bx * r1 + by * r2) * k);
+}
+// ---- procedural rock (seabed cliffs, boulders, shelves, the arch) -------------------------------------
+// distance to the nearest Voronoi cell edge -> a fracture network
+float cracks(vec2 p) {
+  vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 g = vec2(float(x), float(y)), r = g + hash22(i + g) - f; float d = dot(r, r);
+    if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+  }
+  return sqrt(d2) - sqrt(d1);
+}
+vec3 triW(vec3 n) { vec3 w = pow(abs(n), vec3(4.0)); return w / (w.x + w.y + w.z); }
+float cellF1(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 8.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), r = g + hash22(i + g) - f; d = min(d, dot(r, r)); } return sqrt(d); }
+// corallite cups / polyps on coral skeletons (world space, fades out when smaller than a pixel)
+float cups(vec3 P, vec3 N, float sc) {
+  vec3 w = triW(N);
+  float d = cellF1(P.zy * sc) * w.x + cellF1(P.xz * sc) * w.y + cellF1(P.xy * sc) * w.z;
+  return smoothstep(0.32, 0.16, d) * (1.0 - smoothstep(0.15, 0.45, length(fwidth(P)) * sc));
+}
+// x: relief height (for bump), y: cavity (cracks, pits), z: large-scale tone
+vec3 rockField(vec3 P, vec3 n) {
+  vec3 w = triW(n);
+  float fw = length(fwidth(P));
+  float fade1 = 1.0 - smoothstep(0.08, 0.35, fw), fade2 = 1.0 - smoothstep(0.02, 0.09, fw);
+  vec2 a = P.zy, b = P.xz, c = P.xy;
+  float big = vfbm(a * 0.16) * w.x + vfbm(b * 0.16) * w.y + vfbm(c * 0.16) * w.z;
+  // domain-warped fractures, only some cell edges actually crack (masked by noise) so it never reads as a grid
+  vec2 wa = vec2(vfbm(a * 0.2 + 3.1), vfbm(a * 0.2 - 1.7)) * 2.2, wb = vec2(vfbm(b * 0.2 + 3.1), vfbm(b * 0.2 - 1.7)) * 2.2, wc = vec2(vfbm(c * 0.2 + 3.1), vfbm(c * 0.2 - 1.7)) * 2.2;
+  float c1 = cracks((a + wa) * 0.26) * w.x + cracks((b + wb) * 0.26) * w.y + cracks((c + wc) * 0.26) * w.z;
+  float c2 = cracks((a + wa) * 1.1 + 7.0) * w.x + cracks((b + wb) * 1.1 + 7.0) * w.y + cracks((c + wc) * 1.1 + 7.0) * w.z;
+  float mask1 = smoothstep(0.35, 0.6, big + 0.15), mask2 = smoothstep(0.45, 0.7, vnoise(a * 0.5) * w.x + vnoise(b * 0.5) * w.y + vnoise(c * 0.5) * w.z);
+  float grain = vnoise(a * 4.5) * w.x + vnoise(b * 4.5) * w.y + vnoise(c * 4.5) * w.z;
+  float pits = smoothstep(0.64, 0.82, vnoise(a * 2.2 + 3.0) * w.x + vnoise(b * 2.2 + 3.0) * w.y + vnoise(c * 2.2 + 3.0) * w.z);
+  float crackA = (1.0 - smoothstep(0.0, 0.14, c1)) * mask1, crackB = (1.0 - smoothstep(0.0, 0.06, c2)) * mask2 * fade1;
+  // bedding: smooth weathered ledges (sine, not fract, so the bump has no hard seams)
+  float layers = (0.5 + 0.5 * sin(P.y * 2.2 + big * 9.0)) * 0.14 + (0.5 + 0.5 * sin(P.y * 7.0 + big * 6.0)) * 0.025 * fade1;
+  // the bump only uses smooth, low-frequency terms; fine detail goes into colour and occlusion
+  float mid = vfbm(a * 0.75 + 5.0) * w.x + vfbm(b * 0.75 + 5.0) * w.y + vfbm(c * 0.75 + 5.0) * w.z;   // knobs and scallops
+  float h = big * 1.3 + layers + mid * 0.4 * fade1 - crackA * 0.3 - crackB * 0.06 + grain * 0.05 * fade2;
+  return vec3(h, clamp(crackA * 0.7 + crackB * 0.45 + pits * 0.3 * fade1, 0.0, 1.0), big);
+}
+float tnoise(vec3 P, vec3 w, float f) { return vnoise(P.zy * f) * w.x + vnoise(P.xz * f + 1.7) * w.y + vnoise(P.xy * f + 3.1) * w.z; }
+float tfbm(vec3 P, vec3 w, float f) { return vfbm(P.zy * f) * w.x + vfbm(P.xz * f + 1.7) * w.y + vfbm(P.xy * f + 3.1) * w.z; }
+vec3 rockAlbedo(vec3 P, vec3 N, vec3 base, vec3 rf) {
+  vec3 w = triW(N);
+  float wy = P.y + rf.z * 3.0;   // warped bedding, never perfectly horizontal
+  float st = vnoise(vec2(wy * 0.9, (P.x + P.z) * 0.03)) * 0.75 + vnoise(vec2(wy * 2.4, P.x * 0.15 - P.z * 0.11)) * 0.25 * (1.0 - smoothstep(0.1, 0.4, length(fwidth(P))));
+  vec3 c = base * mix(0.6, 1.18, st) * (0.82 + 0.36 * rf.z);
+  c = mix(c, vec3(0.74, 0.58, 0.42), smoothstep(0.64, 0.88, st) * 0.45);             // ochre bands
+  c = mix(c, c * 0.45, rf.y);                                                         // dark fractures and pits
+  float top = smoothstep(0.45, 0.9, N.y);
+  c = mix(c, vec3(0.78, 0.74, 0.64) * (0.9 + 0.2 * vnoise(P.xz * 3.0)), top * smoothstep(0.3, 0.62, rf.z) * 0.75);   // sediment on ledges
+  float fw = length(fwidth(P)), fine = 1.0 - smoothstep(0.03, 0.15, fw);
+  // mineral grain and speckle: what makes stone read as stone up close
+  float g1 = tnoise(P, w, 9.0), g2 = tnoise(P, w, 23.0);
+  c *= mix(1.0, 0.86 + 0.24 * g1, fine) * mix(1.0, 0.9 + 0.18 * g2, fine * fine);
+  c = mix(c, vec3(0.85, 0.82, 0.78), smoothstep(0.82, 0.9, g2) * fine * 0.35);
+  // coralline crust: small encrusting patches with crisp, lumpy edges
+  float cm = tfbm(P + 4.0, w, 1.1) + 0.15 * tnoise(P, w, 8.0);
+  float crust = smoothstep(0.66, 0.7, cm) * (1.0 - rf.y);
+  vec3 cc = mix(vec3(0.8, 0.36, 0.52), vec3(0.42, 0.6, 0.56), step(0.6, vnoise(P.xz * 0.06 + P.y * 0.05)));
+  c = mix(c, cc * (0.8 + 0.35 * tnoise(P, w, 14.0)), crust * 0.75);
+  float turf = smoothstep(0.55, 0.8, vfbm(P.xz * 0.9 - 2.0)) * smoothstep(0.15, 0.7, N.y) * (1.0 - rf.y);
+  c = mix(c, vec3(0.3, 0.4, 0.18) * (0.8 + 0.4 * vnoise(P.xz * 9.0)), turf * 0.5);   // algal turf
+  return c;
+}
+`;
+
+export const TERRAIN_FS = COMMON + FRAG_LIB + `
 in vec3 vP; in vec3 vN; in vec2 vM;   // vM: x rock mask, y reef mask
 out vec4 o;
 void main() {
@@ -141,26 +219,22 @@ void main() {
   // bump: sand ripples + rock grain (derivative bump mapping)
   vec2 dir = normalize(vec2(1.0, 0.35));
   float rip = sin(dot(vP.xz, dir) * 1.7 + vfbm(vP.xz * 0.07) * 7.0) * (1.0 - rock) * 0.35;
-  vec2 tp = mix(vP.xz, vec2(vP.x + vP.z, vP.y * 1.3), smoothstep(0.25, 0.6, slope));   // wall-aligned coords on risers (no stretching)
-  float fw = length(fwidth(tp));
-  float grain = (vfbm(tp * 0.9) * rock * 1.2 + vnoise(tp * 6.0) * 0.08 * (1.0 - smoothstep(0.08, 0.3, fw))) * (1.0 - smoothstep(0.5, 1.6, fw));
-  float b = (rip + grain) * smoothstep(140.0, 25.0, dist);
-  vec3 dpx = dFdx(vP), dpy = dFdy(vP); float bx = dFdx(b), by = dFdy(b);
-  vec3 r1 = cross(dpy, N), r2 = cross(N, dpx); float det = dot(dpx, r1);
-  if (abs(det) > 1e-6) N = normalize(abs(det) * N - sign(det) * (bx * r1 + by * r2) * 0.6);
+  vec2 tp = mix(vP.xz, vec2(vP.x + vP.z, vP.y * 1.3), smoothstep(0.25, 0.6, slope));
+  vec3 rf = rockField(vP, N);
+  float near = smoothstep(160.0, 20.0, dist);
+  float b = (rip * 0.6 * (1.0 - smoothstep(0.1, 0.5, rock)) + rf.x * rock * 1.1) * near;   // ripples only on sand
+  N = bumpN(N, vP, b, 0.8);
   // materials
   float n1 = vfbm(vP.xz * 0.035), n2 = vnoise(tp * 0.4);
   vec3 sand = mix(vec3(0.64, 0.62, 0.57), vec3(0.78, 0.75, 0.69), n1) * (0.9 + 0.12 * n2);
   sand = mix(sand, vec3(0.72, 0.66, 0.56), smoothstep(0.6, 0.85, vnoise(vP.xz * 0.08)) * 0.45);   // sediment
-  float strata = vnoise(vec2(vP.y * 1.3, (vP.x + vP.z) * 0.025)) * 0.7 + vnoise(vec2(vP.y * 4.5, vP.x * 0.08)) * 0.3;
-  vec3 stone = mix(vec3(0.27, 0.23, 0.38), vec3(0.5, 0.42, 0.58), strata) * (0.82 + 0.3 * n2);
-  stone = mix(stone, vec3(0.8, 0.6, 0.42), smoothstep(0.62, 0.86, strata) * 0.6);                // ochre bands
-  float crust = smoothstep(0.62, 0.8, vfbm(tp * 0.2 - 3.0));
-  stone = mix(stone, mix(vec3(0.9, 0.36, 0.58), vec3(0.3, 0.75, 0.7), step(0.5, vnoise(vP.xz * 0.05))), crust * 0.55);   // encrusting life
+  vec3 stone = rockAlbedo(vP, N, vec3(0.42, 0.36, 0.52), rf);
   vec3 alb = mix(sand, stone, rock);
+  // sand drifts into the foot of the cliffs
+  alb = mix(alb, sand, smoothstep(0.55, 0.85, N.y) * rock * smoothstep(0.45, 0.7, vfbm(vP.xz * 0.3)) * 0.6);
   alb = mix(alb, vec3(0.2, 0.24, 0.34), smoothstep(-2.0, -22.0, vP.y) * 0.7);   // trench silt
-  float ao = mix(0.55, 1.0, smoothstep(-20.0, 2.0, vP.y)) * (1.0 - rock * 0.15);
-  vec3 caus = causticRGB(vP) * smoothstep(-0.2, 0.8, N.y);
+  float ao = mix(0.55, 1.0, smoothstep(-20.0, 2.0, vP.y)) * (1.0 - rock * (0.12 + 0.45 * rf.y));
+  vec3 caus = causticRGB(vP) * smoothstep(0.1, 0.85, N.y);
   vec3 c = shade(vP, N, V, alb, caus, 0.0, (1.0 - rock) * 0.05) * ao;
   o = vec4(applyFog(c, vP), 1.0);
 }`;
@@ -226,7 +300,7 @@ export const FLORA_VS = COMMON + `
 in vec3 aPos; in vec3 aNrm; in vec2 aUv; in float aSway;
 in vec4 iA; in vec4 iB; in vec4 iC;       // iA: pos + yaw · iB: scale xz, scale y, phase, tilt · iC: colour + variant
 uniform float uSwayAmp; uniform float uSwayFreq;
-out vec3 vP; out vec3 vN; out vec2 vUv; out vec3 vCol; out vec3 vL; out float vVar;
+out vec3 vP; out vec3 vN; out vec2 vUv; out vec3 vCol; out vec3 vL; out float vVar; out float vS;
 void main() {
   vec3 p = aPos * vec3(iB.x, iB.y, iB.x);
   float ph = iB.z, s = pow(aSway, 1.5);
@@ -243,12 +317,12 @@ void main() {
   n = vec3(n.x * cos(tl) + n.y * sin(tl), -n.x * sin(tl) + n.y * cos(tl), n.z);
   vec3 wp = iA.xyz + p + off;
   wp.y -= length(off) * length(off) / (2.0 * max(p.y, 0.05) + 0.5) * step(0.001, aSway);
-  vP = wp; vN = normalize(n); vUv = aUv; vCol = iC.rgb; vL = aPos; vVar = iC.w;
+  vP = wp; vN = normalize(n); vUv = aUv; vCol = iC.rgb; vL = aPos; vVar = iC.w; vS = iB.x;
   gl_Position = uVP * vec4(wp, 1.0);
 }`;
 
-export const FLORA_FS = COMMON + `
-in vec3 vP; in vec3 vN; in vec2 vUv; in vec3 vCol; in vec3 vL; in float vVar;
+export const FLORA_FS = COMMON + FRAG_LIB + `
+in vec3 vP; in vec3 vN; in vec2 vUv; in vec3 vCol; in vec3 vL; in float vVar; in float vS;
 uniform int uKind;
 out vec4 o;
 // 0 rock · 1 kelp · 2 seagrass · 3 brain coral · 4 branching coral · 5 sea fan · 6 tube sponge · 7 anemone
@@ -257,27 +331,41 @@ void main() {
   vec3 N = normalize(vN), V = normalize(uCam - vP);
   bool thin = uKind == 1 || uKind == 2 || uKind == 5 || uKind == 7;
   if (thin && dot(N, V) < 0.0) N = -N;
-  vec3 alb = vCol; float trans = 0.0, spec = 0.0, causK = 1.0; vec3 emis = vec3(0.0);
-  if (uKind == 0) {           // rock with moss and coralline crust
-    float g = vfbm(vL.xz * 3.0 + vL.y * 2.0 + vVar * 7.0);
-    alb = vCol * (0.75 + 0.45 * g);
-    alb = mix(alb, vec3(0.86, 0.8, 0.68), smoothstep(0.6, 0.9, N.y) * smoothstep(0.4, 0.6, vfbm(vP.xz * 0.3)) * 0.8);
-    alb = mix(alb, vec3(0.9, 0.38, 0.6), smoothstep(0.66, 0.8, vfbm(vP.xz * 0.5 + 9.0)) * 0.6);
+  vec3 alb = vCol; float trans = 0.0, spec = 0.0, causK = 1.0, ao = 1.0; vec3 emis = vec3(0.0);
+  if (uKind == 0) {           // fractured boulder: cracks, pits, crusts, turf
+    vec3 rf = rockField(vP + vVar * 31.0, N);
+    N = bumpN(N, vP, rf.x, 0.7);
+    alb = rockAlbedo(vP, N, vCol, rf);
+    ao = 1.0 - rf.y * 0.5;
   } else if (uKind == 1) {    // kelp: golden-olive fronds, translucent, with a midrib
-    float rib = smoothstep(0.08, 0.0, abs(vUv.x - 0.5)) * step(0.5, vVar + 0.5);
-    alb = mix(vCol, vCol * 0.55, rib) * (0.85 + 0.25 * vnoise(vUv * vec2(6.0, 60.0)));
-    trans = 0.9; spec = 0.08;
+    float ax = abs(vUv.x - 0.5) * 2.0;
+    // blistered (bullate) blade surface, darker toward the base, pale translucent margins
+    float bl = vnoise(vec2(vUv.x * 7.0, vL.y * 650.0) + vVar * 9.0);
+    float bf = 1.0 - smoothstep(0.1, 0.5, length(fwidth(vec2(vUv.x * 7.0, vL.y * 650.0))));
+    N = bumpN(N, vP, bl * bf, 0.06);
+    alb = vCol * (0.78 + 0.32 * bl * bf + 0.12 * vnoise(vec2(vUv.x * 2.0, vL.y * 120.0)));
+    alb = mix(alb, vCol * 1.35 + vec3(0.04, 0.04, 0.0), smoothstep(0.7, 1.0, ax) * 0.55);
+    alb *= 1.0 - 0.25 * smoothstep(0.25, 0.0, ax) * step(0.5, vVar + 0.5);
+    trans = 0.95; spec = 0.12;
   } else if (uKind == 2) {    // seagrass: green, sun-bleached tips
-    alb = mix(vCol * 0.6, mix(vCol, vec3(0.75, 0.72, 0.45), 0.45), vUv.y);
-    trans = 0.7;
+    float across = abs(vUv.x - 0.5) * 2.0;
+    alb = mix(vCol * 0.5, vCol * 1.05, smoothstep(0.0, 0.5, vUv.y));
+    alb *= (0.9 + 0.14 * smoothstep(0.3, 0.0, across)) * (0.94 + 0.06 * sin(across * 20.0));      // midrib and veins
+    alb = mix(alb, vec3(0.56, 0.5, 0.3), smoothstep(0.75, 1.0, vUv.y) * 0.55);                    // weathered tips
+    alb = mix(alb, vec3(0.86, 0.86, 0.8), smoothstep(0.72, 0.86, vnoise(vec2(vUv.x * 3.0, vUv.y * 70.0) + vP.xz * 7.0)) * vUv.y * 0.4);   // epiphyte specks
+    trans = 0.75; spec = 0.12;
   } else if (uKind == 3) {    // brain coral: meandering grooves
     vec3 q = normalize(vL) * 4.0 + vVar * 3.0;
     float m = abs(sin((vfbm(q.xz + q.y * 0.7) * 2.0 + vfbm(q.zy * 1.3)) * 14.0));
     alb = mix(vCol * 0.45, vCol * 1.1, smoothstep(0.15, 0.7, m));
   } else if (uKind == 4) {    // branching coral: pale tips
-    alb = mix(vCol * 0.55, mix(vCol, vec3(1.0, 0.95, 0.9), 0.35), smoothstep(0.3, 1.0, vUv.y));
-    alb *= 0.85 + 0.25 * vnoise(vL.xy * 40.0 + vL.z * 30.0);
-    emis = vCol * smoothstep(0.82, 1.0, vUv.y) * 0.3; trans = 0.2;
+    float tip = smoothstep(0.96, 1.0, vUv.y);
+    alb = mix(vCol * 0.5, vCol * 1.05, smoothstep(0.0, 0.9, vUv.y));
+    alb = mix(alb, mix(vCol, vec3(1.0, 0.96, 0.92), 0.55), tip);                                // pale growing tips
+    float cu = cups(vP, N, 85.0 / max(vS, 0.3));
+    alb *= 1.0 - 0.16 * cu;
+    N = bumpN(N, vP, -cu, 0.02);
+    emis = vCol * tip * 0.22; trans = 0.25; spec = 0.08;
   } else if (uKind == 5) {    // sea fan: lace of veins
     vec2 u = vUv;
     float r = length((u - vec2(0.5, 0.0)) * vec2(1.0, 0.85));
@@ -296,8 +384,14 @@ void main() {
     if (!keep) discard;
     alb = vCol * (0.75 + 0.4 * a); trans = 0.6;
   } else if (uKind == 6) {    // tube sponge: porous, darker inside
-    float pores = smoothstep(0.55, 0.8, vnoise(vUv * vec2(26.0, 34.0))) * smoothstep(1.0, 0.2, fwidth(vUv.x * 26.0));
-    alb = vCol * (1.0 - 0.35 * pores);
+    // fine, regular pores (cells), soft ridged surface, lighter rim at the lip
+    vec2 pq = vUv * vec2(70.0, 90.0);
+    float pd = cellF1(pq), pores = smoothstep(0.3, 0.12, pd) * (1.0 - smoothstep(0.2, 0.6, length(fwidth(pq))));
+    float ridge = vnoise(vUv * vec2(12.0, 40.0));
+    alb = vCol * (0.85 + 0.25 * ridge) * (1.0 - 0.3 * pores);
+    alb = mix(alb, vCol * 1.25 + 0.05, smoothstep(0.88, 1.0, vUv.y) * 0.5);
+    N = bumpN(N, vP, -pores * 0.6 + ridge * 0.4, 0.015);
+    ao = 1.0 - 0.25 * pores;
     if (vUv.x > 1.5) { alb = vCol * 0.25; causK = 0.0; }
   } else if (uKind == 7) {    // anemone: glowing tentacle tips
     alb = mix(vCol * 0.7, vec3(0.95, 0.9, 0.8), smoothstep(0.7, 1.0, vUv.y) * 0.6);
@@ -315,42 +409,43 @@ void main() {
   } else if (uKind == 10) {   // urchin
     alb = mix(vCol * 0.5, vCol, vUv.y); spec = 0.2;
   } else if (uKind == 11) {   // finger coral: darker between branches, pale knobbly tips
-    alb = mix(vCol * 0.5, mix(vCol, vec3(1.0, 0.97, 0.88), 0.25), smoothstep(0.0, 1.0, vUv.y));
-    alb *= 0.85 + 0.25 * vnoise(vL.xz * 50.0 + vL.y * 40.0);
-    spec = 0.08; trans = 0.15;
+    alb = mix(vCol * 0.42, mix(vCol, vec3(1.0, 0.97, 0.88), 0.22), smoothstep(0.0, 1.0, vUv.y));
+    float cu = cups(vP, N, 95.0 / max(vS, 0.3));
+    alb *= 1.0 - 0.15 * cu;
+    N = bumpN(N, vP, -cu, 0.015);
+    spec = 0.08; trans = 0.18;
   } else if (uKind == 12) {   // soft coral tree: translucent trunk, glowing polyps
-    bool polyp = vUv.x > 0.5;
-    alb = polyp ? vCol : mix(vec3(0.96, 0.86, 0.9), vCol, 0.35 + 0.4 * vUv.y);
+    bool polyp = vUv.x > 1.5;
+    alb = polyp ? vCol * (0.85 + 0.3 * vnoise(vL.xz * 120.0)) : mix(vec3(0.96, 0.86, 0.9), vCol, 0.35 + 0.4 * vUv.y) * (0.88 + 0.18 * vnoise(vL.xy * 90.0 + vL.z * 50.0));
     trans = 0.75; spec = 0.1;
     emis = vCol * (polyp ? 0.28 : 0.04);
-  } else if (uKind == 13) {   // rock shelves and the arch: violet strata, ochre bands, sandy tops, crusts of life
-    float st = vnoise(vec2(vP.y * 1.2, (vP.x + vP.z) * 0.02)) * 0.7 + vnoise(vec2(vP.y * 4.0, vP.x * 0.1 - vP.z * 0.07)) * 0.3;
-    alb = mix(vec3(0.27, 0.22, 0.38), vec3(0.52, 0.43, 0.6), st) * (vCol / vec3(0.48, 0.42, 0.56));
-    alb = mix(alb, vec3(0.82, 0.62, 0.42), smoothstep(0.6, 0.86, st) * 0.6);
-    alb *= 0.8 + 0.35 * vfbm(vP.xz * 0.6 + vP.y * 0.8);
-    float top = smoothstep(0.55, 0.85, N.y);
-    alb = mix(alb, mix(vec3(0.88, 0.82, 0.7), vec3(0.88, 0.44, 0.58), smoothstep(0.6, 0.8, vfbm(vP.xz * 0.35)) * 0.6), top);
-    float crust = smoothstep(0.64, 0.8, vfbm(vP.xz * 0.5 + vP.y * 0.45 + 4.0)) * (1.0 - top);
-    alb = mix(alb, mix(vec3(0.92, 0.32, 0.6), vec3(0.3, 0.8, 0.72), step(0.55, vnoise(vP.xz * 0.07 + vP.y * 0.05))), crust * 0.65);
-    alb *= mix(0.45, 1.0, smoothstep(-0.9, 0.2, N.y));                       // dark undersides
+  } else if (uKind == 13) {   // rock shelves and the arch: the same fractured, layered rock, with dark undersides
+    vec3 rf = rockField(vP, N);
+    N = bumpN(N, vP, rf.x, 0.8);
+    alb = rockAlbedo(vP, N, vCol * 0.9, rf);
+    alb *= mix(0.5, 1.0, smoothstep(-0.9, 0.2, N.y));
+    ao = 1.0 - rf.y * 0.5;
   }
-  float caus = causticMono(vP) * smoothstep(-0.3, 0.8, N.y) * causK;
-  vec3 c = shade(vP, N, V, alb, vec3(caus), trans, spec) + toLin(emis);
+  float caus = causticMono(vP) * (uKind == 0 || uKind == 13 ? smoothstep(0.15, 0.9, N.y) : smoothstep(-0.3, 0.8, N.y)) * causK;   // no streaks on rock walls
+  vec3 c = shade(vP, N, V, alb, vec3(caus), trans, spec) * ao + toLin(emis);
   o = vec4(applyFog(c, vP), 1.0);
 }`;
 
 // ---------------------------------------------------------------------------------------------- fish, sharks, whales, rays
 export const FAUNA_VS = COMMON + `
-in vec3 aPos; in vec3 aNrm; in vec2 aUv;
+in vec3 aPos; in vec3 aNrm; in vec2 aUv; in float aSway;
 in vec4 iA; in vec4 iB; in vec4 iC;      // iA: pos + scale · iB: forward + phase · iC: species, beat freq, amplitude, bank
 uniform int uBend;                       // 0 side-to-side (fish, sharks) · 1 up-and-down (whales) · 2 wing flap (rays)
-out vec3 vP; out vec3 vN; out vec2 vUv; out vec3 vL; out float vSp;
+out vec3 vP; out vec3 vN; out vec2 vUv; out vec3 vL; out float vSp; out float vR;
 void main() {
   vec3 p = aPos; vec3 n = aNrm;
   int spc = int(iC.x + 0.5);
-  float bh = spc == 1 ? 1.75 : spc == 3 ? 1.4 : spc == 2 ? 1.15 : 1.0;     // deep-bodied reef fish
+  float bh = spc == 2 ? 0.66 : spc == 3 ? 0.84 : spc == 4 ? 1.3 : 1.0;      // body depth per species (reef mesh is a deep disc)
   p.y *= bh; n.y /= bh;
+  if ((spc == 2 || spc == 3) && p.z > 0.29) { p.z = 0.29 + (p.z - 0.29) * (spc == 2 ? 0.3 : 0.45); n.z *= 2.5; n = normalize(n); }   // blunt, rounded heads
   float t = aUv.x, ph = iB.w + uTime * iC.y, amp = iC.z;
+  // fin membranes ripple a little toward their free edge
+  if (aUv.y > 1.5 && spc < 6) { float v = aUv.y - 2.0; p += aNrm * sin(uTime * 7.0 + aSway * 7.0 + iB.w) * 0.012 * v * v; }
   if (uBend == 0) {
     float k = (1.0 - t); float w = sin(ph - t * 6.5) * amp * k * k;
     p.x += w - sin(ph) * amp * 0.08;
@@ -369,48 +464,93 @@ void main() {
   float bk = iC.w; vec3 r2 = r * cos(bk) + u * sin(bk); vec3 u2 = u * cos(bk) - r * sin(bk);
   vec3 wp = iA.xyz + (r2 * p.x + u2 * p.y + f * p.z) * iA.w;
   vN = normalize(r2 * n.x + u2 * n.y + f * n.z);
-  vP = wp; vUv = aUv; vL = aPos; vSp = iC.x;
+  vP = wp; vUv = aUv; vL = aPos; vSp = iC.x; vR = aSway;
   gl_Position = uVP * vec4(wp, 1.0);
 }`;
 
 export const FAUNA_FS = COMMON + `
-in vec3 vP; in vec3 vN; in vec2 vUv; in vec3 vL; in float vSp;
+in vec3 vP; in vec3 vN; in vec2 vUv; in vec3 vL; in float vSp; in float vR;
 out vec4 o;
+float aaLine(float d, float w) { float f = fwidth(d) + 1e-5; return 1.0 - smoothstep(w - f, w + f, abs(d)); }
+// overlapping scale rows in body (z, y) space; returns edge darkness, fades out below pixel size
+float scales(vec2 q) {
+  q.x += 0.5 * mod(floor(q.y), 2.0);
+  vec2 f = fract(q) - vec2(0.5);
+  float d = length(vec2(f.x + 0.42, f.y * 0.9));
+  float fade = 1.0 - smoothstep(0.25, 0.7, length(fwidth(q)));
+  return smoothstep(0.42, 0.52, d) * (1.0 - smoothstep(0.52, 0.62, d)) * fade;
+}
 void main() {
   vec3 N = normalize(vN), V = normalize(uCam - vP);
   bool fin = vUv.y > 1.5;
   if (fin && dot(N, V) < 0.0) N = -N;
   int sp = int(vSp + 0.5);
-  float t = vUv.x, y = vL.y;
-  vec3 alb; float spec = 0.15, trans = fin ? 0.35 : 0.0;
-  float top = smoothstep(-0.01, 0.04, y + vL.x * 0.0);
-  if (sp == 0) {          // sardine: blue-green back, silver flanks, a row of dark spots
-    alb = mix(vec3(0.78, 0.82, 0.85), vec3(0.08, 0.22, 0.3), smoothstep(0.0, 0.05, y));
-    alb *= 1.0 - 0.6 * smoothstep(0.012, 0.0, length(vec2(fract(t * 9.0) - 0.5, (y - 0.02) * 12.0)) - 0.0) * step(0.3, t) * step(t, 0.8);
-    spec = 0.9;
-  } else if (sp == 1) {   // butterflyfish: yellow with slanted black bands and a pale face
-    alb = vec3(1.0, 0.84, 0.1); spec = 0.3;
-    float bands = abs(fract((t + y * 1.2) * 5.0) - 0.5);
-    alb = mix(alb, vec3(0.03), smoothstep(0.12, 0.09, bands) * step(0.25, t) * step(t, 0.82) * (fin ? 0.0 : 1.0));
-    if (t > 0.84) alb = mix(alb, vec3(0.97, 0.95, 0.88), 0.7);
-    if (fin) alb = mix(vec3(1.0, 0.86, 0.15), vec3(0.98, 0.98, 0.95), smoothstep(0.7, 1.0, vUv.y - 2.0));
-  } else if (sp == 2) {   // clownfish bands
-    float b = min(min(abs(t - 0.78), abs(t - 0.5)), abs(t - 0.12));
-    alb = mix(vec3(0.97, 0.45, 0.08), vec3(0.98, 0.98, 0.95), smoothstep(0.05, 0.035, b));
-    alb = mix(alb, vec3(0.05), smoothstep(0.06, 0.05, b) * smoothstep(0.035, 0.05, b));
-  } else if (sp == 3) {   // regal blue tang
-    alb = vec3(0.07, 0.28, 0.9);
-    float pal = smoothstep(0.03, 0.0, abs(y - 0.03 - 0.05 * sin(t * 5.0)) - 0.01) * step(0.2, t) * step(t, 0.85);
-    alb = mix(alb, vec3(0.03, 0.03, 0.06), pal);
-    if (t < 0.12) alb = vec3(0.98, 0.82, 0.1);
-  } else if (sp == 4) {   // striped grunt
-    float sw = fwidth(y * 55.0);
-    alb = mix(vec3(0.96, 0.78, 0.2), vec3(0.2, 0.5, 0.85), mix(smoothstep(0.3 - sw, 0.3 + sw, sin(y * 55.0)), 0.5, clamp(sw, 0.0, 1.0)));
-  } else if (sp == 5) {   // shark: countershaded grey
-    alb = mix(vec3(0.92, 0.92, 0.9), vec3(0.34, 0.4, 0.45), smoothstep(-0.02, 0.01, y));
-    if (fin) alb = mix(alb, vec3(0.12, 0.14, 0.16), smoothstep(0.6, 1.0, vUv.y - 2.0) * 0.8);
-    alb *= 0.9 + 0.15 * vnoise(vL.xz * 60.0);
-    spec = 0.25;
+  float t = vUv.x, y = vL.y, z = vL.z, fv = vUv.y - 2.0;
+  // fin rays: thin darker struts along the membrane, edge thins out and lets light through
+  float rays = fin ? aaLine(fract(vR * 14.0) - 0.5, 0.12) * (1.0 - smoothstep(0.25, 0.7, fwidth(vR * 14.0))) : 0.0;
+  vec3 alb; float spec = 0.15, trans = fin ? 0.45 + 0.35 * fv : 0.0;
+  bool reef = sp >= 1 && sp <= 3;
+  float eyeZ = sp == 6 ? 0.33 : sp == 5 ? 0.36 : reef ? 0.27 : 0.385, eyeY = sp == 6 ? -0.01 : reef ? 0.045 : 0.018, eyeR = sp == 5 ? 0.012 : reef ? 0.03 : 0.024;
+  float sc = fin ? 0.0 : scales(vec2(z * (reef ? 70.0 : 85.0), y * (reef ? 70.0 : 85.0)));
+  float gill = fin ? 0.0 : aaLine(length(vec2((z - eyeZ + 0.03) * 1.0, (y - eyeY) * 0.75)) - (reef ? 0.085 : 0.07), 0.004) * step(z, eyeZ);
+  if (sp == 0) {          // sardine: iridescent blue-green back, mirror-silver flanks, a row of dark spots
+    float back = smoothstep(-0.005, 0.045, y + 0.01 * sin(z * 20.0));
+    float ndv = max(dot(N, V), 0.0);
+    vec3 irid = 0.5 + 0.5 * cos(6.2832 * (ndv * 0.8 + z * 0.6 + vec3(0.0, 0.33, 0.67)));
+    alb = mix(vec3(0.8, 0.84, 0.88) + irid * 0.12, vec3(0.06, 0.2, 0.3) + irid * vec3(0.0, 0.06, 0.1), back);
+    alb *= 1.0 - 0.7 * smoothstep(0.009, 0.005, length(vec2(fract(z * 11.0) - 0.5, (y - 0.035) * 11.0)) * 0.1) * step(-0.05, z) * step(z, 0.3);
+    alb *= 1.0 - 0.18 * sc;
+    if (fin) alb = mix(vec3(0.6, 0.66, 0.7), vec3(0.85, 0.88, 0.9), fv) * (1.0 - 0.25 * rays);
+    spec = 0.95;
+  } else if (sp == 1) {   // butterflyfish: lemon yellow, fine diagonal pin-stripes, black eye band, white face, eyespot on the rear dorsal
+    alb = vec3(1.0, 0.82, 0.08);
+    float d1 = fract((z * 0.9 - y * 1.1) * 26.0), d2 = fract((z * 0.9 + y * 1.1) * 26.0);
+    float stripes = (aaLine(d1 - 0.5, 0.07) * step(y, 0.02) + aaLine(d2 - 0.5, 0.07) * step(0.02, y)) * (1.0 - smoothstep(0.3, 0.8, fwidth(z * 26.0)));
+    alb = mix(alb, vec3(0.55, 0.35, 0.05), stripes * 0.6 * step(-0.38, z) * step(z, 0.18));
+    alb = mix(alb, vec3(0.98, 0.97, 0.92), smoothstep(0.17, 0.22, z) * smoothstep(-0.02, 0.06, y) * (1.0 - step(0.33, z)));   // white forehead
+    alb = mix(alb, vec3(0.02), aaLine(z - eyeZ - 0.004 * y, 0.02) * step(-0.17, y));                                          // black eye band
+    alb = mix(alb, vec3(0.92, 0.9, 0.8), smoothstep(0.3, 0.35, z) * 0.55);                                                    // pale snout
+    alb *= 1.0 - 0.15 * sc;
+    if (fin) {
+      alb = mix(vec3(1.0, 0.8, 0.1), vec3(1.0, 0.95, 0.75), fv);
+      alb = mix(alb, vec3(0.02), aaLine(fv - 0.86, 0.04) * step(-0.2, z) * step(y, 0.05) + aaLine(fv - 0.86, 0.04) * step(0.05, y));
+      alb = mix(alb, vec3(0.03), smoothstep(0.035, 0.028, length(vec2(z + 0.24, y - 0.2))));                                    // eyespot
+      alb *= 1.0 - 0.18 * rays;
+    }
+    spec = 0.35;
+  } else if (sp == 2) {   // clownfish: orange, three curved white bands with black margins, black-edged fins
+    vec3 orange = vec3(0.98, 0.42, 0.05);
+    float b = min(min(abs(z - 0.19 - 0.25 * y * y * 30.0 * 0.04), abs(z + 0.04 - 0.08 * sin(y * 12.0))), abs(z + 0.38));
+    float w = abs(z + 0.38) < 0.06 ? 0.025 : 0.035;
+    alb = mix(orange, vec3(0.98, 0.98, 0.95), smoothstep(w + 0.004, w - 0.002, b));
+    alb = mix(alb, vec3(0.03), smoothstep(w + 0.012, w + 0.004, b) * smoothstep(w - 0.002, w + 0.004, b));
+    alb *= 1.0 - 0.12 * sc;
+    if (fin) { alb = mix(orange, vec3(0.02), smoothstep(0.72, 0.9, fv)); alb = mix(alb, vec3(0.98), smoothstep(0.035, 0.025, abs(z + 0.38)) * (1.0 - smoothstep(0.7, 0.9, fv))); }
+    spec = 0.3;
+  } else if (sp == 3) {   // regal blue tang: royal blue, black palette marking, yellow tail
+    alb = vec3(0.08, 0.3, 0.95);
+    float pal = smoothstep(0.03, 0.022, abs(y - 0.05 - 0.07 * sin((z + 0.35) * 4.2)) - 0.012 * (1.0 + z * 2.0)) * step(-0.36, z) * step(z, 0.22);
+    float loop = smoothstep(0.022, 0.015, abs(length(vec2(z + 0.1, (y + 0.03) * 1.4)) - 0.075)) * step(z, 0.0);
+    alb = mix(alb, vec3(0.02, 0.025, 0.06), max(pal, loop));
+    alb *= 1.0 - 0.12 * sc;
+    if (z < -0.42) alb = vec3(1.0, 0.82, 0.1);
+    if (fin) alb = mix(z < -0.45 ? vec3(1.0, 0.8, 0.1) : vec3(0.06, 0.24, 0.85), vec3(0.02), smoothstep(0.75, 0.95, fv) * step(-0.45, z));
+    spec = 0.35;
+  } else if (sp == 4) {   // striped grunt: blue lines on yellow
+    float q = y * 55.0 + sin(z * 6.0) * 0.6, sw = fwidth(q);
+    alb = mix(vec3(0.96, 0.78, 0.2), vec3(0.2, 0.5, 0.85), mix(smoothstep(0.3 - sw, 0.3 + sw, sin(q)), 0.5, clamp(sw, 0.0, 1.0)));
+    alb *= 1.0 - 0.18 * sc;
+    if (fin) alb = mix(vec3(0.9, 0.75, 0.25), vec3(0.95, 0.9, 0.7), fv) * (1.0 - 0.2 * rays);
+    spec = 0.5;
+  } else if (sp == 5) {   // shark: countershading with a soft wavy boundary, gill slits, dusky fin tips
+    float edge = y + 0.008 * sin(z * 30.0) + 0.004 * vnoise(vL.zy * 80.0);
+    alb = mix(vec3(0.9, 0.9, 0.88), vec3(0.32, 0.38, 0.44), smoothstep(-0.025, 0.012, edge));
+    float slits = 0.0; for (int k = 0; k < 5; k++) slits = max(slits, aaLine(z - 0.21 + float(k) * 0.017 - y * 0.25, 0.0018) * smoothstep(0.05, 0.03, abs(y + 0.005)));
+    alb *= 1.0 - 0.45 * slits * (fin ? 0.0 : 1.0);
+    if (fin) alb = mix(alb, vec3(0.12, 0.14, 0.16), smoothstep(0.55, 1.0, fv) * 0.85);
+    alb *= 0.92 + 0.12 * vnoise(vL.zy * 70.0 + vL.x * 50.0);
+    trans = fin ? 0.15 : 0.0;
+    spec = 0.3;
   } else if (sp == 6) {   // humpback: slate back, mottled pale belly with ventral pleats, white flippers
     float m = vnoise(vL.xz * 40.0 + vL.y * 30.0);
     alb = mix(vec3(0.8, 0.8, 0.78) * (0.7 + 0.3 * m), vec3(0.1, 0.12, 0.15), smoothstep(-0.03, 0.02, y + (m - 0.5) * 0.04));
@@ -418,20 +558,26 @@ void main() {
     alb *= 1.0 - 0.35 * pleat;
     if (fin) alb = mix(vec3(0.85, 0.86, 0.84), vec3(0.12, 0.13, 0.15), smoothstep(0.0, 0.03, y) * 0.5);
     alb = mix(alb, vec3(0.55, 0.52, 0.48), smoothstep(0.72, 0.85, vnoise(vL.xz * 120.0)) * step(0.8, t));   // barnacles
-    spec = 0.2;
+    spec = 0.2; trans = 0.0;
   } else {                // manta: black back with pale shoulder marks, white belly
     alb = y > 0.0 ? vec3(0.04, 0.045, 0.05) : vec3(0.88, 0.88, 0.86);
     if (y > 0.0) alb = mix(alb, vec3(0.75), smoothstep(0.55, 0.75, vnoise(vL.xz * vec2(3.0, 5.0) + 2.0)) * step(abs(vL.x), 0.5) * step(0.0, vL.z) * 0.6);
-    spec = 0.15;
+    spec = 0.15; trans = 0.0;
   }
-  // eye
-  if (sp < 7) {
-    float ez = sp == 6 ? 0.33 : sp == 5 ? 0.36 : 0.37;
-    float e = length(vec2(vL.z - ez, vL.y - (sp == 6 ? -0.01 : 0.012)));
-    if (abs(vL.x) > 0.012) alb = mix(alb, vec3(0.02), smoothstep(0.022, 0.015, e) * (sp == 6 ? 0.6 : 1.0));
+  if (sp < 5) alb *= 1.0 - 0.35 * gill;
+  // eye: gold iris ring, black pupil, wet highlight
+  float glint = 0.0;
+  if (sp < 7 && !fin && abs(vL.x) > 0.01) {
+    float e = length(vec2(z - eyeZ, y - eyeY));
+    float ein = smoothstep(eyeR, eyeR * 0.85, e);
+    vec3 iris = sp == 5 ? vec3(0.2, 0.22, 0.2) : sp == 6 ? vec3(0.06) : sp == 1 ? vec3(0.05) : vec3(0.85, 0.65, 0.2);
+    vec3 eyeC = mix(iris, vec3(0.01), smoothstep(eyeR * 0.6, eyeR * 0.5, e));
+    alb = mix(alb, eyeC, ein * (sp == 6 ? 0.7 : 1.0));
+    glint = smoothstep(eyeR * 0.3, eyeR * 0.12, length(vec2(z - eyeZ - eyeR * 0.25, y - eyeY - eyeR * 0.3))) * ein;
+    if (ein > 0.5) spec = 1.0;
   }
   float caus = causticMono(vP) * smoothstep(-0.2, 0.9, N.y);
-  vec3 c = shade(vP, N, V, alb, vec3(caus), trans, spec);
+  vec3 c = shade(vP, N, V, alb, vec3(caus), trans, spec) + vec3(0.9, 0.95, 1.0) * glint * 0.6;
   o = vec4(applyFog(c, vP), 1.0);
 }`;
 

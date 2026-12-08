@@ -8,65 +8,120 @@ import { heightAt, CEIL, inBasin, reefAt, rockAt, kelpAt, trenchZ, SITES, ARCH, 
 const TAU = Math.PI * 2;
 
 // ---------------------------------------------------------------------------------------------- creature meshes
-// Body of revolution along +z (t: 0 tail -> 1 snout, z = t - 0.5) plus flat fins (uv.y = 2 + root->tip).
-function creature({ S = 24, A = 12, profile, fins = [] }) {
+// Body of revolution along +z (t: 0 tail -> 1 snout, z = t - 0.5) with a laterally compressed, slightly
+// squared-off cross-section. Fins are added separately as finely subdivided membranes (uv.y = 2 + root->edge,
+// aSway = position along the fin, which the shader turns into fin rays) so they bend smoothly with the body wave.
+function creature({ S = 24, A = 12, profile, fins = [], sq = 2.4 }) {
   const g = new Geo();
   for (let i = 0; i <= S; i++) {
-    const t = i / S, { w, ht, hb, yc } = profile(t);
+    const t = Math.pow(i / S, 0.9), { w, ht, hb, yc } = profile(t);
     for (let a = 0; a <= A; a++) {
       const ang = (a / A) * TAU, s = Math.sin(ang), c = Math.cos(ang);
-      g.vert([c * w, yc + s * (s > 0 ? ht : hb), t - 0.5], [c, s, 0], [t, 0], 0);
+      // superellipse: flatter flanks than a plain ellipse
+      const cs = Math.sign(c) * Math.pow(Math.abs(c), 2 / sq), ss = Math.sign(s) * Math.pow(Math.abs(s), 2 / sq) * 0.35 + s * 0.65;
+      g.vert([cs * w, yc + ss * (s > 0 ? ht : hb), t - 0.5], [c, s, 0], [t, 0], 0);
     }
   }
   for (let i = 0; i < S; i++) for (let a = 0; a < A; a++) { const p = i * (A + 1) + a; g.quad(p, p + A + 1, p + A + 2, p + 1); }
   g.normals();
-  for (const poly of fins) {
-    // poly: [[x,y,z, tip], ...] fan-triangulated; mirrored copies are passed explicitly
-    const e1 = v3.sub(poly[1], poly[0]), e2 = v3.sub(poly[2], poly[0]), n = v3.norm(v3.cross(e1, e2));
-    const b = g.n;
-    for (const p of poly) g.vert([p[0], p[1], p[2]], n, [clamp(p[2] + 0.5, 0, 1), 2 + (p[3] || 0)], 0);
-    for (let k = 1; k < poly.length - 1; k++) g.tri(b, b + k, b + k + 1);
+  for (const f of fins) {
+    if (!Array.isArray(f)) { fin(g, f); continue; }
+    const e1 = v3.sub(f[1], f[0]), e2 = v3.sub(f[2], f[0]), n = v3.norm(v3.cross(e1, e2)), b = g.n;   // legacy polygon fin
+    for (const p of f) g.vert([p[0], p[1], p[2]], n, [clamp(p[2] + 0.5, 0, 1), 2 + (p[3] || 0)], 0);
+    for (let k = 1; k < f.length - 1; k++) g.tri(b, b + k, b + k + 1);
   }
   return g;
 }
+// root(u), edge(u): points along the fin base and its free edge, u in 0..1; cols x rows grid
+function fin(g, { root, edge, cols = 10, rows = 4, mirrorX = false }) {
+  for (const sx of mirrorX ? [1, -1] : [1]) {
+    const b = g.n, P = (u, v) => { const a = root(u), e = edge(u); return [(a[0] + (e[0] - a[0]) * v) * sx, a[1] + (e[1] - a[1]) * v, a[2] + (e[2] - a[2]) * v]; };
+    const n = v3.norm(v3.cross(v3.sub(P(1, 0.5), P(0, 0.5)), v3.sub(P(0.5, 1), P(0.5, 0))));
+    for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) {
+      const u = c / cols, v = r / rows, p = P(u, v);
+      g.vert(p, n, [clamp(p[2] + 0.5, 0, 1), 2 + v], u);
+    }
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const a = b + r * (cols + 1) + c; g.quad(a, a + 1, a + cols + 2, a + cols + 1); }
+  }
+}
+const L = (a, b) => (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+const smooth01 = (x) => x * x * (3 - 2 * x);
 const mirror = (poly) => poly.map(([x, y, z, k]) => [-x, y, z, k]).reverse();
 
-function fishMesh() {
-  const shape = (t) => Math.max(Math.pow(Math.sin(Math.PI * Math.pow(t, 0.85)), 0.62), 0.1 * (1 - t));
+// Schooling fish (sardines, grunts): fusiform body, deeply forked tail, small dorsal, anal, pelvic and pectoral fins.
+function schoolMesh() {
+  const H = (t) => Math.max(Math.pow(Math.sin(Math.PI * Math.pow(t, 0.8)), 0.7) * (1 - Math.pow(Math.max(0, t - 0.9) / 0.1, 2) * 0.55), 0.13 * (1 - t) + 0.05);
+  const prof = (t) => { const s = H(t); return { w: 0.055 * s, ht: 0.12 * s, hb: 0.105 * s, yc: 0.004 }; };
+  const top = (t) => prof(t).yc + prof(t).ht * 0.97, bot = (t) => prof(t).yc - prof(t).hb * 0.97;
   return creature({
-    S: 20, A: 10,
-    profile: (t) => { const s = shape(t); return { w: 0.07 * s, ht: 0.17 * s, hb: 0.14 * s, yc: 0.01 * s }; },
+    S: 26, A: 12, sq: 2.2, profile: prof,
     fins: [
-      [[0, 0.03, -0.46, 0], [0, 0.19, -0.66, 1], [0, 0.0, -0.57, 0.5], [0, -0.17, -0.66, 1], [0, -0.03, -0.46, 0]],
-      [[0, 0.15, -0.12, 0], [0, 0.26, -0.18, 1], [0, 0.24, 0.0, 1], [0, 0.17, 0.14, 0]],
-      [[0, -0.12, -0.2, 0], [0, -0.2, -0.26, 1], [0, -0.13, -0.05, 0]],
-      [[0.05, -0.03, 0.2, 0], [0.16, -0.08, 0.05, 1], [0.06, -0.06, 0.13, 0]],
-      mirror([[0.05, -0.03, 0.2, 0], [0.16, -0.08, 0.05, 1], [0.06, -0.06, 0.13, 0]]),
+      // forked caudal fin: two lobes meeting at the fork
+      { root: L([0, 0.008, -0.49], [0, 0.03, -0.5]), edge: (u) => [0, 0.01 + 0.15 * u, -0.56 - 0.13 * smooth01(u) + 0.06 * (1 - u) * u], cols: 6, rows: 4 },
+      { root: L([0, -0.008, -0.49], [0, -0.03, -0.5]), edge: (u) => [0, -0.01 - 0.14 * u, -0.56 - 0.12 * smooth01(u) + 0.06 * (1 - u) * u], cols: 6, rows: 4 },
+      // dorsal: triangular, raked back
+      { root: (u) => { const t = 0.42 + 0.18 * u; return [0, top(t), t - 0.5]; }, edge: (u) => { const t = 0.4 + 0.12 * u; return [0, top(0.5) + 0.09 * Math.sin(Math.PI * Math.pow(u, 0.6)) + 0.005, t - 0.53]; }, cols: 6, rows: 3 },
+      { root: (u) => { const t = 0.22 + 0.12 * u; return [0, bot(t), t - 0.5]; }, edge: (u) => { const t = 0.2 + 0.1 * u; return [0, bot(0.28) - 0.05 * Math.sin(Math.PI * Math.pow(u, 0.6)), t - 0.53]; }, cols: 5, rows: 3 },
+      { root: L([0.03, -0.06, -0.02], [0.026, -0.07, 0.06]), edge: L([0.06, -0.11, -0.08], [0.05, -0.1, -0.02]), cols: 3, rows: 3, mirrorX: true },
+      { root: L([0.045, -0.02, 0.24], [0.04, -0.035, 0.29]), edge: L([0.12, -0.06, 0.12], [0.13, -0.075, 0.16]), cols: 3, rows: 3, mirrorX: true },
+    ],
+  });
+}
+// Reef fish (butterflyfish, tangs, clownfish): a deep, laterally flattened disc with a pointed snout, long
+// continuous dorsal and anal fins sweeping back to a rounded tail.
+function reefMesh() {
+  const H = (t) => { const b = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.92)), 0.62); const snout = 1 - smooth01(clamp((t - 0.8) / 0.2, 0, 1)) * 0.78; return Math.max(b * snout, 0.14 * (1 - t) + 0.04); };
+  const prof = (t) => { const s = H(t); return { w: 0.05 * s + 0.004, ht: 0.2 * s, hb: 0.18 * s, yc: 0.01 * s }; };
+  const top = (t) => prof(t).yc + prof(t).ht * 0.96, bot = (t) => prof(t).yc - prof(t).hb * 0.96;
+  return creature({
+    S: 34, A: 16, sq: 2.6, profile: prof,
+    fins: [
+      // rounded caudal fin
+      { root: L([0, -0.05, -0.47], [0, 0.05, -0.47]), edge: (u) => { const a = (u - 0.5) * 2.2; return [0, Math.sin(a) * 0.12, -0.5 - 0.15 * Math.cos(a * 0.8)]; }, cols: 10, rows: 4 },
+      // long dorsal: spiny front, soft rear lobe that overhangs the tail stalk
+      { root: (u) => { const t = 0.16 + 0.6 * u; return [0, top(t) - 0.005, t - 0.5]; }, edge: (u) => { const t = 0.16 + 0.6 * u; const h = 0.03 + 0.09 * Math.pow(Math.sin(Math.PI * Math.min(1, (1 - u) * 1.15)), 0.8); return [0, top(t) + h, t - 0.5 - 0.1 * (1 - u) * (1 - u)]; }, cols: 16, rows: 4 },
+      { root: (u) => { const t = 0.16 + 0.34 * u; return [0, bot(t) + 0.005, t - 0.5]; }, edge: (u) => { const t = 0.16 + 0.34 * u; const h = 0.025 + 0.08 * Math.pow(Math.sin(Math.PI * Math.min(1, (1 - u) * 1.2)), 0.8); return [0, bot(t) - h, t - 0.5 - 0.08 * (1 - u) * (1 - u)]; }, cols: 10, rows: 4 },
+      // pectoral fins, translucent, behind the gill cover
+      { root: L([0.04, -0.01, 0.17], [0.04, -0.05, 0.19]), edge: L([0.1, 0.02, 0.04], [0.11, -0.07, 0.06]), cols: 4, rows: 3, mirrorX: true },
+      // pelvic fins
+      { root: L([0.02, -0.15, 0.12], [0.015, -0.16, 0.17]), edge: L([0.045, -0.26, 0.04], [0.04, -0.24, 0.08]), cols: 3, rows: 3, mirrorX: true },
     ],
   });
 }
 function sharkMesh() {
+  const prof = (t) => {
+    const body = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.75)), 0.7), snout = 1 - Math.pow(Math.max(0, (t - 0.82) / 0.18), 1.6);
+    const s = Math.max(body * snout, 0.06 * (1 - t));
+    return { w: 0.07 * s, ht: 0.075 * s, hb: 0.068 * s, yc: (t > 0.85 ? (t - 0.85) * 0.12 : 0) };
+  };
+  const top = (t) => prof(t).yc + prof(t).ht * 0.95;
   return creature({
-    S: 30, A: 14,
-    profile: (t) => {
-      const body = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.75)), 0.7), snout = 1 - Math.pow(Math.max(0, (t - 0.82) / 0.18), 1.6);
-      const s = Math.max(body * snout, 0.06 * (1 - t));
-      return { w: 0.07 * s, ht: 0.075 * s, hb: 0.068 * s, yc: (t > 0.85 ? (t - 0.85) * 0.12 : 0) };
-    },
+    S: 40, A: 18, sq: 2.1, profile: prof,
     fins: [
-      [[0, 0.065, -0.02, 0], [0, 0.21, -0.1, 1], [0, 0.2, -0.06, 1], [0, 0.07, 0.12, 0]],
-      [[0, 0.04, -0.3, 0], [0, 0.08, -0.34, 1], [0, 0.04, -0.26, 0]],
-      [[0, 0.02, -0.47, 0], [0, 0.23, -0.63, 1], [0, 0.0, -0.53, 0.4], [0, -0.12, -0.57, 1], [0, -0.02, -0.47, 0]],
-      [[0.055, -0.04, 0.2, 0], [0.27, -0.12, -0.02, 1], [0.24, -0.12, -0.04, 1], [0.05, -0.04, 0.09, 0]],
-      mirror([[0.055, -0.04, 0.2, 0], [0.27, -0.12, -0.02, 1], [0.24, -0.12, -0.04, 1], [0.05, -0.04, 0.09, 0]]),
-      [[0.03, -0.05, -0.18, 0], [0.08, -0.08, -0.24, 1], [0.03, -0.05, -0.12, 0]],
-      mirror([[0.03, -0.05, -0.18, 0], [0.08, -0.08, -0.24, 1], [0.03, -0.05, -0.12, 0]]),
+      // first dorsal: tall, falcate (curved trailing edge)
+      { root: (u) => { const t = 0.41 + 0.19 * u; return [0, top(t) - 0.004, t - 0.5]; }, edge: (u) => {
+          // trailing tip -> apex along a concave trailing edge, then a convex leading edge down to the front root
+          const T = [-0.075, top(0.42) + 0.012], A = [-0.13, top(0.5) + 0.15], F = [0.1, top(0.6) - 0.004];
+          if (u < 0.3) { const k = u / 0.3, c = Math.sin(Math.PI * k) * 0.025; return [0, T[1] + (A[1] - T[1]) * k, T[0] + (A[0] - T[0]) * k + c]; }
+          const k = (u - 0.3) / 0.7, c = Math.sin(Math.PI * k) * 0.035; return [0, A[1] + (F[1] - A[1]) * k + c, A[0] + (F[0] - A[0]) * k + c * 0.6];
+        }, cols: 12, rows: 5 },
+      { root: L([0, 0.035, -0.31], [0, 0.04, -0.26]), edge: L([0, 0.08, -0.34], [0, 0.045, -0.27]), cols: 3, rows: 2 },
+      // heterocercal tail: long upper lobe
+      { root: L([0, -0.015, -0.47], [0, 0.025, -0.41]), edge: (u) => {
+          // lower lobe -> notch -> long, broad upper lobe
+          if (u < 0.35) { const k = u / 0.35; return [0, -0.13 + 0.14 * k, -0.57 + 0.04 * k - 0.03 * Math.sin(Math.PI * k)]; }
+          const k = (u - 0.35) / 0.65; return [0, 0.01 + 0.23 * k, -0.53 - 0.16 * k - 0.02 * Math.sin(Math.PI * k)];
+        }, cols: 12, rows: 4 },
+      // pectorals
+      { root: L([0.05, -0.035, 0.2], [0.05, -0.04, 0.1]), edge: (u) => [0.06 + 0.22 * Math.sin(Math.PI * 0.5 * (1 - u * 0.15)), -0.045 - 0.075 * (1 - u * 0.1), 0.2 - 0.23 * Math.pow(1 - u, 0.7) - 0.11 * u], cols: 6, rows: 4, mirrorX: true },
+      { root: L([0.03, -0.05, -0.18], [0.03, -0.05, -0.12]), edge: L([0.08, -0.08, -0.24], [0.06, -0.065, -0.18]), cols: 3, rows: 2, mirrorX: true },
+      { root: L([0, -0.04, -0.33], [0, -0.04, -0.28]), edge: L([0, -0.08, -0.36], [0, -0.045, -0.29]), cols: 3, rows: 2 },
     ],
   });
 }
 function whaleMesh() {
   return creature({
-    S: 34, A: 16,
+    S: 34, A: 16, sq: 2,
     profile: (t) => {
       const body = Math.pow(Math.sin(Math.PI * Math.pow(t, 0.68)), 0.55), head = 1 - Math.pow(Math.max(0, (t - 0.88) / 0.12), 2.2) * 0.75;
       const s = Math.max(body * head, 0.05 * (1 - t));
@@ -177,8 +232,10 @@ export class Fauna {
       }
     });
     this.fish = list;
-    this.fishMesh = fishMesh().build(gl, { instanced: list.length, dynamic: true });
-    this.fishBuf = new Float32Array(list.length * 12);
+    const nReef = list.filter((f) => f.s >= 1 && f.s <= 3).length;
+    this.fishMesh = { school: schoolMesh().build(gl, { instanced: list.length - nReef, dynamic: true }), reef: reefMesh().build(gl, { instanced: Math.max(1, nReef), dynamic: true }),
+      draw() { this.school.draw(); this.reef.draw(); } };
+    this.fishBuf = new Float32Array(list.length * 12); this.reefBuf = new Float32Array(Math.max(1, nReef) * 12);
     // spatial hash
     this.head = new Int32Array(4096); this.next = new Int32Array(list.length);
     // sharks
@@ -422,14 +479,14 @@ export class Fauna {
 
   // ---- render data ---------------------------------------------------------------------------------------
   upload() {
-    const F = this.fish, B = this.fishBuf;
+    const F = this.fish; let ns = 0, nr = 0;
     for (let i = 0; i < F.length; i++) {
-      const f = F[i], o = i * 12, s = Math.hypot(f.v[0], f.v[1], f.v[2]) || 1;
+      const f = F[i], reef = f.s >= 1 && f.s <= 3, B = reef ? this.reefBuf : this.fishBuf, o = (reef ? nr++ : ns++) * 12, s = Math.hypot(f.v[0], f.v[1], f.v[2]) || 1;
       B[o] = f.p[0]; B[o + 1] = f.p[1]; B[o + 2] = f.p[2]; B[o + 3] = f.scale;
       B[o + 4] = f.v[0] / s; B[o + 5] = f.v[1] / s; B[o + 6] = f.v[2] / s; B[o + 7] = f.phase;
       B[o + 8] = f.s; B[o + 9] = 9 + (f.speedK || 1) * 5 - f.scale * 2; B[o + 10] = 0.07; B[o + 11] = f.bank;
     }
-    this.fishMesh.setInstances(B, F.length);
+    this.fishMesh.school.setInstances(this.fishBuf, ns); this.fishMesh.reef.setInstances(this.reefBuf, nr);
     const pack = (list, fn) => { const a = new Float32Array(list.length * 12); list.forEach((x, i) => a.set(fn(x), i * 12)); return a; };
     this.sharkMesh.setInstances(pack(this.sharks, (s) => { const f = v3.norm(s.v); return [...s.p, s.scale, ...f, s.phase, 5, 2.4, 0.055, s.bank]; }), this.sharks.length);
     this.whaleMesh.setInstances(pack(this.whales, (w) => [...w.p, w.scale, ...w.f, w.phase, 6, w.scale < 25 ? 1.1 : 0.7, 0.035, -0.12 * Math.sign(w.w)]), this.whales.length);
