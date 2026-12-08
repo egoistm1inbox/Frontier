@@ -69,14 +69,27 @@ Every car view uses the **Controlled Integrator** model taken from the Frontier 
 
 A standalone level page, separate from the OS: open `http://localhost:5173/levels/undersea/`. The ocean hangs overhead and the seabed lies below in open air, yet marine life swims through that air as though it were water.
 
-- **Seabed:** a 760 m procedural landscape with a central basin, a winding trench, plateaus and rim cliffs that rise into the water. It is ridged-noise terrain with sand ripples, strata, moss and coralline crust.
-- **Vegetation:** instanced, current-swayed giant kelp, seagrass meadows, brain, branching and table corals, lace sea fans, tube sponges, anemones, boulders, starfish and urchins.
+- **Look:** follows the reference art. White sand with sharp caustics, cyan-to-deep-blue water with a violet haze in the distance, saturated reef colour, warm god rays and a vivid colour grade.
+- **Landscape:**
+  - Terraced rock mesas: stacked ledges with violet strata and ochre bands, plus weathered overhanging shelves that cast shade.
+  - A great rock arch on open sand, climbed by glowing pink tiered table corals.
+  - A coral garden of bommies with sand channels between them, a winding trench, and banded rim cliffs that rise into the water.
+- **Reef:**
+  - Table corals with luminous rims, and staghorn coral with glowing tips.
+  - Finger (cauliflower) coral, pink soft-coral trees with glowing polyps, and brain coral.
+  - Lace sea fans, tube sponges, anemones, starfish and urchins.
+  - Corals grow on ledges and shelf tops. Kelp is limited to the outer ring.
 - **Life:**
-  - About 1,260 boids in five species (sardine bait balls, yellow and blue tangs, clownfish, grunts) that flee from the sharks.
-  - Hunting sharks, a humpback mother with her calf plus a lone bull, manta rays and pulsing jellyfish.
-  - Electric eels with a 40-point spine that discharge jagged forked lightning and light the seabed.
-- **Light:** the rippling underside of the water surface uses refraction, Fresnel reflection and the sun's glint. Chromatic caustics fall on everything below, and the whales and sharks cast moving shadows into them. Volumetric god rays are rendered at half resolution, followed by bloom and an ACES grade.
-- **Controls:** a cinematic tour runs by default. Drag to look, use WASD to swim, Space/Q to move up and down, Shift to go faster, C to return to the cinematic tour and H to hide the HUD. Add `?q=low|med|high` for quality, `?free` to start in free-swim mode and `?cam=0..5` to hold one shot.
+  - About 1,330 boids in five species: sardine bait balls, banded butterflyfish, blue tangs, clownfish and grunts. They flee from sharks and swim around the arch.
+  - Sharks patrol above the mesa, the arch and the reef.
+  - Humpback whales, manta rays and pulsing jellyfish.
+  - Electric eels whose discharges arc to the seabed and between eels, lighting the sand around them.
+- **Light:**
+  - The rippling underside of the water surface uses refraction, Fresnel reflection and the sun's glint.
+  - Chromatic caustics fall on everything below, with moving shadows from the whales and sharks, and analytic shadows from the arch and shelves.
+  - Coloured volumetric god rays pass through the arch, followed by bloom and an ACES grade.
+  - Flora is culled each frame by distance and view cone.
+- **Controls:** a cinematic tour runs by default. Drag to look, use WASD to swim, Space/Q to move up and down, Shift to go faster, C to return to the cinematic tour and H to hide the HUD. Add `?q=low|med|high` for quality, `?free` to start in free-swim mode and `?cam=0..6` to hold one shot (reef garden, arch, mesa, bait ball, eels, whales, overview).
 - **Portability:** raw WebGL2 and GLSL ES 3.0, written as plain ES modules (math, noise, gl, world, terrain, flora, fauna, shaders and main), so it maps directly onto C++ with OpenGL and glm.
 
 ## Controls stay in sync

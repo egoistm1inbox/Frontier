@@ -5,29 +5,46 @@ import { smooth, clamp } from './math.js';
 
 export const CEIL = 86;          // altitude of the water's underside (the "sky")
 export const HALF = 380;         // half extent of the terrain
-export const N = 448;            // grid cells per side
+export const N = 600;            // grid cells per side
 const CELL = (2 * HALF) / N;
 
 export function trenchZ(x) { return 70 * Math.sin(x * 0.0062) + 26 * Math.sin(x * 0.017 + 1.3) - 40; }
 
+// Hero sites the cinematic tour frames: a coral garden of bommies, a great rock arch on open sand, and a
+// terraced mesa with overhanging shelves.
+export const SITES = { reef: [40, -110], arch: [-20, 70], mesa: [-112, 104] };
+export const ARCH = { x: -20, z: 70, span: 46, height: 30, yaw: 0.25 };
+const T = (h, L, sharp = 0.24) => { const k = Math.floor(h / L), f = h / L - k; return (k + smooth(1 - sharp, 1, f)) * L; };
+
+/** 0..1 mask of rock country (terraced formations) */
+export function formAt(x, z) {
+  let m = smooth(0.14, 0.42, simplex(x * 0.0062 + 11, z * 0.0062 - 7));
+  m = Math.max(m, smooth(64, 26, Math.hypot(x - SITES.mesa[0], z - SITES.mesa[1])));
+  m = Math.max(m, 0.9 * smooth(0.22, 0.5, simplex(x * 0.034 + 4, z * 0.034 - 9)) * smooth(80, 40, Math.hypot(x - SITES.reef[0], z - SITES.reef[1])));
+  m *= smooth(32, 60, Math.hypot(x - ARCH.x, z - ARCH.z));            // the arch stands on open sand
+  m *= smooth(16, 42, Math.abs(z - trenchZ(x)));                        // and the trench stays open
+  return m;
+}
+
 export function rawHeight(x, z) {
   const r = Math.hypot(x * 0.92, z);
-  let h = fbm(x * 0.0032, z * 0.0032, 5) * 15 + fbm(x * 0.011 + 40, z * 0.011, 3) * 3.5;
-  // rock country: ridged outcrops masked into patches
-  const rock = smooth(0.08, 0.5, simplex(x * 0.0045 + 11, z * 0.0045 - 7));
-  const rg = ridged(x * 0.011, z * 0.011, 4);
-  h += rock * (rg * rg * 24 + Math.max(0, simplex(x * 0.04, z * 0.04)) * 3 * rg);
-  // sand ripples / dunes in the flats
-  const sand = 1 - rock;
-  h += sand * (Math.sin(x * 0.045 + fbm(x * 0.008, z * 0.008, 2) * 7) * 0.9 + Math.sin(z * 0.11 + x * 0.03) * 0.25);
+  // pale sand floor with dunes and ripples
+  let h = fbm(x * 0.0032, z * 0.0032, 4) * 7 + fbm(x * 0.011 + 40, z * 0.011, 3) * 1.6;
+  h += Math.sin(x * 0.045 + fbm(x * 0.008, z * 0.008, 2) * 7) * 0.5 + Math.sin(z * 0.11 + x * 0.03) * 0.15;
+  // terraced rock formations: stacked ledges with steep risers (irregular outlines come from the noise)
+  const m = formAt(x, z);
+  if (m > 0) {
+    const reefK = smooth(85, 45, Math.hypot(x - SITES.reef[0], z - SITES.reef[1]));
+    const tall = 12 + 24 * (0.5 + 0.5 * fbm(x * 0.011, z * 0.011, 3)) - reefK * 6;
+    let f = m * tall + fbm(x * 0.045, z * 0.045, 2) * 3 * m;
+    h += T(f, 4.4, 0.4) + fbm(x * 0.2, z * 0.2, 2) * 0.35 * m;
+  }
   // the trench
   const d = Math.abs(z - trenchZ(x)) + simplex(x * 0.03, z * 0.03) * 6;
   h -= (1 - smooth(9, 40, d)) * (17 + 6 * simplex(x * 0.01, 3));
-  // central reef plateau
-  h += smooth(120, 40, Math.hypot(x - 40, z + 110)) * 6;
-  // basin rim: cliffs that climb into the water overhead
-  const rim = smooth(215, 350, r + fbm(x * 0.006, z * 0.006, 4) * 45);
-  h += Math.pow(rim, 1.7) * 120 + rim * ridged(x * 0.02, z * 0.02, 3) * 14;
+  // basin rim: banded cliffs that climb into the water overhead
+  const rim = smooth(205, 345, r + fbm(x * 0.006, z * 0.006, 4) * 45);
+  h += T(Math.pow(rim, 1.6) * 130 + rim * ridged(x * 0.02, z * 0.02, 3) * 10, 7.5, 0.3);
   return h;
 }
 
@@ -47,7 +64,13 @@ export function normalAt(x, z) {
 }
 // habitat masks (0..1)
 export const reefAt = (x, z) => smooth(0.05, 0.45, simplex(x * 0.007 + 3, z * 0.007 + 5)) * smooth(110, 35, Math.hypot(x - 40, z + 110)) + smooth(0.35, 0.7, simplex(x * 0.009 - 9, z * 0.009 + 2)) * 0.8;
-export const kelpAt = (x, z) => smooth(0.15, 0.55, simplex(x * 0.006 - 20, z * 0.006 + 9));
-export const grassAt = (x, z) => smooth(-0.05, 0.4, simplex(x * 0.012 + 50, z * 0.012 - 30));
-export const rockAt = (x, z) => smooth(0.08, 0.5, simplex(x * 0.0045 + 11, z * 0.0045 - 7));
 export const inBasin = (x, z, pad = 0) => Math.hypot(x * 0.92, z) < 215 - pad;
+export const kelpAt = (x, z) => smooth(0.1, 0.5, simplex(x * 0.006 - 20, z * 0.006 + 9)) * smooth(150, 190, Math.hypot(x * 0.92, z));
+export const grassAt = (x, z) => smooth(0.15, 0.55, simplex(x * 0.012 + 50, z * 0.012 - 30));
+export const rockAt = (x, z) => formAt(x, z);
+/** centre-line of the arch (s in 0..1, legs at the ends) in world space */
+export function archPoint(s) {
+  const a = Math.PI * s, lx = -Math.cos(a) * ARCH.span * 0.5, ly = Math.pow(Math.max(0, Math.sin(a)), 0.75) * ARCH.height;
+  const c = Math.cos(ARCH.yaw), sn = Math.sin(ARCH.yaw), lz = Math.sin(a * 2) * 3;
+  return [ARCH.x + lx * c - lz * sn, ly, ARCH.z + lx * sn + lz * c];
+}

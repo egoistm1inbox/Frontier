@@ -3,7 +3,7 @@
 import { Geo, LOC, STRIDE } from './gl.js';
 import { rng, simplex } from './noise.js';
 import { v3, clamp } from './math.js';
-import { heightAt, CEIL, inBasin, reefAt, rockAt, kelpAt, trenchZ } from './world.js';
+import { heightAt, CEIL, inBasin, reefAt, rockAt, kelpAt, trenchZ, SITES, ARCH, archPoint } from './world.js';
 
 const TAU = Math.PI * 2;
 
@@ -138,7 +138,7 @@ function eelMesh() {
 // ---------------------------------------------------------------------------------------------- simulation
 const SPECIES = [
   { count: 900, speed: [6.5, 10], radius: 4.2, band: [7, 60], homePull: 0.12, homeR: 28, scale: [0.7, 0.9] },   // sardines (bait balls)
-  { count: 90, speed: [2.2, 4], radius: 4, band: [1.5, 10], homePull: 0.35, homeR: 16, scale: [0.8, 1.1] },      // yellow tang
+  { count: 170, speed: [2.2, 4], radius: 4, band: [1.5, 12], homePull: 0.35, homeR: 16, scale: [0.8, 1.1] },     // butterflyfish
   { count: 60, speed: [1.6, 3], radius: 3, band: [1, 5], homePull: 0.8, homeR: 7, scale: [0.55, 0.7] },          // clownfish
   { count: 90, speed: [2.4, 4.2], radius: 4, band: [1.5, 12], homePull: 0.3, homeR: 18, scale: [0.85, 1.15] },   // blue tang
   { count: 120, speed: [2.5, 4.5], radius: 4.5, band: [2, 14], homePull: 0.25, homeR: 22, scale: [0.9, 1.3] },   // grunts
@@ -153,6 +153,9 @@ export class Fauna {
     const reefHomes = [];
     for (let n = 0; reefHomes.length < 24 && n < 5000; n++) { const x = (R() * 2 - 1) * 190, z = (R() * 2 - 1) * 190; if (inBasin(x, z, 20) && reefAt(x, z) > 0.5 && heightAt(x, z) < 26) reefHomes.push([x, z]); }
     if (!reefHomes.length) reefHomes.push([40, -110]);
+    // the hero sites always have residents
+    for (let k = 0; k < 6; k++) { reefHomes.push([SITES.reef[0] + (R() - 0.5) * 30, SITES.reef[1] + (R() - 0.5) * 30]); reefHomes.push([ARCH.x + (R() - 0.5) * 40, ARCH.z + (R() - 0.5) * 30]); }
+    this.archObs = Array.from({ length: 14 }, (_, i) => { const s = i / 13, c = archPoint(s), legs = Math.pow(1 - Math.sin(Math.PI * s), 1.6); return [...c, (4.6 + 4.2 * legs) * 1.35]; });
     // open water for the bait balls (clear of the kelp canopy)
     const balls = [];
     for (let n = 0; balls.length < 3 && n < 20000; n++) {
@@ -179,7 +182,9 @@ export class Fauna {
     // spatial hash
     this.head = new Int32Array(4096); this.next = new Int32Array(list.length);
     // sharks
-    this.sharks = Array.from({ length: 7 }, (_, i) => ({ p: [(R() - 0.5) * 300, 25 + R() * 20, (R() - 0.5) * 300], v: [1, 0, 0], target: null, scale: 9 + R() * 5, phase: R() * TAU, bank: 0, speed: 6 + R() * 2 }));
+    // two hunters roam; the rest patrol above the mesa and the arch, like sentries over the reef
+    const patrols = [null, null, SITES.mesa, SITES.mesa, SITES.mesa, [ARCH.x, ARCH.z], SITES.reef];
+    this.sharks = patrols.map((pt) => { const c = pt || [(R() - 0.5) * 200, (R() - 0.5) * 200]; return { patrol: pt, p: [c[0] + (R() - 0.5) * 40, heightAt(c[0], c[1]) + 18 + R() * 12, c[1] + (R() - 0.5) * 40], v: [1, 0, 0], target: null, scale: 11 + R() * 6, phase: R() * TAU, bank: 0, speed: 5 + R() * 2 }; });
     this.sharkMesh = sharkMesh().build(gl, { instanced: 8, dynamic: true });
     // whales (a mother with her calf, and a lone bull)
     this.whales = [{ R: 150, c: [0, 0], h: 60, w: 0.026, ph: 0, scale: 40 }, { R: 150, c: [0, 0], h: 54, w: 0.026, ph: -0.28, scale: 17, off: [10, -4] }, { R: 115, c: [30, -20], h: 66, w: -0.034, ph: 2.4, scale: 44 }]
@@ -202,7 +207,9 @@ export class Fauna {
     }
     while (dens.length < 4) dens.push([dens.length * 30 - 40, trenchZ(dens.length * 30 - 40) + 30]);
     this.eels = dens.map(([x, z], i) => {
-      return { home: [x, z], p: [x, heightAt(x, z) + 1.5, z], head: R() * TAU, hist: [], spine: new Float32Array(120), charge: 0, timer: 1 + R() * 4, fire: 0, bolts: [], boltT: 0, phase: R() * TAU };
+      const head = R() * TAU, hist = [];
+      for (let k = 160; k >= 0; k--) { const t = k * 0.08, hx = x - Math.cos(head) * t, hz = z - Math.sin(head) * t; hist.push([hx, heightAt(hx, hz) + 1.1, hz]); }   // start full length
+      return { home: [x, z], p: [x, heightAt(x, z) + 1.1, z], head, hist, spine: new Float32Array(120), charge: 0, timer: 1 + R() * 4, fire: 0, bolts: [], boltT: 0, phase: R() * TAU };
     });
     this.eelMesh = eelMesh().build(gl);
     // bolt ribbons (dynamic)
@@ -254,6 +261,11 @@ export class Fauna {
       const hx = f.home[0] - p[0], hy = f.home[1] - p[1], hz = f.home[2] - p[2], hd = Math.hypot(hx, hz);
       if (hd > sp.homeR) { const k = sp.homePull * (hd - sp.homeR) / hd; fx += hx * k; fz += hz * k; }
       fy += hy * sp.homePull * 0.15;
+      // swim around the arch, not through it
+      if (Math.abs(p[0] - ARCH.x) < 45 && Math.abs(p[2] - ARCH.z) < 45) for (const o of this.archObs) {
+        const ox = p[0] - o[0], oy = p[1] - o[1], oz = p[2] - o[2], d = Math.hypot(ox, oy, oz), lim = o[3] + 2;
+        if (d < lim) { const k = (lim - d) / (d + 0.01) * 6; fx += ox * k; fy += oy * k; fz += oz * k; }
+      }
       // terrain / ceiling / basin
       const gh = heightAt(p[0], p[2]);
       if (p[1] < gh + sp.band[0] + 1) fy += (gh + sp.band[0] + 1 - p[1]) * 3;
@@ -287,13 +299,15 @@ export class Fauna {
     for (const s of this.sharks) {
       if (!s.target || v3.len(v3.sub(s.target, s.p)) < 15 || (s.retarget -= dt) < 0) {
         s.retarget = 12 + R() * 10;
-        if (R() < 0.55) { const f = this.fish[Math.floor(R() * Math.min(900, this.fish.length))]; s.target = [...f.p]; }
+        if (s.patrol) { const a = R() * TAU, r = 15 + R() * 40, x = s.patrol[0] + Math.cos(a) * r, z = s.patrol[1] + Math.sin(a) * r; s.target = [x, Math.min(CEIL - 14, Math.max(heightAt(x, z), heightAt(s.patrol[0], s.patrol[1])) + 12 + R() * 18), z]; }
+        else if (R() < 0.55) { const f = this.fish[Math.floor(R() * Math.min(900, this.fish.length))]; s.target = [...f.p]; }
         else { let x, z; do { x = (R() * 2 - 1) * 190; z = (R() * 2 - 1) * 190; } while (!inBasin(x, z, 25)); s.target = [x, heightAt(x, z) + 12 + R() * 30, z]; }
       }
       const d = v3.norm(v3.sub(s.target, s.p)), want = v3.scale(d, s.speed);
       const gh = heightAt(s.p[0] + s.v[0] * 2, s.p[2] + s.v[2] * 2);
       if (s.p[1] < gh + 7) want[1] += (gh + 7 - s.p[1]) * 1.5;
       if (s.p[1] > CEIL - 10) want[1] -= 3;
+      for (const o of this.archObs) { const d = v3.sub(s.p, o.slice(0, 3)), l = v3.len(d), lim = o[3] + s.scale * 0.6; if (l < lim) { const k = (lim - l) / (l + 0.01) * 4; want[0] += d[0] * k; want[1] += d[1] * k; want[2] += d[2] * k; } }
       const lv = [...s.v];
       s.v = v3.add(s.v, v3.scale(v3.sub(want, s.v), Math.min(1, dt * 0.45)));
       s.v[1] = clamp(s.v[1], -2, 2);

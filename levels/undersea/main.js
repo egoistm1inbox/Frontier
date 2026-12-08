@@ -3,9 +3,9 @@
 import { program, mesh, target, STRIDE } from './gl.js';
 import { m4, v3, clamp, smooth } from './math.js';
 import { rng } from './noise.js';
-import { bake, heightAt, CEIL, kelpAt, inBasin, trenchZ } from './world.js';
+import { bake, heightAt, normalAt, formAt, CEIL, inBasin, SITES, ARCH, archPoint } from './world.js';
 import { buildTerrain, buildCeiling } from './terrain.js';
-import { buildFlora } from './flora.js';
+import { buildFlora, cullFlora } from './flora.js';
 import { Fauna } from './fauna.js';
 import * as S from './shaders.js';
 
@@ -43,17 +43,36 @@ async function init() {
   const motes = mesh(gl, md);
 
   // ---- camera --------------------------------------------------------------------------------------------
-  let kelpC = [0, 0], best = -1;
-  for (let i = 0; i < 4000; i++) { const x = (R() * 2 - 1) * 180, z = (R() * 2 - 1) * 180; const k = kelpAt(x, z); if (inBasin(x, z, 30) && k > best && heightAt(x, z) < 15) { best = k; kelpC = [x, z]; } }
-  const reef = [40, heightAt(40, -110), -110], eel = fauna.eels[1].home, gy = (x, z) => heightAt(x, z);
+  const eel = fauna.eels[1].home, gy = (x, z) => heightAt(x, z);
   const W0 = fauna.whales[0];
+  // shot framings around the hero sites
+  // walk outward from a site until the ground is open, flat sand (so the camera never starts inside a cliff)
+  const los = (a, b) => { for (let k = 1; k < 24; k++) { const q = v3.lerp(a, b, k / 24); if (heightAt(q[0], q[2]) > q[1] - 0.5) return false; } return true; };
+  // nothing large (rocks, shelves, corals) within reach of the lens
+  const clearOfFlora = (x, z) => { const cy = heightAt(x, z) + 4; for (const g of flora) { if (g.rad > 1e8 || g.kind === 1 || g.kind === 2 || g.kind === 9) continue; const D = g.data; for (let i = 0; i < g.n; i++) { const o = i * 12; if (D[o + 1] + D[o + 5] * 1.1 < cy - 0.8) continue; const d = Math.hypot(D[o] - x, D[o + 2] - z); if (d < D[o + 4] * 1.05 + 1.5) return false; } } return true; };
+  const openSpot = (c, dir, d0, d1, lookUp = 6) => {
+    const l = Math.hypot(dir[0], dir[1]), dx = dir[0] / l, dz = dir[1] / l;
+    let best = null, bs = -1e9;
+    for (let d = d0; d <= d1; d += 3) for (const sw of [0, -0.35, 0.35, -0.7, 0.7, -1.1, 1.1, -1.6, 1.6, 2.2, -2.2, 3.1]) {
+      const ax = dx * Math.cos(sw) - dz * Math.sin(sw), az = dx * Math.sin(sw) + dz * Math.cos(sw), x = c[0] + ax * d, z = c[1] + az * d;
+      if (!inBasin(x, z, 25) || Math.hypot(x - ARCH.x, z - ARCH.z) < (c === SITES.mesa ? 55 : 0)) continue;
+      let flat = 0; for (let k = 0; k < 8; k++) { const a = k * 0.785; flat += Math.abs(heightAt(x + Math.cos(a) * 5, z + Math.sin(a) * 5) - heightAt(x, z)); }
+      const score = -flat * 2 - formAt(x, z) * 12 - Math.abs(sw) * 4 - d * 0.05;
+      if (flat < 5 && score > bs && los([x, heightAt(x, z) + 4, z], [c[0], heightAt(c[0], c[1]) + lookUp, c[1]]) && clearOfFlora(x, z)) { bs = score; best = [x, z]; }
+    }
+    return best || [c[0] + dx * d1, c[1] + dz * d1];
+  };
+  const rf = SITES.reef, rfC = openSpot(rf, [-0.66, 0.75], 45, 95);
+  const side = [-Math.sin(ARCH.yaw), 0, Math.cos(ARCH.yaw)], arC = [ARCH.x + side[0] * 62, ARCH.z + side[2] * 62];
+  const ms = SITES.mesa, msC = openSpot(ms, [0.25, -1], 45, 110, 22);
   const keys = [
-    { p: () => [reef[0] - 34, reef[1] + 9, reef[2] + 30], t: () => [reef[0] + 6, reef[1] + 5, reef[2] - 6] },
-    { p: () => [kelpC[0] - 18, gy(kelpC[0] - 18, kelpC[1] + 6) + 5, kelpC[1] + 6], t: () => [kelpC[0] + 18, gy(kelpC[0], kelpC[1]) + 46, kelpC[1] - 8] },
+    { p: () => [rfC[0], gy(rfC[0], rfC[1]) + 11, rfC[1]], t: () => [rf[0], gy(rf[0], rf[1]) + 2, rf[1]] },
+    { p: () => [arC[0], gy(arC[0], arC[1]) + 3.5, arC[1]], t: () => [ARCH.x, 15, ARCH.z] },
+    { p: () => [msC[0], gy(msC[0], msC[1]) + 4, msC[1]], t: () => [ms[0], gy(ms[0], ms[1]) + 22, ms[1]] },
     { p: () => { const c = fauna.fish[0].home; return [c[0] + 30, c[1] + 2, c[2] + 26]; }, t: () => centroid(fauna.fish.filter((f, i) => f.s === 0 && i % 3 === 0)) },
-    { p: () => [eel[0] + 9, gy(eel[0] + 9, eel[1] + 8) + 3.5, eel[1] + 8], t: () => [fauna.eels[1].p[0], fauna.eels[1].p[1] + 0.5, fauna.eels[1].p[2]] },
+    { p: () => { const e = fauna.eels[1].p, x = e[0] + 6, z = e[2] + 5; return [x, Math.max(gy(x, z), e[1]) + 2.6, z]; }, t: () => [fauna.eels[1].p[0], fauna.eels[1].p[1] + 0.3, fauna.eels[1].p[2]] },
     { p: () => { const w = W0.p; return [w[0] * 0.8, gy(w[0] * 0.8, w[2] * 0.8) + 10, w[2] * 0.8]; }, t: () => W0.p },
-    { p: () => [-20, 74, 140], t: () => [10, 20, -20] },
+    { p: () => [ARCH.x + 70, 58, ARCH.z + 110], t: () => [ARCH.x - 20, 8, ARCH.z - 30] },
   ];
   const centroid = (list) => { const c = [0, 0, 0]; for (const f of list) { c[0] += f.p[0]; c[1] += f.p[1]; c[2] += f.p[2]; } return v3.scale(c, 1 / list.length); };
   const SEG = 16;  // seconds per shot
@@ -97,6 +116,14 @@ async function init() {
   resize(); addEventListener('resize', resize);
 
   const sun = v3.norm([0.28, 1, 0.16]);
+  const ARCH_U = new Float32Array(56);
+  for (let i = 0; i < 14; i++) { const s = i / 13, c = archPoint(s), legs = Math.pow(1 - Math.sin(Math.PI * s), 1.6); ARCH_U.set([...c, (4.6 + 4.2 * legs) * 1.2], i * 4); }
+  const slabU = new Float32Array(96); let slabN = 0;
+  const pickSlabs = (c) => {
+    const list = (flora.slabs || []).map((s) => [Math.hypot(s[0] - c[0], s[2] - c[2]), s]).sort((a, b) => a[0] - b[0]).slice(0, 24);
+    slabN = list.length; list.forEach(([, s], i) => slabU.set([s[0], s[1] - s[4] * 0.5, s[2], s[3]], i * 4));
+  };
+  pickSlabs(cam.p);
   const t0 = performance.now() / 1000 - (+Q.get('t') || 0);
   let last = performance.now() / 1000, frames = 0, fpsT = last;
   ui.load.classList.add('done');
@@ -125,7 +152,9 @@ async function init() {
     const view = m4.lookAt(cam.p, cam.look, [0, 1, 0]), proj = m4.perspective(1.0, RT.w / RT.h, 0.3, 2400);
     const VP = m4.multiply(proj, view);
     const occ = fauna.occluders(cam.p), eels = fauna.eelLights();
-    const U = { uVP: VP, uCam: cam.p, uTime: time, uSun: sun, uCeil: CEIL, uFog: 0.0036, uOcc: occ.occ.length ? occ.occ : new Float32Array(4), uOccD: occ.dir.length ? occ.dir : new Float32Array(4), uOccN: occ.n, uEel: eels.a, uEelN: eels.n };
+    cullFlora(flora, cam.p, v3.norm(v3.sub(cam.look, cam.p)));
+    if (!(frames % 15)) pickSlabs(cam.p);
+    const U = { uVP: VP, uCam: cam.p, uTime: time, uSun: sun, uCeil: CEIL, uFog: 0.0036, uOcc: occ.occ.length ? occ.occ : new Float32Array(4), uOccD: occ.dir.length ? occ.dir : new Float32Array(4), uOccN: occ.n, uEel: eels.a, uEelN: eels.n, uArch: ARCH_U, uSlab: slabU, uSlabN: slabN };
 
     // ---- scene ----
     gl.bindFramebuffer(gl.FRAMEBUFFER, RT.scene.fb); gl.viewport(0, 0, RT.w, RT.h);
@@ -160,7 +189,7 @@ async function init() {
     }
     // ---- grade to screen ----
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, RT.w, RT.h);
-    P.comp.use({ uScene: RT.scene.tex, uRays: RT.rays.tex, uBloom: RT.b1.tex, uTime: time, uExposure: 1.05 }); tri.draw();
+    P.comp.use({ uScene: RT.scene.tex, uRays: RT.rays.tex, uBloom: RT.b1.tex, uTime: time, uExposure: 0.95 }); tri.draw();
 
     frames++;
     if (now - fpsT > 0.5) { ui.fps.textContent = `${Math.round(frames / (now - fpsT))} fps`; frames = 0; fpsT = now; }
