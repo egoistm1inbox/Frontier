@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Frontier · Screensavers</title>
 <!--
-  Frontier screensaver prototypes: four particle scenes in the style of X-Particles renders, written in raw WebGL2.
+  Frontier screensaver prototypes: five particle scenes in the style of X-Particles renders, written in raw WebGL2.
   There are no external libraries or assets; every particle is generated in the vertex shader from gl_InstanceID.
 
     1 Filament  nested teal strands that flow and warp, with bokeh glints
     2 Abyss     a deep-blue fluid front: a glowing rim arc, radial fibres and glitter
     3 Bloom     a particle flower: fibrous petals, a hex-cell dome, orbiting node rings, drifting spores
     4 Silk      an iridescent particle ribbon that twists and folds and sheds dust from its edges
+    5 Rose      three roses on stems grown from flowing particles: sap up the stems, trails along petal and leaf veins
 
   Rendering
     · Every particle is a camera-facing capsule: a segment for strands and fibres, a dot for dust.
@@ -19,7 +20,7 @@
     · They are drawn additively into a half-float buffer, then go through a two-level bloom, ACES tonemapping,
       vignette, slight chromatic aberration and film grain.
 
-  Keys: 1–4 or ←/→ switch scene · Space pauses · C toggles the clock · H hides the overlay · F toggles fullscreen.
+  Keys: 1–5 or ←/→ switch scene · Space pauses · C toggles the clock · H hides the overlay · F toggles fullscreen.
   URL:  ?scene=1..4  ?q=low|med|high  ?cycle=seconds (0 = off)  ?clock=0  ?ui=0  ?t=seconds (start time)
 -->
 <style>
@@ -56,9 +57,9 @@
 <canvas id="c"></canvas>
 <div class="ui">
   <div class="brand fade"><svg viewBox="0 0 100 100"><path d="M62.6 30.2A26 26 0 1 0 62.6 69.8" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><circle cx="74" cy="50" r="8.5" fill="#fff"/></svg>FRONTIER</div>
-  <div class="keys fade"><b>1</b>–<b>4</b> scene · <b>Space</b> pause · <b>C</b> clock · <b>H</b> hide · <b>F</b> fullscreen</div>
+  <div class="keys fade"><b>1</b>–<b>5</b> scene · <b>Space</b> pause · <b>C</b> clock · <b>H</b> hide · <b>F</b> fullscreen</div>
   <div class="paused">PAUSED</div>
-  <div class="title fade"><small id="tIdx">Screensaver 1 / 4</small><h1 id="tName">Filament</h1><p id="tSub"></p></div>
+  <div class="title fade"><small id="tIdx">Screensaver 1 / 5</small><h1 id="tName">Filament</h1><p id="tSub"></p></div>
   <div class="dots fade" id="dots"></div>
   <div class="clock" id="clock"><b id="ck">00:00</b><span id="cd"></span></div>
 </div>
@@ -73,7 +74,7 @@ const PRE = `#version 300 es
 precision highp float; precision highp int;
 uniform mat4 uVP; uniform vec2 uRes; uniform vec3 uCam;
 uniform float uT, uPxK, uFocus, uAperture, uMaxR, uGain;
-uniform float uA, uB, uC, uD, uE, uF;
+uniform float uA, uB, uC, uD, uE, uF, uG, uH;
 uniform vec3 uK;
 out vec3 vCol; out vec2 vLocal; out float vHL; out float vR;
 const float PI = 3.14159265, TAU = 6.2831853;
@@ -107,6 +108,22 @@ vec3 rnd3(uint i, uint k){ return vec3(rnd(i, k), rnd(i, k + 1u), rnd(i, k + 2u)
 // brightness and hue interpolate smoothly along each segment instead of stepping from segment to segment.
 float gEnd = 0.0;
 float gauss(float x, float w){ return exp(-x * x / (w * w)); }
+// X-Particles-style flowing trail. idx enumerates (path, particle, segment). Each particle is born at s = 0, runs
+// along its path to s = 1 and dies; its trail is NT segments of length len behind the head, bright at the head and
+// fading to the tail (evaluated per segment end, so it is smooth). Returns the path id, this segment's s range,
+// the brightness at this vertex's end, and a per-particle seed.
+struct Trail { int path; float s0; float s1; float br; uint seed; };
+Trail trailAt(int idx, int PP, int NT, float speed, float len){
+  Trail T; int per = PP * NT; T.path = idx / per; int r = idx - T.path * per; int pp = r / NT; int i = r - pp * NT;
+  T.seed = uint(T.path * 131 + pp * 7919 + 17);
+  float sp = speed * (0.6 + 0.8 * rnd(T.seed, 1u));
+  float head = fract(rnd(T.seed, 2u) + uT * sp) * (1.0 + len * 1.1);
+  float ds = len / float(NT);
+  float fi = float(i) + gEnd, se = head - fi * ds;
+  T.br = pow(max(1.0 - fi / float(NT), 0.0), 1.5) * smoothstep(0.0, 0.03, se) * smoothstep(1.0, 0.94, se);
+  T.s0 = clamp(head - float(i) * ds, 0.0, 1.0); T.s1 = clamp(head - float(i + 1) * ds, 0.0, 1.0);
+  return T;
+}
 `;
 
 // Shared main: evaluate the scene's seg(), project both ends, and build a screen-space capsule quad whose radius
@@ -386,7 +403,7 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
     float rim = 2.0 * pow(av, 10.0);
     float shimmer = 0.7 + 0.3 * snoise(vec3(ue * 7.0 - uT * 0.25, v * 9.0, float(k) * 3.7));
     col = (c * (glow * vein * shimmer + rim * (0.4 + 0.6 * smoothstep(0.0, 0.3, ue))) + mix(vec3(0.45, 1.0, 0.75), vec3(0.6, 0.95, 1.0), av) * pr * 1.6)
-        * smoothstep(1.0, 0.94, ue) * 0.55 * (0.15 + 0.85 * smoothstep(0.0, 0.18, ue));
+        * smoothstep(1.0, 0.94, ue) * 0.3 * (0.15 + 0.85 * smoothstep(0.0, 0.18, ue));
     wid = 0.0045 + 0.004 * rs;
     return;
   }
@@ -439,6 +456,29 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
       a = base; b = a;
       col = mix(green, cyan, rnd(ui, 14u)) * (0.25 + 0.9 * pow(rnd(ui, 15u), 4.0)) * 0.55; wid = 0.01 + 0.02 * rnd(ui, 16u);
     }
+    return;
+  }
+  int NTL = int(uG) * NP * 2 * 10, n5 = n4 + NTL, n6 = n5 + int(uH);
+  if (pid < n5) {                                   // particles flowing along the petal veins, core → tip
+    Trail T = trailAt(pid - n4, 2, 10, 0.075, 0.16);
+    int k = T.path / int(uG), lane = T.path - k * int(uG);
+    float v = ((float(lane) + rnd(uint(T.path), 9u)) / uG * 2.0 - 1.0) * 0.97;
+    a = petal(k, T.s0, v); b = petal(k, T.s1, v);
+    float se = mix(T.s0, T.s1, gEnd);
+    vec3 c = mix(mix(vec3(0.5, 1.0, 0.65), cyan, smoothstep(0.5, 1.0, abs(v))), vec3(0.85, 1.0, 0.95), pow(T.br, 3.0));
+    col = c * T.br * (0.9 + 1.2 * pulseAt(0.6 + se * 2.75)) * 0.9; wid = 0.007;
+    return;
+  }
+  if (pid < n6) {                                   // particles shed from petal edges and tips, drifting up on turbulence
+    int i = pid - n5; uint ui = uint(i);
+    int k = int(rnd(ui, 1u) * float(NP)); float u = mix(0.45, 1.0, sqrt(rnd(ui, 2u))); float v = rnd(ui, 3u) < 0.5 ? -1.0 : 1.0;
+    if (u > 0.92) v *= rnd(ui, 4u);
+    float age = fract(rnd(ui, 5u) + uT * (0.05 + 0.06 * rnd(ui, 6u)));
+    vec3 E = petal(k, u, v);
+    vec3 curl = vec3(snoise(E * 1.2 + 3.0 + uT * 0.04), snoise(E * 1.2 + 11.0 + uT * 0.04), snoise(E * 1.2 + 19.0));
+    vec3 drift = curl * 0.55 + vec3(0.0, 0.6, 0.0);
+    a = E + drift * age; b = E + drift * max(age - 0.035, 0.0);
+    col = mix(vec3(0.6, 1.0, 0.8), green, age) * pow(1.0 - age, 2.0) * smoothstep(0.0, 0.04, age) * (1.0 - 0.6 * gEnd) * 0.8; wid = 0.007;
     return;
   }
   col = vec3(0.0); a = vec3(0.0); b = vec3(0.0); wid = 0.0;
@@ -529,6 +569,183 @@ void main(){
 }`;
 
 // ------------------------------------------------------------------------------------------------------------
+// Scene 5 · Rose — three roses on stems, built from flowing particles: sap runs up the stems, particles stream out
+// along the petal and leaf veins (bright heads, fading trails) and peel off the petal rims into the air
+// ------------------------------------------------------------------------------------------------------------
+const S5 = `
+const int NR = 3; const float NPET = 30.0; const int RLN = 3, RSG = 28, RTP = 3; const int SG = 18, SF = 10, SSG = 70, STP = 4, NL = 2, LL = 14, LSG = 16;
+vec3 roseC(int r){ return r == 0 ? vec3(-0.35, 0.25, 0.0) : r == 1 ? vec3(2.4, -0.45, -1.3) : vec3(-2.8, -0.6, -1.0); }
+float roseS(int r){ return r == 0 ? 1.0 : r == 1 ? 0.68 : 0.5; }
+float roseOpen(int r){ return r == 0 ? 1.0 : r == 1 ? 0.8 : 0.34; }
+vec3 roseX(int r, vec3 p){
+  float fr = float(r);
+  p *= roseS(r);
+  float bq = 0.85 + 0.07 * sin(uT * 0.2 + fr * 2.0), g = 0.1 * sin(uT * 0.15 + fr * 1.7) + (r == 1 ? -0.25 : r == 2 ? 0.3 : 0.0);
+  p = vec3(p.x, p.y * cos(bq) - p.z * sin(bq), p.y * sin(bq) + p.z * cos(bq));
+  p = vec3(p.x * cos(g) - p.y * sin(g), p.x * sin(g) + p.y * cos(g), p.z);
+  return roseC(r) + p;
+}
+// one petal: spiral (golden-angle) placement, inner petals small and upright wrapped round the heart, outer ones
+// broad, tilted out and curling back at the tip; the flower slowly unfurls and closes a little
+vec3 rosePetal(int r, int i, float u, float v){
+  float ti = (float(i) + 0.5) / NPET, fr = float(r);
+  float op = roseOpen(r) * (0.86 + 0.14 * sin(uT * 0.17 - ti * 2.5 + fr * 1.7));
+  float phi = float(i) * 2.39996 + fr * 1.3 + uT * 0.02 * (r == 1 ? -1.0 : 1.0);
+  u *= 1.0 - 0.2 * v * v;                                   // rounded petal top
+  float L = 0.42 + 0.7 * pow(ti, 0.8);
+  float th = mix(0.05, 0.98, pow(ti, 1.6) * op);              // tilt away from vertical
+  float curl = smoothstep(0.25, 1.0, ti) * op;
+  float am = th + curl * u * u * 0.62;                        // mean profile angle: tip rolls back
+  float Ah = mix(1.55, 0.78, pow(ti, 0.8)) * (0.42 + 0.58 * smoothstep(0.0, 0.65, u));
+  float ruffle = (0.02 * sin(v * 7.0 + u * 5.0 + uT * 0.5 + float(i)) + 0.01 * sin(v * 15.0 - uT * 0.7)) * u * (0.3 + ti);
+  float rho = 0.012 + 0.11 * ti * op + sin(am) * u * L + curl * 0.12 * v * v * u * u + ruffle;
+  float y = cos(am) * u * L - curl * 0.05 * v * v * u * u;
+  float ang = phi + v * Ah;
+  return roseX(r, vec3(cos(ang) * rho, y, sin(ang) * rho));
+}
+vec3 bez3(vec3 p0, vec3 p1, vec3 p2, vec3 p3, float t){ float it = 1.0 - t; return it*it*it*p0 + 3.0*it*it*t*p1 + 3.0*it*t*t*p2 + t*t*t*p3; }
+vec3 stemP(int r, float s){                         // s = 0 below the frame → 1 under the flower
+  float fr = float(r), sc = roseS(r);
+  vec3 top = roseX(r, vec3(0.0, -0.05, 0.0));
+  vec3 p2 = roseX(r, vec3(0.12 * sin(fr * 2.0 + 1.0), -1.5, 0.0));   // leave the head along its own tilted axis (from behind)
+  vec3 p1 = vec3(top.x + (r == 1 ? -0.6 : 0.5), -3.0, top.z + 0.4), p0 = vec3(top.x + (r == 2 ? 0.5 : 0.2), -4.9, top.z + 0.7);
+  return bez3(p0, p1, p2, top, s) + vec3(0.08 * sin(uT * 0.3 + s * 3.0 + fr), 0.0, 0.05 * cos(uT * 0.25 + s * 2.0)) * s;
+}
+vec3 stemFiber(int r, int f, float s){
+  float a = float(f) / float(SF) * TAU + s * 5.0 + float(r);
+  return stemP(r, s) + vec3(cos(a), 0.0, sin(a)) * 0.028 * roseS(r) * (1.0 - 0.4 * s);
+}
+vec3 leafP(int r, int l, float u, float v){
+  float sc = roseS(r), side = (l == 0 ? 1.0 : -1.0) * (r == 1 ? -1.0 : 1.0), sl = l == 0 ? 0.48 : 0.66;
+  vec3 base = stemP(r, sl), Y = vec3(0.0, 1.0, 0.0);
+  vec3 dir = normalize(vec3(side, 0.5 + 0.08 * sin(uT * 0.4 + float(r + l)), 0.35));
+  vec3 perp = normalize(cross(dir, Y)); vec3 up = normalize(cross(perp, dir));
+  float Ll = 0.8 * sc, w = 0.3 * sc * pow(sin(PI * u), 0.8) * (1.0 - 0.3 * u);
+  float flutter = 0.04 * sin(uT * 0.9 + u * 4.0 + float(l) * 2.0) * u;
+  return base + dir * (u * Ll) + perp * (v * w) + up * (abs(v) * w * 0.4 + flutter) - Y * (0.3 * u * u * Ll);
+}
+vec3 rosePal(int r, float u, float rim, float ti){
+  vec3 deep = r == 2 ? vec3(0.55, 0.08, 0.6) : vec3(0.85, 0.06, 0.32), pink = vec3(1.0, 0.36, 0.58), pale = vec3(1.0, 0.78, 0.86);
+  vec3 c = mix(deep, pink, smoothstep(0.0, 0.8, u));
+  c = mix(c, pale, rim);
+  return c * (1.0 + 0.35 * (1.0 - ti));
+}
+void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
+  int LG = int(uA), LT = int(uB), NE = int(uC), NM = int(uD);
+  int nP = NR * int(NPET);
+  int n0 = nP * LG * SG;                    // petal guide veins (faint)
+  int n1 = n0 + nP * LT * 2 * 8;            // petal flow trails
+  int nr0 = n1 + nP * RLN * RSG;            // petal rim lines (the curled edges that make it read as a rose)
+  int nr1 = nr0 + nP * RTP * 10;            // particles racing along the rims
+  int n2 = nr1 + NR * SF * SSG;             // stem fibres
+  int n3 = n2 + NR * SF * STP * 8;          // sap trails up the stems
+  int n4 = n3 + NR * NL * LL * LSG;         // leaf guide veins
+  int n5 = n4 + NR * NL * LL * 2 * 8;       // leaf flow trails
+  int n6 = n5 + NE;                         // particles shed from the petal rims
+  int n7 = n6 + NM;                         // gold motes
+  vec3 teal = vec3(0.15, 0.95, 0.65);
+  if (pid < n0) {
+    int per = LG * SG; int pe = pid / per; int rr = pid - pe * per; int lane = rr / SG; int j = rr - lane * SG;
+    int r = pe / int(NPET), i = pe - r * int(NPET); float ti = (float(i) + 0.5) / NPET;
+    float v = (float(lane) / float(LG - 1)) * 2.0 - 1.0;
+    float u0 = float(j) / float(SG), u1 = float(j + 1) / float(SG);
+    a = rosePetal(r, i, u0, v); b = rosePetal(r, i, u1, v);
+    float ue = mix(u0, u1, gEnd), rim = pow(abs(v), 8.0);
+    col = rosePal(r, ue, rim, ti) * (0.04 + 0.22 * rim) * smoothstep(1.0, 0.9, ue) * smoothstep(0.05, 0.4, ue); wid = 0.004;
+    return;
+  }
+  if (pid < n1) {
+    Trail T = trailAt(pid - n0, 2, 8, 0.06, 0.2);
+    int pe = T.path / LT, lane = T.path - pe * LT; int r = pe / int(NPET), i = pe - r * int(NPET); float ti = (float(i) + 0.5) / NPET;
+    float v = ((float(lane) + rnd(uint(T.path), 7u)) / float(LT)) * 2.0 - 1.0;
+    a = rosePetal(r, i, T.s0, v); b = rosePetal(r, i, T.s1, v);
+    float ue = mix(T.s0, T.s1, gEnd), rim = pow(abs(v), 6.0);
+    col = mix(rosePal(r, ue, rim, ti), vec3(1.0, 0.9, 0.95), pow(T.br, 4.0) * 0.7) * T.br * 0.5 * smoothstep(0.1, 0.45, ue); wid = 0.006;
+    return;
+  }
+  if (pid < nr0) {
+    int k = pid - n1; int per = RLN * RSG; int pe = k / per; int rr = k - pe * per; int ln = rr / RSG; int j = rr - ln * RSG;
+    int r = pe / int(NPET), i = pe - r * int(NPET); float ti = (float(i) + 0.5) / NPET;
+    float v0 = float(j) / float(RSG) * 2.0 - 1.0, v1 = float(j + 1) / float(RSG) * 2.0 - 1.0, uu = 1.0 - 0.018 * float(ln);
+    a = rosePetal(r, i, uu, v0); b = rosePetal(r, i, uu, v1);
+    float ve = mix(v0, v1, gEnd);
+    col = rosePal(r, 0.9, 0.55, ti) * (0.3 - 0.08 * float(ln)) * (0.55 + 0.45 * (1.0 - ve * ve)); wid = 0.0045;
+    return;
+  }
+  if (pid < nr1) {
+    Trail T = trailAt(pid - nr0, RTP, 10, 0.09, 0.32);
+    int r = T.path / int(NPET), i = T.path - r * int(NPET); float ti = (float(i) + 0.5) / NPET;
+    float dir = rnd(T.seed, 9u) < 0.5 ? 1.0 : -1.0;
+    float uu = 1.0 - 0.03 * rnd(T.seed, 4u);
+    a = rosePetal(r, i, uu, (T.s0 * 2.0 - 1.0) * dir); b = rosePetal(r, i, uu, (T.s1 * 2.0 - 1.0) * dir);
+    col = mix(rosePal(r, 0.9, 0.7, ti), vec3(1.0, 0.92, 0.96), pow(T.br, 3.0) * 0.8) * T.br * 0.95; wid = 0.0065;
+    return;
+  }
+  if (pid < n2) {
+    int k = pid - nr1; int per = SF * SSG; int r = k / per; int rr = k - r * per; int f = rr / SSG; int j = rr - f * SSG;
+    float s0 = float(j) / float(SSG), s1 = float(j + 1) / float(SSG);
+    a = stemFiber(r, f, s0); b = stemFiber(r, f, s1);
+    col = teal * 0.07 * (0.6 + 0.4 * rnd(uint(f), 3u)); wid = 0.004;
+    return;
+  }
+  if (pid < n3) {
+    Trail T = trailAt(pid - n2, STP, 8, 0.05, 0.12);
+    int r = T.path / SF, f = T.path - r * SF;
+    a = stemFiber(r, f, T.s0); b = stemFiber(r, f, T.s1);
+    col = mix(teal, vec3(0.8, 1.0, 0.9), pow(T.br, 3.0)) * T.br * 0.7; wid = 0.007;
+    return;
+  }
+  if (pid < n4) {
+    int k = pid - n3; int per = LL * LSG; int lf = k / per; int rr = k - lf * per; int lane = rr / LSG; int j = rr - lane * LSG;
+    int r = lf / NL, l = lf - r * NL; float v = float(lane) / float(LL - 1) * 2.0 - 1.0;
+    float u0 = float(j) / float(LSG), u1 = float(j + 1) / float(LSG);
+    a = leafP(r, l, u0, v); b = leafP(r, l, u1, v);
+    col = teal * (0.06 + 0.16 * pow(abs(v), 8.0)); wid = 0.004;
+    return;
+  }
+  if (pid < n5) {
+    Trail T = trailAt(pid - n4, 2, 8, 0.07, 0.22);
+    int lf = T.path / LL, lane = T.path - lf * LL; int r = lf / NL, l = lf - r * NL;
+    float v = (float(lane) + rnd(uint(T.path), 5u)) / float(LL) * 2.0 - 1.0;
+    a = leafP(r, l, T.s0, v); b = leafP(r, l, T.s1, v);
+    col = mix(teal, vec3(0.75, 1.0, 0.85), pow(T.br, 3.0)) * T.br * 0.7; wid = 0.0065;
+    return;
+  }
+  if (pid < n6) {
+    int i = pid - n5; uint ui = uint(i);
+    int r = rnd(ui, 1u) < 0.6 ? 0 : rnd(ui, 1u) < 0.85 ? 1 : 2;
+    int pe = int(mix(0.35, 1.0, rnd(ui, 2u)) * NPET); pe = min(pe, int(NPET) - 1);
+    float u = mix(0.55, 1.0, sqrt(rnd(ui, 3u))), v = rnd(ui, 4u) < 0.5 ? -1.0 : 1.0; if (u > 0.93) v *= rnd(ui, 8u);
+    float age = fract(rnd(ui, 5u) + uT * (0.045 + 0.05 * rnd(ui, 6u)));
+    vec3 E = rosePetal(r, pe, u, v);
+    vec3 curl = vec3(snoise(E * 1.1 + 3.0 + uT * 0.04), snoise(E * 1.1 + 11.0 + uT * 0.04), snoise(E * 1.1 + 19.0));
+    vec3 drift = curl * 0.35 + vec3(0.0, 0.4, 0.0);
+    a = E + drift * age; b = E + drift * max(age - 0.035, 0.0);
+    vec3 c = mix(vec3(1.0, 0.55, 0.75), vec3(1.0, 0.8, 0.45), age);
+    col = c * pow(1.0 - age, 2.0) * smoothstep(0.0, 0.04, age) * (1.0 - 0.6 * gEnd) * 0.75; wid = 0.0065;
+    return;
+  }
+  if (pid < n7) {
+    int i = pid - n6; uint ui = uint(i);
+    vec3 base = (rnd3(ui, 10u) - 0.5) * vec3(10.0, 6.0, 7.0) + vec3(0.0, 0.2, -0.5);
+    base.y = mod(base.y + uT * (0.03 + 0.05 * rnd(ui, 13u)) + 3.0, 6.0) - 2.8;
+    base += 0.25 * vec3(snoise(base * 0.4 + uT * 0.05), snoise(base * 0.4 + 7.0 + uT * 0.05), snoise(base * 0.4 + 13.0));
+    a = base; b = a;
+    float tw = 0.5 + 0.5 * sin(uT * (0.6 + rnd(ui, 14u)) + rnd(ui, 15u) * 40.0);
+    col = mix(vec3(1.0, 0.75, 0.4), vec3(1.0, 0.5, 0.7), rnd(ui, 16u)) * (0.2 + 0.8 * pow(rnd(ui, 17u), 4.0)) * tw * 0.5; wid = 0.01 + 0.02 * rnd(ui, 18u);
+    return;
+  }
+  col = vec3(0.0); a = vec3(0.0); b = vec3(0.0); wid = 0.0;
+}`;
+const BG5 = `
+void main(){
+  vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
+  vec3 c = mix(vec3(0.008, 0.004, 0.016), vec3(0.06, 0.012, 0.055), smoothstep(1.2, 0.0, length(p - vec2(-0.1, 0.12))));
+  c += vec3(0.0, 0.02, 0.03) * smoothstep(0.9, 0.0, length(p - vec2(0.65, -0.4)));
+  o = vec4(c * (0.85 + 0.3 * fbm(p * 2.0 + uT * 0.01)), 1.0);
+}`;
+
+// ------------------------------------------------------------------------------------------------------------
 // Scene table: counts per quality, camera path, focus / aperture, exposure and bloom
 // ------------------------------------------------------------------------------------------------------------
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -542,13 +759,17 @@ const SCENES = [
     total: (c) => c.A * c.B + c.C + c.D + c.E, K: [-4.0, 0.08, 3.85],
     cam: (t) => ({ eye: [0.18 * Math.sin(t * 0.045), 0.12 * Math.sin(t * 0.031), 4.25 + 0.15 * Math.sin(t * 0.02)], at: [0.05 * Math.sin(t * 0.03), 0, 0], fov: 45, focus: 4.25, ap: 0.012 }) },
   { name: 'Bloom', sub: 'A particle flower that opens, sways and pulses from its core', vs: S3, bg: BG3, exposure: 1.0, bloom: 0.65, gain: 0.42, thr: 0.12,
-    counts: (q) => ({ A: 7, B: Math.round(150 * q), C: 96, D: 5200, E: 2 * 900, F: Math.round(14000 * q) }),
-    total: (c) => c.A * c.B * c.C + c.D + c.E + 400 + c.F,
+    counts: (q) => ({ A: 7, B: Math.round(150 * q), C: 96, D: 5200, E: 2 * 900, F: Math.round(14000 * q), G: Math.round(80 * q), H: Math.round(14000 * q) }),
+    total: (c) => c.A * c.B * c.C + c.D + c.E + 400 + c.F + c.G * c.A * 2 * 10 + c.H,
     cam: (t) => { const a = 0.35 + t * 0.016; return { eye: [4.6 * Math.sin(a), 3.1 + 0.15 * Math.sin(t * 0.05), 4.6 * Math.cos(a)], at: [0.2, 0.15, 0], fov: 44, focus: 5.5, ap: 0.014 }; } },
   { name: 'Silk', sub: 'An iridescent ribbon of particles', vs: S4, bg: BG4, exposure: 1.0, bloom: 0.6, gain: 0.3, thr: 0.12,
     counts: (q) => ({ A: Math.round(1000 * q), B: 300, C: Math.round(30000 * q) }),
     total: (c) => c.A * c.B + c.C,
     cam: (t) => ({ eye: [0.7 * Math.sin(t * 0.04), 0.3 + 0.15 * Math.sin(t * 0.03), 5.3], at: [0.1 * Math.sin(t * 0.02), 0, 0], fov: 40, focus: 5.3, ap: 0.014 }) },
+  { name: 'Rose', sub: 'Roses grown from flowing particles', vs: S5, bg: BG5, exposure: 1.0, bloom: 0.7, gain: 0.45, thr: 0.12,
+    counts: (q) => ({ A: Math.max(8, Math.round(14 * q)), B: Math.max(12, Math.round(34 * q)), C: Math.round(14000 * q), D: Math.round(9000 * q) }),
+    total: (c) => { const nP = 3 * 30; return nP * c.A * 18 + nP * c.B * 16 + nP * 3 * 28 + nP * 3 * 10 + 3 * 10 * 70 + 3 * 10 * 4 * 8 + 3 * 2 * 14 * 16 + 3 * 2 * 14 * 16 + c.C + c.D; },
+    cam: (t) => ({ eye: [0.8 * Math.sin(t * 0.03), 1.0 + 0.2 * Math.sin(t * 0.04), 6.6], at: [0.0, -0.1, 0], fov: 40, focus: 6.55, ap: 0.014 }) },
 ];
 
 // ------------------------------------------------------------------------------------------------------------
@@ -653,7 +874,7 @@ function fullscreenPass(P, out, tex, uni = {}) {
 // ------------------------------------------------------------------------------------------------------------
 // State, render loop and UI
 // ------------------------------------------------------------------------------------------------------------
-const st = { scene: Math.max(0, Math.min(3, (+Q.get('scene') || 1) - 1)), t: +Q.get('t') || 0, paused: false, fade: 0, switching: -1, since: 0 };
+const st = { scene: Math.max(0, Math.min(SCENES.length - 1, (+Q.get('scene') || 1) - 1)), t: +Q.get('t') || 0, paused: false, fade: 0, switching: -1, since: 0 };
 let counts = SCENES.map((S) => S.counts(QUALITY));
 // Auto quality: after a short warm-up, if the median frame takes longer than ~24 ms, drop to the next tier.
 const perf = { n: 0, dts: [] };
@@ -693,7 +914,7 @@ function render() {
   gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform2f(u.uRes, W, H); gl.uniform3fv(u.uCam, cam.eye);
   gl.uniform1f(u.uT, t); gl.uniform1f(u.uPxK, H * proj[5] * 0.5); gl.uniform1f(u.uFocus, cam.focus); gl.uniform1f(u.uAperture, cam.ap);
   gl.uniform1f(u.uMaxR, H * 0.035); gl.uniform1f(u.uGain, S.gain * (HDR ? 1 : 0.6));
-  for (const k of ['A', 'B', 'C', 'D', 'E', 'F']) if (u['u' + k]) gl.uniform1f(u['u' + k], c[k] || 0);
+  for (const k of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) if (u['u' + k]) gl.uniform1f(u['u' + k], c[k] || 0);
   if (u.uK) gl.uniform3fv(u.uK, S.K || [0, 0, 0]);
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, S.total(c));
   gl.disable(gl.BLEND);

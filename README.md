@@ -87,25 +87,27 @@ The code for the retired apps (Feed, Navigation, Game Center, Vehicle Audio, Lap
 
 ## Screensavers — particle prototypes (`screensavers/index.html`)
 
-This is a standalone page with four animated particle screensavers in the style of X-Particles renders. It uses raw WebGL2 with no libraries or assets: every particle is generated in the vertex shader from `gl_VertexID`. Open it at `/screensavers/`.
+This is a standalone page with five animated particle screensavers in the style of X-Particles renders. It uses raw WebGL2 with no libraries or assets: every particle is generated in the vertex shader from `gl_VertexID`. Open it at `/screensavers/`.
 
 | # | Scene | What moves |
 |---|---|---|
 | 1 | **Filament** | Nested teal strands in a slowly warping noise field, with soft beads of light gliding along them and bokeh glints that fade in and out |
 | 2 | **Abyss** | A deep-blue liquid front creeping outward: brush-stroke fibre bundles that fan out and slowly morph, particles streaming along them, a rolling white-core rim, cyan lace outside it, violet marbling cells inside it, and a marbled background. Nothing pulses. |
-| 3 | **Bloom** | A particle flower that slowly opens and closes (petals lag one another), sways and flutters at the tips. A ring of light pulses out from the hex-cell dome every 4.5 s, through the node rings and along the petal veins and spores. There is also a fibre-optic strand and drifting spores. |
+| 3 | **Bloom** | A particle flower that slowly opens and closes (petals lag one another), sways and flutters at the tips. A ring of light pulses out from the hex-cell dome every 4.5 s, through the node rings and along the petal veins and spores. Particles stream from the core to the petal tips along the veins like X-Particles emitters, each with a fading tail and a bright head, and the pulse speeds them up. More particles peel off the petal rims and drift upward on curl noise. There is also a fibre-optic strand and drifting spores. |
 | 4 | **Silk** | A smooth, satin-like iridescent ribbon (thin-film hue from the view angle, central-difference normals, no texture) that twists and folds and sheds dust from its edges |
+| 5 | **Rose** | Three roses (open, half-open, bud) grown from flowing particles. Thirty petals per rose sit on a golden-angle spiral, cupped and curling back at the tips, and slowly unfurl. Particle trails race along the curled petal rims and stream out along the petals. Sap trails climb the fibre stems, trails run along the leaf veins, particles peel off the rims and gold motes drift. |
 
 **Rendering:**
 - Each particle is one instanced 4-vertex quad drawn as a screen-space capsule. Strands are drawn as chains of cap-less segments, shaded at each end so brightness and colour interpolate smoothly along them (no stepping); dust is drawn as dots.
 - Without `?q`, the page starts at high quality and steps down if the median frame time goes over about 24 ms.
+- **Trails (`trailAt`):** each particle is born at the start of a path, travels along it and dies at the end. It is drawn as a chain of segments that is brightest and whitest at the head and fades towards the tail. The static guide lines underneath are kept faint, so the motion carries the shape.
 - Thin-lens depth of field widens out-of-focus particles into bokeh while keeping their energy constant.
 - Particles are drawn additively into a half-float buffer, followed by a thresholded two-level bloom, ACES tonemapping, vignette, slight chromatic aberration and grain.
 - Scenes cross-fade on an auto cycle (30 s by default), and a clock is shown bottom-right.
 
 **Controls:**
-- Keys: `1`–`4` or `←`/`→` switch scene, `Space` pauses, `C` toggles the clock, `H` hides the overlay, `F` or a double-click toggles fullscreen.
-- URL parameters: `?scene=1..4`, `?q=low|med|high`, `?cycle=<s>` (`0` turns the cycle off), `?clock=0`, `?ui=0`, `?t=<s>`.
+- Keys: `1`–`5` or `←`/`→` switch scene, `Space` pauses, `C` toggles the clock, `H` hides the overlay, `F` or a double-click toggles fullscreen.
+- URL parameters: `?scene=1..5`, `?q=low|med|high`, `?cycle=<s>` (`0` turns the cycle off), `?clock=0`, `?ui=0`, `?t=<s>`.
 - Test hook: `window.__ss.set(scene, t)` and `__ss.pause()`.
 
 ## Connect — servers, lobbies, leaderboard, sessions (`src/apps/online.js`, `src/services/online.js`)
