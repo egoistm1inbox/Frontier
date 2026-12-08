@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frontier · Screensavers</title>
+<!--
+  Frontier screensaver prototypes: four particle scenes in the style of X-Particles renders, written in raw WebGL2.
+  There are no external libraries or assets; every particle is generated in the vertex shader from gl_VertexID.
+
+    1 Filament  nested teal strands that flow and warp, with bokeh glints
+    2 Abyss     a deep-blue fluid front: a glowing rim arc, radial fibres and glitter
+    3 Bloom     a particle flower: fibrous petals, a hex-cell dome, orbiting node rings, drifting spores
+    4 Silk      an iridescent particle ribbon that twists and folds and sheds dust from its edges
+
+  Rendering
+    · Every particle is a camera-facing capsule: a segment for strands and fibres, a dot for dust.
+      Thin-lens depth of field widens out-of-focus particles into soft bokeh while keeping their energy constant.
+    · They are drawn additively into a half-float buffer, then go through a two-level bloom, ACES tonemapping,
+      vignette, slight chromatic aberration and film grain.
+
+  Keys: 1–4 or ←/→ switch scene · Space pauses · C toggles the clock · H hides the overlay · F toggles fullscreen.
+  URL:  ?scene=1..4  ?q=low|med|high  ?cycle=seconds (0 = off)  ?clock=0  ?ui=0  ?t=seconds (start time)
+-->
+<style>
+  @font-face { font-family: 'Outfit'; font-weight: 100 900; font-display: swap; src: url('../src/fonts/outfit-latin-wght-normal.woff2') format('woff2-variations'); }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { font-family: 'Outfit', system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; user-select: none; }
+  body.idle { cursor: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .ui { position: fixed; inset: 0; pointer-events: none; }
+  .fade { transition: opacity .8s ease; }
+  body.idle .fade, body.noui .fade { opacity: 0; }
+  body.noui .clock { opacity: 0; }
+  .brand { position: absolute; left: 4.2vh; top: 3.6vh; display: flex; align-items: center; gap: 1.2vh; font-size: 1.6vh; letter-spacing: .32em; font-weight: 600; opacity: .8; }
+  .brand svg { width: 2.6vh; height: 2.6vh; }
+  .keys { position: absolute; right: 4.2vh; top: 3.6vh; font-size: 1.35vh; letter-spacing: .06em; opacity: .55; text-align: right; line-height: 1.7; }
+  .keys b { display: inline-grid; place-items: center; min-width: 2.2vh; height: 2.2vh; padding: 0 .5vh; margin: 0 .2vh; border-radius: .6vh; background: rgba(255,255,255,.12); font-weight: 600; font-size: 1.15vh; }
+  .title { position: absolute; left: 4.2vh; bottom: 4vh; }
+  .title small { display: block; font-size: 1.4vh; letter-spacing: .3em; text-transform: uppercase; opacity: .6; font-weight: 600; margin-bottom: .8vh; }
+  .title h1 { margin: 0; font-size: 6.4vh; font-weight: 200; letter-spacing: -.02em; line-height: 1; }
+  .title p { margin: 1vh 0 0; font-size: 1.7vh; opacity: .65; font-weight: 400; }
+  .dots { position: absolute; left: 50%; bottom: 4.6vh; transform: translateX(-50%); display: flex; gap: 1vh; pointer-events: auto; }
+  .dots button { width: 4.4vh; height: .5vh; border: 0; border-radius: .3vh; background: rgba(255,255,255,.22); padding: 0; cursor: pointer; position: relative; overflow: hidden; }
+  .dots button i { position: absolute; inset: 0; width: 0; background: #fff; }
+  .dots button.on { background: rgba(255,255,255,.35); }
+  .clock { position: absolute; right: 4.2vh; bottom: 3.4vh; text-align: right; transition: opacity .8s ease; }
+  .clock b { display: block; font-size: 11vh; font-weight: 150; letter-spacing: -.03em; line-height: .95; font-variant-numeric: tabular-nums; }
+  .clock span { font-size: 2vh; opacity: .7; font-weight: 400; letter-spacing: .02em; }
+  .err { position: fixed; inset: 0; display: none; place-items: center; text-align: center; font-size: 2vh; opacity: .8; padding: 4vh; }
+  .paused { position: absolute; left: 50%; top: 4vh; transform: translateX(-50%); font-size: 1.3vh; letter-spacing: .3em; padding: .8vh 1.6vh; border-radius: 2vh; background: rgba(255,255,255,.12); display: none; }
+  body.is-paused .paused { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="ui">
+  <div class="brand fade"><svg viewBox="0 0 100 100"><path d="M62.6 30.2A26 26 0 1 0 62.6 69.8" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><circle cx="74" cy="50" r="8.5" fill="#fff"/></svg>FRONTIER</div>
+  <div class="keys fade"><b>1</b>–<b>4</b> scene · <b>Space</b> pause · <b>C</b> clock · <b>H</b> hide · <b>F</b> fullscreen</div>
+  <div class="paused">PAUSED</div>
+  <div class="title fade"><small id="tIdx">Screensaver 1 / 4</small><h1 id="tName">Filament</h1><p id="tSub"></p></div>
+  <div class="dots fade" id="dots"></div>
+  <div class="clock" id="clock"><b id="ck">00:00</b><span id="cd"></span></div>
+</div>
+<div class="err" id="err"></div>
+
+<script>
+'use strict';
+// ------------------------------------------------------------------------------------------------------------
+// GLSL: shared particle prelude (hash, simplex noise) + the capsule rasteriser (main) shared by all scenes
+// ------------------------------------------------------------------------------------------------------------
+const PRE = `#version 300 es
+precision highp float; precision highp int;
+uniform mat4 uVP; uniform vec2 uRes; uniform vec3 uCam;
+uniform float uT, uPxK, uFocus, uAperture, uMaxR, uGain;
+uniform float uA, uB, uC, uD, uE, uF;
+uniform vec3 uK;
+out vec3 vCol; out vec2 vLocal; out float vHL; out float vR;
+const float PI = 3.14159265, TAU = 6.2831853;
+uint hu(uint x){ x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
+float rnd(uint i, uint k){ return float(hu(i * 0x9E3779B9u + hu(k + 0x632BE5ABu)) & 0xffffffu) / 16777216.0; }
+vec3 mod289(vec3 x){ return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec4 mod289(vec4 x){ return x - floor(x * (1.0 / 289.0)) * 289.0; }
+vec4 permute(vec4 x){ return mod289(((x * 34.0) + 10.0) * x); }
+vec4 taylorInvSqrt(vec4 r){ return 1.79284291400159 - 0.85373472095314 * r; }
+float snoise(vec3 v){
+  const vec2 C = vec2(1.0/6.0, 1.0/3.0); const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+  vec3 i = floor(v + dot(v, C.yyy)); vec3 x0 = v - i + dot(i, C.xxx);
+  vec3 g = step(x0.yzx, x0.xyz); vec3 l = 1.0 - g; vec3 i1 = min(g.xyz, l.zxy); vec3 i2 = max(g.xyz, l.zxy);
+  vec3 x1 = x0 - i1 + C.xxx; vec3 x2 = x0 - i2 + C.yyy; vec3 x3 = x0 - D.yyy;
+  i = mod289(i);
+  vec4 p = permute(permute(permute(i.z + vec4(0.0, i1.z, i2.z, 1.0)) + i.y + vec4(0.0, i1.y, i2.y, 1.0)) + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+  float n_ = 0.142857142857; vec3 ns = n_ * D.wyz - D.xzx;
+  vec4 j = p - 49.0 * floor(p * ns.z * ns.z); vec4 x_ = floor(j * ns.z); vec4 y_ = floor(j - 7.0 * x_);
+  vec4 x = x_ * ns.x + ns.yyyy; vec4 y = y_ * ns.x + ns.yyyy; vec4 h = 1.0 - abs(x) - abs(y);
+  vec4 b0 = vec4(x.xy, y.xy); vec4 b1 = vec4(x.zw, y.zw);
+  vec4 s0 = floor(b0) * 2.0 + 1.0; vec4 s1 = floor(b1) * 2.0 + 1.0; vec4 sh = -step(h, vec4(0.0));
+  vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy; vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+  vec3 p0 = vec3(a0.xy, h.x); vec3 p1 = vec3(a0.zw, h.y); vec3 p2 = vec3(a1.xy, h.z); vec3 p3 = vec3(a1.zw, h.w);
+  vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+  p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+  vec4 m = max(0.5 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0); m = m * m;
+  return 105.0 * dot(m * m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+}
+vec3 rnd3(uint i, uint k){ return vec3(rnd(i, k), rnd(i, k + 1u), rnd(i, k + 2u)); }
+`;
+
+// Shared main: evaluate the scene's seg(), project both ends, and build a screen-space capsule quad whose radius
+// grows with the thin-lens circle of confusion. The energy factor keeps the total light of a particle constant.
+const MAIN = `
+void main(){
+  int pid = gl_VertexID / 6; int c = gl_VertexID - pid * 6;
+  int ci = c == 0 ? 0 : c == 1 ? 1 : c == 2 ? 2 : c == 3 ? 2 : c == 4 ? 1 : 3;
+  vec2 corner = vec2(float(ci & 1) * 2.0 - 1.0, float(ci >> 1) * 2.0 - 1.0);
+  vec3 a, b, col; float wid;
+  seg(pid, a, b, col, wid);
+  vec4 ca = uVP * vec4(a, 1.0), cb = uVP * vec4(b, 1.0);
+  if (ca.w < 0.08 || cb.w < 0.08 || max(col.r, max(col.g, col.b)) < 1e-5) { gl_Position = vec4(3.0, 3.0, 3.0, 1.0); vCol = vec3(0.0); vLocal = vec2(0.0); vHL = 0.0; vR = 1.0; return; }
+  vec2 sa = (ca.xy / ca.w * 0.5 + 0.5) * uRes, sb = (cb.xy / cb.w * 0.5 + 0.5) * uRes;
+  float w = 0.5 * (ca.w + cb.w);
+  float r0 = 0.5 * wid * uPxK / w;
+  float coc = uAperture * abs(w - uFocus) / w * uRes.y;
+  float r = clamp(sqrt(r0 * r0 + coc * coc), 0.75, uMaxR);
+  vec2 d = sb - sa; float L = length(d);
+  vec2 dir = L > 1e-3 ? d / L : vec2(1.0, 0.0); vec2 nrm = vec2(-dir.y, dir.x);
+  float hl = 0.5 * L, R = r + 1.0;
+  vec2 local = vec2(corner.x * (hl + R), corner.y * R);
+  vec2 pix = 0.5 * (sa + sb) + dir * local.x + nrm * local.y;
+  gl_Position = vec4(pix / uRes * 2.0 - 1.0, 0.0, 1.0);
+  vLocal = local; vHL = hl; vR = r;
+  float rr = max(r0, 0.35);
+  vCol = col * uGain * (rr / r) * ((L + 2.0 * rr) / (L + 2.0 * r));
+}`;
+
+const FS_PART = `#version 300 es
+precision highp float;
+in vec3 vCol; in vec2 vLocal; in float vHL; in float vR; out vec4 o;
+void main(){
+  // Chained segments (strands, fibres) are drawn without round caps so the joints don't double up into beads;
+  // a segment shorter than a pixel, or a dot, keeps the capsule shape.
+  bool chain = vHL > 0.6;
+  float dx = chain ? 0.0 : max(abs(vLocal.x) - vHL, 0.0); float d = length(vec2(dx, vLocal.y));
+  float q = d / vR;
+  float kx = chain ? clamp(vHL + 0.5 - abs(vLocal.x), 0.0, 1.0) : 1.0;
+  if (q > 1.0 + 1.2 / vR || kx <= 0.0) discard;
+  float g = exp(-q * q * 2.6);
+  float disk = clamp(vR - d + 0.5, 0.0, 1.0) * (0.78 + 0.32 * smoothstep(0.55, 1.0, q));
+  float k = mix(g * 1.3, disk * 0.95, smoothstep(2.5, 8.0, vR));
+  o = vec4(vCol * k * kx, 1.0);
+}`;
+
+const VS_FULL = `#version 300 es
+const vec2 P[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+out vec2 vUv;
+void main(){ vec2 p = P[gl_VertexID]; vUv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }`;
+
+const BG_PRE = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform vec2 uRes; uniform float uT; uniform vec3 uK; uniform vec3 uK2;
+float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * vn(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
+`;
+
+// ------------------------------------------------------------------------------------------------------------
+// Scene 1 · Filament — nested arches of strands, domain-warped by noise so neighbouring strands bend together
+// ------------------------------------------------------------------------------------------------------------
+const S1 = `
+vec3 arch(float vv, float u, float rs){
+  float r = 0.42 + 3.1 * vv;
+  float th = mix(3.85, -0.6, u);
+  vec3 p = vec3(1.35 + r * 1.2 * cos(th), -1.85 + r * sin(th), 0.0);
+  vec3 q = vec3(p.xy * 0.3, uT * 0.022);
+  p.x += 0.5 * snoise(q);
+  p.y += 0.5 * snoise(q + vec3(5.2, 1.3, 0.0));
+  p.z = (0.46 - vv) * 2.6 + 0.55 * snoise(q * 0.8 + vec3(2.0, 9.0, 0.0)) + (rs - 0.5) * 0.06;
+  return p;
+}
+vec3 halo(float vv, float u, float rs){
+  float r = 0.55 + vv * 0.6; float th = u * TAU + uT * 0.015 + rs * 0.2;
+  vec3 p = vec3(-2.7 + r * 1.25 * cos(th), 1.75 + r * sin(th), -1.9 - vv * 0.5);
+  vec3 q = vec3(p.xy * 0.45, uT * 0.03); p.xy += 0.28 * vec2(snoise(q), snoise(q + vec3(3.1, 7.0, 0.0)));
+  return p;
+}
+void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
+  int S = int(uA), P = int(uB);
+  vec3 tint = vec3(0.70, 0.93, 0.92);
+  if (pid < S * P) {
+    int s = pid / P, j = pid - s * P; uint us = uint(s);
+    float rs = rnd(us, 1u);
+    int SH = int(float(S) * 0.86);
+    bool lp = s >= SH;
+    float vv = lp ? float(s - SH) / float(S - SH) : float(s) / float(SH);
+    vv += (rnd(us, 2u) - 0.5) * 1.6 / float(S);
+    float u0 = float(j) / float(P), u1 = float(j + 1) / float(P);
+    a = lp ? halo(vv, u0, rs) : arch(vv, u0, rs);
+    b = lp ? halo(vv, u1, rs) : arch(vv, u1, rs);
+    float band = pow(0.5 + 0.5 * snoise(vec3(vv * 10.0, lp ? 3.0 : 0.7, 0.0)), 3.0) * 1.6;
+    float br = band * (0.2 + 0.8 * rs * rs) + 0.035;
+    float along = 0.5 + 0.5 * snoise(vec3(u0 * 5.0, vv * 4.0, uT * 0.07 + rs * 3.0));
+    float bead = pow(fract(u0 * 2.0 - uT * (0.015 + 0.03 * rs) + rs * 7.0), 40.0) * 3.0;
+    float ends = lp ? 1.0 : smoothstep(0.0, 0.07, u0) * smoothstep(1.0, 0.93, u0);
+    col = tint * br * (along + bead) * ends;
+    wid = 0.006 * (0.6 + rs);
+    return;
+  }
+  int g = pid - S * P; uint ug = uint(g);
+  float vv = pow(rnd(ug, 5u), 0.8) * 0.95;
+  float u = fract(rnd(ug, 6u) + uT * 0.006 * (0.5 + rnd(ug, 7u)));
+  a = arch(vv, u, rnd(ug, 8u)) + (rnd3(ug, 9u) - 0.5) * vec3(0.18, 0.18, 0.6);
+  b = a;
+  float tw = 0.55 + 0.45 * sin(uT * (0.8 + rnd(ug, 12u)) + rnd(ug, 13u) * 30.0);
+  col = tint * (0.5 + 2.2 * pow(rnd(ug, 14u), 4.0)) * tw * 0.5;
+  wid = 0.01 + 0.022 * rnd(ug, 15u);
+}`;
+const BG1 = `
+void main(){
+  vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
+  float g = fbm(p * 1.6 + vec2(uT * 0.01, 0.0));
+  vec3 c = mix(vec3(0.030, 0.034, 0.034), vec3(0.115, 0.125, 0.125), smoothstep(1.25, 0.0, length(p - vec2(-0.35, 0.22))));
+  c += vec3(0.02, 0.026, 0.026) * smoothstep(0.9, 0.0, length(p - vec2(0.55, -0.3)));
+  o = vec4(c * 0.55 * (0.8 + 0.35 * g), 1.0);
+}`;
+
+// ------------------------------------------------------------------------------------------------------------
+// Scene 2 · Abyss — a deep-blue fluid front: a radial fibre field inside, a white-core rim, glitter outside it
+// ------------------------------------------------------------------------------------------------------------
+const S2 = `
+// uK = rim centre (x, y), z = rim radius
+float wob(float a){ return 0.05 * snoise(vec3(a * 3.2, uT * 0.045, 1.0)) + 0.018 * snoise(vec3(a * 11.0, uT * 0.08, 4.0)); }
+vec3 rimP(float a, float off){ float R = uK.z + wob(a) + off; return vec3(uK.x + R * cos(a), uK.y + R * sin(a), 0.0); }
+vec3 fiber(float a0, float s, float rs){
+  float R = uK.z;
+  float sw = 0.16 * snoise(vec3(s * 2.0, a0 * 3.0, uT * 0.035 + rs * 0.3)) + 0.05 * snoise(vec3(s * 7.0, a0 * 9.0, uT * 0.06));
+  float a = a0 + sw * s;
+  float rho = s * (R + wob(a) - 0.04);
+  vec3 p = vec3(uK.x + rho * cos(a), uK.y + rho * sin(a), 0.0);
+  p.z = 0.35 * snoise(vec3(s * 2.5, a0 * 4.0, uT * 0.04)) * (1.0 - s) - 0.05;
+  return p;
+}
+void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
+  int F = int(uA), Q = int(uB), NC = int(uC), ND = int(uD), NS = int(uE);
+  int n0 = F * Q, n1 = n0 + NC, n2 = n1 + ND, n3 = n2 + NS;
+  if (pid < n0) {                                   // fibres
+    int f = pid / Q, j = pid - f * Q; uint uf = uint(f);
+    float rs = rnd(uf, 1u);
+    float a0 = mix(-0.82, 0.82, (float(f) + rnd(uf, 2u)) / float(F));
+    float s0 = mix(0.12, 1.0, float(j) / float(Q)), s1 = mix(0.12, 1.0, float(j + 1) / float(Q));
+    a = fiber(a0, s0, rs); b = fiber(a0, s1, rs);
+    float flow = smoothstep(0.0, 0.5, fract(s0 * 1.4 - uT * 0.05 * (0.6 + rs) + rs * 5.0));
+    float hot = pow(rs, 5.0);
+    vec3 c = mix(vec3(0.10, 0.32, 1.0), vec3(0.8, 0.92, 1.0), 0.25 + 0.75 * hot);
+    float lum = (0.12 + 0.9 * hot) * (0.45 + 0.55 * flow) * smoothstep(1.0, 0.86, s0) * (0.5 + 0.8 * smoothstep(0.85, 0.35, s0)) * smoothstep(0.12, 0.4, s0);
+    col = c * lum; wid = 0.004 + 0.006 * rs;
+    return;
+  }
+  if (pid < n1) {                                   // rim: white core line + a fainter cyan twin
+    int k = pid - n0; int half_ = NC / 2; bool twin = k >= half_; int kk = twin ? k - half_ : k;
+    float a0 = mix(-0.75, 0.75, float(kk) / float(half_)), a1 = mix(-0.75, 0.75, float(kk + 1) / float(half_));
+    float off = twin ? 0.04 + 0.01 * snoise(vec3(a0 * 9.0, uT * 0.1, 7.0)) : 0.0;
+    a = rimP(a0, off); b = rimP(a1, off);
+    float flick = 0.75 + 0.25 * snoise(vec3(a0 * 20.0, uT * 0.4, 2.0));
+    col = (twin ? vec3(0.25, 0.7, 1.0) * 0.45 : vec3(0.9, 0.97, 1.0) * 1.5) * flick;
+    wid = twin ? 0.006 : 0.0085;
+    return;
+  }
+  if (pid < n2) {                                   // rim dots: cyan glitter outside, violet froth inside
+    int k = pid - n1; uint uk = uint(k);
+    float a0 = mix(-0.78, 0.78, rnd(uk, 1u));
+    float side = rnd(uk, 2u);
+    float off; vec3 c; float lum;
+    if (side < 0.55) { off = 0.012 + 0.11 * pow(rnd(uk, 3u), 1.6); c = mix(vec3(0.2, 0.75, 1.0), vec3(0.1, 0.3, 1.0), rnd(uk, 4u)); lum = 0.35; }
+    else {
+      float froth = 0.5 + 0.5 * snoise(vec3(a0 * 7.0, uT * 0.05, 3.0));
+      off = -(0.015 + 0.32 * pow(rnd(uk, 3u), 2.2) * (0.35 + froth));
+      c = mix(vec3(0.42, 0.36, 1.0), vec3(0.75, 0.85, 1.0), pow(rnd(uk, 4u), 3.0)); lum = 0.28 * (0.4 + froth);
+    }
+    a = rimP(a0, off) + vec3(0.0, 0.0, (rnd(uk, 5u) - 0.5) * 0.2); b = a;
+    float tw = 0.4 + 0.6 * pow(0.5 + 0.5 * sin(uT * (1.0 + 2.0 * rnd(uk, 6u)) + rnd(uk, 7u) * 40.0), 3.0);
+    col = c * lum * tw * (0.4 + 1.6 * pow(rnd(uk, 8u), 3.0)); wid = 0.008 + 0.012 * pow(rnd(uk, 9u), 2.0);
+    return;
+  }
+  if (pid < n3) {                                   // gold glitter inside the front
+    int k = pid - n2; uint uk = uint(k);
+    float a0 = mix(-0.7, 0.7, rnd(uk, 1u));
+    float rho = uK.z * (1.0 - 0.5 * pow(rnd(uk, 2u), 1.8)) - 0.06;
+    a = vec3(uK.x + rho * cos(a0), uK.y + rho * sin(a0), (rnd(uk, 3u) - 0.5) * 0.4); b = a;
+    float tw = pow(0.5 + 0.5 * sin(uT * (1.5 + 3.0 * rnd(uk, 4u)) + rnd(uk, 5u) * 50.0), 6.0);
+    col = mix(vec3(1.0, 0.85, 0.62), vec3(0.85, 0.9, 1.0), rnd(uk, 6u)) * tw * 0.9; wid = 0.006 + 0.006 * rnd(uk, 7u);
+    return;
+  }
+  col = vec3(0.0); a = vec3(0.0); b = vec3(0.0); wid = 0.0;
+}`;
+const BG2 = `
+// uK = rim centre in pixels (x, y), z = rim radius in pixels
+void main(){
+  vec2 px = vUv * uRes;
+  vec2 dv = px - uK.xy; float d = length(dv) / uK.z; float ang = atan(dv.y, dv.x);
+  float m = fbm(vec2(ang * 6.0, d * 3.0 - uT * 0.02));
+  vec3 inside = mix(vec3(0.010, 0.045, 0.22), vec3(0.06, 0.20, 0.62), smoothstep(1.0, 0.45, d) * (0.55 + 0.6 * m));
+  inside += vec3(0.05, 0.12, 0.35) * pow(fbm(vec2(ang * 22.0, d * 1.5)), 3.0) * smoothstep(1.0, 0.6, d);
+  float rings = 0.5 + 0.5 * sin(d * 70.0 + fbm(vec2(ang * 3.0, d * 4.0)) * 6.0);
+  vec3 outside = vec3(0.004, 0.012, 0.05) + vec3(0.006, 0.014, 0.05) * rings * smoothstep(1.6, 1.0, d) + vec3(0.0, 0.02, 0.07) * smoothstep(1.35, 1.0, d);
+  outside *= 0.8 + 0.4 * fbm(px / uRes.y * 3.0 + uT * 0.01);
+  vec3 c = mix(inside * 0.55, outside, smoothstep(0.99, 1.01, d));
+  o = vec4(c, 1.0);
+}`;
+
+// ------------------------------------------------------------------------------------------------------------
+// Scene 3 · Bloom — a particle flower: fibrous petals around a hex-cell dome with orbiting node rings
+// ------------------------------------------------------------------------------------------------------------
+const S3 = `
+vec3 petal(int k, float u, float v){
+  float fk = float(k), NP = uA;
+  float phi = fk * TAU / NP + 0.12 * sin(fk * 2.3) + uT * 0.018;
+  float L = 2.75 + 0.3 * sin(fk * 1.7);
+  float w = 1.12 * pow(sin(PI * clamp(u * 0.9 + 0.1, 0.0, 1.0)), 0.65) * (1.0 - 0.22 * u);
+  float breathe = 0.05 * sin(uT * 0.55 + fk * 1.1);
+  float x = 0.6 + u * L;
+  float y = 0.95 * u - 0.6 * u * u + (0.42 + breathe) * v * v * u + 0.05 * sin(uT * 0.8 + u * 5.0 + fk * 2.0) * u;
+  float z = v * w + 0.08 * u * u * sin(fk * 3.1);
+  float c = cos(phi), s = sin(phi);
+  return vec3(c * x - s * z, y, s * x + c * z);
+}
+vec3 ringP(float th, float r, float tilt){ return vec3(r * cos(th), 0.07 + tilt * sin(th * 2.0 + uT * 0.3), r * sin(th)); }
+vec3 bez(float t){ vec3 p0 = vec3(0.72, 0.1, 0.1), p1 = vec3(1.8, 0.2, 0.9), p2 = vec3(3.0, 0.9, -0.2), p3 = vec3(5.5, 2.6, -1.4);
+  float it = 1.0 - t; return it*it*it*p0 + 3.0*it*it*t*p1 + 3.0*it*t*t*p2 + t*t*t*p3 + vec3(0.0, 0.06 * sin(t * 9.0 + uT * 0.7), 0.0); }
+void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
+  int NP = int(uA), FP = int(uB), SP = int(uC), ND = int(uD), NR = int(uE), NU = int(uF);
+  int n0 = NP * FP * SP, n1 = n0 + ND, n2 = n1 + NR, n3 = n2 + 400, n4 = n3 + NU;
+  vec3 green = vec3(0.22, 1.0, 0.45), cyan = vec3(0.15, 0.85, 1.0), blue = vec3(0.12, 0.32, 1.0);
+  if (pid < n0) {                                   // petal veins
+    int perP = FP * SP; int k = pid / perP; int r = pid - k * perP; int f = r / SP; int j = r - f * SP;
+    uint uf = uint(k * 1000 + f); float rs = rnd(uf, 1u);
+    float v = ((float(f) + rnd(uf, 2u)) / float(FP) * 2.0 - 1.0) * 0.985;
+    float u0 = float(j) / float(SP), u1 = float(j + 1) / float(SP);
+    a = petal(k, u0, v); b = petal(k, u1, v);
+    float av = abs(v);
+    vec3 c = mix(green, cyan, smoothstep(0.55, 1.0, av));
+    c = mix(c, blue, smoothstep(0.5, 1.0, u0) * 0.75);
+    float glow = 0.16 + 0.85 * exp(-u0 * 2.6);
+    float vein = 0.7 + 0.3 * rs;
+    float rim = 2.0 * pow(av, 10.0);
+    float shimmer = 0.7 + 0.3 * snoise(vec3(u0 * 7.0 - uT * 0.25, v * 9.0, fk_dummy(k)));
+    col = c * (glow * vein * shimmer + rim * (0.4 + 0.6 * smoothstep(0.0, 0.3, u0))) * smoothstep(1.0, 0.94, u0) * 0.55 * (0.15 + 0.85 * smoothstep(0.0, 0.18, u0));
+    wid = 0.0045 + 0.004 * rs;
+    return;
+  }
+  if (pid < n1) {                                   // dome: phyllotaxis cells
+    int i = pid - n0; float fi = float(i) + 0.5; float rr = sqrt(fi / float(ND)); float th = fi * 2.399963 + uT * 0.01;
+    float Rd = 0.62;
+    a = vec3(rr * Rd * cos(th), 0.34 * sqrt(max(1.0 - rr * rr, 0.0)) + 0.03, rr * Rd * sin(th)); b = a;
+    vec3 n = normalize(vec3(a.x, (a.y - 0.03) * 3.4, a.z));
+    float light = 0.35 + 0.65 * max(dot(n, normalize(vec3(-0.3, 0.9, 0.4))), 0.0);
+    float pulse = 0.75 + 0.25 * sin(rr * 26.0 - uT * 1.2);
+    col = mix(vec3(0.1, 0.45, 0.7), vec3(0.3, 1.0, 0.75), smoothstep(0.85, 0.2, rr)) * light * pulse * 0.9;
+    wid = 0.016;
+    return;
+  }
+  if (pid < n2) {                                   // two node rings: a thin line + bright nodes
+    int i = pid - n1; int half_ = NR / 2; bool second = i >= half_; int ii = second ? i - half_ : i;
+    float rad = second ? 0.74 : 0.69, spin = second ? -0.08 : 0.11, tilt = second ? 0.025 : 0.018;
+    int nodes = 56, lineSegs = half_ - nodes;
+    if (ii < lineSegs) {
+      float t0 = float(ii) / float(lineSegs) * TAU + uT * spin, t1 = float(ii + 1) / float(lineSegs) * TAU + uT * spin;
+      a = ringP(t0, rad, tilt); b = ringP(t1, rad, tilt);
+      col = vec3(0.6, 1.0, 0.9) * 0.55; wid = 0.004;
+    } else {
+      float t0 = float(ii - lineSegs) / float(nodes) * TAU + uT * spin;
+      a = ringP(t0, rad, tilt); b = a;
+      col = vec3(0.85, 1.0, 0.95) * (0.9 + 0.5 * sin(uT * 2.0 + t0 * 5.0)); wid = 0.022;
+    }
+    return;
+  }
+  if (pid < n3) {                                   // fibre-optic strand leaving the flower
+    int i = pid - n2; float t0 = float(i) / 400.0, t1 = float(i + 1) / 400.0;
+    a = bez(t0); b = bez(t1);
+    float pulse = pow(fract(t0 * 1.5 - uT * 0.12), 18.0) * 3.0;
+    col = vec3(0.55, 1.0, 0.95) * (0.5 + pulse) * smoothstep(0.0, 0.04, t0); wid = 0.006;
+    return;
+  }
+  if (pid < n4) {                                   // spores: half on the petals, half floating
+    int i = pid - n3; uint ui = uint(i);
+    if (rnd(ui, 1u) < 0.45) {
+      int k = int(rnd(ui, 2u) * float(NP)); float u = pow(rnd(ui, 3u), 0.8), v = rnd(ui, 4u) * 2.0 - 1.0;
+      a = petal(k, u, v) + vec3(0.0, 0.02 + 0.05 * rnd(ui, 5u), 0.0); b = a;
+      float tw = 0.4 + 0.6 * pow(0.5 + 0.5 * sin(uT * (1.0 + 2.0 * rnd(ui, 6u)) + rnd(ui, 7u) * 40.0), 4.0);
+      col = mix(green, vec3(0.6, 1.0, 0.7), rnd(ui, 8u)) * tw * 0.55; wid = 0.008 + 0.008 * rnd(ui, 9u);
+    } else {
+      vec3 base = (rnd3(ui, 10u) - 0.5) * vec3(9.0, 4.5, 9.0) + vec3(0.0, 1.0, 0.0);
+      float sp = 0.03 + 0.05 * rnd(ui, 13u);
+      base.y = mod(base.y + uT * sp + 2.25, 4.5) - 1.25;
+      base += 0.25 * vec3(snoise(base * 0.4 + uT * 0.05), snoise(base * 0.4 + 7.0 + uT * 0.05), snoise(base * 0.4 + 13.0));
+      a = base; b = a;
+      col = mix(green, cyan, rnd(ui, 14u)) * (0.25 + 0.9 * pow(rnd(ui, 15u), 4.0)) * 0.55; wid = 0.01 + 0.02 * rnd(ui, 16u);
+    }
+    return;
+  }
+  col = vec3(0.0); a = vec3(0.0); b = vec3(0.0); wid = 0.0;
+}`.replace('fk_dummy(k)', 'float(k) * 3.7');
+const BG3 = `
+void main(){
+  vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
+  vec3 c = mix(vec3(0.0, 0.010, 0.022), vec3(0.0, 0.06, 0.07), smoothstep(1.2, 0.0, length(p - vec2(0.05, 0.05))));
+  c += vec3(0.0, 0.03, 0.05) * smoothstep(0.8, 0.0, length(p - vec2(0.6, 0.45)));
+  o = vec4(c * (0.85 + 0.3 * fbm(p * 2.0 + uT * 0.01)), 1.0);
+}`;
+
+// ------------------------------------------------------------------------------------------------------------
+// Scene 4 · Silk — an iridescent particle ribbon (thin-film hue by view angle), shedding dust from its edges
+// ------------------------------------------------------------------------------------------------------------
+const S4 = `
+vec3 silkF(float u, float v, out vec3 nn){
+  float x = (u - 0.5) * 8.4;
+  float t = uT;
+  float tw = 1.35 * sin(0.55 * x + 0.32 * t) + 0.75 * sin(1.2 * x - 0.24 * t + 1.0);
+  float W = (0.62 + 0.24 * sin(0.8 * x + 0.2 * t + 2.0));
+  vec3 c = vec3(x, 0.38 * sin(0.72 * x + 0.42 * t) + 0.12 * sin(1.9 * x - 0.3 * t), 0.5 * sin(0.48 * x - 0.28 * t));
+  vec3 bn = vec3(0.0, cos(tw), sin(tw)); nn = vec3(0.0, -sin(tw), cos(tw));
+  float fold = 0.15 * sin(v * 3.3 + x * 1.7 - t * 0.55) + 0.24 * snoise(vec3(x * 0.65, v * 1.25, t * 0.11));
+  return c + bn * (v * W) + nn * fold * (0.35 + 0.65 * abs(v));
+}
+vec3 silk(float u, float v){ vec3 n; return silkF(u, v, n); }
+vec3 sheen(vec3 p, vec3 N, float u, float v, out float lum){
+  vec3 V = normalize(uCam - p); float nv = dot(N, V); if (nv < 0.0) { N = -N; nv = -nv; }
+  float f = 1.0 - nv;
+  vec3 L = normalize(vec3(-0.45, 0.8, 0.45));
+  float diff = max(dot(N, L), 0.0);
+  float spec = pow(max(dot(reflect(-L, N), V), 0.0), 22.0);
+  float x = (u - 0.5) * 8.4;
+  float h = f * 0.95 + 0.22 * snoise(vec3(x * 0.3, v * 0.9, uT * 0.05)) + 0.12 * v;
+  vec3 c = mix(vec3(1.0, 0.52, 0.16), vec3(1.0, 0.36, 0.55), smoothstep(0.12, 0.42, h));
+  c = mix(c, vec3(0.32, 0.42, 1.0), smoothstep(0.42, 0.75, h));
+  c = mix(c, vec3(0.55, 0.85, 1.0), smoothstep(0.78, 1.1, h));
+  lum = 0.06 + 0.55 * diff + 0.9 * spec + 0.7 * pow(f, 3.0);
+  return c;
+}
+void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
+  int VL = int(uA), SL = int(uB), ND = int(uC);
+  if (pid < VL * SL) {
+    int l = pid / SL, j = pid - l * SL; uint ul = uint(l); float rs = rnd(ul, 1u);
+    float v = ((float(l) + rnd(ul, 2u)) / float(VL)) * 2.0 - 1.0;
+    float u0 = float(j) / float(SL), u1 = float(j + 1) / float(SL);
+    vec3 nn; a = silkF(u0, v, nn); b = silk(u1, v);
+    float e = 0.004;
+    vec3 N = normalize(cross(silk(u0 + e, v) - a, silk(u0, v + e) - a));
+    float lum; vec3 c = sheen(a, N, u0, v, lum);
+    float x = (u0 - 0.5) * 8.4;
+    float stri = 0.5 + 0.5 * sin(v * 48.0 + 7.0 * snoise(vec3(x * 0.45, v * 0.7, uT * 0.08)));
+    float edge = smoothstep(1.0, 0.86, abs(v));
+    float ends = smoothstep(0.0, 0.1, u0) * smoothstep(1.0, 0.9, u0);
+    col = c * lum * (0.3 + 0.7 * stri) * (0.55 + 0.45 * rs) * (0.35 + 0.65 * edge) * ends * 0.75;
+    wid = 0.0045 + 0.004 * rs;
+    return;
+  }
+  int i = pid - VL * SL; uint ui = uint(i);
+  if (i < ND) {
+    float u = rnd(ui, 1u);
+    bool shed = rnd(ui, 2u) < 0.6;
+    float v = shed ? (rnd(ui, 3u) < 0.5 ? -1.0 : 1.0) * (0.96 + 0.04 * rnd(ui, 4u)) : rnd(ui, 4u) * 2.0 - 1.0;
+    vec3 nn; vec3 p = silkF(u, v, nn);
+    float e = 0.004; vec3 N = normalize(cross(silk(u + e, v) - p, silk(u, v + e) - p));
+    float lum; vec3 c = sheen(p, N, u, v, lum);
+    float age = fract(rnd(ui, 5u) + uT * 0.07 * (0.5 + rnd(ui, 6u)));
+    if (shed) {
+      vec3 drift = vec3(snoise(p * 0.8 + 3.0 + uT * 0.04), snoise(p * 0.8 + 11.0 + uT * 0.04), snoise(p * 0.8 + 19.0)) * 0.9;
+      p += (drift + vec3(-0.25, 0.15, 0.0) + N * sign(v) * 0.3) * age;
+    } else { p += N * 0.03 * (rnd(ui, 7u) - 0.5); age = 0.3; }
+    a = p; b = p;
+    float tw = 0.5 + 0.5 * sin(uT * 3.0 + rnd(ui, 8u) * 40.0);
+    col = c * (0.25 + lum) * (1.0 - age) * (0.4 + 0.6 * tw) * (shed ? 0.7 : 0.45) * smoothstep(0.0, 0.1, u) * smoothstep(1.0, 0.9, u);
+    wid = 0.007 + 0.01 * pow(rnd(ui, 9u), 2.0);
+    return;
+  }
+  col = vec3(0.0); a = vec3(0.0); b = vec3(0.0); wid = 0.0;
+}`;
+const BG4 = `
+void main(){
+  vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
+  vec3 c = vec3(0.004, 0.005, 0.009) + vec3(0.012, 0.014, 0.03) * smoothstep(1.1, 0.0, length(p - vec2(0.0, 0.1)));
+  o = vec4(c, 1.0);
+}`;
+
+// ------------------------------------------------------------------------------------------------------------
+// Scene table: counts per quality, camera path, focus / aperture, exposure and bloom
+// ------------------------------------------------------------------------------------------------------------
+const lerp = (a, b, t) => a + (b - a) * t;
+const SCENES = [
+  { name: 'Filament', sub: 'Nested strands flowing through a warped field', vs: S1, bg: BG1, exposure: 1.0, bloom: 0.55, gain: 0.42, thr: 0.12,
+    counts: (q) => ({ A: Math.round(460 * q), B: 340, C: Math.round(5200 * q) }),
+    total: (c) => c.A * c.B + c.C,
+    cam: (t) => ({ eye: [0.25 * Math.sin(t * 0.05), 0.15 * Math.cos(t * 0.037), 6.3], at: [0.35, -0.05, 0], fov: 38, focus: 6.25, ap: 0.0135 }) },
+  { name: 'Abyss', sub: 'A deep-blue fluid front with a glowing rim', vs: S2, bg: BG2, exposure: 1.0, bloom: 0.6, gain: 0.3, thr: 0.15,
+    counts: (q) => ({ A: Math.round(2000 * q), B: 120, C: 2 * 1500, D: Math.round(70000 * q), E: Math.round(14000 * q) }),
+    total: (c) => c.A * c.B + c.C + c.D + c.E, K: [-4.0, 0.08, 3.85],
+    cam: (t) => ({ eye: [0.18 * Math.sin(t * 0.045), 0.12 * Math.sin(t * 0.031), 4.25 + 0.15 * Math.sin(t * 0.02)], at: [0.05 * Math.sin(t * 0.03), 0, 0], fov: 45, focus: 4.25, ap: 0.012 }) },
+  { name: 'Bloom', sub: 'A particle flower around a hex-cell core', vs: S3, bg: BG3, exposure: 1.0, bloom: 0.65, gain: 0.42, thr: 0.12,
+    counts: (q) => ({ A: 7, B: Math.round(150 * q), C: 96, D: 5200, E: 2 * 900, F: Math.round(14000 * q) }),
+    total: (c) => c.A * c.B * c.C + c.D + c.E + 400 + c.F,
+    cam: (t) => { const a = 0.35 + t * 0.016; return { eye: [4.6 * Math.sin(a), 3.1 + 0.15 * Math.sin(t * 0.05), 4.6 * Math.cos(a)], at: [0.2, 0.15, 0], fov: 44, focus: 5.5, ap: 0.014 }; } },
+  { name: 'Silk', sub: 'An iridescent ribbon of particles', vs: S4, bg: BG4, exposure: 1.0, bloom: 0.6, gain: 0.3, thr: 0.12,
+    counts: (q) => ({ A: Math.round(720 * q), B: 280, C: Math.round(30000 * q) }),
+    total: (c) => c.A * c.B + c.C,
+    cam: (t) => ({ eye: [0.7 * Math.sin(t * 0.04), 0.3 + 0.15 * Math.sin(t * 0.03), 5.3], at: [0.1 * Math.sin(t * 0.02), 0, 0], fov: 40, focus: 5.3, ap: 0.014 }) },
+];
+
+// ------------------------------------------------------------------------------------------------------------
+// GL plumbing
+// ------------------------------------------------------------------------------------------------------------
+const Q = new URLSearchParams(location.search);
+const QUALITY = { low: 0.4, med: 0.7, high: 1.0 }[Q.get('q')] ?? 1.0;
+const CYCLE = Q.has('cycle') ? +Q.get('cycle') : 30;
+const canvas = document.getElementById('c');
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+const fail = (m) => { const e = document.getElementById('err'); e.style.display = 'grid'; e.textContent = m; throw new Error(m); };
+if (!gl) fail('WebGL2 is not available on this device.');
+const HDR = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
+gl.getExtension('OES_texture_half_float_linear'); gl.getExtension('OES_texture_float_linear');
+
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(s); console.error(log, src.split('\n').map((l, i) => `${i + 1}: ${l}`).join('\n')); fail('Shader error: ' + log); } return s; }
+function prog(vs, fs) {
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) fail('Link error: ' + gl.getProgramInfoLog(p));
+  const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); u[info.name] = gl.getUniformLocation(p, info.name); }
+  return { p, u };
+}
+const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+
+// Programs are compiled lazily (first time a scene is shown) so startup is fast.
+const progs = SCENES.map(() => null);
+function sceneProg(i) { if (!progs[i]) { const S = SCENES[i]; progs[i] = { part: prog(PRE + S.vs + MAIN, FS_PART), bg: prog(VS_FULL, BG_PRE + S.bg) }; } return progs[i]; }
+
+const BLUR_FS = `#version 300 es
+precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uDir;
+void main(){ vec2 d = uDir;
+  vec3 c = texture(uTex, vUv).rgb * 0.2270270270;
+  c += (texture(uTex, vUv + d * 1.3846153846).rgb + texture(uTex, vUv - d * 1.3846153846).rgb) * 0.3162162162;
+  c += (texture(uTex, vUv + d * 3.2307692308).rgb + texture(uTex, vUv - d * 3.2307692308).rgb) * 0.0702702703;
+  o = vec4(c, 1.0); }`;
+const COPY_FS = `#version 300 es
+precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uPx; uniform float uThr;
+void main(){ vec3 c = texture(uTex, vUv + uPx * vec2(-0.5, -0.5)).rgb + texture(uTex, vUv + uPx * vec2(0.5, -0.5)).rgb + texture(uTex, vUv + uPx * vec2(-0.5, 0.5)).rgb + texture(uTex, vUv + uPx * vec2(0.5, 0.5)).rgb; c *= 0.25; o = vec4(max(c - uThr, 0.0), 1.0); }`;
+const COMP_FS = `#version 300 es
+precision highp float; in vec2 vUv; out vec4 o;
+uniform sampler2D uScene, uB1, uB2; uniform float uExposure, uBloom, uFade, uT; uniform vec2 uRes;
+vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+float h(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+void main(){
+  vec2 cc = vUv - 0.5; float k = 0.0045 * dot(cc, cc) * 4.0;
+  vec3 c = vec3(texture(uScene, vUv - cc * k).r, texture(uScene, vUv).g, texture(uScene, vUv + cc * k).b);
+  vec3 b1 = texture(uB1, vUv).rgb, b2 = texture(uB2, vUv).rgb;
+  c += (b1 * 0.55 + b2 * 0.8) * uBloom;
+  c *= uExposure;
+  c = aces(c);
+  float vig = smoothstep(1.05, 0.2, length(cc * vec2(1.15, 1.0)));
+  c *= mix(0.55, 1.0, vig);
+  c = pow(c, vec3(1.0 / 2.2));
+  c += (h(gl_FragCoord.xy + fract(uT * 7.13) * 100.0) - 0.5) * 0.035;
+  o = vec4(c * uFade, 1.0);
+}`;
+const P_BLUR = prog(VS_FULL, BLUR_FS), P_COPY = prog(VS_FULL, COPY_FS), P_COMP = prog(VS_FULL, COMP_FS);
+
+function target(w, h) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  if (HDR) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+  return { t, f, w, h };
+}
+let T = null, W = 0, H = 0;
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, QUALITY < 0.6 ? 1 : 1.5);
+  let w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+  const maxPx = (QUALITY < 0.6 ? 1.3 : 2.6) * 1e6; const s = Math.min(1, Math.sqrt(maxPx / (w * h))); w = Math.round(w * s); h = Math.round(h * s);
+  if (w === W && h === H) return; W = w; H = h; canvas.width = w; canvas.height = h;
+  if (T) Object.values(T).forEach((x) => { gl.deleteTexture(x.t); gl.deleteFramebuffer(x.f); });
+  const h2 = (n) => [Math.max(1, Math.round(w / n)), Math.max(1, Math.round(h / n))];
+  T = { scene: target(w, h), half: target(...h2(2)), q1: target(...h2(4)), q2: target(...h2(4)), e1: target(...h2(8)), e2: target(...h2(8)) };
+}
+addEventListener('resize', resize); resize();
+
+// mat4 helpers (column-major)
+function persp(fovy, asp, n, f) { const t = 1 / Math.tan(fovy / 2); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]; }
+function lookAt(e, c, up) {
+  let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; let l = Math.hypot(...z); z = z.map((v) => v / l);
+  let x = [up[1] * z[2] - up[2] * z[1], up[2] * z[0] - up[0] * z[2], up[0] * z[1] - up[1] * z[0]]; l = Math.hypot(...x); x = x.map((v) => v / l);
+  const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+  return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1];
+}
+function mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
+function project(m, p) { const x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [(x / w * 0.5 + 0.5) * W, (y / w * 0.5 + 0.5) * H, w]; }
+
+function fullscreenPass(P, out, tex, uni = {}) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, out ? out.f : null); gl.viewport(0, 0, out ? out.w : W, out ? out.h : H);
+  gl.useProgram(P.p);
+  let unit = 0;
+  for (const [name, t] of Object.entries(tex)) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.uniform1i(P.u[name], unit++); }
+  for (const [name, v] of Object.entries(uni)) { if (P.u[name] == null) continue; Array.isArray(v) ? gl['uniform' + v.length + 'fv'](P.u[name], v) : gl.uniform1f(P.u[name], v); }
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+// ------------------------------------------------------------------------------------------------------------
+// State, render loop and UI
+// ------------------------------------------------------------------------------------------------------------
+const st = { scene: Math.max(0, Math.min(3, (+Q.get('scene') || 1) - 1)), t: +Q.get('t') || 0, paused: false, fade: 0, switching: -1, since: 0 };
+const counts = SCENES.map((S) => S.counts(QUALITY));
+let last = performance.now();
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!st.paused) { st.t += dt; st.since += dt; }
+  // fade in / out around scene switches and the auto cycle
+  if (st.switching >= 0) { st.fade = Math.max(0, st.fade - dt / 0.7); if (st.fade === 0) { st.scene = st.switching; st.switching = -1; st.t = 0; st.since = 0; ui(); } }
+  else st.fade = Math.min(1, st.fade + dt / 1.4);
+  if (CYCLE > 0 && !st.paused && st.switching < 0 && st.since > CYCLE) go((st.scene + 1) % SCENES.length);
+  render();
+  progress();
+  requestAnimationFrame(frame);
+}
+function render() {
+  resize();
+  const S = SCENES[st.scene], P = sceneProg(st.scene), c = counts[st.scene], t = st.t;
+  const cam = S.cam(t);
+  const proj = persp(cam.fov * Math.PI / 180, W / H, 0.05, 80), view = lookAt(cam.eye, cam.at, [0, 1, 0]), vp = mul(proj, view);
+  // background
+  let K2 = S.K || [0, 0, 0];
+  if (st.scene === 1) { const pc = project(vp, [S.K[0], S.K[1], 0]), pe = project(vp, [S.K[0] + S.K[2], S.K[1], 0]); K2 = [pc[0], pc[1], Math.abs(pe[0] - pc[0])]; }
+  gl.disable(gl.BLEND);
+  fullscreenPass(P.bg, T.scene, {}, { uRes: [W, H], uT: t, uK: K2 });
+  // particles
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.blendEquation(gl.FUNC_ADD);
+  gl.useProgram(P.part.p); const u = P.part.u;
+  gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform2f(u.uRes, W, H); gl.uniform3fv(u.uCam, cam.eye);
+  gl.uniform1f(u.uT, t); gl.uniform1f(u.uPxK, H * proj[5] * 0.5); gl.uniform1f(u.uFocus, cam.focus); gl.uniform1f(u.uAperture, cam.ap);
+  gl.uniform1f(u.uMaxR, H * 0.035); gl.uniform1f(u.uGain, S.gain * (HDR ? 1 : 0.6));
+  for (const k of ['A', 'B', 'C', 'D', 'E', 'F']) if (u['u' + k]) gl.uniform1f(u['u' + k], c[k] || 0);
+  if (u.uK) gl.uniform3fv(u.uK, S.K || [0, 0, 0]);
+  gl.drawArrays(gl.TRIANGLES, 0, S.total(c) * 6);
+  gl.disable(gl.BLEND);
+  // bloom: scene → half → quarter (blur) → eighth (blur)
+  fullscreenPass(P_COPY, T.half, { uTex: T.scene }, { uPx: [1 / W, 1 / H], uThr: S.thr });
+  fullscreenPass(P_COPY, T.q1, { uTex: T.half }, { uPx: [1 / T.half.w, 1 / T.half.h], uThr: 0 });
+  fullscreenPass(P_BLUR, T.q2, { uTex: T.q1 }, { uDir: [1 / T.q1.w, 0] });
+  fullscreenPass(P_BLUR, T.q1, { uTex: T.q2 }, { uDir: [0, 1 / T.q1.h] });
+  fullscreenPass(P_COPY, T.e1, { uTex: T.q1 }, { uPx: [1 / T.q1.w, 1 / T.q1.h], uThr: 0 });
+  fullscreenPass(P_BLUR, T.e2, { uTex: T.e1 }, { uDir: [1.5 / T.e1.w, 0] });
+  fullscreenPass(P_BLUR, T.e1, { uTex: T.e2 }, { uDir: [0, 1.5 / T.e1.h] });
+  fullscreenPass(P_COMP, null, { uScene: T.scene, uB1: T.q1, uB2: T.e1 }, { uExposure: S.exposure, uBloom: S.bloom, uFade: st.fade, uT: t, uRes: [W, H] });
+}
+
+const $ = (id) => document.getElementById(id);
+const dots = $('dots');
+SCENES.forEach((S, i) => { const b = document.createElement('button'); b.title = S.name; b.append(document.createElement('i')); b.onclick = () => go(i); dots.append(b); });
+function ui() {
+  const S = SCENES[st.scene];
+  $('tIdx').textContent = `Screensaver ${st.scene + 1} / ${SCENES.length}`; $('tName').textContent = S.name; $('tSub').textContent = S.sub;
+  [...dots.children].forEach((b, i) => b.classList.toggle('on', i === st.scene));
+  document.title = `${S.name} · Frontier Screensavers`;
+}
+function progress() { [...dots.children].forEach((b, i) => { b.firstChild.style.width = i === st.scene ? (CYCLE > 0 ? Math.min(100, st.since / CYCLE * 100) : 100) + '%' : '0'; }); }
+function go(i) { if (i === st.scene && st.switching < 0) return; st.switching = i; }
+function tick() { const d = new Date(); $('ck').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }); $('cd').textContent = d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }); }
+tick(); setInterval(tick, 1000);
+if (Q.get('clock') === '0') $('clock').style.display = 'none';
+if (Q.get('ui') === '0') document.body.classList.add('noui');
+
+let idleT; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 3500); };
+['pointermove', 'pointerdown', 'keydown'].forEach((e) => addEventListener(e, wake)); wake();
+addEventListener('keydown', (e) => {
+  if (e.key >= '1' && e.key <= String(SCENES.length)) go(+e.key - 1);
+  else if (e.key === 'ArrowRight') go((st.scene + 1) % SCENES.length);
+  else if (e.key === 'ArrowLeft') go((st.scene + SCENES.length - 1) % SCENES.length);
+  else if (e.key === ' ') { st.paused = !st.paused; document.body.classList.toggle('is-paused', st.paused); e.preventDefault(); }
+  else if (e.key === 'c' || e.key === 'C') { const c = $('clock'); c.style.display = c.style.display === 'none' ? '' : 'none'; }
+  else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('noui');
+  else if (e.key === 'f' || e.key === 'F') toggleFs();
+});
+function toggleFs() { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
+canvas.addEventListener('dblclick', toggleFs);
+
+// test / embedding hook: __ss.set(scene, time) jumps to a scene at a given time; __ss.ready once the first frame is drawn
+window.__ss = { set(i, t = 0) { st.scene = i; st.t = t; st.since = 0; st.switching = -1; st.fade = 1; ui(); render(); return true; }, pause(p = true) { st.paused = p; }, get state() { return { ...st, W, H, HDR, counts: counts[st.scene] }; }, counts };
+ui(); sceneProg(st.scene); render();
+window.__ss.ready = true;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

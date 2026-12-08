@@ -85,6 +85,28 @@ The code for the retired apps (Feed, Navigation, Game Center, Vehicle Audio, Lap
   | Master | *Apex*: gold — all of the above, counter-rotating, with sparks and light rays |
 - **XP meter (`src/gfx/rankBadge.js`, exported as `XpMeter`).** The holographic rev counter now shows XP, not rank: the needle is your XP inside the current rank (redline = about to rank up) and the gear box shows the rank number.
 
+## Screensavers — particle prototypes (`screensavers/index.html`)
+
+This is a standalone page with four animated particle screensavers in the style of X-Particles renders. It uses raw WebGL2 with no libraries or assets: every particle is generated in the vertex shader from `gl_VertexID`. Open it at `/screensavers/`.
+
+| # | Scene | What moves |
+|---|---|---|
+| 1 | **Filament** | Nested teal strands in a slowly warping noise field, with beads running along them and bokeh glints |
+| 2 | **Abyss** | A deep-blue fluid front: radial fibres flowing out to a white-core rim, cyan glitter outside it, violet froth and gold sparkles inside it |
+| 3 | **Bloom** | A particle flower: seven breathing petals made of veins, a hex-cell (phyllotaxis) dome, two counter-rotating node rings, a fibre-optic strand with travelling pulses, and drifting spores |
+| 4 | **Silk** | An iridescent ribbon (thin-film hue from the view angle) that twists and folds and sheds dust from its edges |
+
+**Rendering:**
+- Each particle is a screen-space capsule. Strands are drawn as chains of cap-less segments; dust is drawn as dots.
+- Thin-lens depth of field widens out-of-focus particles into bokeh while keeping their energy constant.
+- Particles are drawn additively into a half-float buffer, followed by a thresholded two-level bloom, ACES tonemapping, vignette, slight chromatic aberration and grain.
+- Scenes cross-fade on an auto cycle (30 s by default), and a clock is shown bottom-right.
+
+**Controls:**
+- Keys: `1`–`4` or `←`/`→` switch scene, `Space` pauses, `C` toggles the clock, `H` hides the overlay, `F` or a double-click toggles fullscreen.
+- URL parameters: `?scene=1..4`, `?q=low|med|high`, `?cycle=<s>` (`0` turns the cycle off), `?clock=0`, `?ui=0`, `?t=<s>`.
+- Test hook: `window.__ss.set(scene, t)` and `__ss.pause()`.
+
 ## Connect — servers, lobbies, leaderboard, sessions (`src/apps/online.js`, `src/services/online.js`)
 
 A browser-style social app (tab, back/forward/reload, address bar).
