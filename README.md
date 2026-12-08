@@ -91,13 +91,14 @@ This is a standalone page with four animated particle screensavers in the style 
 
 | # | Scene | What moves |
 |---|---|---|
-| 1 | **Filament** | Nested teal strands in a slowly warping noise field, with beads running along them and bokeh glints |
-| 2 | **Abyss** | A deep-blue fluid front: radial fibres flowing out to a white-core rim, cyan glitter outside it, violet froth and gold sparkles inside it |
-| 3 | **Bloom** | A particle flower: seven breathing petals made of veins, a hex-cell (phyllotaxis) dome, two counter-rotating node rings, a fibre-optic strand with travelling pulses, and drifting spores |
-| 4 | **Silk** | An iridescent ribbon (thin-film hue from the view angle) that twists and folds and sheds dust from its edges |
+| 1 | **Filament** | Nested teal strands in a slowly warping noise field, with soft beads of light gliding along them and bokeh glints that fade in and out |
+| 2 | **Abyss** | A deep-blue liquid front creeping outward: brush-stroke fibre bundles that fan out and slowly morph, particles streaming along them, a rolling white-core rim, cyan lace outside it, violet marbling cells inside it, and a marbled background. Nothing pulses. |
+| 3 | **Bloom** | A particle flower that slowly opens and closes (petals lag one another), sways and flutters at the tips. A ring of light pulses out from the hex-cell dome every 4.5 s, through the node rings and along the petal veins and spores. There is also a fibre-optic strand and drifting spores. |
+| 4 | **Silk** | A smooth, satin-like iridescent ribbon (thin-film hue from the view angle, central-difference normals, no texture) that twists and folds and sheds dust from its edges |
 
 **Rendering:**
-- Each particle is a screen-space capsule. Strands are drawn as chains of cap-less segments; dust is drawn as dots.
+- Each particle is one instanced 4-vertex quad drawn as a screen-space capsule. Strands are drawn as chains of cap-less segments, shaded at each end so brightness and colour interpolate smoothly along them (no stepping); dust is drawn as dots.
+- Without `?q`, the page starts at high quality and steps down if the median frame time goes over about 24 ms.
 - Thin-lens depth of field widens out-of-focus particles into bokeh while keeping their energy constant.
 - Particles are drawn additively into a half-float buffer, followed by a thresholded two-level bloom, ACES tonemapping, vignette, slight chromatic aberration and grain.
 - Scenes cross-fade on an auto cycle (30 s by default), and a clock is shown bottom-right.

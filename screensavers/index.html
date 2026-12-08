@@ -6,7 +6,7 @@
 <title>Frontier · Screensavers</title>
 <!--
   Frontier screensaver prototypes: four particle scenes in the style of X-Particles renders, written in raw WebGL2.
-  There are no external libraries or assets; every particle is generated in the vertex shader from gl_VertexID.
+  There are no external libraries or assets; every particle is generated in the vertex shader from gl_InstanceID.
 
     1 Filament  nested teal strands that flow and warp, with bokeh glints
     2 Abyss     a deep-blue fluid front: a glowing rim arc, radial fibres and glitter
@@ -103,15 +103,19 @@ float snoise(vec3 v){
   return 105.0 * dot(m * m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
 }
 vec3 rnd3(uint i, uint k){ return vec3(rnd(i, k), rnd(i, k + 1u), rnd(i, k + 2u)); }
+// Which end of the segment this vertex belongs to (0 = a, 1 = b). Scenes evaluate colour at mix(u0, u1, gEnd) so
+// brightness and hue interpolate smoothly along each segment instead of stepping from segment to segment.
+float gEnd = 0.0;
+float gauss(float x, float w){ return exp(-x * x / (w * w)); }
 `;
 
 // Shared main: evaluate the scene's seg(), project both ends, and build a screen-space capsule quad whose radius
 // grows with the thin-lens circle of confusion. The energy factor keeps the total light of a particle constant.
 const MAIN = `
 void main(){
-  int pid = gl_VertexID / 6; int c = gl_VertexID - pid * 6;
-  int ci = c == 0 ? 0 : c == 1 ? 1 : c == 2 ? 2 : c == 3 ? 2 : c == 4 ? 1 : 3;
+  int pid = gl_InstanceID; int ci = gl_VertexID;             // one instance per particle, 4-vertex strip
   vec2 corner = vec2(float(ci & 1) * 2.0 - 1.0, float(ci >> 1) * 2.0 - 1.0);
+  gEnd = corner.x < 0.0 ? 0.0 : 1.0;
   vec3 a, b, col; float wid;
   seg(pid, a, b, col, wid);
   vec4 ca = uVP * vec4(a, 1.0), cb = uVP * vec4(b, 1.0);
@@ -197,11 +201,14 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
     float u0 = float(j) / float(P), u1 = float(j + 1) / float(P);
     a = lp ? halo(vv, u0, rs) : arch(vv, u0, rs);
     b = lp ? halo(vv, u1, rs) : arch(vv, u1, rs);
+    float ue = mix(u0, u1, gEnd);
     float band = pow(0.5 + 0.5 * snoise(vec3(vv * 10.0, lp ? 3.0 : 0.7, 0.0)), 3.0) * 1.6;
     float br = band * (0.2 + 0.8 * rs * rs) + 0.035;
-    float along = 0.5 + 0.5 * snoise(vec3(u0 * 5.0, vv * 4.0, uT * 0.07 + rs * 3.0));
-    float bead = pow(fract(u0 * 2.0 - uT * (0.015 + 0.03 * rs) + rs * 7.0), 40.0) * 3.0;
-    float ends = lp ? 1.0 : smoothstep(0.0, 0.07, u0) * smoothstep(1.0, 0.93, u0);
+    float along = 0.5 + 0.5 * snoise(vec3(ue * 4.0, vv * 4.0, uT * 0.05 + rs * 3.0));
+    // beads of light gliding along the strand: a soft gaussian a few segments wide, evaluated per segment end
+    float ph = fract(ue * 2.0 - uT * (0.012 + 0.02 * rs) + rs * 7.0);
+    float bead = gauss(ph - 0.5, 0.022) * 2.6 * step(0.55, rnd(us, 3u));
+    float ends = lp ? 1.0 : smoothstep(0.0, 0.07, ue) * smoothstep(1.0, 0.93, ue);
     col = tint * br * (along + bead) * ends;
     wid = 0.006 * (0.6 + rs);
     return;
@@ -211,8 +218,9 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
   float u = fract(rnd(ug, 6u) + uT * 0.006 * (0.5 + rnd(ug, 7u)));
   a = arch(vv, u, rnd(ug, 8u)) + (rnd3(ug, 9u) - 0.5) * vec3(0.18, 0.18, 0.6);
   b = a;
-  float tw = 0.55 + 0.45 * sin(uT * (0.8 + rnd(ug, 12u)) + rnd(ug, 13u) * 30.0);
-  col = tint * (0.5 + 2.2 * pow(rnd(ug, 14u), 4.0)) * tw * 0.5;
+  float tw = 0.65 + 0.35 * sin(uT * (0.5 + 0.6 * rnd(ug, 12u)) + rnd(ug, 13u) * 30.0);
+  float env = sin(PI * u);                          // fade in/out where the glint wraps from the end back to the start
+  col = tint * (0.5 + 2.2 * pow(rnd(ug, 14u), 4.0)) * tw * env * 0.5;
   wid = 0.01 + 0.022 * rnd(ug, 15u);
 }`;
 const BG1 = `
@@ -228,83 +236,104 @@ void main(){
 // Scene 2 · Abyss — a deep-blue fluid front: a radial fibre field inside, a white-core rim, glitter outside it
 // ------------------------------------------------------------------------------------------------------------
 const S2 = `
-// uK = rim centre (x, y), z = rim radius
-float wob(float a){ return 0.05 * snoise(vec3(a * 3.2, uT * 0.045, 1.0)) + 0.018 * snoise(vec3(a * 11.0, uT * 0.08, 4.0)); }
-vec3 rimP(float a, float off){ float R = uK.z + wob(a) + off; return vec3(uK.x + R * cos(a), uK.y + R * sin(a), 0.0); }
-vec3 fiber(float a0, float s, float rs){
-  float R = uK.z;
-  float sw = 0.16 * snoise(vec3(s * 2.0, a0 * 3.0, uT * 0.035 + rs * 0.3)) + 0.05 * snoise(vec3(s * 7.0, a0 * 9.0, uT * 0.06));
-  float a = a0 + sw * s;
-  float rho = s * (R + wob(a) - 0.04);
+// uK = rim centre (x, y), z = rim radius. Everything moves like slow liquid: the noise fields evolve in time, so
+// fibres creep and fan, the rim edge rolls, and particles stream outward along the fibres. Nothing pulses.
+float wob(float a){ return 0.06 * snoise(vec3(a * 2.6, uT * 0.022, 1.0)) + 0.02 * snoise(vec3(a * 9.0, uT * 0.035, 4.0)); }
+float rimR(float a){ return uK.z + wob(a); }
+vec3 rimP(float a, float off){ float R = rimR(a) + off; return vec3(uK.x + R * cos(a), uK.y + R * sin(a), 0.0); }
+// fibres come in brush-stroke bundles that fan out (feather) as they approach the rim
+vec3 fiber(float ab, float lane, float s, float rs){
+  float t = uT;
+  float bend = 0.24 * snoise(vec3(s * 1.5, ab * 2.4, t * 0.018)) + 0.07 * snoise(vec3(s * 4.5, ab * 6.0, t * 0.03));
+  float fan = lane * (0.012 + 0.07 * s * s) + 0.03 * s * s * snoise(vec3(s * 6.0, lane * 9.0 + ab * 13.0, t * 0.04));
+  float a = ab + bend * s + fan;
+  float rho = s * (rimR(a) - 0.035);
   vec3 p = vec3(uK.x + rho * cos(a), uK.y + rho * sin(a), 0.0);
-  p.z = 0.35 * snoise(vec3(s * 2.5, a0 * 4.0, uT * 0.04)) * (1.0 - s) - 0.05;
+  p.z = 0.3 * snoise(vec3(s * 2.0, ab * 3.0, t * 0.02)) * (1.0 - s);
   return p;
 }
+float lace(vec3 p){ return abs(snoise(vec3(p.xy * 3.2, uT * 0.02))) + 0.5 * abs(snoise(vec3(p.xy * 7.0 + 3.0, uT * 0.03))); }
 void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
   int F = int(uA), Q = int(uB), NC = int(uC), ND = int(uD), NS = int(uE);
   int n0 = F * Q, n1 = n0 + NC, n2 = n1 + ND, n3 = n2 + NS;
   if (pid < n0) {                                   // fibres
     int f = pid / Q, j = pid - f * Q; uint uf = uint(f);
-    float rs = rnd(uf, 1u);
-    float a0 = mix(-0.82, 0.82, (float(f) + rnd(uf, 2u)) / float(F));
+    int bundle = f / 14; uint ub = uint(bundle); int NB = (F + 13) / 14;
+    float ab = mix(-0.86, 0.86, (float(bundle) + rnd(ub, 1u)) / float(NB));
+    float lane = rnd(uf, 2u) * 2.0 - 1.0, rs = rnd(uf, 3u);
     float s0 = mix(0.12, 1.0, float(j) / float(Q)), s1 = mix(0.12, 1.0, float(j + 1) / float(Q));
-    a = fiber(a0, s0, rs); b = fiber(a0, s1, rs);
-    float flow = smoothstep(0.0, 0.5, fract(s0 * 1.4 - uT * 0.05 * (0.6 + rs) + rs * 5.0));
-    float hot = pow(rs, 5.0);
-    vec3 c = mix(vec3(0.10, 0.32, 1.0), vec3(0.8, 0.92, 1.0), 0.25 + 0.75 * hot);
-    float lum = (0.12 + 0.9 * hot) * (0.45 + 0.55 * flow) * smoothstep(1.0, 0.86, s0) * (0.5 + 0.8 * smoothstep(0.85, 0.35, s0)) * smoothstep(0.12, 0.4, s0);
-    col = c * lum; wid = 0.004 + 0.006 * rs;
+    a = fiber(ab, lane, s0, rs); b = fiber(ab, lane, s1, rs);
+    float se = mix(s0, s1, gEnd);
+    float strength = pow(rnd(ub, 4u), 1.6);                                   // some strokes are bright, most are soft
+    float hot = strength * (0.5 + 0.5 * rs);
+    vec3 c = mix(vec3(0.12, 0.34, 1.0), vec3(0.82, 0.93, 1.0), smoothstep(0.15, 0.85, hot) * smoothstep(1.0, 0.45, se));
+    float drift = 0.65 + 0.35 * snoise(vec3(se * 3.0, ab * 5.0 + lane, uT * 0.04));
+    float lum = (0.1 + 0.85 * hot) * drift * smoothstep(1.0, 0.88, se) * smoothstep(0.12, 0.4, se) * (0.45 + 0.75 * smoothstep(0.9, 0.3, se));
+    col = c * lum; wid = 0.0035 + 0.005 * rs;
     return;
   }
   if (pid < n1) {                                   // rim: white core line + a fainter cyan twin
     int k = pid - n0; int half_ = NC / 2; bool twin = k >= half_; int kk = twin ? k - half_ : k;
-    float a0 = mix(-0.75, 0.75, float(kk) / float(half_)), a1 = mix(-0.75, 0.75, float(kk + 1) / float(half_));
-    float off = twin ? 0.04 + 0.01 * snoise(vec3(a0 * 9.0, uT * 0.1, 7.0)) : 0.0;
+    float a0 = mix(-0.95, 0.95, float(kk) / float(half_)), a1 = mix(-0.95, 0.95, float(kk + 1) / float(half_));
+    float off = twin ? 0.035 + 0.012 * snoise(vec3(a0 * 7.0, uT * 0.04, 7.0)) : 0.0;
     a = rimP(a0, off); b = rimP(a1, off);
-    float flick = 0.75 + 0.25 * snoise(vec3(a0 * 20.0, uT * 0.4, 2.0));
-    col = (twin ? vec3(0.25, 0.7, 1.0) * 0.45 : vec3(0.9, 0.97, 1.0) * 1.5) * flick;
-    wid = twin ? 0.006 : 0.0085;
+    float ae = mix(a0, a1, gEnd);
+    float flick = 0.8 + 0.2 * snoise(vec3(ae * 14.0, uT * 0.12, 2.0));
+    col = (twin ? vec3(0.25, 0.75, 1.0) * 0.4 : vec3(0.9, 0.97, 1.0) * 1.4) * flick;
+    wid = twin ? 0.006 : 0.008;
     return;
   }
-  if (pid < n2) {                                   // rim dots: cyan glitter outside, violet froth inside
+  if (pid < n2) {                                   // rim dots: cyan lacing outside, violet marbling cells inside
     int k = pid - n1; uint uk = uint(k);
-    float a0 = mix(-0.78, 0.78, rnd(uk, 1u));
-    float side = rnd(uk, 2u);
-    float off; vec3 c; float lum;
-    if (side < 0.55) { off = 0.012 + 0.11 * pow(rnd(uk, 3u), 1.6); c = mix(vec3(0.2, 0.75, 1.0), vec3(0.1, 0.3, 1.0), rnd(uk, 4u)); lum = 0.35; }
-    else {
-      float froth = 0.5 + 0.5 * snoise(vec3(a0 * 7.0, uT * 0.05, 3.0));
-      off = -(0.015 + 0.32 * pow(rnd(uk, 3u), 2.2) * (0.35 + froth));
-      c = mix(vec3(0.42, 0.36, 1.0), vec3(0.75, 0.85, 1.0), pow(rnd(uk, 4u), 3.0)); lum = 0.28 * (0.4 + froth);
-    }
-    a = rimP(a0, off) + vec3(0.0, 0.0, (rnd(uk, 5u) - 0.5) * 0.2); b = a;
-    float tw = 0.4 + 0.6 * pow(0.5 + 0.5 * sin(uT * (1.0 + 2.0 * rnd(uk, 6u)) + rnd(uk, 7u) * 40.0), 3.0);
-    col = c * lum * tw * (0.4 + 1.6 * pow(rnd(uk, 8u), 3.0)); wid = 0.008 + 0.012 * pow(rnd(uk, 9u), 2.0);
+    float a0 = mix(-0.95, 0.95, rnd(uk, 1u));
+    bool outside = rnd(uk, 2u) < 0.45;
+    float off = outside ? 0.012 + 0.13 * pow(rnd(uk, 3u), 1.5) : -(0.012 + 0.6 * pow(rnd(uk, 3u), 1.8));
+    a = rimP(a0, off) + vec3(0.0, 0.0, (rnd(uk, 5u) - 0.5) * 0.15); b = a;
+    float L = lace(a);                              // dots gather along noise ridges → a liquid lace / cell network
+    float keep = outside ? 0.35 + 0.65 * smoothstep(0.55, 0.12, L) : smoothstep(0.32, 0.08, L);
+    vec3 c = outside ? mix(vec3(0.2, 0.78, 1.0), vec3(0.12, 0.35, 1.0), rnd(uk, 4u)) : mix(vec3(0.42, 0.36, 1.0), vec3(0.8, 0.88, 1.0), pow(rnd(uk, 4u), 3.0));
+    float tw = 0.75 + 0.25 * sin(uT * (0.6 + rnd(uk, 6u)) + rnd(uk, 7u) * 40.0);
+    float fade = outside ? 1.0 : smoothstep(-0.62, -0.1, off);
+    col = c * (outside ? 0.38 : 0.3) * keep * tw * fade * (0.5 + 1.5 * pow(rnd(uk, 8u), 3.0)); wid = 0.008 + 0.012 * pow(rnd(uk, 9u), 2.0);
     return;
   }
-  if (pid < n3) {                                   // gold glitter inside the front
+  if (pid < n3) {                                   // particles streaming outward along the fibres, plus gold glitter
     int k = pid - n2; uint uk = uint(k);
-    float a0 = mix(-0.7, 0.7, rnd(uk, 1u));
-    float rho = uK.z * (1.0 - 0.5 * pow(rnd(uk, 2u), 1.8)) - 0.06;
-    a = vec3(uK.x + rho * cos(a0), uK.y + rho * sin(a0), (rnd(uk, 3u) - 0.5) * 0.4); b = a;
-    float tw = pow(0.5 + 0.5 * sin(uT * (1.5 + 3.0 * rnd(uk, 4u)) + rnd(uk, 5u) * 50.0), 6.0);
-    col = mix(vec3(1.0, 0.85, 0.62), vec3(0.85, 0.9, 1.0), rnd(uk, 6u)) * tw * 0.9; wid = 0.006 + 0.006 * rnd(uk, 7u);
+    if (rnd(uk, 1u) < 0.7) {
+      int f = int(rnd(uk, 2u) * uA); uint uf = uint(f); int bundle = f / 14; uint ub = uint(bundle); int NB = (int(uA) + 13) / 14;
+      float ab = mix(-0.86, 0.86, (float(bundle) + rnd(ub, 1u)) / float(NB));
+      float lane = rnd(uf, 2u) * 2.0 - 1.0;
+      float sp = 0.012 + 0.02 * rnd(uk, 3u);
+      float sA = fract(rnd(uk, 4u) + uT * sp), sB = sA - 0.006;          // a short streak trailing behind the particle
+      float s0 = mix(0.15, 1.0, sA), s1 = mix(0.15, 1.0, max(sB, 0.0));
+      a = fiber(ab, lane, s0, 0.0); b = fiber(ab, lane, s1, 0.0);
+      float env = sin(PI * sA);
+      col = mix(vec3(0.6, 0.85, 1.0), vec3(1.0), rnd(uk, 5u)) * env * (1.0 - 0.65 * gEnd) * 0.55; wid = 0.006 + 0.004 * rnd(uk, 6u);
+    } else {
+      float a0 = mix(-0.8, 0.8, rnd(uk, 2u));
+      float rho = uK.z * (1.0 - 0.5 * pow(rnd(uk, 3u), 1.8)) - 0.06;
+      a = vec3(uK.x + rho * cos(a0), uK.y + rho * sin(a0), (rnd(uk, 4u) - 0.5) * 0.4); b = a;
+      float tw = 0.3 + 0.7 * pow(0.5 + 0.5 * sin(uT * (0.7 + 1.2 * rnd(uk, 5u)) + rnd(uk, 6u) * 50.0), 3.0);
+      col = mix(vec3(1.0, 0.85, 0.62), vec3(0.85, 0.9, 1.0), rnd(uk, 7u)) * tw * 0.6; wid = 0.006 + 0.006 * rnd(uk, 8u);
+    }
     return;
   }
   col = vec3(0.0); a = vec3(0.0); b = vec3(0.0); wid = 0.0;
 }`;
 const BG2 = `
-// uK = rim centre in pixels (x, y), z = rim radius in pixels
+// uK = rim centre in pixels (x, y), z = rim radius in pixels. Marbled liquid inside, dark navy paint outside.
 void main(){
   vec2 px = vUv * uRes;
   vec2 dv = px - uK.xy; float d = length(dv) / uK.z; float ang = atan(dv.y, dv.x);
-  float m = fbm(vec2(ang * 6.0, d * 3.0 - uT * 0.02));
-  vec3 inside = mix(vec3(0.010, 0.045, 0.22), vec3(0.06, 0.20, 0.62), smoothstep(1.0, 0.45, d) * (0.55 + 0.6 * m));
-  inside += vec3(0.05, 0.12, 0.35) * pow(fbm(vec2(ang * 22.0, d * 1.5)), 3.0) * smoothstep(1.0, 0.6, d);
-  float rings = 0.5 + 0.5 * sin(d * 70.0 + fbm(vec2(ang * 3.0, d * 4.0)) * 6.0);
-  vec3 outside = vec3(0.004, 0.012, 0.05) + vec3(0.006, 0.014, 0.05) * rings * smoothstep(1.6, 1.0, d) + vec3(0.0, 0.02, 0.07) * smoothstep(1.35, 1.0, d);
-  outside *= 0.8 + 0.4 * fbm(px / uRes.y * 3.0 + uT * 0.01);
-  vec3 c = mix(inside * 0.55, outside, smoothstep(0.99, 1.01, d));
+  vec2 q = px / uRes.y;
+  vec2 w = vec2(fbm(q * 2.0 + uT * 0.006), fbm(q * 2.0 + 5.2 - uT * 0.005));
+  float m = fbm(q * 3.0 + w * 1.8);
+  vec3 inside = mix(vec3(0.012, 0.05, 0.24), vec3(0.06, 0.2, 0.6), smoothstep(1.0, 0.4, d) * (0.5 + 0.6 * m));
+  inside += vec3(0.06, 0.14, 0.4) * pow(fbm(vec2(ang * 18.0, d * 1.4) + w), 3.0) * smoothstep(1.0, 0.55, d);
+  inside *= 0.55;
+  float marb = fbm(q * 4.0 + w * 2.5 + vec2(d * 1.5, 0.0));
+  vec3 outside = vec3(0.004, 0.012, 0.045) * (0.7 + 0.8 * marb) + vec3(0.0, 0.035, 0.1) * exp(-max(d - 1.0, 0.0) * 9.0) * (0.6 + 0.6 * marb);
+  vec3 c = mix(inside, outside, smoothstep(0.99, 1.01, d));
   o = vec4(c, 1.0);
 }`;
 
@@ -312,15 +341,25 @@ void main(){
 // Scene 3 · Bloom — a particle flower: fibrous petals around a hex-cell dome with orbiting node rings
 // ------------------------------------------------------------------------------------------------------------
 const S3 = `
+// Radial light pulse: a ring of light leaves the core every PULSE seconds and runs out along the petals.
+const float PULSE = 4.5;
+float pulseAt(float r){
+  float p = fract(uT / PULSE), Rp = p * 4.6 - 0.2;
+  return gauss(r - Rp, 0.22) * (1.0 - 0.55 * p) + 0.45 * gauss(r - (Rp - 0.55), 0.3) * (1.0 - p);
+}
+// The flower slowly opens and closes (each petal lagging its neighbour), sways and flutters at the tips.
+float closing(float fk){ return 0.5 - 0.5 * cos(uT * 0.21 - fk * 0.32); }
 vec3 petal(int k, float u, float v){
   float fk = float(k), NP = uA;
-  float phi = fk * TAU / NP + 0.12 * sin(fk * 2.3) + uT * 0.018;
-  float L = 2.75 + 0.3 * sin(fk * 1.7);
-  float w = 1.12 * pow(sin(PI * clamp(u * 0.9 + 0.1, 0.0, 1.0)), 0.65) * (1.0 - 0.22 * u);
+  float cl = closing(fk) * 0.75;
+  float phi = fk * TAU / NP + 0.12 * sin(fk * 2.3) + uT * 0.018 + 0.07 * sin(uT * 0.45 + fk * 1.3);
+  float L = (2.75 + 0.3 * sin(fk * 1.7)) * (1.0 - 0.1 * cl);
+  float w = 1.12 * pow(sin(PI * clamp(u * 0.9 + 0.1, 0.0, 1.0)), 0.65) * (1.0 - 0.22 * u) * (1.0 - 0.18 * cl);
   float breathe = 0.05 * sin(uT * 0.55 + fk * 1.1);
-  float x = 0.6 + u * L;
-  float y = 0.95 * u - 0.6 * u * u + (0.42 + breathe) * v * v * u + 0.05 * sin(uT * 0.8 + u * 5.0 + fk * 2.0) * u;
-  float z = v * w + 0.08 * u * u * sin(fk * 3.1);
+  float x = 0.6 + u * L * (1.0 - 0.28 * cl);
+  float flutter = (0.05 * sin(uT * 0.9 + u * 5.0 + fk * 2.0) + 0.035 * sin(uT * 1.7 + u * 9.0 - fk)) * u * u;
+  float y = 0.95 * u - 0.6 * u * u + cl * 1.35 * u * u + (0.42 + breathe + 0.25 * cl) * v * v * u + flutter;
+  float z = v * w + 0.08 * u * u * sin(fk * 3.1) + 0.05 * u * sin(uT * 0.6 + fk * 2.2 + v * 2.0);
   float c = cos(phi), s = sin(phi);
   return vec3(c * x - s * z, y, s * x + c * z);
 }
@@ -337,14 +376,17 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
     float v = ((float(f) + rnd(uf, 2u)) / float(FP) * 2.0 - 1.0) * 0.985;
     float u0 = float(j) / float(SP), u1 = float(j + 1) / float(SP);
     a = petal(k, u0, v); b = petal(k, u1, v);
+    float ue = mix(u0, u1, gEnd);
     float av = abs(v);
     vec3 c = mix(green, cyan, smoothstep(0.55, 1.0, av));
-    c = mix(c, blue, smoothstep(0.5, 1.0, u0) * 0.75);
-    float glow = 0.16 + 0.85 * exp(-u0 * 2.6);
+    c = mix(c, blue, smoothstep(0.5, 1.0, ue) * 0.75);
+    float glow = 0.16 + 0.85 * exp(-ue * 2.6);
+    float pr = pulseAt(0.6 + ue * 2.75) * (0.6 + 0.4 * rs);
     float vein = 0.7 + 0.3 * rs;
     float rim = 2.0 * pow(av, 10.0);
-    float shimmer = 0.7 + 0.3 * snoise(vec3(u0 * 7.0 - uT * 0.25, v * 9.0, fk_dummy(k)));
-    col = c * (glow * vein * shimmer + rim * (0.4 + 0.6 * smoothstep(0.0, 0.3, u0))) * smoothstep(1.0, 0.94, u0) * 0.55 * (0.15 + 0.85 * smoothstep(0.0, 0.18, u0));
+    float shimmer = 0.7 + 0.3 * snoise(vec3(ue * 7.0 - uT * 0.25, v * 9.0, float(k) * 3.7));
+    col = (c * (glow * vein * shimmer + rim * (0.4 + 0.6 * smoothstep(0.0, 0.3, ue))) + mix(vec3(0.45, 1.0, 0.75), vec3(0.6, 0.95, 1.0), av) * pr * 1.6)
+        * smoothstep(1.0, 0.94, ue) * 0.55 * (0.15 + 0.85 * smoothstep(0.0, 0.18, ue));
     wid = 0.0045 + 0.004 * rs;
     return;
   }
@@ -354,7 +396,7 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
     a = vec3(rr * Rd * cos(th), 0.34 * sqrt(max(1.0 - rr * rr, 0.0)) + 0.03, rr * Rd * sin(th)); b = a;
     vec3 n = normalize(vec3(a.x, (a.y - 0.03) * 3.4, a.z));
     float light = 0.35 + 0.65 * max(dot(n, normalize(vec3(-0.3, 0.9, 0.4))), 0.0);
-    float pulse = 0.75 + 0.25 * sin(rr * 26.0 - uT * 1.2);
+    float pulse = 0.8 + 0.2 * sin(rr * 26.0 - uT * 1.2) + 2.2 * pulseAt(rr * Rd);
     col = mix(vec3(0.1, 0.45, 0.7), vec3(0.3, 1.0, 0.75), smoothstep(0.85, 0.2, rr)) * light * pulse * 0.9;
     wid = 0.016;
     return;
@@ -366,19 +408,20 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
     if (ii < lineSegs) {
       float t0 = float(ii) / float(lineSegs) * TAU + uT * spin, t1 = float(ii + 1) / float(lineSegs) * TAU + uT * spin;
       a = ringP(t0, rad, tilt); b = ringP(t1, rad, tilt);
-      col = vec3(0.6, 1.0, 0.9) * 0.55; wid = 0.004;
+      col = vec3(0.6, 1.0, 0.9) * (0.55 + 1.5 * pulseAt(rad)); wid = 0.004;
     } else {
       float t0 = float(ii - lineSegs) / float(nodes) * TAU + uT * spin;
       a = ringP(t0, rad, tilt); b = a;
-      col = vec3(0.85, 1.0, 0.95) * (0.9 + 0.5 * sin(uT * 2.0 + t0 * 5.0)); wid = 0.022;
+      col = vec3(0.85, 1.0, 0.95) * (0.9 + 0.5 * sin(uT * 2.0 + t0 * 5.0) + 2.0 * pulseAt(rad)); wid = 0.022;
     }
     return;
   }
   if (pid < n3) {                                   // fibre-optic strand leaving the flower
     int i = pid - n2; float t0 = float(i) / 400.0, t1 = float(i + 1) / 400.0;
     a = bez(t0); b = bez(t1);
-    float pulse = pow(fract(t0 * 1.5 - uT * 0.12), 18.0) * 3.0;
-    col = vec3(0.55, 1.0, 0.95) * (0.5 + pulse) * smoothstep(0.0, 0.04, t0); wid = 0.006;
+    float te = mix(t0, t1, gEnd);
+    float pulse = gauss(fract(te * 1.5 - uT * 0.12) - 0.5, 0.03) * 3.0;
+    col = vec3(0.55, 1.0, 0.95) * (0.5 + pulse) * smoothstep(0.0, 0.04, te); wid = 0.006;
     return;
   }
   if (pid < n4) {                                   // spores: half on the petals, half floating
@@ -387,7 +430,7 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
       int k = int(rnd(ui, 2u) * float(NP)); float u = pow(rnd(ui, 3u), 0.8), v = rnd(ui, 4u) * 2.0 - 1.0;
       a = petal(k, u, v) + vec3(0.0, 0.02 + 0.05 * rnd(ui, 5u), 0.0); b = a;
       float tw = 0.4 + 0.6 * pow(0.5 + 0.5 * sin(uT * (1.0 + 2.0 * rnd(ui, 6u)) + rnd(ui, 7u) * 40.0), 4.0);
-      col = mix(green, vec3(0.6, 1.0, 0.7), rnd(ui, 8u)) * tw * 0.55; wid = 0.008 + 0.008 * rnd(ui, 9u);
+      col = mix(green, vec3(0.6, 1.0, 0.7), rnd(ui, 8u)) * (tw + 2.5 * pulseAt(0.6 + u * 2.75)) * 0.55; wid = 0.008 + 0.008 * rnd(ui, 9u);
     } else {
       vec3 base = (rnd3(ui, 10u) - 0.5) * vec3(9.0, 4.5, 9.0) + vec3(0.0, 1.0, 0.0);
       float sp = 0.03 + 0.05 * rnd(ui, 13u);
@@ -399,7 +442,7 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
     return;
   }
   col = vec3(0.0); a = vec3(0.0); b = vec3(0.0); wid = 0.0;
-}`.replace('fk_dummy(k)', 'float(k) * 3.7');
+}`;
 const BG3 = `
 void main(){
   vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
@@ -444,15 +487,17 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
     float v = ((float(l) + rnd(ul, 2u)) / float(VL)) * 2.0 - 1.0;
     float u0 = float(j) / float(SL), u1 = float(j + 1) / float(SL);
     vec3 nn; a = silkF(u0, v, nn); b = silk(u1, v);
-    float e = 0.004;
-    vec3 N = normalize(cross(silk(u0 + e, v) - a, silk(u0, v + e) - a));
-    float lum; vec3 c = sheen(a, N, u0, v, lum);
-    float x = (u0 - 0.5) * 8.4;
-    float stri = 0.5 + 0.5 * sin(v * 48.0 + 7.0 * snoise(vec3(x * 0.45, v * 0.7, uT * 0.08)));
+    // shade at this vertex's own end (smooth along the segment) with a central-difference normal (no facets)
+    float ue = mix(u0, u1, gEnd); vec3 pe = gEnd > 0.5 ? b : a;
+    float e = 0.003;
+    vec3 N = normalize(cross(silk(ue + e, v) - silk(ue - e, v), silk(ue, v + e) - silk(ue, v - e)));
+    float lum; vec3 c = sheen(pe, N, ue, v, lum);
+    float x = (ue - 0.5) * 8.4;
+    float soft = 0.78 + 0.22 * snoise(vec3(x * 0.35, v * 1.4, uT * 0.05));
     float edge = smoothstep(1.0, 0.86, abs(v));
-    float ends = smoothstep(0.0, 0.1, u0) * smoothstep(1.0, 0.9, u0);
-    col = c * lum * (0.3 + 0.7 * stri) * (0.55 + 0.45 * rs) * (0.35 + 0.65 * edge) * ends * 0.75;
-    wid = 0.0045 + 0.004 * rs;
+    float ends = smoothstep(0.0, 0.1, ue) * smoothstep(1.0, 0.9, ue);
+    col = c * lum * soft * (0.85 + 0.15 * rs) * (0.35 + 0.65 * edge) * ends * 0.5;
+    wid = 0.0032 + 0.0018 * rs;
     return;
   }
   int i = pid - VL * SL; uint ui = uint(i);
@@ -492,16 +537,16 @@ const SCENES = [
     counts: (q) => ({ A: Math.round(460 * q), B: 340, C: Math.round(5200 * q) }),
     total: (c) => c.A * c.B + c.C,
     cam: (t) => ({ eye: [0.25 * Math.sin(t * 0.05), 0.15 * Math.cos(t * 0.037), 6.3], at: [0.35, -0.05, 0], fov: 38, focus: 6.25, ap: 0.0135 }) },
-  { name: 'Abyss', sub: 'A deep-blue fluid front with a glowing rim', vs: S2, bg: BG2, exposure: 1.0, bloom: 0.6, gain: 0.3, thr: 0.15,
-    counts: (q) => ({ A: Math.round(2000 * q), B: 120, C: 2 * 1500, D: Math.round(70000 * q), E: Math.round(14000 * q) }),
+  { name: 'Abyss', sub: 'A deep-blue liquid front creeping outward', vs: S2, bg: BG2, exposure: 1.0, bloom: 0.6, gain: 0.3, thr: 0.15,
+    counts: (q) => ({ A: Math.round(2100 * q), B: 120, C: 2 * 1500, D: Math.round(110000 * q), E: Math.round(26000 * q) }),
     total: (c) => c.A * c.B + c.C + c.D + c.E, K: [-4.0, 0.08, 3.85],
     cam: (t) => ({ eye: [0.18 * Math.sin(t * 0.045), 0.12 * Math.sin(t * 0.031), 4.25 + 0.15 * Math.sin(t * 0.02)], at: [0.05 * Math.sin(t * 0.03), 0, 0], fov: 45, focus: 4.25, ap: 0.012 }) },
-  { name: 'Bloom', sub: 'A particle flower around a hex-cell core', vs: S3, bg: BG3, exposure: 1.0, bloom: 0.65, gain: 0.42, thr: 0.12,
+  { name: 'Bloom', sub: 'A particle flower that opens, sways and pulses from its core', vs: S3, bg: BG3, exposure: 1.0, bloom: 0.65, gain: 0.42, thr: 0.12,
     counts: (q) => ({ A: 7, B: Math.round(150 * q), C: 96, D: 5200, E: 2 * 900, F: Math.round(14000 * q) }),
     total: (c) => c.A * c.B * c.C + c.D + c.E + 400 + c.F,
     cam: (t) => { const a = 0.35 + t * 0.016; return { eye: [4.6 * Math.sin(a), 3.1 + 0.15 * Math.sin(t * 0.05), 4.6 * Math.cos(a)], at: [0.2, 0.15, 0], fov: 44, focus: 5.5, ap: 0.014 }; } },
   { name: 'Silk', sub: 'An iridescent ribbon of particles', vs: S4, bg: BG4, exposure: 1.0, bloom: 0.6, gain: 0.3, thr: 0.12,
-    counts: (q) => ({ A: Math.round(720 * q), B: 280, C: Math.round(30000 * q) }),
+    counts: (q) => ({ A: Math.round(1000 * q), B: 300, C: Math.round(30000 * q) }),
     total: (c) => c.A * c.B + c.C,
     cam: (t) => ({ eye: [0.7 * Math.sin(t * 0.04), 0.3 + 0.15 * Math.sin(t * 0.03), 5.3], at: [0.1 * Math.sin(t * 0.02), 0, 0], fov: 40, focus: 5.3, ap: 0.014 }) },
 ];
@@ -510,7 +555,8 @@ const SCENES = [
 // GL plumbing
 // ------------------------------------------------------------------------------------------------------------
 const Q = new URLSearchParams(location.search);
-const QUALITY = { low: 0.4, med: 0.7, high: 1.0 }[Q.get('q')] ?? 1.0;
+const QFIXED = { low: 0.4, med: 0.7, high: 1.0 }[Q.get('q')];
+let QUALITY = QFIXED ?? 1.0;   // without ?q the page starts high and steps down if frames run slow (see autoQuality)
 const CYCLE = Q.has('cycle') ? +Q.get('cycle') : 30;
 const canvas = document.getElementById('c');
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -608,7 +654,15 @@ function fullscreenPass(P, out, tex, uni = {}) {
 // State, render loop and UI
 // ------------------------------------------------------------------------------------------------------------
 const st = { scene: Math.max(0, Math.min(3, (+Q.get('scene') || 1) - 1)), t: +Q.get('t') || 0, paused: false, fade: 0, switching: -1, since: 0 };
-const counts = SCENES.map((S) => S.counts(QUALITY));
+let counts = SCENES.map((S) => S.counts(QUALITY));
+// Auto quality: after a short warm-up, if the median frame takes longer than ~24 ms, drop to the next tier.
+const perf = { n: 0, dts: [] };
+function autoQuality(dt) {
+  if (QFIXED || st.paused || st.switching >= 0 || st.since < 1.5) return;
+  perf.dts.push(dt); if (perf.dts.length < 90) return;
+  const med = perf.dts.sort((a, b) => a - b)[45]; perf.dts = [];
+  if (med > 0.024 && QUALITY > 0.4) { QUALITY = QUALITY > 0.7 ? 0.7 : 0.4; counts = SCENES.map((S) => S.counts(QUALITY)); console.info('[screensaver] quality →', QUALITY); }
+}
 let last = performance.now();
 
 function frame(now) {
@@ -619,6 +673,7 @@ function frame(now) {
   else st.fade = Math.min(1, st.fade + dt / 1.4);
   if (CYCLE > 0 && !st.paused && st.switching < 0 && st.since > CYCLE) go((st.scene + 1) % SCENES.length);
   render();
+  autoQuality(dt);
   progress();
   requestAnimationFrame(frame);
 }
@@ -640,7 +695,7 @@ function render() {
   gl.uniform1f(u.uMaxR, H * 0.035); gl.uniform1f(u.uGain, S.gain * (HDR ? 1 : 0.6));
   for (const k of ['A', 'B', 'C', 'D', 'E', 'F']) if (u['u' + k]) gl.uniform1f(u['u' + k], c[k] || 0);
   if (u.uK) gl.uniform3fv(u.uK, S.K || [0, 0, 0]);
-  gl.drawArrays(gl.TRIANGLES, 0, S.total(c) * 6);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, S.total(c));
   gl.disable(gl.BLEND);
   // bloom: scene → half → quarter (blur) → eighth (blur)
   fullscreenPass(P_COPY, T.half, { uTex: T.scene }, { uPx: [1 / W, 1 / H], uThr: S.thr });
