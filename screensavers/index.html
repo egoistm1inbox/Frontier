@@ -386,7 +386,10 @@ vec3 petal(int k, float u, float v){
 vec3 ringP(float th, float r, float tilt){ return vec3(r * cos(th), 0.07 + tilt * sin(th * 2.0 + uT * 0.3), r * sin(th)); }
 vec3 bez(float t){ vec3 p0 = vec3(0.72, 0.1, 0.1), p1 = vec3(1.8, 0.2, 0.9), p2 = vec3(3.0, 0.9, -0.2), p3 = vec3(5.5, 2.6, -1.4);
   float it = 1.0 - t; return it*it*it*p0 + 3.0*it*it*t*p1 + 3.0*it*t*t*p2 + t*t*t*p3 + vec3(0.0, 0.06 * sin(t * 9.0 + uT * 0.7), 0.0); }
-void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
+// petal() is evaluated in one place (seg, below) so compilers that inline every call do not copy it six times.
+// PK = petal index (-1: none), PUV = (u0, v0, u1, v1), PM = 0 segment / 1 spore dot (+lift) / 2 shed particle.
+void seg0(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid, out int PK, out vec4 PUV, out int PM, out float PX, out uint PU){
+  PK = -1; PUV = vec4(0.0); PM = 0; PX = 0.0; PU = 0u;
   int NP = int(uA), FP = int(uB), SP = int(uC), ND = int(uD), NR = int(uE), NU = int(uF);
   int n0 = NP * FP * SP, n1 = n0 + ND, n2 = n1 + NR, n3 = n2 + 400, n4 = n3 + NU;
   vec3 green = vec3(0.22, 1.0, 0.45), cyan = vec3(0.15, 0.85, 1.0), blue = vec3(0.12, 0.32, 1.0);
@@ -395,7 +398,7 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
     uint uf = uint(k * 1000 + f); float rs = rnd(uf, 1u);
     float v = ((float(f) + rnd(uf, 2u)) / float(FP) * 2.0 - 1.0) * 0.985;
     float u0 = float(j) / float(SP), u1 = float(j + 1) / float(SP);
-    a = petal(k, u0, v); b = petal(k, u1, v);
+    PK = k; PUV = vec4(u0, v, u1, v);
     float ue = mix(u0, u1, gEnd);
     float av = abs(v);
     vec3 c = mix(green, cyan, smoothstep(0.55, 1.0, av));
@@ -448,7 +451,7 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
     int i = pid - n3; uint ui = uint(i);
     if (rnd(ui, 1u) < 0.45) {
       int k = int(rnd(ui, 2u) * float(NP)); float u = pow(rnd(ui, 3u), 0.8), v = rnd(ui, 4u) * 2.0 - 1.0;
-      a = petal(k, u, v) + vec3(0.0, 0.02 + 0.05 * rnd(ui, 5u), 0.0); b = a;
+      PK = k; PUV = vec4(u, v, u, v); PM = 1; PX = 0.02 + 0.05 * rnd(ui, 5u);
       float tw = 0.4 + 0.6 * pow(0.5 + 0.5 * sin(uT * (1.0 + 2.0 * rnd(ui, 6u)) + rnd(ui, 7u) * 40.0), 4.0);
       col = mix(green, vec3(0.6, 1.0, 0.7), rnd(ui, 8u)) * (tw + 2.5 * pulseAt(0.6 + u * 2.75)) * 0.55; wid = 0.008 + 0.008 * rnd(ui, 9u);
     } else {
@@ -466,7 +469,7 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
     Trail T = trailAt(pid - n4, 2, 10, 0.075, 0.16);
     int k = T.path / int(uG), lane = T.path - k * int(uG);
     float v = ((float(lane) + rnd(uint(T.path), 9u)) / uG * 2.0 - 1.0) * 0.97;
-    a = petal(k, T.s0, v); b = petal(k, T.s1, v);
+    PK = k; PUV = vec4(T.s0, v, T.s1, v);
     float se = mix(T.s0, T.s1, gEnd);
     vec3 c = mix(mix(vec3(0.5, 1.0, 0.65), cyan, smoothstep(0.5, 1.0, abs(v))), vec3(0.85, 1.0, 0.95), pow(T.br, 3.0));
     col = c * T.br * (0.9 + 1.2 * pulseAt(0.6 + se * 2.75)) * 0.9; wid = 0.007;
@@ -477,14 +480,24 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
     int k = int(rnd(ui, 1u) * float(NP)); float u = mix(0.45, 1.0, sqrt(rnd(ui, 2u))); float v = rnd(ui, 3u) < 0.5 ? -1.0 : 1.0;
     if (u > 0.92) v *= rnd(ui, 4u);
     float age = fract(rnd(ui, 5u) + uT * (0.05 + 0.06 * rnd(ui, 6u)));
-    vec3 E = petal(k, u, v);
-    vec3 curl = vec3(snoise(E * 1.2 + 3.0 + uT * 0.04), snoise(E * 1.2 + 11.0 + uT * 0.04), snoise(E * 1.2 + 19.0));
-    vec3 drift = curl * 0.55 + vec3(0.0, 0.6, 0.0);
-    a = E + drift * age; b = E + drift * max(age - 0.035, 0.0);
+    PK = k; PUV = vec4(u, v, u, v); PM = 2; PX = age; PU = ui;
     col = mix(vec3(0.6, 1.0, 0.8), green, age) * pow(1.0 - age, 2.0) * smoothstep(0.0, 0.04, age) * (1.0 - 0.6 * gEnd) * 0.8; wid = 0.007;
     return;
   }
   col = vec3(0.0); a = vec3(0.0); b = vec3(0.0); wid = 0.0;
+}
+void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
+  int PK, PM; vec4 PUV; float PX; uint PU;
+  seg0(pid, a, b, col, wid, PK, PUV, PM, PX, PU);
+  if (PK < 0) return;
+  a = petal(PK, PUV.x, PUV.y);
+  if (PM == 1) { a.y += PX; b = a; }
+  else if (PM == 2) {
+    vec3 E = a;
+    vec3 curl = vec3(snoise(E * 1.2 + 3.0 + uT * 0.04), snoise(E * 1.2 + 11.0 + uT * 0.04), snoise(E * 1.2 + 19.0));
+    vec3 drift = curl * 0.55 + vec3(0.0, 0.6, 0.0);
+    a = E + drift * PX; b = E + drift * max(PX - 0.035, 0.0);
+  } else b = petal(PK, PUV.z, PUV.w);
 }`;
 const BG3 = `
 void main(){
@@ -600,7 +613,10 @@ vec2 rimUV(float t, float inset){
   vec2 q = t < 0.35 ? vec2(t / 0.35, -1.0) : t < 0.65 ? vec2(1.0, (t - 0.35) / 0.3 * 2.0 - 1.0) : vec2(1.0 - (t - 0.65) / 0.35, 1.0);
   return q * inset;
 }
-void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
+// Geometry is evaluated in ONE place (see seg below): each branch of seg0 only describes which surface point it
+// needs (K kind, F/I ids, UV = (u0, v0, u1, v1)). Shader compilers that inline every call (ANGLE → D3D11/HLSL on
+// Windows) would otherwise copy petalP & co. a dozen times and blow up the vertex shader.
+void seg0(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid, out int K, out int F, out int I, out vec4 UV, out int M, out float AGE, out uint SU){
   int LG = int(uA), LT = int(uB), ND = int(uC), RTP = int(uD), NE = int(uE), NM = int(uF), SF = int(uG);
   int nP = NF * NPET;
   int n0 = nP * LG * SG;                    // faint guide lines across each petal
@@ -615,19 +631,19 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
   int n9 = n8 + NLF * LL * 16;              // leaf vein trails
   int n10 = n9 + NE;                        // shed particles
   int n11 = n10 + NM;                       // motes
-  a = vec3(0.0); b = a; col = vec3(0.0); wid = 0.0;
+  a = vec3(0.0); b = a; col = vec3(0.0); wid = 0.0; K = -1; F = 0; I = 0; UV = vec4(0.0); M = 0; AGE = 0.0; SU = 0u;
   if (pid < n0) {
     int per = LG * SG; int pe = pid / per; int rr = pid - pe * per; int lane = rr / SG; int j = rr - lane * SG;
     int f = pe / NPET, i = pe - f * NPET;
     float v = float(lane) / float(LG - 1) * 2.0 - 1.0, u0 = float(j) / float(SG), u1 = float(j + 1) / float(SG);
-    a = petalP(f, i, u0, v); b = petalP(f, i, u1, v);
+    K = 0; F = f; I = i; UV = vec4(u0, v, u1, v);
     float ue = mix(u0, u1, gEnd), rim = pow(abs(v), 8.0);
     col = petalCol(f, i, ue, rim) * (0.03 + 0.12 * rim) * smoothstep(1.0, 0.92, ue) * smoothstep(0.03, 0.35, ue); wid = 0.004;
   } else if (pid < n1) {
     Trail T = trailAt(pid - n0, 2, 8, 0.07, 0.22);
     int pe = T.path / LT, lane = T.path - pe * LT; int f = pe / NPET, i = pe - f * NPET;
     float v = (float(lane) + rnd(uint(T.path), 7u)) / float(LT) * 2.0 - 1.0;
-    a = petalP(f, i, T.s0, v); b = petalP(f, i, T.s1, v);
+    K = 0; F = f; I = i; UV = vec4(T.s0, v, T.s1, v);
     float ue = mix(T.s0, T.s1, gEnd);
     col = mix(petalCol(f, i, ue, pow(abs(v), 6.0)), vec3(1.0, 0.94, 0.96), pow(T.br, 4.0) * 0.7) * T.br * TRAILK * smoothstep(0.06, 0.4, ue); wid = 0.006;
   } else if (pid < n2) {
@@ -635,66 +651,65 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
     int pe = min(int(rnd(ui, 1u) * float(nP)), nP - 1); int f = pe / NPET, i = pe - f * NPET;
     float rv = rnd(ui, 2u) * 2.0 - 1.0, v = sign(rv) * pow(abs(rv), 0.75);
     float u = fract(rnd(ui, 3u) + uT * (0.025 + 0.045 * rnd(ui, 4u))), ul = max(u - 0.02 - 0.02 * rnd(ui, 6u), 0.0);
-    a = petalP(f, i, u, v); b = petalP(f, i, ul, v);
+    K = 0; F = f; I = i; UV = vec4(u, v, ul, v);
     float env = smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.86, u);
     col = petalCol(f, i, u, pow(abs(v), 6.0)) * env * DUSTK * (0.35 + 0.65 * pow(rnd(ui, 5u), 2.0)) * (1.0 - 0.6 * gEnd); wid = 0.0042;
   } else if (pid < n3) {
     int k = pid - n2; int per = RLN * RSG; int pe = k / per; int rr = k - pe * per; int ln = rr / RSG; int j = rr - ln * RSG;
     int f = pe / NPET, i = pe - f * NPET; float ins = 1.0 - 0.025 * float(ln);
     vec2 q0 = rimUV(float(j) / float(RSG), ins), q1 = rimUV(float(j + 1) / float(RSG), ins), qe = mix(q0, q1, gEnd);
-    a = petalP(f, i, q0.x, q0.y); b = petalP(f, i, q1.x, q1.y);
+    K = 0; F = f; I = i; UV = vec4(q0, q1);
     col = petalCol(f, i, 0.9, 0.6) * RIMK * (1.0 - 0.28 * float(ln)) * smoothstep(0.05, 0.45, qe.x); wid = 0.0048;
   } else if (pid < n4) {
     Trail T = trailAt(pid - n3, RTP, 10, 0.08, 0.26);
     int f = T.path / NPET, i = T.path - f * NPET;
     bool fw = rnd(T.seed, 9u) < 0.5; float ins = 1.0 - 0.04 * rnd(T.seed, 4u);
     vec2 q0 = rimUV(fw ? T.s0 : 1.0 - T.s0, ins), q1 = rimUV(fw ? T.s1 : 1.0 - T.s1, ins), qe = mix(q0, q1, gEnd);
-    a = petalP(f, i, q0.x, q0.y); b = petalP(f, i, q1.x, q1.y);
+    K = 0; F = f; I = i; UV = vec4(q0, q1);
     col = mix(petalCol(f, i, 0.9, 0.7), vec3(1.0, 0.94, 0.97), pow(T.br, 3.0) * 0.8) * T.br * 0.95 * smoothstep(0.05, 0.4, qe.x); wid = 0.0065;
   } else if (pid < n5) {
     int k = pid - n4; int st = k / 15; int j = k - st * 15; int f = st / NSTA, sj = st - f * NSTA;
     if (j < 8) {
       float s0 = float(j) / 8.0, s1 = float(j + 1) / 8.0;
-      a = stamenP(f, sj, s0); b = stamenP(f, sj, s1);
+      K = 1; F = f; I = sj; UV = vec4(s0, 0.0, s1, 0.0);
       col = stamenCol(f, mix(s0, s1, gEnd)) * 0.2; wid = 0.0045;
     } else if (j == 8) {
-      a = stamenP(f, sj, 1.0); b = stamenP(f, sj, 0.985);
+      K = 1; F = f; I = sj; UV = vec4(1.0, 0.0, 0.985, 0.0);
       col = stamenCol(f, 1.0) * (0.9 + 0.3 * sin(uT * 1.3 + float(st))); wid = ANTHER;
     } else {
       int ii = j - 9; float head = fract(rnd(uint(st), 3u) + uT * 0.11) * 1.3, ds = 0.05;
       float fi = float(ii) + gEnd, se = head - fi * ds;
       float br = pow(1.0 - fi / 6.0, 1.5) * smoothstep(0.0, 0.05, se) * smoothstep(1.0, 0.9, se);
-      a = stamenP(f, sj, clamp(head - float(ii) * ds, 0.0, 1.0)); b = stamenP(f, sj, clamp(head - float(ii + 1) * ds, 0.0, 1.0));
+      K = 1; F = f; I = sj; UV = vec4(clamp(head - float(ii) * ds, 0.0, 1.0), 0.0, clamp(head - float(ii + 1) * ds, 0.0, 1.0), 0.0);
       col = mix(stamenCol(f, se), vec3(1.0), pow(br, 3.0) * 0.6) * br * 0.8; wid = 0.006;
     }
   } else if (pid < n6) {
     int k = pid - n5; int per = SF * SSG; int sk = k / per; int rr = k - sk * per; int fb = rr / SSG; int j = rr - fb * SSG;
     float s0 = float(j) / float(SSG), s1 = float(j + 1) / float(SSG);
-    a = fibreAt(sk, fb, SF, s0); b = fibreAt(sk, fb, SF, s1);
+    K = 2; F = sk; I = fb; UV = vec4(s0, 0.0, s1, 0.0);
     col = STEMC * 0.08 * (0.6 + 0.4 * rnd(uint(fb + sk * 64), 3u)); wid = 0.0042;
   } else if (pid < n7) {
     Trail T = trailAt(pid - n6, STP, 8, 0.05, 0.12);
     int sk = T.path / SF, fb = T.path - sk * SF;
-    a = fibreAt(sk, fb, SF, T.s0); b = fibreAt(sk, fb, SF, T.s1);
+    K = 2; F = sk; I = fb; UV = vec4(T.s0, 0.0, T.s1, 0.0);
     col = mix(STEMC, vec3(0.9, 1.0, 0.92), pow(T.br, 3.0) * 0.7) * T.br * 0.7; wid = 0.0065;
   } else if (pid < n8) {
     int k = pid - n7; int per = LL * LSG; int lf = k / per; int rr = k - lf * per; int lane = rr / LSG; int j = rr - lane * LSG;
     float v = float(lane) / float(LL - 1) * 2.0 - 1.0, u0 = float(j) / float(LSG), u1 = float(j + 1) / float(LSG);
-    a = leafP(lf, u0, v); b = leafP(lf, u1, v);
+    K = 3; F = lf; UV = vec4(u0, v, u1, v);
     col = LEAFC * (0.05 + 0.16 * pow(abs(v), 8.0) + 0.08 * (1.0 - smoothstep(0.0, 0.15, abs(v)))); wid = 0.0042;
   } else if (pid < n9) {
     Trail T = trailAt(pid - n8, 2, 8, 0.07, 0.22);
     int lf = T.path / LL, lane = T.path - lf * LL;
     float v = (float(lane) + rnd(uint(T.path), 5u)) / float(LL) * 2.0 - 1.0;
-    a = leafP(lf, T.s0, v); b = leafP(lf, T.s1, v);
+    K = 3; F = lf; UV = vec4(T.s0, v, T.s1, v);
     col = mix(LEAFC, vec3(0.85, 1.0, 0.9), pow(T.br, 3.0) * 0.7) * T.br * 0.65; wid = 0.0062;
   } else if (pid < n10) {
     uint ui = uint(pid - n9);
     int f = min(int(rnd(ui, 1u) * float(NF)), NF - 1), i = min(int(rnd(ui, 2u) * float(NPET)), NPET - 1);
     float u = mix(0.55, 1.0, sqrt(rnd(ui, 3u))), v = rnd(ui, 4u) < 0.5 ? -1.0 : 1.0; if (u > 0.92) v *= rnd(ui, 8u);
     float age = fract(rnd(ui, 5u) + uT * (0.04 + 0.05 * rnd(ui, 6u)));
-    vec3 E = petalP(f, i, u, v), dr = shedDrift(E, ui);
-    a = E + dr * age; b = SHEDDOT > 0.5 ? a + (rnd3(ui, 9u) - 0.5) * 0.012 * (1.0 + sin(uT * 3.0 + rnd(ui, 7u) * 30.0)) : E + dr * max(age - 0.03, 0.0);
+    K = 0; F = f; I = i; UV = vec4(u, v, u, v); M = 1; AGE = age; SU = ui;
     col = shedCol(f, age) * pow(1.0 - age, SHEDDOT > 0.5 ? 0.7 : 2.0) * smoothstep(0.0, 0.04, age) * (1.0 - 0.6 * gEnd) * (SHEDDOT > 0.5 ? 0.9 * (0.55 + 0.45 * sin(uT * 2.2 + rnd(ui, 7u) * 40.0)) : 0.7); wid = SHEDDOT > 0.5 ? 0.009 : 0.0065;
   } else if (pid < n11) {
     uint ui = uint(pid - n10);
@@ -705,6 +720,23 @@ void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
     float tw = 0.5 + 0.5 * sin(uT * (0.6 + rnd(ui, 14u)) + rnd(ui, 15u) * 40.0);
     col = mix(MOTEC1, MOTEC2, rnd(ui, 16u)) * (0.2 + 0.8 * pow(rnd(ui, 17u), 4.0)) * tw * 0.5; wid = 0.01 + 0.02 * rnd(ui, 18u);
   }
+}
+vec3 geomP(int K, int F, int I, vec2 q){
+  if (K == 0) return petalP(F, I, q.x, q.y);
+  if (K == 1) return stamenP(F, I, q.x);
+  if (K == 2) return fibreAt(F, I, int(uG), q.x);
+  return leafP(F, q.x, q.y);
+}
+void seg(int pid, out vec3 a, out vec3 b, out vec3 col, out float wid){
+  int K, F, I, M; vec4 UV; float age; uint ui;
+  seg0(pid, a, b, col, wid, K, F, I, UV, M, age, ui);
+  if (K < 0) return;
+  a = geomP(K, F, I, UV.xy);
+  if (M == 1) {                              // shed particle: leaves the petal point and drifts
+    vec3 E = a, dr = shedDrift(E, ui);
+    a = E + dr * age;
+    b = SHEDDOT > 0.5 ? a + (rnd3(ui, 9u) - 0.5) * 0.012 * (1.0 + sin(uT * 3.0 + rnd(ui, 7u) * 30.0)) : E + dr * max(age - 0.03, 0.0);
+  } else b = geomP(K, F, I, UV.zw);
 }`;
 const flowerVS = (k, geom) => FLOWER_HEAD(k) + geom + FLOWER_SEG;
 const flowerTotal = (k, c) => { const nP = k.NF * k.NPET;
@@ -1024,7 +1056,7 @@ const CYCLE = Q.has('cycle') ? +Q.get('cycle') : 30;
 const canvas = document.getElementById('c');
 const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
 const fail = (m) => { const e = document.getElementById('err'); e.style.display = 'grid'; e.textContent = m; throw new Error(m); };
-if (!gl) fail('WebGL2 is not available on this device.');
+if (!gl) fail('WebGL2 is not available. If the graphics driver just reset, the browser may have paused WebGL for this tab: close it and open the page again.');
 const HDR = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
 gl.getExtension('OES_texture_half_float_linear'); gl.getExtension('OES_texture_float_linear');
 
@@ -1116,7 +1148,21 @@ function fullscreenPass(P, out, tex, uni = {}) {
 // ------------------------------------------------------------------------------------------------------------
 // State, render loop and UI
 // ------------------------------------------------------------------------------------------------------------
+// GPU reset guard: a scene whose shader makes the driver reset (lost context) is remembered for this session and skipped.
+const SKIP = new Set((() => { try { return JSON.parse(sessionStorage.getItem('ss-skip') || '[]'); } catch { return []; } })());
+const nextScene = (i, d = 1) => { for (let k = 1; k <= SCENES.length; k++) { const j = (i + d * k + SCENES.length * k) % SCENES.length; if (!SKIP.has(j)) return j; } return i; };
 const st = { scene: Math.max(0, Math.min(SCENES.length - 1, (+Q.get('scene') || 1) - 1)), t: +Q.get('t') || 0, paused: false, fade: 0, switching: -1, since: 0 };
+if (SKIP.has(st.scene)) st.scene = nextScene(st.scene);
+let lost = false;
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault(); if (lost) return; lost = true;
+  SKIP.add(st.scene); try { sessionStorage.setItem('ss-skip', JSON.stringify([...SKIP])); } catch {}
+  const q = new URLSearchParams(location.search); q.set('scene', nextScene(st.scene) + 1);
+  const e2 = document.getElementById('err'); e2.style.display = 'grid';
+  e2.textContent = `The graphics driver reset while drawing “${SCENES[st.scene].name}”. That scene is skipped for this session. Restarting…`;
+  canvas.addEventListener('webglcontextrestored', () => location.replace('?' + q), { once: true });
+  setTimeout(() => { e2.textContent += ' If nothing happens, reload the page.'; }, 4000);
+});
 let counts = SCENES.map((S) => S.counts(QUALITY));
 // Auto quality: after a short warm-up, if the median frame takes longer than ~24 ms, drop to the next tier.
 const perf = { n: 0, dts: [] };
@@ -1129,12 +1175,13 @@ function autoQuality(dt) {
 let last = performance.now();
 
 function frame(now) {
+  if (lost || gl.isContextLost()) return;
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!st.paused) { st.t += dt; st.since += dt; }
   // fade in / out around scene switches and the auto cycle
   if (st.switching >= 0) { st.fade = Math.max(0, st.fade - dt / 0.7); if (st.fade === 0) { st.scene = st.switching; st.switching = -1; st.t = 0; st.since = 0; ui(); } }
   else st.fade = Math.min(1, st.fade + dt / 1.4);
-  if (CYCLE > 0 && !st.paused && st.switching < 0 && st.since > CYCLE) go((st.scene + 1) % SCENES.length);
+  if (CYCLE > 0 && !st.paused && st.switching < 0 && st.since > CYCLE) go(nextScene(st.scene));
   render();
   autoQuality(dt);
   progress();
@@ -1181,7 +1228,7 @@ function ui() {
   document.title = `${S.name} · Frontier Screensavers`;
 }
 function progress() { [...dots.children].forEach((b, i) => { b.firstChild.style.width = i === st.scene ? (CYCLE > 0 ? Math.min(100, st.since / CYCLE * 100) : 100) + '%' : '0'; }); }
-function go(i) { if (i === st.scene && st.switching < 0) return; st.switching = i; }
+function go(i) { if (SKIP.has(i) || (i === st.scene && st.switching < 0)) return; st.switching = i; }
 function tick() { const d = new Date(); $('ck').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }); $('cd').textContent = d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }); }
 tick(); setInterval(tick, 1000);
 if (Q.get('clock') === '0') $('clock').style.display = 'none';
@@ -1191,8 +1238,8 @@ let idleT; const wake = () => { document.body.classList.remove('idle'); clearTim
 ['pointermove', 'pointerdown', 'keydown'].forEach((e) => addEventListener(e, wake)); wake();
 addEventListener('keydown', (e) => {
   if (e.key >= '1' && e.key <= String(SCENES.length)) go(+e.key - 1);
-  else if (e.key === 'ArrowRight') go((st.scene + 1) % SCENES.length);
-  else if (e.key === 'ArrowLeft') go((st.scene + SCENES.length - 1) % SCENES.length);
+  else if (e.key === 'ArrowRight') go(nextScene(st.scene));
+  else if (e.key === 'ArrowLeft') go(nextScene(st.scene, -1));
   else if (e.key === ' ') { st.paused = !st.paused; document.body.classList.toggle('is-paused', st.paused); e.preventDefault(); }
   else if (e.key === 'c' || e.key === 'C') { const c = $('clock'); c.style.display = c.style.display === 'none' ? '' : 'none'; }
   else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('noui');
