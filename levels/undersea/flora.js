@@ -2,8 +2,8 @@
 // anemones, starfish, urchins and rocks. Every species is a procedural mesh drawn instanced, swaying in the current.
 import { Geo } from './gl.js';
 import { rng, simplex, fbm, ridged } from './noise.js';
-import { v3 } from './math.js';
-import { heightAt, normalAt, kelpAt, grassAt, reefAt, rockAt, formAt, inBasin, SITES, ARCH, archPoint } from './world.js';
+import { v3, smooth } from './math.js';
+import { moundAt, heightAt, normalAt, kelpAt, grassAt, reefAt, rockAt, formAt, inBasin, SITES, ARCH, archPoint } from './world.js';
 
 const TAU = Math.PI * 2;
 
@@ -105,40 +105,56 @@ function brainMesh() {
   for (let q = 0; q < g.n; q++) g.v[q * 9 + 1] = Math.max(-0.3, g.v[q * 9 + 1]);
   return flip(g).normals();
 }
-// Staghorn coral: smooth, curving, tapering antler branches with rounded pale tips.
-function branchMesh(seed) {
-  const g = new Geo(), R = rng(seed);
+// Branching corals. style 0: salmon branching coral, thick porous branches spreading in a flattened fan.
+// style 1: staghorn thicket, many slender antlers from a shared base. uv.y = height fraction (1 at the tips).
+function branchMesh(seed, style = 0, sides = 7) {
+  const g = new Geo(), R = rng(seed), planar = style === 0;
   let maxY = 0;
   const grow = (p, d, len, r, depth) => {
     const pts = [p], radii = [r]; let q = p, dir = d;
     for (let k = 1; k <= 4; k++) {
-      dir = v3.norm(v3.add(dir, [(R() - 0.5) * 0.25, 0.06, (R() - 0.5) * 0.25]));
-      q = v3.add(q, v3.scale(dir, len / 4)); pts.push(q); radii.push(r * (1 - 0.28 * k / 4));
+      dir = v3.norm(v3.add(dir, [(R() - 0.5) * 0.22, 0.05, (R() - 0.5) * (planar ? 0.06 : 0.22)]));
+      q = v3.add(q, v3.scale(dir, len / 4)); pts.push(q); radii.push(r * (1 - (planar ? 0.12 : 0.24) * k / 4));
     }
     maxY = Math.max(maxY, q[1]);
-    tubePath(g, pts, radii, 7, (k) => pts[k][1]);
+    tubePath(g, pts, radii, depth > 2 ? Math.max(4, sides - 2) : sides, (k) => pts[k][1]);
     const rEnd = radii[4];
-    if (depth >= 3 || rEnd < 0.018) { const b = g.n; sphere(g, v3.add(q, v3.scale(dir, rEnd * 0.3)), rEnd * 1.05, 7, 4); for (let i = b; i < g.n; i++) g.v[i * 9 + 7] = 99; return; }
-    const kids = depth === 0 ? 4 : 2 + (R() < 0.45 ? 1 : 0);
+    if (depth >= (planar ? 5 : 3) || rEnd < 0.012) { const b = g.n; sphere(g, v3.add(q, v3.scale(dir, rEnd * 0.25)), rEnd * (planar ? 1.12 : 1.02), 6, 4); for (let i = b; i < g.n; i++) g.v[i * 9 + 7] = 99; return; }
+    const kids = planar ? 2 + (R() < 0.35 ? 1 : 0) : 2 + (R() < 0.4 ? 1 : 0);
     for (let k = 0; k < kids; k++) {
-      const ang = 0.35 + R() * 0.45, az = (k / kids) * TAU + R() * 0.8;
-      const side = v3.norm(v3.cross(dir, [Math.cos(az), 0.01, Math.sin(az)]));
-      const nd = v3.norm(v3.add(v3.add(v3.scale(dir, Math.cos(ang)), v3.scale(side, Math.sin(ang))), [0, 0.28, 0]));
-      grow(q, nd, len * (0.72 + R() * 0.2), rEnd * 0.95, depth + 1);
+      let nd;
+      if (planar) {   // fork within the colony's plane (x-y), leaning outward and up
+        const a = (k - (kids - 1) / 2) * (0.5 + R() * 0.25) + (R() - 0.5) * 0.2, c = Math.cos(a), sn = Math.sin(a);
+        nd = v3.norm([dir[0] * c - dir[1] * sn, dir[0] * sn + dir[1] * c + 0.15, dir[2] + (R() - 0.5) * 0.12]);
+      } else {
+        const ang = 0.3 + R() * 0.4, az = (k / kids) * TAU + R() * 0.8, side = v3.norm(v3.cross(dir, [Math.cos(az), 0.01, Math.sin(az)]));
+        nd = v3.norm(v3.add(v3.add(v3.scale(dir, Math.cos(ang)), v3.scale(side, Math.sin(ang))), [0, 0.3, 0]));
+      }
+      grow(q, nd, len * (planar ? 0.72 + R() * 0.12 : 0.74 + R() * 0.18), rEnd * (planar ? 0.9 : 0.9), depth + 1);
     }
   };
-  grow([0, -0.05, 0], [0, 1, 0], 0.34, 0.075, 0);
+  if (planar) for (let k = 0; k < 3; k++) { const a = (k - 1) * 0.45 + (R() - 0.5) * 0.2; grow([Math.sin(a) * 0.04, -0.05, (R() - 0.5) * 0.03], v3.norm([Math.sin(a), 1, (R() - 0.5) * 0.1]), 0.24, 0.05, 0); }
+  else for (let k = 0; k < 7; k++) { const a = R() * TAU, t = 0.25 + R() * 0.5; grow([Math.cos(a) * 0.06, -0.05, Math.sin(a) * 0.06], v3.norm([Math.cos(a) * t, 1, Math.sin(a) * t]), 0.26 + R() * 0.1, 0.045, 0); }
   for (let q = 0; q < g.n; q++) { g.v[q * 9 + 7] = g.v[q * 9 + 7] > 50 ? 1 : Math.min(0.95, g.v[q * 9 + 1] / maxY); g.v[q * 9 + 8] = 0; }
   return g;
 }
-function fanMesh() {
-  const g = new Geo(), S = 10;
-  for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) {
-    const u = i / S, v = j / S, x = u - 0.5, z = 0.1 * Math.sin(x * 3.2) + 0.04 * v;
-    g.vert([x, v, z], v3.norm([-0.32 * Math.cos(x * 3.2), 0, 1]), [u, v], v);
-  }
-  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const a = j * (S + 1) + i; g.quad(a, a + 1, a + S + 2, a + S + 1); }
-  tube(g, [0, -0.05, 0.0], [0, 0.12, 0.0], 0.03, 0.02, 5, 0, 0.1);
+// Gorgonian sea fan: a planar, repeatedly forking net of fine twigs on a short trunk. uv.y = height fraction.
+function gorgonianMesh(seed) {
+  const g = new Geo(), R = rng(seed); let maxY = 0;
+  const grow = (p, d, len, r, depth) => {
+    const pts = [p], radii = [r]; let q = p, dir = d;
+    for (let k = 1; k <= 3; k++) { dir = v3.norm(v3.add(dir, [(R() - 0.5) * 0.3, 0.04, (R() - 0.5) * 0.05])); q = v3.add(q, v3.scale(dir, len / 3)); pts.push(q); radii.push(r * (1 - 0.15 * k / 3)); }
+    maxY = Math.max(maxY, q[1]);
+    tubePath(g, pts, radii, depth < 2 ? 5 : 3, (k) => pts[k][1]);
+    if (depth >= 7) return;
+    for (const sg of [-1, 1]) {
+      const a = sg * (0.28 + R() * 0.3), c = Math.cos(a), sn = Math.sin(a);
+      const nd = v3.norm([dir[0] * c - dir[1] * sn, dir[0] * sn + dir[1] * c + 0.12, dir[2] * 0.5 + (R() - 0.5) * 0.05]);
+      if (R() < 0.93 || depth < 3) grow(q, nd, len * (0.8 + R() * 0.12), r * 0.76, depth + 1);
+    }
+  };
+  grow([0, -0.05, 0], [0, 1, 0], 0.2, 0.028, 0);
+  for (let q = 0; q < g.n; q++) { g.v[q * 9 + 7] = Math.max(0, g.v[q * 9 + 1] / maxY); g.v[q * 9 + 8] = g.v[q * 9 + 1] / maxY; }
   return g;
 }
 function spongeMesh() {
@@ -176,70 +192,77 @@ function anemoneMesh() {
   }
   return g;
 }
-// Table coral: a scalloped plate (or a stack of plates) on a short stem. uv.x = radius (1 at the rim), uv.y = 1 top, 0 underside.
-function tableMesh(tiers = 1) {
-  const g = new Geo(), S = 56, RINGS = 6, TH = tiers > 1 ? 0.11 : 0.05;
-  tube(g, [0, -0.1, 0], [0, 0.4 + (tiers - 1) * 0.34, 0], 0.09, 0.06, 8, 0, 0.3);
+// Table / plate coral: a broad lobed plate (or a stack of plates) on a short stem. uv.x = radius (1 at the rim),
+// uv.y = 1 top, 0 underside, 0.5 the lip.
+function tableMesh(tiers = 1, seed = 1) {
+  const g = new Geo(), S = 110, RINGS = 11, TH = tiers > 1 ? 0.09 : 0.045, Rr = rng(seed * 17 + 3);
+  tube(g, [0, -0.1, 0], [0, 0.4 + (tiers - 1) * 0.34, 0], 0.11, 0.07, 10, 0, 0.3);
   for (let t = 0; t < tiers; t++) {
-    const y0 = 0.4 + t * 0.34, R0 = 1 - t * (tiers > 1 ? 0.24 : 0), ph = t * 1.7, droop = tiers > 1 ? 0.16 : 0;
-    const rad = (th) => R0 * (1 + 0.08 * Math.sin(th * 7 + ph) + 0.05 * Math.sin(th * 3 + 1 + ph) + 0.03 * Math.sin(th * 13 + ph));
+    const y0 = 0.4 + t * 0.34, R0 = 1 - t * (tiers > 1 ? 0.24 : 0), ph = Rr() * TAU, ph2 = Rr() * TAU, droop = tiers > 1 ? 0.1 : 0;
+    const nl = 5 + Math.floor(Rr() * 3);
+    // rounded scallops: |sin|^0.6 gives cloud-like lobes with cusps between them
+    const rad = (th) => R0 * (0.82 + 0.16 * Math.pow(Math.abs(Math.sin(th * nl * 0.5 + ph)), 0.6) + 0.05 * Math.sin(th * 3 + ph2) + 0.02 * Math.sin(th * 17 + ph));
     const ring = (v, top) => {
       const b = g.n;
       for (let i = 0; i <= S; i++) {
         const th = (i / S) * TAU, r = rad(th) * v;
-        const y = y0 + 0.07 * Math.sin(Math.PI * v * 0.85) * R0 - (0.06 + droop) * Math.pow(v, 3) * R0 - (top ? 0 : TH + 0.03 * (1 - v));
+        const y = y0 + 0.05 * Math.sin(Math.PI * v * 0.85) * R0 - (0.04 + droop) * Math.pow(v, 3) * R0 + 0.025 * Math.sin(th * 4 + ph) * v * v - (top ? 0 : TH + 0.03 * (1 - v));
         g.vert([Math.cos(th) * r, y, Math.sin(th) * r], [0, top ? 1 : -1, 0], [v, top ? 1 : 0], 0);
       }
       return b;
     };
-    const tops = [], bots = [];
-    for (let j = 0; j <= RINGS; j++) tops.push(ring(Math.max(0.02, j / RINGS), true));
-    for (let j = 0; j <= RINGS; j++) bots.push(ring(Math.max(0.02, j / RINGS), false));
-    for (let j = 0; j < RINGS; j++) for (let i = 0; i < S; i++) { g.quad(tops[j] + i, tops[j + 1] + i, tops[j + 1] + i + 1, tops[j] + i + 1); g.quad(bots[j] + i, bots[j] + i + 1, bots[j + 1] + i + 1, bots[j + 1] + i); }
-    // rounded lip
+    const vs = Array.from({ length: RINGS + 1 }, (_, j) => Math.max(0.02, 1 - Math.pow(1 - j / RINGS, 1.6)));
+    const tops = vs.map((v) => ring(v, true)), bots = vs.map((v) => ring(v, false));
+    for (let j = 0; j < RINGS; j++) for (let i = 0; i < S; i++) { g.quad(tops[j] + i, tops[j + 1] + i, tops[j + 1] + i + 1, tops[j] + i + 1); g.quad(bots[j] + i, bots[j] + i + 1, bots[j + 1] + i + 1, bots[j] + i); }
     const lt = tops[RINGS], lb = bots[RINGS], lip = g.n;
-    for (let i = 0; i <= S; i++) { const a = g.v.slice((lt + i) * 9, (lt + i) * 9 + 3), b2 = g.v.slice((lb + i) * 9, (lb + i) * 9 + 3); const th = (i / S) * TAU; g.vert([(a[0] + b2[0]) * 0.5 * 1.012, (a[1] + b2[1]) * 0.5, (a[2] + b2[2]) * 0.5 * 1.012], [Math.cos(th), 0, Math.sin(th)], [1, 0.5], 0); }
+    for (let i = 0; i <= S; i++) { const a = g.v.slice((lt + i) * 9, (lt + i) * 9 + 3), b2 = g.v.slice((lb + i) * 9, (lb + i) * 9 + 3); const th = (i / S) * TAU; g.vert([(a[0] + b2[0]) * 0.5 * 1.01, (a[1] + b2[1]) * 0.5, (a[2] + b2[2]) * 0.5 * 1.01], [Math.cos(th), 0, Math.sin(th)], [1, 0.5], 0); }
     for (let i = 0; i < S; i++) { g.quad(lt + i, lip + i, lip + i + 1, lt + i + 1); g.quad(lip + i, lb + i, lb + i + 1, lip + i + 1); }
   }
   return flip(g).normals();
 }
-// Finger / cauliflower coral: a low mound bristling with short capped branches. uv.y 0 base -> 1 tip.
-function fingerMesh() {
+// Finger / cauliflower coral: a dome crowded with hundreds of short, slightly club-tipped fingers. uv.y 0 base -> 1 tip.
+function fingerMesh(n = 240, sides = 6) {
   const g = new Geo(), R = rng(61);
-  sphere(g, [0, -0.2, 0], 0.78, 18, 9, -0.1, (n) => 1 + 0.05 * simplex(n[0] * 4, n[2] * 4), [0, 0]);
-  for (let k = 0; k < 85; k++) {
-    const u = 0.15 + R() * 0.85, th = R() * TAU, sr = Math.sqrt(1 - u * u);
-    const n = v3.norm([sr * Math.cos(th), u, sr * Math.sin(th)]);
-    const p0 = v3.add([0, -0.2, 0], v3.scale(n, 0.7));
-    let dir = v3.norm(v3.add(n, [0, 1.1, 0])); const L = 0.2 + R() * 0.38, r = 0.05 + R() * 0.04;
-    const pts = [p0], radii = [r * 1.15]; let q = p0;
-    for (let s2 = 1; s2 <= 3; s2++) { dir = v3.norm(v3.add(dir, [(R() - 0.5) * 0.3, 0.1, (R() - 0.5) * 0.3])); q = v3.add(q, v3.scale(dir, L / 3)); pts.push(q); radii.push(r * (1 - 0.12 * s2) * (1 + 0.1 * Math.sin(s2 * 2.3 + k))); }
-    tubePath(g, pts, radii, 7, (s2) => 0.15 + s2 * 0.25);
-    const b = g.n; sphere(g, q, radii[3] * 1.04, 7, 4, -0.2); for (let i = b; i < g.n; i++) g.v[i * 9 + 7] = 1;
+  sphere(g, [0, -0.2, 0], 0.66, 16, 8, -0.1, null, [0, 0]);
+  for (let k = 0; k < n; k++) {
+    const a = R() * TAU, rr = Math.sqrt(R()) * 0.97, x = Math.cos(a) * rr * 0.66, z = Math.sin(a) * rr * 0.66;
+    const y0 = -0.2 + 0.6 * Math.sqrt(Math.max(0, 1 - rr * rr));
+    let dir = v3.norm([x * 0.8 + (R() - 0.5) * 0.25, 1.0, z * 0.8 + (R() - 0.5) * 0.25]);
+    const L = (0.2 + R() * 0.12) * (1 - rr * 0.3), r = 0.038 + R() * 0.016;
+    const pts = [[x, y0, z]], radii = [r * 0.95]; let q = pts[0];
+    for (let s2 = 1; s2 <= 3; s2++) { dir = v3.norm(v3.add(dir, [(R() - 0.5) * 0.18, 0.05, (R() - 0.5) * 0.18])); q = v3.add(q, v3.scale(dir, L / 3)); pts.push(q); radii.push(r * (1 + 0.1 * s2 / 3)); }
+    tubePath(g, pts, radii, sides, (s2) => 0.15 + s2 * 0.27);
+    const b = g.n; sphere(g, q, radii[3] * 1.02, sides, 3, -0.1); for (let i = b; i < g.n; i++) g.v[i * 9 + 7] = 1;
   }
   return g;
 }
-// Soft coral tree (Dendronephthya): translucent trunk and branches crowned with clusters of polyps.
-// uv.x 0 trunk / 1 polyp, uv.y height fraction.
-function softMesh(seed) {
-  const g = new Geo(), R = rng(seed);
-  const grow = (p, d, len, r, depth) => {
-    const mid = v3.add(v3.add(p, v3.scale(d, len * 0.5)), [(R() - 0.5) * len * 0.15, 0, (R() - 0.5) * len * 0.15]), q = v3.add(mid, v3.scale(v3.norm(v3.sub(mid, p)), len * 0.5));
-    tubePath(g, [p, mid, q], [r, r * 0.85, r * 0.7], 7, () => 0);
-    if (depth >= 3) {
-      for (let k = 0; k < 6; k++) { const o = v3.add(q, [(R() - 0.5) * 0.14, (R() - 0.2) * 0.12, (R() - 0.5) * 0.14]); const b = g.n; sphere(g, o, 0.05 + R() * 0.035, 6, 4); for (let i = b; i < g.n; i++) g.v[i * 9 + 6] = 2; }
-      return;
+// Fused lumps on a squashed sphere: reef framework heads (kind 14) and lobed boulder corals (kind 12).
+// uv.x = baked crevice occlusion (1 on lump crowns, 0 in the creases and underneath), uv.y = height fraction.
+function lumpMesh(seed, sub = 4, big = 22, small = 90, squash = 0.62, bigH = [0.14, 0.32]) {
+  const ICO = ICO_(sub), R = rng(seed * 331 + 7), L = [];
+  for (let k = 0; k < big + small; k++) {
+    const d = v3.norm([R() * 2 - 1, R() * 1.6 - (k < big ? 0.3 : 0.2), R() * 2 - 1]);
+    L.push(k < big ? [d, 0.3 + R() * 0.35, bigH[0] + R() * (bigH[1] - bigH[0])] : [d, 0.1 + R() * 0.12, 0.035 + R() * 0.05]);
+  }
+  const g = new Geo(), lv = [];
+  let maxL = 0, minY = 1e9, maxY = -1e9;
+  for (const p of ICO.V) {
+    let lb = 0, ls = 0;
+    for (let k = 0; k < L.length; k++) {
+      const [d, w, a] = L[k], ang = Math.acos(Math.min(1, v3.dot(p, d)));
+      if (ang < w) { const v = a * Math.sqrt(1 - (ang / w) * (ang / w)); if (k < big) lb = Math.max(lb, v); else ls = Math.max(ls, v); }
     }
-    const kids = 2 + (R() < 0.6 ? 1 : 0);
-    for (let k = 0; k < kids; k++) {
-      const az = R() * TAU, side = v3.norm(v3.cross(d, [Math.cos(az), 0.01, Math.sin(az)]));
-      const nd = v3.norm(v3.add(v3.add(v3.scale(d, 0.75), v3.scale(side, 0.65)), [0, 0.3, 0]));
-      grow(q, nd, len * (0.62 + R() * 0.2), r * 0.66, depth + 1);
-    }
-  };
-  grow([0, -0.05, 0], [0, 1, 0], 0.42, 0.085, 0);
-  let my = 0; for (let q = 0; q < g.n; q++) my = Math.max(my, g.v[q * 9 + 1]);
-  for (let q = 0; q < g.n; q++) { g.v[q * 9 + 7] = g.v[q * 9 + 1] / my; g.v[q * 9 + 8] = g.v[q * 9 + 1] / my; }
+    const r = 0.78 + lb + ls + 0.035 * fbm(p[0] * 3 + seed, p[2] * 3 + p[1] * 2, 3);
+    const q = [p[0] * r, Math.max(-0.12, p[1] * r * squash), p[2] * r];
+    g.vert(q, p, [0, 0], 0); lv.push(lb + ls * 0.8); maxL = Math.max(maxL, lb + ls * 0.8); minY = Math.min(minY, q[1]); maxY = Math.max(maxY, q[1]);
+  }
+  for (const [a, b, c] of ICO.F) g.tri(a, b, c);
+  g.normals();
+  for (let i = 0; i < g.n; i++) {
+    const y = g.v[i * 9 + 1], hf = (y - minY) / (maxY - minY);
+    g.v[i * 9 + 6] = Math.min(1, Math.pow(lv[i] / (maxL * 0.75), 0.8)) * (0.35 + 0.65 * Math.min(1, hf * 2.5));
+    g.v[i * 9 + 7] = hf;
+  }
   return g;
 }
 // Overhanging rock shelf: a weathered slab, flat-topped with a rounded, undercut edge. Top at y=0, base at y=-1.
@@ -376,33 +399,34 @@ export function buildFlora(gl) {
   const nearSite = (x, z, k, r) => Math.hypot(x - SITES[k][0], z - SITES[k][1]) < r;
   const coralAt = (x, z) => Math.max(reefAt(x, z), formAt(x, z) * 0.85, nearSite(x, z, 'arch', 34) ? 0.6 : 0);
 
-  // palettes (saturated reef colours)
+  // palettes: natural reef colour (tans, khaki, olive, browns) with salmon, purple and red accents
   const P = {
-    stag: [[0.95, 0.22, 0.62], [1.0, 0.42, 0.58], [1.0, 0.46, 0.36], [0.62, 0.3, 0.95], [0.3, 0.88, 0.72], [1.0, 0.82, 0.3]],
-    brain: [[0.88, 0.76, 0.4], [0.42, 0.8, 0.55], [0.7, 0.5, 0.92], [0.96, 0.6, 0.52], [0.4, 0.72, 0.85]],
-    table: [[0.84, 0.86, 0.6], [0.98, 0.56, 0.3], [0.98, 0.5, 0.66], [0.6, 0.8, 0.7]],
-    finger: [[0.98, 0.82, 0.36], [0.94, 0.88, 0.6], [1.0, 0.62, 0.7], [0.75, 0.9, 0.5]],
-    soft: [[1.0, 0.32, 0.58], [0.95, 0.24, 0.78], [1.0, 0.55, 0.3], [0.7, 0.35, 1.0], [1.0, 0.45, 0.45]],
-    fan: [[0.66, 0.28, 0.88], [0.92, 0.22, 0.6], [0.9, 0.24, 0.28], [1.0, 0.6, 0.2]],
-    sponge: [[0.98, 0.8, 0.2], [0.6, 0.28, 0.8], [0.96, 0.45, 0.2], [0.35, 0.75, 0.95]],
-    anem: [[1.0, 0.5, 0.75], [0.5, 0.95, 0.6], [0.75, 0.55, 1.0], [1.0, 0.62, 0.3]],
+    salmon: [[0.95, 0.45, 0.42], [0.98, 0.53, 0.5], [0.88, 0.33, 0.3], [0.95, 0.58, 0.62]],
+    stag: [[0.74, 0.62, 0.44], [0.66, 0.56, 0.4], [0.62, 0.5, 0.42], [0.7, 0.64, 0.5]],
+    brain: [[0.62, 0.56, 0.34], [0.55, 0.5, 0.3], [0.7, 0.6, 0.4], [0.45, 0.48, 0.3], [0.6, 0.45, 0.32], [0.5, 0.56, 0.42]],
+    lobe: [[0.66, 0.6, 0.4], [0.58, 0.54, 0.34], [0.72, 0.62, 0.44], [0.6, 0.5, 0.55], [0.5, 0.52, 0.36], [0.62, 0.42, 0.4]],
+    table: [[0.62, 0.6, 0.42], [0.7, 0.62, 0.44], [0.82, 0.5, 0.32], [0.55, 0.56, 0.4], [0.66, 0.58, 0.48]],
+    finger: [[0.8, 0.68, 0.44], [0.74, 0.64, 0.42], [0.82, 0.72, 0.5], [0.72, 0.6, 0.46]],
+    fan: [[0.55, 0.3, 0.62], [0.62, 0.32, 0.55], [0.7, 0.26, 0.32], [0.48, 0.28, 0.58]],
+    sponge: [[0.55, 0.26, 0.2], [0.45, 0.34, 0.5], [0.75, 0.55, 0.28], [0.5, 0.3, 0.25]],
+    anem: [[0.78, 0.7, 0.5], [0.6, 0.68, 0.45], [0.85, 0.6, 0.62]],
   };
 
   // ---- rock: the arch, overhanging shelves on ledge edges, and boulders
-  add(13, archMesh(), [inst(0, 0, 0, 0, 1, 1, 0, 0, [0.48, 0.42, 0.56], 0.3)], { noCull: true });
+  add(13, archMesh(), [inst(0, 0, 0, 0, 1, 1, 0, 0, [0.56, 0.51, 0.45], 0.3)], { noCull: true });
   const slabs = [], slabTops = [];
   const dirs = Array.from({ length: 8 }, (_, k) => [Math.cos(k * TAU / 8), Math.sin(k * TAU / 8)]);
   for (let n = 0; slabs.length < 90 && n < 30000; n++) {
     const x = (R() * 2 - 1) * 210, z = (R() * 2 - 1) * 210;
     if (!inBasin(x, z, 8) || formAt(x, z) < 0.35) continue;
-    const h = heightAt(x, z); if (slope(x, z) > 0.2 || h < 3) continue;
+    const h = heightAt(x, z); if (slope(x, z) > 0.2 || h < 3 || Math.hypot(x - SITES.reef[0], z - SITES.reef[1]) < 85) continue;
     let best = null, drop = 3.2;
     for (const d of dirs) { const dd = h - heightAt(x + d[0] * 6, z + d[1] * 6); if (dd > drop) { drop = dd; best = d; } }
     if (!best) continue;
     const rad = 5 + R() * 9, cx = x + best[0] * rad * 0.5, cz = z + best[1] * rad * 0.5;
     if (slabTops.some((t) => Math.hypot(t[0] - cx, t[2] - cz) < (t[3] + rad) * 0.7)) continue;
     const th = Math.min(drop * 0.6, 1.4 + R() * 1.8), y = h + 0.25 + R() * 0.4;
-    slabs.push(inst(cx, y, cz, R() * TAU, rad, th, 0, (R() - 0.5) * 0.06, jitterCol(R, [0.5, 0.43, 0.58], 0.1), R()));
+    slabs.push(inst(cx, y, cz, R() * TAU, rad, th, 0, (R() - 0.5) * 0.06, jitterCol(R, [0.56, 0.52, 0.46], 0.1), R()));
     slabTops.push([cx, y + 0.03, cz, rad, th]);
   }
   add(13, slabMesh(1), slabs.filter((_, i) => i % 2 === 0));
@@ -419,14 +443,14 @@ export function buildFlora(gl) {
     for (let k = 0; k < 2 + Math.floor(R() * 3); k++) {
       const off = foot ? 1.5 + R() * 3 : -1 - R() * 1.5, sx = x + dx * off + (R() - 0.5) * 3, sz = z + dz * off + (R() - 0.5) * 3;
       const s = foot ? 0.6 + Math.pow(R(), 2) * 3.2 : 0.5 + R() * 1.4;
-      talus.push(inst(sx, heightAt(sx, sz) - s * 0.3, sz, R() * TAU, s * (0.8 + R() * 0.5), s * (0.6 + R() * 0.5), 0, (R() - 0.5) * 0.6, jitterCol(R, pick(R, [[0.52, 0.47, 0.54], [0.46, 0.43, 0.5], [0.58, 0.51, 0.5]]), 0.08), R()));
+      talus.push(inst(sx, heightAt(sx, sz) - s * 0.3, sz, R() * TAU, s * (0.8 + R() * 0.5), s * (0.6 + R() * 0.5), 0, (R() - 0.5) * 0.6, jitterCol(R, pick(R, [[0.55, 0.52, 0.47], [0.48, 0.46, 0.42], [0.6, 0.55, 0.48]]), 0.08), R()));
     }
   }
   const rockLists = [[], [], [], [], [], []];
   talus.forEach((t, i) => rockLists[i % 6].push(t));
   rockSpots.forEach(([x, z], i) => {
     const s = 1 + Math.pow(R(), 2.2) * (3.5 + rockAt(x, z) * 6);
-    rockLists[i % 6].push(inst(x, heightAt(x, z) - s * 0.25, z, R() * TAU, s * (0.8 + R() * 0.5), s * (0.6 + R() * 0.6), 0, (R() - 0.5) * 0.4, jitterCol(R, pick(R, [[0.52, 0.48, 0.52], [0.46, 0.44, 0.48], [0.6, 0.53, 0.48]])), R()));
+    rockLists[i % 6].push(inst(x, heightAt(x, z) - s * 0.25, z, R() * TAU, s * (0.8 + R() * 0.5), s * (0.6 + R() * 0.6), 0, (R() - 0.5) * 0.4, jitterCol(R, pick(R, [[0.55, 0.52, 0.47], [0.48, 0.46, 0.42], [0.6, 0.55, 0.48]])), R()));
   });
   rockLists.forEach((l, i) => add(0, rockMesh(i + 1), l, { lo: rockMesh(i + 1, 3), loDist: 60 }));
 
@@ -450,34 +474,58 @@ export function buildFlora(gl) {
   const grass = scatter(R, 2600, (x, z, r) => { const g = grassAt(x, z); return r() < g && rockAt(x, z) < 0.2 && slope(x, z) < 0.25 && heightAt(x, z) < 20 && !nearSite(x, z, 'arch', 45); }, 12);
   add(2, grassMesh(), grass.map(([x, z]) => { const s = 1.2 + R() * 1.2, h = 0.7 + R() * 1.2; return inst(x, heightAt(x, z) - 0.1, z, R() * TAU, s, h, R() * TAU, 0, jitterCol(R, pick(R, [[0.36, 0.56, 0.3], [0.42, 0.6, 0.3], [0.3, 0.52, 0.36]]), 0.15)); }), { sway: 0.32, freq: 1.1 });
 
-  // ---- corals
-  add(3, brainMesh(), spots(2, 14, 0.2).map(([x, y, z]) => { const s = 0.8 + Math.pow(R(), 1.5) * 2.6; return inst(x, y - 0.1, z, R() * TAU, s, s * (0.7 + R() * 0.3), 0, 0, jitterCol(R, pick(R, P.brain)), R()); }));
-  const br = spots(3, 16, 0.25), half = Math.floor(br.length / 2);
-  const brInst = ([x, y, z]) => { const s = 1.6 + Math.pow(R(), 1.6) * 5; return inst(x, y - 0.2, z, R() * TAU, s, s, 0, 0, jitterCol(R, pick(R, P.stag), 0.08), R()); };
-  add(4, branchMesh(51), br.slice(0, half).map(brInst));
-  add(4, branchMesh(77), br.slice(half).map(brInst));
-  add(11, fingerMesh(), spots(1, 14, 0.25).map(([x, y, z]) => { const s = 1.0 + Math.pow(R(), 1.4) * 2.6; return inst(x, y - 0.1, z, R() * TAU, s, s * (0.8 + R() * 0.4), 0, 0, jitterCol(R, pick(R, P.finger), 0.08), R()); }));
-  const soft = spots(2, 16, 0.3), sh = Math.floor(soft.length / 2);
-  const softInst = ([x, y, z]) => { const s = 1.8 + Math.pow(R(), 1.5) * 3.6; return inst(x, y - 0.1, z, R() * TAU, s, s, R() * TAU, 0, jitterCol(R, pick(R, P.soft), 0.06), R()); };
-  add(12, softMesh(91), soft.slice(0, sh).map(softInst), { sway: 0.05, freq: 0.7 });
-  add(12, softMesh(93), soft.slice(sh).map(softInst), { sway: 0.05, freq: 0.7 });
-  add(5, fanMesh(), spots(2, 18, 0.2).map(([x, y, z]) => { const s = 2 + R() * 3.5; return inst(x, y - 0.2, z, R() * TAU, s, s * (0.9 + R() * 0.4), R() * TAU, 0, jitterCol(R, pick(R, P.fan), 0.08), R()); }), { sway: 0.05, freq: 0.9 });
-  add(6, spongeMesh(), spots(1, 16, 0.2).map(([x, y, z]) => { const s = 1.6 + R() * 2.4; return inst(x, y - 0.15, z, R() * TAU, s, s * (0.8 + R() * 0.6), 0, 0, jitterCol(R, pick(R, P.sponge))); }));
-  add(7, anemoneMesh(), spots(1, 14, 0.15).map(([x, y, z]) => { const s = 1.1 + R() * 1.4; return inst(x, y - 0.1, z, R() * TAU, s, s, R() * TAU, 0, jitterCol(R, pick(R, P.anem))); }), { sway: 0.14, freq: 1.3 });
-  // table corals: single plates with luminous rims on the reef and shelves (variant < 1)
-  add(8, tableMesh(1), spots(2, 18, 0.45).map(([x, y, z]) => { const s = 1.6 + Math.pow(R(), 1.5) * 3.6; return inst(x, y - 0.1, z, R() * TAU, s, s * 0.7, 0, (R() - 0.5) * 0.2, jitterCol(R, pick(R, P.table), 0.08), R() * 0.9); }));
-  // glowing pink tiered tables climbing the arch (variant 2)
-  const tiers = [];
+  // ---- the reef: framework heads build up the mounds, corals crowd onto them, small colonies fill every gap
+  const mPts = [];
+  for (let n = 0; n < 160000 && mPts.length < 26000; n++) {
+    const x = (R() * 2 - 1) * 212, z = (R() * 2 - 1) * 212;
+    if (!inBasin(x, z, 6)) continue;
+    const m = moundAt(x, z); if (m > 0.12 && R() < m * (0.3 + 0.7 * smooth(120, 40, Math.hypot(x - 40, z + 110)))) mPts.push([x, z, m]);
+  }
+  const onMound = (minM = 0.15, maxSlope = 0.7) => { for (let t = 0; t < 30; t++) { const p = pick(R, mPts); if (p[2] >= minM && slope(p[0], p[1]) < maxSlope) return ground(p[0], p[1]); } const p = pick(R, mPts); return ground(p[0], p[1]); };
+  // a share of every coral type also settles on the rock shelves (as on real reef walls)
+  const nMound = (n, minM, maxSlope, shelf = 0) => Array.from({ length: mPts.length ? n : 0 }, () => (slabTops.length && R() < shelf ? onShelf() : onMound(minM, maxSlope)));
+
+  // framework heads (kind 14), half-buried so the mound silhouettes turn lumpy
+  const heads = nMound(1100, 0.15, 0.9).map(([x, y, z]) => { const s = 1.0 + Math.pow(R(), 1.7) * 4.2, sy = s * (0.55 + R() * 0.45); return inst(x, y - sy * 0.28, z, R() * TAU, s, sy, 0, (R() - 0.5) * 0.25, [1, 1, 1], R()); });
+  for (let k = 0; k < 4; k++) add(14, lumpMesh(k + 1), heads.filter((_, i) => i % 4 === k), { lo: lumpMesh(k + 1, 3, 22, 40), loDist: 55 });
+  // lobed boulder corals (kind 12): medium colonies plus a carpet of small ones
+  const lobes = [...nMound(300, 0.2, 0.6, 0.15).map(([x, y, z]) => { const s = 0.8 + Math.pow(R(), 1.5) * 2.0; return inst(x, y - s * 0.12, z, R() * TAU, s, s * (0.8 + R() * 0.4), 0, 0, jitterCol(R, pick(R, P.lobe), 0.08), R()); }),
+                 ...nMound(1100, 0.15, 0.85, 0.15).map(([x, y, z]) => { const s = 0.25 + Math.pow(R(), 1.5) * 0.6; return inst(x, y - s * 0.1, z, R() * TAU, s, s * (0.7 + R() * 0.5), 0, (R() - 0.5) * 0.5, jitterCol(R, pick(R, P.lobe), 0.1), R()); })];
+  add(12, lumpMesh(11, 4, 16, 30, 0.8, [0.18, 0.34]), lobes.filter((_, i) => i % 2 === 0), { lo: lumpMesh(11, 3, 16, 0, 0.8, [0.18, 0.34]), loDist: 40 });
+  add(12, lumpMesh(12, 4, 12, 40, 0.7, [0.2, 0.38]), lobes.filter((_, i) => i % 2 === 1), { lo: lumpMesh(12, 3, 12, 0, 0.7, [0.2, 0.38]), loDist: 40 });
+  // brain corals
+  const brains = [...nMound(220, 0.2, 0.5).map(([x, y, z]) => { const s = 0.6 + Math.pow(R(), 1.5) * 1.6; return inst(x, y - 0.1 * s, z, R() * TAU, s, s * (0.65 + R() * 0.3), 0, 0, jitterCol(R, pick(R, P.brain), 0.08), R()); }),
+                  ...nMound(500, 0.15, 0.8, 0.15).map(([x, y, z]) => { const s = 0.22 + R() * 0.4; return inst(x, y - 0.05, z, R() * TAU, s, s * (0.6 + R() * 0.3), 0, (R() - 0.5) * 0.4, jitterCol(R, pick(R, P.brain), 0.1), R()); })];
+  add(3, brainMesh(), brains);
+  // plate / table corals on the mound crowns and on the shelves; stacked plates here and there
+  const plates = nMound(170, 0.35, 0.35).map(([x, y, z]) => { const s = 1.4 + Math.pow(R(), 1.4) * 3.4; return inst(x, y - 0.15, z, R() * TAU, s, s * (0.45 + R() * 0.25), 0, (R() - 0.5) * 0.18, jitterCol(R, pick(R, P.table), 0.06), R()); });
+  for (let k = 0; k < Math.min(30, slabTops.length * 2); k++) { const [x, y, z] = onShelf(); const s = 1.4 + R() * 2.4; plates.push(inst(x, y - 0.1, z, R() * TAU, s, s * 0.5, 0, (R() - 0.5) * 0.15, jitterCol(R, pick(R, P.table), 0.06), R())); }
+  add(8, tableMesh(1, 1), plates.filter((_, i) => i % 2 === 0));
+  add(8, tableMesh(1, 2), plates.filter((_, i) => i % 2 === 1));
+  const stacks = nMound(40, 0.3, 0.4).map(([x, y, z]) => { const s = 1.6 + R() * 2.2; return inst(x, y - 0.2, z, R() * TAU, s, s * 0.7, 0, (R() - 0.5) * 0.12, jitterCol(R, pick(R, P.table), 0.06), R()); });
+  // a few stacked plates climb the arch legs (natural colour now, not glowing)
   const side = [-Math.sin(ARCH.yaw), 0, Math.cos(ARCH.yaw)];
-  for (let k = 0; k < 26; k++) {
-    const s = 0.04 + R() * 0.92, c = archPoint(s), legs = Math.pow(1 - Math.sin(Math.PI * s), 1.6), rr = (4.6 + 4.2 * legs) * 1.45;
+  for (let k = 0; k < 18; k++) {
+    const sA = 0.04 + R() * 0.92, c = archPoint(sA), legs = Math.pow(1 - Math.sin(Math.PI * sA), 1.6), rr = (4.6 + 4.2 * legs) * 1.45;
     const sg = R() < 0.5 ? -1 : 1, out = v3.add(c, v3.scale(side, sg * rr * 0.92));
     if (out[1] < heightAt(out[0], out[2]) + 1) continue;
-    const sz = 3.4 + R() * 3.6;
-    tiers.push(inst(out[0] + side[0] * sg * sz * 0.4, out[1] - sz * 0.5, out[2] + side[2] * sg * sz * 0.4, R() * TAU, sz, sz * 0.75, 0, (R() - 0.5) * 0.15, jitterCol(R, pick(R, [[1.0, 0.36, 0.62], [1.0, 0.45, 0.72], [0.95, 0.3, 0.55]]), 0.05), 2 + R() * 0.5));
+    const sz = 2.4 + R() * 2.4;
+    stacks.push(inst(out[0] + side[0] * sg * sz * 0.4, out[1] - sz * 0.5, out[2] + side[2] * sg * sz * 0.4, R() * TAU, sz, sz * 0.7, 0, (R() - 0.5) * 0.15, jitterCol(R, pick(R, P.table), 0.06), R()));
   }
-  for (let k = 0; k < 14; k++) { const a = R() * TAU, r = 10 + R() * 22, x = ARCH.x + Math.cos(a) * r, z = ARCH.z + Math.sin(a) * r; const sz = 1.8 + R() * 2.4; tiers.push(inst(x, heightAt(x, z) - 0.2, z, R() * TAU, sz, sz * 0.9, 0, 0, jitterCol(R, [1.0, 0.38, 0.64], 0.06), 2 + R() * 0.5)); }
-  add(8, tableMesh(3), tiers);
+  add(8, tableMesh(3, 3), stacks);
+  // finger / cauliflower clusters
+  add(11, fingerMesh(240, 6), nMound(230, 0.2, 0.55, 0.15).map(([x, y, z]) => { const s = 0.7 + Math.pow(R(), 1.4) * 1.6; return inst(x, y - 0.12 * s, z, R() * TAU, s, s * (0.85 + R() * 0.3), 0, (R() - 0.5) * 0.2, jitterCol(R, pick(R, P.finger), 0.07), R()); }), { lo: fingerMesh(240, 4), loDist: 35 });
+  // salmon branching coral (variant < 0.5) and tan staghorn thickets (variant >= 0.5)
+  const sal = nMound(260, 0.2, 0.6, 0.2).map(([x, y, z]) => { const s = 1.3 + Math.pow(R(), 1.4) * 2.6; return inst(x, y - 0.1, z, R() * TAU, s, s, 0, (R() - 0.5) * 0.2, jitterCol(R, pick(R, P.salmon), 0.06), R() * 0.45); });
+  const stag = nMound(170, 0.2, 0.5).map(([x, y, z]) => { const s = 1.4 + Math.pow(R(), 1.4) * 2.6; return inst(x, y - 0.1, z, R() * TAU, s, s * (0.8 + R() * 0.3), 0, 0, jitterCol(R, pick(R, P.stag), 0.06), 0.55 + R() * 0.4); });
+  const lod = (seed, style) => ({ lo: branchMesh(seed, style, 4), loDist: 40 });
+  add(4, branchMesh(51, 0), sal.filter((_, i) => i % 2 === 0), lod(51, 0)); add(4, branchMesh(57, 0), sal.filter((_, i) => i % 2 === 1), lod(57, 0));
+  add(4, branchMesh(77, 1), stag.filter((_, i) => i % 2 === 0), lod(77, 1)); add(4, branchMesh(83, 1), stag.filter((_, i) => i % 2 === 1), lod(83, 1));
+  // gorgonian fans on the mound flanks, broadside to the current
+  const fans = nMound(230, 0.15, 0.9, 0.15).map(([x, y, z]) => { const s = 1.8 + R() * 2.8; return inst(x, y - 0.15, z, 0.5 + (R() - 0.5) * 0.6, s, s * (0.9 + R() * 0.3), R() * TAU, (R() - 0.5) * 0.2, jitterCol(R, pick(R, P.fan), 0.08), R()); });
+  add(5, gorgonianMesh(5), fans.filter((_, i) => i % 2 === 0), { sway: 0.035, freq: 0.9 }); add(5, gorgonianMesh(9), fans.filter((_, i) => i % 2 === 1), { sway: 0.035, freq: 0.9 });
+  add(6, spongeMesh(), nMound(110, 0.15, 0.6).map(([x, y, z]) => { const s = 1.0 + R() * 1.8; return inst(x, y - 0.15, z, R() * TAU, s, s * (0.8 + R() * 0.6), 0, (R() - 0.5) * 0.2, jitterCol(R, pick(R, P.sponge))); }));
+  add(7, anemoneMesh(), nMound(90, 0.15, 0.5).map(([x, y, z]) => { const s = 0.9 + R() * 1.0; return inst(x, y - 0.1, z, R() * TAU, s, s, R() * TAU, 0, jitterCol(R, pick(R, P.anem))); }), { sway: 0.14, freq: 1.3 });
   add(9, starMesh(), scatter(R, 260, (x, z) => slope(x, z) < 0.3 && heightAt(x, z) < 30).map(([x, z]) => { const s = 0.35 + R() * 0.45; return inst(x, heightAt(x, z) - 0.02, z, R() * TAU, s, s, 0, 0, jitterCol(R, pick(R, [[0.95, 0.42, 0.15], [0.9, 0.2, 0.3], [0.3, 0.45, 0.95], [0.7, 0.3, 0.85]]))); }));
   add(10, urchinMesh(), clustered(R, centres, 2, 20, (x, z) => heightAt(x, z) < 40).map(([x, z]) => { const s = 0.5 + R() * 0.5; return inst(x, heightAt(x, z) - 0.05, z, R() * TAU, s, s, 0, 0, jitterCol(R, pick(R, [[0.28, 0.1, 0.36], [0.12, 0.1, 0.18], [0.45, 0.15, 0.3]]))); }));
   groups.slabs = slabTops;

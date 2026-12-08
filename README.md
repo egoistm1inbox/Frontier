@@ -69,16 +69,16 @@ Every car view uses the **Controlled Integrator** model taken from the Frontier 
 
 A standalone level page, separate from the OS: open `http://localhost:5173/levels/undersea/`. The ocean hangs overhead and the seabed lies below in open air, yet marine life swims through that air as though it were water.
 
-- **Look:** follows the reference art. White sand with sharp caustics, cyan-to-deep-blue water with a violet haze in the distance, saturated reef colour, warm god rays and a vivid colour grade.
+- **Look:** aims at a photoreal reef. Pale sand with soft caustics (only a faint colour fringe), deep-blue water whose per-channel extinction takes the reds out first, natural coral tones and warm god rays.
 - **Landscape:**
   - Terraced rock mesas: stacked ledges with violet strata and ochre bands, plus weathered overhanging shelves that cast shade.
   - A great rock arch on open sand, climbed by glowing pink tiered table corals.
   - A coral garden of bommies with sand channels between them, a winding trench, and banded rim cliffs that rise into the water.
 - **Reef:**
-  - Table corals with luminous rims, and staghorn coral with glowing tips.
-  - Finger (cauliflower) coral, pink soft-coral trees with glowing polyps, and brain coral.
-  - Lace sea fans, tube sponges, anemones, starfish and urchins.
-  - Corals grow on ledges and shelf tops. Kelp is limited to the outer ring.
+  - The garden is built from lumpy framework mounds (bommies) cut by pale sand channels. Half-buried coral heads give the mounds their lumpy outline, and the terraced rock is kept away from the garden.
+  - Bare mound surface is dead coral rock with soft encrusting patches, coralline crust, algal turf and sand caught in the crevices.
+  - Wavy-lobed plate corals with pale growing rims, alone or stacked into shelves. Branching salmon fans and knobbly staghorn thickets, domes of club-tipped finger coral, brain and lobed boulder corals, dark forking gorgonian fans, sponges and anemones.
+  - Corals cluster thickest around the reef garden. Some of each kind also settle on rock shelves and the arch legs. Kelp is limited to the outer ring.
 - **Life:**
   - About 1,330 boids in five species: sardine bait balls, banded butterflyfish, blue tangs, clownfish and grunts. They flee from sharks and swim around the arch.
   - Sharks patrol above the mesa, the arch and the reef.

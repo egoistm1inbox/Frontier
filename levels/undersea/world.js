@@ -20,7 +20,7 @@ const T = (h, L, sharp = 0.24) => { const k = Math.floor(h / L), f = h / L - k; 
 export function formAt(x, z) {
   let m = smooth(0.14, 0.42, simplex(x * 0.0062 + 11, z * 0.0062 - 7));
   m = Math.max(m, smooth(64, 26, Math.hypot(x - SITES.mesa[0], z - SITES.mesa[1])));
-  m = Math.max(m, 0.9 * smooth(0.22, 0.5, simplex(x * 0.034 + 4, z * 0.034 - 9)) * smooth(80, 40, Math.hypot(x - SITES.reef[0], z - SITES.reef[1])));
+  m *= smooth(45, 95, Math.hypot(x - SITES.reef[0], z - SITES.reef[1]));   // the reef garden is living reef, not terraced rock
   m *= smooth(32, 60, Math.hypot(x - ARCH.x, z - ARCH.z));            // the arch stands on open sand
   m *= smooth(16, 42, Math.abs(z - trenchZ(x)));                        // and the trench stays open
   return m;
@@ -39,6 +39,9 @@ export function rawHeight(x, z) {
     let f = m * tall + fbm(x * 0.045, z * 0.045, 2) * 3 * m;
     h += T(f, 4.4, 0.4) + fbm(x * 0.2, z * 0.2, 2) * 0.35 * m;
   }
+  // reef framework: centuries of fused coral heads build lumpy mounds (bommies), cut by white sand channels
+  const mk = moundAt(x, z);
+  if (mk > 0) h += mk * (1.4 + 3.6 * (0.5 + 0.5 * fbm(x * 0.07 + 3, z * 0.07, 3)) + 0.9 * Math.max(0, simplex(x * 0.1, z * 0.1)));
   // the trench
   const d = Math.abs(z - trenchZ(x)) + simplex(x * 0.03, z * 0.03) * 6;
   h -= (1 - smooth(9, 40, d)) * (17 + 6 * simplex(x * 0.01, 3));
@@ -64,6 +67,13 @@ export function normalAt(x, z) {
 }
 // habitat masks (0..1)
 export const reefAt = (x, z) => smooth(0.05, 0.45, simplex(x * 0.007 + 3, z * 0.007 + 5)) * smooth(110, 35, Math.hypot(x - 40, z + 110)) + smooth(0.35, 0.7, simplex(x * 0.009 - 9, z * 0.009 + 2)) * 0.8;
+/** 0..1 reef framework (mound) strength; 0 in the sand channels that wind between the bommies */
+export function moundAt(x, z) {
+  const r = reefAt(x, z); if (r < 0.12) return 0;
+  const ch = Math.abs(simplex(x * 0.021 + 7, z * 0.021 - 3)) + 0.05 * simplex(x * 0.09, z * 0.09);
+  const keep = smooth(0.05, 0.17, ch) * smooth(30, 52, Math.hypot(x - ARCH.x, z - ARCH.z)) * smooth(18, 40, Math.abs(z - trenchZ(x))) * (1 - smooth(0.25, 0.5, formAt(x, z)));
+  return smooth(0.12, 0.5, r) * keep;
+}
 export const inBasin = (x, z, pad = 0) => Math.hypot(x * 0.92, z) < 215 - pad;
 export const kelpAt = (x, z) => smooth(0.1, 0.5, simplex(x * 0.006 - 20, z * 0.006 + 9)) * smooth(150, 190, Math.hypot(x * 0.92, z));
 export const grassAt = (x, z) => smooth(0.15, 0.55, simplex(x * 0.012 + 50, z * 0.012 - 30));

@@ -1,6 +1,6 @@
 // Seabed mesh (from the baked height grid) and the rippling water overhead.
 import { Geo, mesh, STRIDE } from './gl.js';
-import { H, N, HALF, normalAt, rockAt, reefAt } from './world.js';
+import { H, N, HALF, normalAt, rockAt, moundAt } from './world.js';
 import { simplex } from './noise.js';
 
 export function buildTerrain(gl, step = 1) {
@@ -11,7 +11,7 @@ export function buildTerrain(gl, step = 1) {
     // push steep (cliff) vertices sideways with noise so walls get irregular, overhanging-looking silhouettes
     const st = Math.max(0, Math.min(1, (1 - nr[1] - 0.25) * 2.5));
     if (st > 0) { const k = st * cell * 0.75; x += simplex(x * 0.09 + y * 0.13, z * 0.09) * k; z += simplex(z * 0.09 - y * 0.13 + 40, x * 0.09) * k; }
-    v[o] = x; v[o + 1] = y; v[o + 2] = z; v[o + 3] = nr[0]; v[o + 4] = nr[1]; v[o + 5] = nr[2]; v[o + 6] = rockAt(x, z); v[o + 7] = Math.min(1, reefAt(x, z)); v[o + 8] = 0;
+    v[o] = x; v[o + 1] = y; v[o + 2] = z; v[o + 3] = nr[0]; v[o + 4] = nr[1]; v[o + 5] = nr[2]; v[o + 6] = rockAt(x, z); v[o + 7] = moundAt(x, z); v[o + 8] = 0;
   }
   const idx = new Uint32Array(n * n * 6); let k = 0;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * w + i, b = a + 1, c = a + w, d = c + 1; idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d; }

@@ -3,7 +3,7 @@
 import { program, mesh, target, STRIDE } from './gl.js';
 import { m4, v3, clamp, smooth } from './math.js';
 import { rng } from './noise.js';
-import { bake, heightAt, normalAt, formAt, CEIL, inBasin, SITES, ARCH, archPoint } from './world.js';
+import { bake, heightAt, normalAt, formAt, CEIL, inBasin, SITES, ARCH, archPoint, moundAt } from './world.js';
 import { buildTerrain, buildCeiling } from './terrain.js';
 import { buildFlora, cullFlora } from './flora.js';
 import { Fauna } from './fauna.js';
@@ -196,7 +196,7 @@ async function init() {
     if (now - fpsT > 0.5) { ui.fps.textContent = `${Math.round(frames / (now - fpsT))} fps`; frames = 0; fpsT = now; }
     requestAnimationFrame(frame);
   }
-  window.__level = { cam, fauna, flora, heightAt, view: (fn) => { cam.mode = 'fixed'; cam.fn = fn; }, shot: (k) => { freezeCam = k; cam.mode = 'cine'; if (k === 3) fauna.eels.forEach((e) => { e.timer = 0; }); }, time: () => performance.now() / 1000 - t0 };
+  window.__level = { cam, fauna, flora, heightAt, moundAt, view: (fn) => { cam.mode = 'fixed'; cam.fn = fn; }, shot: (k) => { freezeCam = k; cam.mode = 'cine'; if (k === 3) fauna.eels.forEach((e) => { e.timer = 0; }); }, time: () => performance.now() / 1000 - t0 };
   requestAnimationFrame(frame);
 }
 
