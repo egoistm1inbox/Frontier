@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Frontier · Epic sign-in</title>
+<style>body{background:#0e0f12;color:#e8eaed;font:16px system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0}</style>
+<p id="m">Finishing sign-in…</p>
+<script>
+  // Redirect target for the Epic Account Portal (Authorization Code flow). Hands the code back to Frontier OS,
+  // which posts it to your backend's token endpoint (the client secret never reaches the browser).
+  const q = new URLSearchParams(location.search);
+  const msg = { type: 'epic-auth', code: q.get('code'), state: q.get('state'), error: q.get('error_description') || q.get('error') };
+  if (window.opener) { window.opener.postMessage(msg, location.origin); document.getElementById('m').textContent = msg.error ? 'Sign-in failed: ' + msg.error : 'Signed in. You can close this window.'; setTimeout(() => window.close(), 800); }
+  else document.getElementById('m').textContent = 'Open Frontier OS and sign in from Settings → Account.';
+</script>

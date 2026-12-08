@@ -56,6 +56,7 @@ export class Shade {
     OS.bus.on('notifications:changed', () => this._renderList());
     OS.bus.on('settings', () => this._syncTiles());
     OS.bus.on('comms:update', () => this._syncTiles());
+    OS.bus.on('account:changed', () => this._syncTiles());
     setInterval(() => { if (this.open) this._renderHeader(); }, 1000);
   }
   _build() {
@@ -71,7 +72,8 @@ export class Shade {
       return tile;
     };
     this.tiles = [
-      T('wifi', 'Wi-Fi', 'wifi', 'wifi', null, 'network'), T('bt', 'Bluetooth', 'bluetooth', 'bluetooth', null, 'network'), T('dnd', 'Do not disturb', 'bellOff', 'dnd', null, 'notifications'),
+      T('conn', 'Connection', 'connection', null, () => { const A = OS.services.account; if (!A?.signedIn) this.openSettings('profile'); else OS.settings.set('onlineServices', !OS.settings.get('onlineServices')); }, 'network'),
+      T('cloud', 'Cloud save', 'cloud', 'cloudSave', null, 'network'), T('dnd', 'Do not disturb', 'bellOff', 'dnd', null, 'notifications'),
       T('comms', 'Comms mute', 'micOff', null, () => { const c = OS.services.comms; c.setSelfMute(!c.selfMuted); }, 'sound'),
       T('night', 'Night light', 'moon', 'nightLight', null, 'display'), T('loc', 'Location', 'location', 'location', null, 'network'),
       T('eco', 'Eco mode', 'leaf', 'ecoMode', null, 'display'), T('theme', 'Day theme', 'sun', null, () => OS.settings.set('theme', OS.settings.get('theme') === 'day' ? 'midnight' : 'day'), 'display'),
@@ -85,7 +87,7 @@ export class Shade {
     this.listEl = h('div', { class: 'notif-list' });
     this.vehEl = h('div', { class: 'sh-veh' });
     // Settings shortcuts: jump straight to a Settings page from the control centre
-    const SC = [['network', 'Network', 'wifi'], ['display', 'Display', 'sun'], ['style', 'Wallpaper', 'palette'], ['sound', 'Sound', 'volume'], ['notifications', 'Alerts', 'bell'], ['units', 'Units', 'globe'], ['access', 'Access', 'accessibility'], ['system', 'System', 'info']];
+    const SC = [['network', 'Connection', 'connection'], ['profile', 'Account', 'person'], ['display', 'Display', 'sun'], ['style', 'Wallpaper', 'palette'], ['sound', 'Sound', 'volume'], ['notifications', 'Alerts', 'bell'], ['units', 'Units', 'globe'], ['system', 'System', 'info']];
     this.setEl = h('div', { class: 'qs-set' },
       h('div', { class: 'qs-set-h' }, h('span', { class: 'qs-set-ic' }, icon('cog', 22)), h('b', null, 'Settings'), h('span', { class: 'sh-spacer' }),
         h('button', { class: 'qs-set-all', onClick: () => this.openSettings() }, 'All settings', icon('forward', 18))),
@@ -149,6 +151,14 @@ export class Shade {
       let on;
       if (key) on = !!s.get(key);
       else if (t.dataset.id === 'comms') on = !!OS.services.comms?.selfMuted;
+      else if (t.dataset.id === 'conn') {
+        // Connection tile: online when signed in with online services on
+        const A = OS.services.account; on = !!A?.online;
+        t.classList.toggle('on', on);
+        t.querySelector('.tile-state').textContent = !A?.signedIn ? 'Sign in' : on ? `Online · ${A.ping()} ms` : 'Offline';
+        t.querySelector('.tile-ic').innerHTML = icon(on ? 'connection' : 'connectionOff', 26).outerHTML;
+        continue;
+      }
       else if (t.dataset.id === 'vwall') on = s.get('homeWall') === 'vehicle';
       else on = s.get('theme') === 'day';
       t.classList.toggle('on', on);

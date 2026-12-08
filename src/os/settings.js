@@ -54,7 +54,7 @@ const DEFAULTS = {
   animations: 'full', animScale: 1,
   uiSounds: true, touchVolume: 0.5, headsUp: true, dnd: false,
   speedUnit: 'kmh', tempUnit: 'c', pressureUnit: 'psi', distUnit: 'km', clock24: true, language: 'en-GB',
-  wifi: true, bluetooth: true, location: true, ecoMode: false,
+  onlineServices: true, cloudSave: true, crossplay: true, appearOffline: false, region: 'auto', location: true, ecoMode: false,
   highContrast: false, largeTouch: false, reduceTransparency: false,
   renderer: 'auto', showFps: false, layoutBounds: false, developer: false, showTouches: false,
   driverName: 'Nomad', lockScreen: true, ui: 5,

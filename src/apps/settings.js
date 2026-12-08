@@ -1,7 +1,10 @@
 // Settings: system preferences (display, style, fonts, sound, notifications, apps, units, accessibility, system, developer).
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
-import { h, icon, appIcon, clear, toggle, segmented, slider, row, section, ViewStack, button, avatar, live, liveSetting } from '../os/ui.js';
+import { h, icon, appIcon, clear, toggle, segmented, slider, row, section, ViewStack, button, avatar, live, liveSetting, timeAgo } from '../os/ui.js';
+import { LOGIN_METHODS, REGIONS, RANKS } from '../services/account.js';
+import { signIn } from './shared/epicLogin.js';
+import { RankBadge } from '../gfx/rankBadge.js';
 import { ACCENTS, FONTS, THEMES, WALLPAPERS, ICON_SHAPES } from '../os/settings.js';
 import { gpuInfo } from '../gfx/gpu.js';
 import { glyph } from '../os/glyphs.js';
@@ -10,7 +13,7 @@ import { COINS, coinSvg } from '../services/wallet.js';
 const VEHICLE_PREVIEW = new URL('../../assets/wallpaper/vehicle.jpg', import.meta.url).href;
 
 const PAGES = [
-  { id: 'network', title: 'Network & connections', icon: 'wifi', sub: 'Wi-Fi, Bluetooth, location' },
+  { id: 'network', title: 'Connection', icon: 'connection', sub: 'Online services, cloud save, region' },
   { id: 'display', title: 'Display', icon: 'sun', sub: 'Theme, brightness, night light' },
   { id: 'style', title: 'Wallpaper & style', icon: 'palette', sub: 'Accent colour, wallpaper, icons' },
   { id: 'fonts', title: 'Fonts & text', icon: 'text', sub: 'Typeface, size, weight' },
@@ -19,13 +22,14 @@ const PAGES = [
   { id: 'apps', title: 'Apps', icon: 'apps', sub: 'Installed apps, permissions, storage' },
   { id: 'units', title: 'Units & region', icon: 'globe', sub: 'Speed, temperature, pressure, clock' },
   { id: 'access', title: 'Accessibility', icon: 'accessibility', sub: 'Contrast, touch targets, motion' },
-  { id: 'profile', title: 'Driver profile', icon: 'person', sub: 'Name, lock screen' },
+  { id: 'profile', title: 'Account & profile', icon: 'person', sub: 'Epic sign-in, driver name, security' },
+  { id: 'stats', title: 'Stats & rank', icon: 'trophy', sub: 'Rank badge, career stats' },
   { id: 'system', title: 'System', icon: 'info', sub: 'About, renderer, reset' },
 ];
 
 export default class SettingsApp extends App {
   onCreate(intent) {
-    useCss('settings');
+    useCss('settings'); useCss('account');
     this.page = 'display';
     this.rail = h('nav', { class: 'rail' });
     this.bar = appBar({ title: 'Settings', onBack: () => this.onBack() });
@@ -35,6 +39,9 @@ export default class SettingsApp extends App {
     this.root.append(this.bar, h('div', { class: 'split' }, h('div', { class: 'set-railwrap' }, h('div', { class: 'set-searchwrap' }, this.search), this.rail), this.stackRoot));
     this.listen('settings', () => this._refresh());
     this.listen('packages:changed', () => this._refresh());
+    this.listen('account:changed', () => this._refresh());
+    this.listen('account:stats', () => this._refresh());
+    this.every(1000, () => this._tickLive());
     this.onIntent(intent);
     if (!this.stack.depth) this.go(this.page);
   }
@@ -75,14 +82,35 @@ export default class SettingsApp extends App {
     const S = OS.settings, fn = this['p_' + id];
     return fn ? fn.call(this, S) : this.page_(h('div', { class: 'empty' }, 'Not found'));
   }
+  /** Live values (ping, token countdown) update in place once a second. */
+  _tickLive() {
+    const A = OS.services.account; if (!A) return;
+    this.root.querySelectorAll('[data-live="ping"]').forEach((e) => { e.textContent = A.online ? `${A.ping()} ms` : '—'; });
+    this.root.querySelectorAll('[data-live="expiry"]').forEach((e) => { const s = A.session; if (!s) return; const m = Math.max(0, Math.round((s.expiresAt - Date.now()) / 60000)); e.textContent = `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min · refreshes automatically`; });
+    this.root.querySelectorAll('[data-live="sync"]').forEach((e) => { e.textContent = A.lastSync ? `Last synced ${timeAgo(A.lastSync)}` : 'Not synced yet'; });
+  }
+  _connCard() {
+    const A = OS.services.account, st = A.status, r = A.region();
+    const label = { online: 'Online', offline: 'Offline mode', signedOut: 'Not signed in' }[st];
+    const sub = st === 'online' ? `Signed in as ${A.session.displayName} · Frontier Online (Epic Online Services)` : st === 'offline' ? 'Online services are switched off. Races, lobbies and cloud saves are paused.' : 'Sign in with an Epic Games or platform account to race online, sync your garage and earn rank.';
+    const svc = [['Sign-in', 'Auth + Connect'], ['Presence', 'Friends see you online'], ['Lobbies & matchmaking', 'Ranked and casual races'], ['Cloud save', 'Player Data Storage'], ['Stats & leaderboards', 'Rank, records'], ['Voice', 'Team radio (RTC)']];
+    return h('div', { class: `acc-conn ${st}` },
+      h('div', { class: 'acc-conn-top' }, h('span', { class: 'acc-conn-ic' }, icon(st === 'online' ? 'connection' : 'connectionOff', 40)),
+        h('div', { class: 'acc-conn-t' }, h('b', null, label), h('span', null, sub)),
+        st === 'signedOut' ? button('Sign in', { icon: 'person', onClick: () => this.go('profile') }) : h('div', { class: 'acc-ping' }, h('b', { dataset: { live: 'ping' } }, A.online ? `${A.ping()} ms` : '—'), h('span', null, `${r.name}${r.auto ? ' · auto' : ''}`))),
+      h('div', { class: 'acc-svcs' }, ...svc.map(([t, d], i) => h('div', { class: `acc-svc ${st === 'online' && !(i === 3 && !OS.settings.get('cloudSave')) ? 'up' : ''}` }, h('i'), h('div', null, h('b', null, t), h('span', null, d))))));
+  }
   p_network(S) {
-    const nets = [['Frontier-Pit-5G', 4, true], ['Arena Guest', 3, false], ['Garage_IoT', 2, true], ['Paddock-Media', 1, true]];
+    const A = OS.services.account;
+    const region = h('select', { class: 'field acc-select', onchange: (e) => this.set('region', e.target.value) }, ...REGIONS.map((r) => h('option', { value: r.id, selected: S.get('region') === r.id }, r.ping ? `${r.name} · ~${r.ping} ms` : r.name)));
     return this.page_(
-      section('Wireless', this.sw('Wi-Fi', 'wifi', S.get('wifi') ? 'Connected to Frontier-Pit-5G' : 'Off', 'wifi'),
-        S.get('wifi') ? h('div', { class: 'set-nets' }, ...nets.map(([n, bars, lock], i) => row({ icon: 'wifi', title: n, subtitle: i === 0 ? 'Connected · 866 Mbps' : lock ? 'Secured' : 'Open', trailing: i === 0 ? icon('check', 22) : lock ? icon('lock', 20) : null, onClick: i ? async () => { const pw = lock ? await OS.ui.prompt(`Connect to ${n}`, '', 'Password') : ''; if (pw !== null) OS.ui.toast(`Connecting to ${n}…`); } : null }))) : null),
-      section('Bluetooth', this.sw('Bluetooth', 'bluetooth', S.get('bluetooth') ? 'Visible as “Controlled Integrator”' : 'Off', 'bluetooth'),
-        S.get('bluetooth') ? row({ icon: 'headset', title: 'Team headset', subtitle: 'Connected · Comms audio', trailing: h('span', { class: 'set-batt' }, '86%') }) : null,
-        S.get('bluetooth') ? row({ icon: 'phone', title: 'Driver phone', subtitle: 'Paired' }) : null),
+      this._connCard(),
+      section('Online', this.sw('Online services', 'onlineServices', 'Turn off to drive offline. You stay signed in.', 'connection'),
+        this.sw('Appear offline', 'appearOffline', 'Friends won’t see you online (presence hidden)', 'eye'),
+        this.sw('Crossplay', 'crossplay', 'Race drivers on every platform', 'users'),
+        row({ icon: 'globe', title: 'Race server region', subtitle: 'Automatic picks the lowest ping', trailing: region })),
+      section('Cloud save', this.sw('Sync to the cloud', 'cloudSave', 'Garage, paint, layouts and settings follow your account', 'cloud'),
+        row({ icon: 'refresh', title: 'Sync now', subtitle: h('span', { dataset: { live: 'sync' } }, A.lastSync ? `Last synced ${timeAgo(A.lastSync)}` : 'Not synced yet'), onClick: () => { OS.ui.toast(A.syncNow() ? 'Synced to the cloud' : A.signedIn ? 'Cloud save is off or you are offline' : 'Sign in to use cloud save'); this._refresh(); } })),
       section('Location', this.sw('Use location', 'location', 'Navigation, proximity comms and nearby lobbies', 'location')),
       section('Mobile data', row({ icon: 'signal', title: 'Frontier Connect', subtitle: '5G · 18.2 GB used this month' })));
   }
@@ -213,11 +241,91 @@ export default class SettingsApp extends App {
       section('Interaction', this.sw('Large touch targets', 'largeTouch', 'Easier tapping while driving', 'target')),
       section('Motion', row({ icon: 'refresh', title: 'Animations', trailing: liveSetting(segmented([{ value: 'full', label: 'Full' }, { value: 'reduced', label: 'Reduced' }, { value: 'off', label: 'Off' }], S.get('animations'), (v) => this.set('animations', v)), 'animations') })));
   }
+  _copy(text, what) { navigator.clipboard?.writeText(text).catch(() => {}); OS.ui.toast(`${what} copied`); }
+  _miniBadge(rank, size = 120) {
+    const c = h('canvas', { class: 'acc-minibadge', style: { width: size + 'px', height: size + 'px' } });
+    requestAnimationFrame(() => { c._b = new RankBadge(c, { tier: rank.tier, progress: rank.progress, interactive: false, animate: false, yaw: -0.5, pitch: 0.42 }); });
+    return c;
+  }
   p_profile(S) {
+    const A = OS.services.account, s = A.session;
+    const nameRow = row({ icon: 'edit', title: 'Driver name', subtitle: `${S.get('driverName')} · shown in races and on the lock screen`, trailing: icon('forward', 22), onClick: async () => { const n = await OS.ui.prompt('Driver name', S.get('driverName')); if (n && n.trim()) this.set('driverName', n.trim().slice(0, 20)); this._refresh(); } });
+    const security = section('Security', this.sw('Lock screen on start', 'lockScreen', 'Show the lock screen when the vehicle starts', 'lock'));
+    if (!s) {
+      const methods = LOGIN_METHODS.filter((m) => !m.dev || S.get('developer'));
+      return this.page_(
+        h('div', { class: 'acc-hero' }, h('div', { class: 'acc-hero-ic' }, icon('connection', 54)),
+          h('div', null, h('h2', null, 'Sign in to Frontier Online'), h('p', null, 'Race online, keep your garage and paint in the cloud, and climb the ranks. Sign-in uses Epic Online Services; you can also use just your platform account.'),
+            h('div', { class: 'acc-guest' }, icon('info', 18), `Playing as guest “${S.get('driverName')}” · progress stays on this vehicle`))),
+        section('Sign-in method', ...methods.map((m) => {
+          const off = m.id === 'persistentAuth' && !A.hasRemembered;
+          return row({ icon: m.icon, title: h('span', { class: 'acc-mtitle' }, m.name, m.recommended ? h('em', null, 'Recommended') : null, off ? h('em', { class: 'off' }, 'Nothing remembered') : null),
+            subtitle: h('span', null, m.desc, h('code', { class: 'acc-api' }, m.api)), trailing: icon('forward', 22), cls: off ? 'acc-disabled' : '',
+            onClick: off ? () => OS.ui.toast('Sign in once with “Remember me” to use this') : () => signIn(m.id) });
+        })),
+        section('Profile', nameRow), security,
+        A.liveMode ? null : h('div', { class: 'set-sub acc-note' }, 'Demo mode: sign-in runs locally. Add an EOS client in Developer options → EOS configuration to use the live Epic sign-in page.'));
+    }
+    const M = LOGIN_METHODS.find((m) => m.id === s.method), st = A.stats();
+    const idRow = (t, v, ic) => row({ icon: ic, title: t, subtitle: h('code', { class: 'acc-id' }, v), trailing: icon('copy', 20), onClick: () => this._copy(v, t) });
     return this.page_(
-      h('div', { class: 'profile-card' }, avatar(S.get('driverName'), 110, 'var(--accent)'), h('div', null, h('h2', null, S.get('driverName')), h('div', { class: 'muted' }, `Level 42 · SR ${OS.services.match.state.rating}`), h('div', { class: 'dim' }, OS.services.vehicle.config.name))),
-      section('Profile', row({ icon: 'edit', title: 'Driver name', subtitle: S.get('driverName'), trailing: icon('forward', 22), onClick: async () => { const n = await OS.ui.prompt('Driver name', S.get('driverName')); if (n && n.trim()) this.set('driverName', n.trim().slice(0, 20)); this._refresh(); } })),
-      section('Security', this.sw('Lock screen on start', 'lockScreen', 'Show the lock screen when the vehicle starts', 'lock')));
+      h('div', { class: 'profile-card acc-card' }, avatar(s.displayName, 110, 'var(--accent)'),
+        h('div', { class: 'acc-card-main' }, h('h2', null, s.displayName),
+          h('div', { class: 'muted' }, s.epicId ? 'Epic Games account' : `${s.linked[0] || 'Platform'} account · Connect only`, ' · ', h('span', { class: `acc-state ${A.status}` }, { online: 'Online', offline: 'Offline', signedOut: '' }[A.status])),
+          h('div', { class: 'acc-rankline' }, h('b', null, st.rank.name), h('span', null, st.rank.next ? `${st.rank.toNext.toLocaleString()} XP to ${st.rank.next.name}` : 'Top rank'), button('Stats & rank', { variant: 'tonal', small: true, icon: 'trophy', onClick: () => this.go('stats') }))),
+        this._miniBadge(st.rank, 130)),
+      section('Epic login data',
+        s.epicId ? idRow('Epic Account ID', s.epicId, 'fingerprint') : row({ icon: 'fingerprint', title: 'Epic Account ID', subtitle: 'None · signed in with Connect only' }),
+        idRow('Product User ID', s.puid, 'user'),
+        s.email ? row({ icon: 'send', title: 'Email', subtitle: s.email }) : null,
+        row({ icon: 'globe', title: 'Country', subtitle: s.country }),
+        row({ icon: 'users', title: 'Linked accounts', subtitle: s.linked.length ? s.linked.join(', ') : 'None' })),
+      section('Session',
+        row({ icon: M?.icon || 'lock', title: 'Login method', subtitle: h('span', null, M?.name || s.method, h('code', { class: 'acc-api' }, M?.api || '')) }),
+        row({ icon: 'clock', title: 'Signed in', subtitle: `${timeAgo(s.signedInAt)}${s.refreshedAt ? ` · token refreshed ${timeAgo(s.refreshedAt)}` : ''}` }),
+        row({ icon: 'timer', title: 'Access token expires in', subtitle: h('span', { dataset: { live: 'expiry' } }, '…') }),
+        row({ icon: 'shield', title: 'Permissions', subtitle: s.scopes.join(' · ') }),
+        row({ icon: 'fingerprint', title: 'Remember this device', subtitle: 'Sign back in automatically (EOS_LCT_PersistentAuth)', trailing: toggle(!!s.remember, (v) => A.setRemember(v)) })),
+      section('Profile', nameRow),
+      security,
+      h('div', { class: 'acc-actions' },
+        button('Switch account', { variant: 'tonal', icon: 'users', onClick: async () => { A.signOut(); } }),
+        button('Sign out', { variant: 'tonal', icon: 'logout', onClick: async () => { if (await OS.ui.confirm('Sign out?', 'Online races, cloud save and rank sync stop until you sign in again.', 'Sign out')) A.signOut(); } }),
+        button('Sign out and forget this device', { variant: 'text', icon: 'trash', onClick: async () => { if (await OS.ui.confirm('Forget this device?', 'Signs out and deletes the remembered sign-in, so the next sign-in needs your Epic credentials.', 'Forget', true)) A.signOut({ forget: true }); } })));
+  }
+  p_stats(S) {
+    const A = OS.services.account, st = A.stats(), R = st.rank;
+    const canvas = h('canvas', { class: 'rk-canvas' });
+    let preview = null;
+    const name = h('h2', { class: 'rk-name' }), sub = h('div', { class: 'rk-sub' }), xpFill = h('i'), xpTxt = h('span'), back = h('button', { class: 'rk-back', onClick: () => show(null) }, icon('undo', 18), 'Back to my rank');
+    const ladder = h('div', { class: 'rk-ladder' });
+    const show = (tier) => {
+      preview = tier;
+      const t = tier ?? R.tier;
+      this._badge?.set({ tier: t, progress: tier == null ? R.progress : 0 });
+      name.textContent = RANKS[t].name;
+      sub.textContent = tier == null ? `Rank ${t} of ${RANKS.length - 1}${A.signedIn ? '' : ' · guest'}` : `Preview · from ${RANKS[t].xp.toLocaleString()} XP`;
+      xpFill.style.width = (tier == null ? R.progress * 100 : t / (RANKS.length - 1) * 100) + '%';
+      xpTxt.textContent = tier == null ? (R.next ? `${st.xp.toLocaleString()} XP · ${R.toNext.toLocaleString()} to ${R.next.name}` : `${st.xp.toLocaleString()} XP · top rank`) : `${RANKS[t].xp.toLocaleString()} XP`;
+      back.style.display = tier == null ? 'none' : '';
+      [...ladder.children].forEach((b, i) => { b.classList.toggle('on', i === t); b.classList.toggle('mine', i === R.tier); b.classList.toggle('done', i < R.tier); });
+    };
+    ladder.append(...RANKS.map((r, i) => h('button', { class: 'rk-step', title: `Preview ${r.name}`, onClick: () => show(i === R.tier && preview != null ? null : i) }, h('b', null, String(i)), h('span', null, r.name))));
+    requestAnimationFrame(() => { this._badge?.destroy(); this._badge = new RankBadge(canvas, { tier: R.tier, progress: R.progress }); show(null); });
+    const f = (n) => n.toLocaleString();
+    const lap = (t) => t >= 999 ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
+    const tiles = [['flag', 'Races', f(st.races)], ['trophy', 'Wins', f(st.wins)], ['star', 'Podiums', f(st.podiums)], ['chart', 'Win rate', `${(st.winRate * 100).toFixed(1)}%`], ['target', 'Poles', f(st.poles)], ['timer', 'Fastest laps', f(st.fastest)],
+      ['route', 'Distance', S.dist ? S.dist(st.km * 1000) : `${f(st.km)} km`], ['clock', 'Time driven', `${f(st.hours)} h`], ['gauge', 'Top speed', S.speed ? S.speed(st.topSpeed) : `${st.topSpeed} km/h`], ['shield', 'Safety rating', f(st.rating)], ['bolt', 'Best lap', lap(st.best)], ['fire', 'Win streak', f(st.streak)]];
+    return this.page_(
+      h('div', { class: 'rk-top' },
+        h('div', { class: 'rk-stage' }, canvas, h('div', { class: 'rk-hint' }, icon('refresh', 16), 'Drag to rotate · double-click to reset')),
+        h('div', { class: 'rk-info' },
+          h('div', { class: 'rk-kicker' }, A.signedIn ? `${A.session.displayName} · Frontier Online` : 'Guest driver'), name, sub,
+          h('div', { class: 'rk-xp' }, h('div', { class: 'rk-xpbar' }, xpFill), xpTxt), back,
+          h('div', { class: 'rk-k' }, 'Ranks · tap to preview the badge'), ladder,
+          A.signedIn ? null : h('div', { class: 'rk-cta' }, icon('info', 18), h('span', null, 'Sign in to sync your career and rank across vehicles.'), button('Sign in', { small: true, onClick: () => this.go('profile') })))),
+      section('Career', h('div', { class: 'rk-grid' }, ...tiles.map(([ic, t, v]) => h('div', { class: 'rk-tile' }, icon(ic, 22), h('b', null, v), h('span', null, t))))),
+      section('Recent races', ...(st.recent.length ? st.recent.map((r) => row({ icon: 'flag', title: `P${r.position} of ${r.of} · ${r.map}`, subtitle: `${r.mode} · best lap ${lap(r.bestLap)} · ${timeAgo(r.ts)}`, trailing: h('span', { class: `rk-delta ${r.delta >= 0 ? 'up' : 'down'}` }, `${r.delta >= 0 ? '+' : ''}${r.delta} SR`) })) : [h('div', { class: 'set-none' }, 'No races on this vehicle yet. Find a match in Game Center.')])));
   }
   p_system(S) {
     let taps = 0;
@@ -232,6 +340,14 @@ export default class SettingsApp extends App {
         row({ icon: 'store', title: 'App updates', subtitle: `${OS.packages.updates().length} available`, trailing: icon('forward', 22), onClick: () => OS.launch('store', { tab: 'updates' }) })),
       section('Reset', row({ icon: 'refresh', title: 'Reset settings', subtitle: 'Restore display, sound and style defaults', onClick: async () => { if (await OS.ui.confirm('Reset all settings?', 'Theme, fonts, units and other preferences will return to defaults.', 'Reset', true)) { OS.settings.reset(); this._refresh(); } } }),
         row({ icon: 'trash', title: 'Factory reset', subtitle: 'Erase all data, apps and layouts', cls: 'danger-row', onClick: async () => { if (await OS.ui.confirm('Factory reset?', 'Everything will be erased and the system will restart.', 'Erase everything', true)) { OS.storage.wipe(); location.reload(); } } })));
+  }
+  /** EOS client used for live web sign-in (empty client = demo mode). */
+  _eosRows() {
+    const A = OS.services.account, c = A.cfg;
+    const field = (k, label, ph) => row({ icon: 'code', title: label, subtitle: c[k] ? h('code', { class: 'acc-id' }, c[k]) : ph, trailing: icon('edit', 20), onClick: async () => { const v = await OS.ui.prompt(label, c[k] || '', ph); if (v !== null) { A.setConfig({ [k]: v.trim() }); this.go('dev'); } } });
+    return [row({ icon: 'info', title: A.liveMode ? 'Live sign-in' : 'Demo mode', subtitle: A.liveMode ? 'Epic Games account (web) opens the real Epic page' : 'Set a client ID and token endpoint to use the real Epic sign-in page' }),
+      field('productId', 'Product ID', 'From the Epic Developer Portal'), field('sandboxId', 'Sandbox ID', 'e.g. the Dev sandbox'), field('deploymentId', 'Deployment ID', 'Deployment for the sandbox'),
+      field('clientId', 'Client ID', 'Client with the “GameClient” policy'), field('redirectUri', 'Redirect URI', 'auth/epic-callback.html on this host'), field('tokenEndpoint', 'Token endpoint', 'Your backend: exchanges the code with the client secret')];
   }
   /** Fixed exchange rates (value of one coin in Credits) — editable here only. */
   _rateRows() {
@@ -252,6 +368,7 @@ export default class SettingsApp extends App {
       section('Rendering', row({ icon: 'chip', title: 'Renderer', subtitle: 'Takes effect after restart', trailing: liveSetting(segmented([{ value: 'auto', label: 'Auto' }, { value: 'canvas', label: 'Canvas2D' }], S.get('renderer'), (v) => this.set('renderer', v)), 'renderer') }),
         this.sw('Show FPS counter', 'showFps', null, 'gauge'), this.sw('Show layout bounds', 'layoutBounds', null, 'grid'), this.sw('Show touches', 'showTouches', null, 'target')),
       section('Animation', h('div', { class: 'set-pad' }, liveSetting(slider({ label: 'Animation scale', min: 0.5, max: 3, step: 0.5, value: S.get('animScale'), fmt: (v) => v + '×', onChange: (v) => this.set('animScale', v) }), 'animScale'))),
+      section('EOS configuration', ...this._eosRows()),
       section('Exchange rates', ...this._rateRows(),
         row({ icon: 'refresh', title: 'Restore default rates', subtitle: 'Back to the values built into the Exchange', onClick: () => { OS.services.wallet.resetPrices(); OS.ui.toast('Exchange rates restored'); this.go('dev'); } })),
       section('Simulation', row({ icon: 'flag', title: 'Trigger matchmaking', subtitle: 'Start a ranked search', onClick: () => OS.services.match.find('ranked') }),

@@ -286,6 +286,9 @@ textarea.field { height: auto; padding: 18px 22px; resize: none; line-height: 1.
 .pill-ic.speaking { color: var(--ok); }
 @keyframes blink { 50% { opacity: .25; } }
 .sb-right { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+.sb-ic { display: inline-flex; }
+.sb-ic.dim { opacity: .5; }
+.sb-conn.signedOut, .sb-conn.offline { opacity: .55; }
 .sb-notifs { display: flex; align-items: center; gap: 8px; margin-right: 10px; }
 .sb-notif { width: 20px !important; height: 20px !important; box-shadow: none; border-radius: 50% !important; filter: grayscale(1) brightness(1.6); opacity: .85; }
 .sb-more { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .7; }

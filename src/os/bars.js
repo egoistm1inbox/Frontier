@@ -18,7 +18,7 @@ export class StatusBar {
     window.addEventListener('pointerup', () => { if (y0 == null) return; y0 = null; if (dragged) OS.shade.release(dy); setTimeout(() => { dragged = false; }, 0); });
     this.pill.addEventListener('click', () => this._pillTap?.());
     const r = () => this.render();
-    ['settings', 'notifications:changed', 'match:update', 'nav:update', 'comms:update', 'vehicle:telemetry'].forEach((e) => OS.bus.on(e, r));
+    ['settings', 'notifications:changed', 'match:update', 'nav:update', 'comms:update', 'vehicle:telemetry', 'account:changed'].forEach((e) => OS.bus.on(e, r));
     setInterval(r, 1000);
     this.render();
   }
@@ -43,15 +43,16 @@ export class StatusBar {
       this.pill.append(h('span', { class: 'pill-sep' }), h('span', { class: 'pill-ic speaking', html: glyph('mic', 18) }), h('span', null, comms.speaking.name));
       if (!this._pillTap) this._pillTap = () => OS.launch('radio');
     }
-    const v = OS.services.vehicle?.telemetry;
+    const v = OS.services.vehicle?.telemetry, acc = OS.services.account;
     const notifs = OS.notifications.list.slice(0, 3).map((n) => appIcon(n.icon, 20, 'sb-notif'));
     const more = OS.notifications.list.length > 3 ? h('span', { class: 'sb-more' }) : null;
     clear(this.right).append(...[
       h('span', { class: 'sb-notifs' }, ...notifs, more),
       s.get('dnd') ? icon('bellOff', 22) : null,
       comms?.selfMuted ? icon('micOff', 22) : null,
-      s.get('bluetooth') ? icon('bluetooth', 22) : null,
-      s.get('wifi') ? icon('wifi', 22) : null,
+      // cloud save (only while signed in) and the online-services connection
+      acc?.signedIn && s.get('cloudSave') ? h('span', { class: `sb-ic ${acc.online ? '' : 'dim'}`, title: acc.online ? 'Cloud save on' : 'Cloud save paused (offline)', html: glyph(acc.online ? 'cloudCheck' : 'cloudOff', 22) }) : null,
+      acc ? h('span', { class: `sb-ic sb-conn ${acc.status}`, title: { online: `Connected · ${acc.session?.displayName}`, offline: 'Offline mode', signedOut: 'Not signed in' }[acc.status], html: glyph(acc.online ? 'connection' : 'connectionOff', 22) }) : null,
       icon('signal', 22),
       v ? h('span', { class: 'sb-batt' }, h('span', null, Math.round(v.charge) + '%'), icon('battery', 26)) : null].filter(Boolean));
   }

@@ -24,6 +24,7 @@ import { WalletService } from './services/wallet.js';
 import { VehicleStage } from './gfx/vehicleStage.js';
 import { Wallpaper } from './gfx/wallpaper.js';
 import { setRendererPreference, getGPU, gpuInfo } from './gfx/gpu.js';
+import { AccountService } from './services/account.js';
 
 const $ = (id) => document.getElementById(id);
 const bootBar = document.querySelector('#boot .boot-bar i');
@@ -68,6 +69,7 @@ async function boot() {
   OS.services.contacts = new ContactsService();
   OS.services.wallet = new WalletService();
   OS.services.lighting = new LightingService();
+  OS.services.account = new AccountService();
 
   step(65, 'Starting window manager…');
   OS.wm = new WindowManager($('layer'), $('ov-ui'));
