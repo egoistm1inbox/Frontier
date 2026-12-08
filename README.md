@@ -29,7 +29,7 @@ Keyboard: `Esc`/`Backspace` back · `Home` or `Alt+H` home · `F3` or `Alt+R` re
 
 Back (or an app closing itself) returns to the **App grid**; the Home button returns to the home screen.
 
-Nine apps are registered by default: Tune, Energy, Paint, Connect, Telemetry, Team Radio, Gallery, Marketplace and Settings. Games and the Magazines reader are added when you buy them in Marketplace.
+Eleven apps are registered by default: Tune, Energy, Paint, Connect, Lobby, Wallet, Telemetry, Team Radio, Gallery, Marketplace and Settings. Games and the Magazines reader are added when you buy them in Marketplace.
 
 | App | What it does |
 |---|---|
@@ -99,6 +99,39 @@ A browser-style social app (tab, back/forward/reload, address bar).
 5. **Session hand-off**: when the host starts, a countdown runs and the service emits `OS.bus 'online:session'` with `{ backend, lobby, level, mode, sessionId, server: { ip, port, region }, players }` (also `OS.services.online.onSession(fn)`). The game / level code takes over there; `online.endSession()` returns everyone to the lobby.
 
 The backend is simulated (players, lobbies, chat) until wired to real SDKs.
+
+## Lobby — lobbies + chat (`lobby/index.html`, hosted by `src/apps/lobby.js`)
+
+The full lobby app with chat. It came from the lobby reference page (`Frontier/Projects/Project-Networking/Reference/Lobby.html` on branch `arena/c72075b5-frontier`). That page is a copy of `app/lobby.html` from streamlinkinbox/Frontier; the linked branch no longer contains it.
+
+- **Browse:** filter by series, type, region, entry and access, plus a status filter; keyboard shortcuts (`/` search, `N` new, arrows + Enter).
+- **Create lobby.**
+- **Room:** the driver roster, lobby chat, voice with open mic or push-to-talk (hold `V`), the session card with its barcode, pit boxes, ready-up and the start countdown.
+- **Inside the OS:** it runs in an iframe with `?embed=1`. There is no tablet frame and the canvas widens to the window. The signed-in driver name, car and the **system accent colour** are passed in; the accent also updates live.
+- **Session hand-off:** when a session goes live, the page posts a message and the OS emits `online:session`.
+- **Standalone:** open `/lobby/` to see the original tablet view.
+- **Access from Connect:** Connect's Lobby page has a "Lobby + chat app" button.
+
+## Wallet — funds, membership card, daily rewards (`src/apps/finance.js`, `src/services/finance.js`, `src/services/xsolla.js`)
+
+The real-money wallet, kept separate from Exchange (Exchange only trades in-game coins).
+
+- **Funds (USD).** Tap *Add funds* and choose a pack ($1–$50) or another amount. Payment goes through **Xsolla Pay Station**. The SDK is not configured yet, so checkout opens a simulated sandbox Pay Station (test card, PayPal, Google/Apple Pay, EFT); nothing is charged. To go live, see the header of `src/services/xsolla.js`: a backend creates the tokens and confirms orders, then call `OS.services.xsolla.configure({...})`.
+- **Convert.** Funds go one way into Credits, Epiccoin, Pigment or Voltcoin. The rate is $1 = 1,000 CR, plus the card bonus.
+- **One membership card per player.** Each card is a one-time lifetime purchase. Upgrading charges only the difference (Aurum $1 → Iridium $5 = **$4**). Cards never downgrade, and you keep every lower card's unlocks.
+
+| Card | Tier | Price | Daily rewards | Conversion bonus | Unlocks |
+|---|---|---|---|---|---|
+| **Carbon** (carbon-fibre weave) | Free | $0 | ×1 | — | Daily rewards and free currency for everyone |
+| **Titanium** (brushed titanium) | Standard | $0.50 | ×1.5 | +5% | Car *Vanta GT·Ti*, level *Granite Pass*, member-only lobbies |
+| **Aurum** (grained gold) | Gold | $1.00 | ×2 | +10% | **Magazines in Marketplace**, car *Sovereign V12 Aurum*, level *Gilded Canyon* |
+| **Iridium** (gloss black, iridescent) | Platinum | $5.00 | ×3 | +20% | **Sneak peeks**, early access (*Inverted Reef*), car *Hyperion IR*, level *Aurora Ring*, priority matchmaking |
+
+- **Prices and gates.** Edit them in `TIERS` and `GATES`.
+- **Content locks.** Marketplace locks magazines below Aurum, showing a banner and a "card needed" dialog that opens Wallet. `market.buy` enforces it as well.
+- **Entitlements.** The game reads them from `finance.entitlements()`, or the `finance:card` event (car, level and feature IDs).
+- **Daily rewards.** One claim per day, and a 7-day streak grows the reward (day 7 adds Pigment and Voltcoin). The card multiplier applies, and missing a day restarts the streak.
+- **The app.** The card stands on a lit pedestal and tilts with the pointer; tap any card to preview it there. The Funds panel shows your coin balances. Tabs: Overview (daily reward, unlocks, content access), Cards, Rewards, Sneak peeks (blurred until Iridium), Activity.
 
 ## Energy — fuel type, fuel & charge (`src/apps/energy.js`, `src/services/energy.js`)
 

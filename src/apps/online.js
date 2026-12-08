@@ -339,7 +339,7 @@ export default class OnlineApp extends App {
     return {
       title: 'Lobby',
       desc: `${O.terms.many} on ${O.info.name} · ${O.region().name}. Pick a ${O.terms.one.toLowerCase()} and join, enter a 6-letter code from a friend, or create your own. Public ${O.terms.many.toLowerCase()} are open to everyone; friends-only and private ones need an invite or a password.`,
-      actions: [h('label', { class: 'cx-code' }, code, h('button', { onClick: () => this._joinCode(code.value) }, 'Join code')), this._hb(O.terms.create, () => this.nav({ page: 'create' }), 'plus')],
+      actions: [h('label', { class: 'cx-code' }, code, h('button', { onClick: () => this._joinCode(code.value) }, 'Join code')), this._hb(O.terms.create, () => this.nav({ page: 'create' }), 'plus'), this._hb('Lobby + chat app', () => OS.launch('lobby'), 'comment')],
       bar: [this._find(`Find a ${O.terms.one.toLowerCase()}, host or track…`, F.q, (v) => { F.q = v; this.url.value = this._urlFor(this.cur); this._list(); }), h('span', { class: 'cx-grow' }),
         this._sel(F.mode, [['all', 'All modes'], ...MODES.map((m) => [m.id, m.name])], (v) => { F.mode = v; this._list(); }),
         this._sel(F.level, [['all', 'All tracks'], ...LEVELS.map((l) => [l, l])], (v) => { F.level = v; this._list(); }),

@@ -12,6 +12,8 @@ import { ISSUES, TITLES, titleOf } from '../services/magazines.js';
 import { ICON_SHAPES, FONTS, WALLPAPERS, ACCENTS } from '../os/settings.js';
 import { PLAYERS } from '../services/people.js';
 import { magCover } from './shared/magcover.js';
+import { memberCard } from './shared/memberCard.js';
+import { usd } from '../services/finance.js';
 
 const REVIEW_TEXT = ['Exactly what I wanted for the waits between races.', 'Love the latest update, much snappier.', 'Great value for the Epiccoin.', 'Could use more content but solid overall.', 'Best purchase I have made on the platform.', 'Clean, quick and does exactly what it says.'];
 const WHATS_NEW = { radio: 'New Race Control channel, improved noise suppression and per-player volume.', telemetry: 'Tyre pressure brackets, heading tape and pitch/roll inclinometers.' };
@@ -63,6 +65,7 @@ export default class StoreApp extends App {
     this.reviews = this.storageGet('reviews', {});
     this.listen('packages:progress', (p) => this._progress(p));
     this.listen('packages:changed', () => this._rerender());
+    this.listen('finance:changed', (e) => { if (e.what === 'card' || e.what === 'reset') this._rerender(); });
     this.listen('market:changed', () => { this._credits(); this._rerender(); });
     this.listen('cockpit:changed', (e) => { if (e.key === 'theme') this._rerender(); });
     this.listen('settings', () => { if (this.tab === 'themes' || this.stack.top?.meta.item?.startsWith('th-')) this._rerender(); });
@@ -96,6 +99,7 @@ export default class StoreApp extends App {
   // ---- purchase / action buttons -------------------------------------------------
   async _buy(id) {
     const M = this.M, it = M.item(id), name = M.nameOf(id), kind = M.kind(id);
+    if (!M.cardAllows(id)) { this._needCard('magazines', name); return; }
     if (it.price > 0) {
       if (!M.canAfford(id)) { needCoins('EPC', it.price - M.credits, name); return; }
       const ok = await OS.ui.confirm(`Buy ${name}?`, `${cr(it.price)} will be taken from your balance of ${cr(M.credits)}.`, `Buy · ${cr(it.price)}`);
@@ -104,12 +108,26 @@ export default class StoreApp extends App {
     if (!M.buy(id)) return;
     OS.ui.toast({ game: `${name} is downloading to your apps`, magazine: `${name} added to Magazines`, theme: `${name} is ready — tap Apply`, livery: `${name} is now in Paint`, cluster: `${name} unlocked — choose it in Cockpit` }[kind]);
   }
+  /** Wallet card gate: explain which card is needed and offer to upgrade in Wallet. */
+  async _needCard(feature, name) {
+    const F = OS.services.finance, t = F.required(feature);
+    const cost = F.upgradeCost(t.id);
+    const body = h('div', { style: { display: 'flex', gap: '22px', alignItems: 'center' } }, memberCard(t.id, { width: 240, holder: OS.settings.get('driverName') || 'Driver', last4: F.last4, cls: 'mini' }),
+      h('div', { style: { fontSize: '18px', color: 'var(--text2)', lineHeight: 1.45 } }, `Magazines are for ${t.name} card holders and above. You have the ${F.tier.name} card.`, h('br'), h('b', { style: { color: 'var(--text)' } }, `${F.tier.rank ? 'Upgrade' : 'Get'} ${t.name} for ${usd(cost)}`), ' — one-time, in Wallet.'));
+    const v = await OS.ui.dialog({ title: `${t.name} card needed`, body, actions: [{ label: 'Not now', value: 0, variant: 'text' }, { label: `See ${t.name} in Wallet`, value: 1, variant: 'filled' }] });
+    if (v) OS.launch('finance', { upgrade: t.id });
+  }
   /** One action control for any item; wrapped so download progress can swap it in place. */
   _act(id, big) {
     const M = this.M, P = OS.packages, kind = M.kind(id), it = M.item(id);
     const wrap = h('div', { class: `st-act ${big ? 'big' : ''}`, dataset: { id } });
     const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
     const opts = (o = {}) => ({ small: !big, ...o });
+    if (!M.isOwned(id) && !M.cardAllows(id)) {
+      const t = OS.services.finance.required('magazines');
+      wrap.append(button(big ? `${t.name} card · ${cr(it.price)}` : t.name, opts({ variant: 'tonal', icon: 'lock', onClick: stop(() => this._needCard('magazines', M.nameOf(id))) })));
+      return wrap;
+    }
     if (!M.isOwned(id)) {
       const free = it.price === 0;
       wrap.append(button(free ? 'Get' : big ? `Buy · ${cr(it.price)}` : cr(it.price), opts({ variant: free ? 'tonal' : 'filled', onClick: stop(() => this._buy(id)) })));
@@ -212,7 +230,12 @@ export default class StoreApp extends App {
         h('span', { class: 'mk-mprice' }, M.isOwned(i.id) ? 'Owned' : i.price ? cr(i.price) : 'Free')));
   }
   _magsView() {
-    return h('div', { class: 'st-page' }, ...TITLES.map((t) => {
+    const F = OS.services.finance, gate = F && !F.allows('magazines') ? F.required('magazines') : null;
+    const ban = gate ? h('button', { class: 'st-cardgate', onClick: () => OS.launch('finance', { upgrade: gate.id }) },
+      memberCard(gate.id, { width: 150, holder: OS.settings.get('driverName') || 'Driver', last4: F.last4, cls: 'mini' }),
+      h('div', null, h('b', null, `Magazines are for ${gate.name} card holders`), h('span', null, `You have the ${F.tier.name} card. ${F.tier.rank ? 'Upgrade' : 'Get'} ${gate.name} once for ${usd(F.upgradeCost(gate.id))} in Wallet.`)),
+      icon('forward', 26)) : null;
+    return h('div', { class: 'st-page' }, ban, ...TITLES.map((t) => {
       const list = ISSUES.filter((i) => i.title === t.id);
       return h('section', { class: 'st-shelf' }, h('div', { class: 'mk-mag-h' }, h('b', { style: { color: t.mast, fontFamily: FONTS.find((f) => f.id === t.font)?.stack } }, t.name), h('span', null, t.about)),
         h('div', { class: 'mk-row' }, ...list.map((i) => this._magCard(i))));

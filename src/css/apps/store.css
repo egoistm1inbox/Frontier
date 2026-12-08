@@ -170,3 +170,9 @@
 .mk-cnote { display: flex; align-items: center; gap: 14px; padding: 16px 20px; margin-bottom: 18px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--edge); font-size: 17px; font-weight: 300; color: var(--text2); }
 .mk-cnote > span:not(.ic) { flex: 1; }
 .mk-cnote .ic { color: var(--accent); }
+
+/* Wallet card gate banner (Magazines need Aurum) */
+.st-cardgate { display: flex; align-items: center; gap: 24px; width: 100%; padding: 18px 24px; margin-bottom: 8px; border-radius: 26px; text-align: left; background: linear-gradient(100deg, rgba(231,184,74,.16), rgba(231,184,74,.03)); border: 1px solid rgba(231,184,74,.35); }
+.st-cardgate > div:not(.fc-card) { flex: 1; }
+.st-cardgate b { display: block; font-size: 22px; font-weight: 500; }
+.st-cardgate span { font-size: 16px; color: var(--text2); }

@@ -81,6 +81,7 @@ export class MarketService {
   buy(id) {
     const it = this.item(id), kind = this.kind(id);
     if (!it || this.owned.has(id)) return false;
+    if (!this.cardAllows(id)) return false;
     if (this.credits < it.price) return false;
     this.credits -= it.price; this.owned.add(id);
     this.history.unshift({ id, name: this.nameOf(id), price: it.price, ts: Date.now() });
@@ -92,6 +93,8 @@ export class MarketService {
     if (kind === 'magazine' && !OS.packages.isInstalled('newsstand')) OS.packages.install('newsstand');
     return true;
   }
+  /** Wallet membership gate: magazines need an Aurum card or higher (services/finance.js GATES). */
+  cardAllows(id) { const F = OS.services.finance; return !F || this.kind(id) !== 'magazine' || F.allows('magazines'); }
   /** Credits sent to another driver (Messages). */
   transfer(amount, label) {
     amount = Math.round(amount); if (!(amount > 0) || this.credits < amount) return false;
