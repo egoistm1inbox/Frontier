@@ -69,6 +69,8 @@ export class CarView {
   }
   setView(name) { const v = VIEWS[name]; if (!v) return; Object.assign(this.camT, v); if (Math.abs(this.camT.yaw - this.cam.yaw) > Math.PI) this.cam.yaw = this.camT.yaw + Math.sign(this.cam.yaw - this.camT.yaw) * (Math.abs(this.cam.yaw - this.camT.yaw) % (Math.PI * 2)); this.idleUntil = performance.now() + 6000; this.dirty = true; }
   setAutoRotate(on) { this.opts.autoRotate = on; }
+  /** Showroom turntable: spins continuously (rad/s) and picks up again as soon as the user lets go. */
+  setTurntable(on, speed = 0.35) { this.turntable = !!on; this.spin = speed; this.idleUntil = 0; this.dirty = true; }
 
   start() {
     if (this.running) return;
@@ -78,14 +80,15 @@ export class CarView {
       if (!this.running) return;
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       this.time += dt;
-      if (this.opts.autoRotate && now > this.idleUntil && !this._drag) { this.camT.yaw += dt * 0.18; }
+      if (this.turntable && !this._drag) { this.camT.yaw += dt * this.spin; this.cam.yaw += dt * this.spin; }
+      else if (this.opts.autoRotate && now > this.idleUntil && !this._drag) { this.camT.yaw += dt * 0.18; }
       let moving = false;
       for (const k of ['yaw', 'pitch', 'dist']) {
         const d = this.camT[k] - this.cam[k];
         if (Math.abs(d) > 1e-4) { this.cam[k] += d * Math.min(1, dt * 7); moving = true; } else this.cam[k] = this.camT[k];
       }
       const pulse = (this.mode === 'xray' || this.mode === 'ghost') && this.highlightMask && this.backend?.name === 'webgpu';
-      if (moving || this.dirty || pulse) this.render();
+      if (moving || this.dirty || pulse || (this.turntable && !this._drag)) this.render();
       this._raf = requestAnimationFrame(tick);
     };
     this._raf = requestAnimationFrame(tick);

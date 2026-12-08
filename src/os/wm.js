@@ -83,11 +83,14 @@ export class WindowManager {
     return win.animate([{ ...from, transformOrigin: '0 0' }, { transform: 'none', opacity: 1, borderRadius: '0px', transformOrigin: '0 0' }], { duration: d, easing: 'cubic-bezier(.2,.85,.25,1)' }).finished.catch(() => {});
   }
 
-  home() {
+  /** Leave the foreground app. The Home button lands on the home screen; Back or closing an app
+   *  (`{ grid: true }`) lands on the App grid, so the user is one tap from the next app. */
+  home({ grid = false } = {}) {
     if (this.mode === 'overview') this._exitOverview(false);
     const rec = this.fg ? this.running.get(this.fg) : null;
     this.fg = null; this.mode = 'home';
     OS.launcher?.setBehind(false);
+    if (grid && rec) OS.launcher?.openDrawer();   // opened first so the window can shrink into its grid icon
     this._emit();
     if (!rec) return;
     rec.app?._pause();
@@ -106,7 +109,7 @@ export class WindowManager {
     if (this.backHandlers.length) { const fn = this.backHandlers.pop(); fn(); return; }
     if (this.mode === 'overview') { this._exitOverview(true); return; }
     const app = this.foreground;
-    if (app) { if (!app.onBack()) this.home(); return; }
+    if (app) { if (!app.onBack()) this.home({ grid: true }); return; }
     OS.launcher?.onBack();
   }
 
@@ -115,7 +118,10 @@ export class WindowManager {
     rec.app?._destroy();
     rec.win.remove();
     this.running.delete(id);
-    if (this.fg === id) { this.fg = null; this.mode = this.mode === 'overview' ? 'overview' : 'home'; OS.launcher?.setBehind(this.mode === 'overview'); }
+    if (this.fg === id) {
+      this.fg = null; this.mode = this.mode === 'overview' ? 'overview' : 'home'; OS.launcher?.setBehind(this.mode === 'overview');
+      if (this.mode === 'home') OS.launcher?.openDrawer();   // an app that closes itself returns to the App grid
+    }
     if (this.mode === 'overview') this._layoutOverview();
     this._emit();
   }

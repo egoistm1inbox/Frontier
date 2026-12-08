@@ -27,12 +27,14 @@ Keyboard: `Esc`/`Backspace` back · `Home` or `Alt+H` home · `F3` or `Alt+R` re
 
 ## Apps
 
+Back (or an app closing itself) returns to the **App grid**; the Home button returns to the home screen.
+
 Seven apps are registered by default: Tune, Paint, Telemetry, Team Radio, Gallery, Marketplace and Settings. Games and the Magazines reader are added when you buy them in Marketplace.
 
 | App | What it does |
 |---|---|
 | **Tune** | The vehicle setup bench (formerly "Configurator"). Suspension, drivetrain, auto/manual gearbox with editable ratios, tyres, brakes, aero, engine. Live see-through 3D view: the body, glass and wheels turn semi-transparent and only the selected system is coloured (drivetrain green, tyres blue, suspension violet, gearbox yellow, brakes cyan, engine red); everything else is neutral metal. Read-only 3D callouts are pinned to the selected components (per corner for suspension, tyres and brakes) and follow the camera; the top view hides the tap-to-tune hint. A new **Overview** tab holds the performance dashboard: a dyno power curve with the power band, off-boost stretch and torque line, spec pills, and status cards with thin numerals. Every other section opens with a summary card of its key figures and the two scores it affects most. Presets |
-| **Paint** | Per-zone colour (body, roof, trim, rims, calipers, tint), finishes, liveries, **race numbers** (keypad entry, five typefaces, roundel/panel/no background, doors/bonnet/roof, size, number and background colours), undo/redo, a garage of saved designs, studio and night lighting. Liveries bought in the Marketplace appear as looks · Applying a respray costs **Pigment** per changed zone (premium finishes 1.5×; zones matching a livery you bought are included) |
+| **Paint** | Per-zone colour (body, roof, trim, rims, calipers, tint), finishes, liveries, **race numbers** (keypad entry, five typefaces, roundel/panel/no background, doors/bonnet/roof, size, number and background colours), undo/redo, a garage of saved designs, studio and night lighting. **Skin library** under the car: 14 factory skins plus your Marketplace liveries and garage looks, each drawn as a painted side-profile card; **drag a skin onto the car** (it previews live while you hover and applies on drop) or tap it. Tabs: All / Factory / Owned / Garage; the tray folds away. **Turntable** (0.5× / 1× / 2×) and **Full screen** viewing (Back exits full screen) · Applying a respray costs **Pigment** per changed zone (premium finishes 1.5×; zones matching a livery you bought are included) |
 | **Telemetry** | Top-view render of the real vehicle with temperature-tinted tyres and bracketed tyre pressures, speed numeral with a throttle/brake arc, speed, heading and RPM tapes, G-G plot, pitch and roll, test-drive mode |
 | **Gallery** | Albums (All, Favourites, Wallpapers, Garage, Imported), full-screen viewer with swipe and arrows, favourites, details, import from the device, vehicle renders, and **Set as wallpaper** with a live preview (home, lock or both) |
 | **Team Radio** | Voice comms between players: channels, roster, PTT/voice/open-mic, per-member volume and mute, quick callouts, mic test |

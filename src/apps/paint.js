@@ -8,6 +8,7 @@ import { NUMBER_FONTS, NUMBER_SPOTS, NUMBER_PLATES } from '../gfx/decals.js';
 import { hexToRgb, rgbToHex, hsvToRgb, rgbToHsv, clamp } from '../gfx/math.js';
 import { needCoins } from './shared/coins.js';
 import { coinSvg, fmt } from '../services/wallet.js';
+import { FACTORY_SKINS, skinArt, sameSkin } from './shared/skins.js';
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const ZONES = [
@@ -30,14 +31,8 @@ const LIVERIES = [
   { value: 'none', label: 'None' }, { value: 'twin', label: 'Twin stripe' }, { value: 'center', label: 'Centre stripe' },
   { value: 'side', label: 'Side stripe' }, { value: 'twotone', label: 'Two-tone' }, { value: 'fade', label: 'Fade' },
 ];
-const LOOKS = [
-  { name: 'Mirage', paint: { body: { color: '#f2efe8', finish: 'pearl' }, roof: { color: '#111', finish: 'gloss' }, accent: { color: '#16181b', finish: 'carbon' }, rims: { color: '#c8a46b', finish: 'metallic' }, calipers: { color: '#ff6a13', finish: 'gloss' }, livery: { type: 'twin', color: '#ff6a13', width: 0.14, offset: 0 } } },
-  { name: 'Midnight', paint: { body: { color: '#0d1430', finish: 'metallic' }, roof: { color: '#0d1430', finish: 'metallic' }, accent: { color: '#16181b', finish: 'carbon' }, rims: { color: '#111', finish: 'satin' }, calipers: { color: '#3fc8ff', finish: 'gloss' }, livery: { type: 'none', color: '#3fc8ff', width: 0.2, offset: 0 } } },
-  { name: 'Toxic', paint: { body: { color: '#c6f432', finish: 'gloss' }, roof: { color: '#0a0b0d', finish: 'gloss' }, accent: { color: '#0a0b0d', finish: 'matte' }, rims: { color: '#0a0b0d', finish: 'matte' }, calipers: { color: '#c6f432', finish: 'gloss' }, livery: { type: 'side', color: '#0a0b0d', width: 0.2, offset: 0 } } },
-  { name: 'Stealth', paint: { body: { color: '#2a2d32', finish: 'matte' }, roof: { color: '#2a2d32', finish: 'matte' }, accent: { color: '#16181b', finish: 'carbon' }, rims: { color: '#16181b', finish: 'satin' }, calipers: { color: '#ff2d46', finish: 'gloss' }, livery: { type: 'none', color: '#fff', width: 0.2, offset: 0 } } },
-  { name: 'Heritage', paint: { body: { color: '#1a7dff', finish: 'gloss' }, roof: { color: '#1a7dff', finish: 'gloss' }, accent: { color: '#f4f5f7', finish: 'gloss' }, rims: { color: '#c9ced6', finish: 'chrome' }, calipers: { color: '#ffe14a', finish: 'gloss' }, livery: { type: 'twin', color: '#f4f5f7', width: 0.12, offset: 0 } } },
-  { name: 'Sunburst', paint: { body: { color: '#ff6a13', finish: 'pearl' }, roof: { color: '#111', finish: 'gloss' }, accent: { color: '#111', finish: 'carbon' }, rims: { color: '#111', finish: 'gloss' }, calipers: { color: '#111', finish: 'gloss' }, livery: { type: 'fade', color: '#ff2d46', width: 0.3, offset: 0 } } },
-];
+const LOOKS = FACTORY_SKINS;
+const SPEEDS = [{ v: 0.18, label: '0.5×' }, { v: 0.35, label: '1×' }, { v: 0.8, label: '2×' }];
 
 /** HSV colour picker with saturation/value pad, hue strip, hex field. */
 function colorPicker(initial, onInput) {
@@ -87,14 +82,21 @@ export default class PaintApp extends App {
     this.bar.showBack(true);
 
     this.canvas = h('canvas', { class: 'pt-canvas' });
-    this.view = new CarView(this.canvas, { mode: 'solid', autoRotate: true, view: 'three', maxDpr: 1.5 });
+    this.view = new CarView(this.canvas, { mode: 'solid', autoRotate: false, view: 'three', maxDpr: 1.5 });
     this.viewSeg = segmented([{ value: 'three', label: '3/4' }, { value: 'side', label: 'Side' }, { value: 'front', label: 'Front' }, { value: 'rear', label: 'Rear' }, { value: 'top', label: 'Top' }], 'three', (v) => this.view.setView(v), 'pt-views');
     this.studio = segmented([{ value: 'studio', label: 'Studio', icon: 'sun' }, { value: 'night', label: 'Night', icon: 'moon' }], 'studio', (v) => this._env(v));
     this.zoneTag = h('div', { class: 'pt-zonetag' });
     this.costEl = h('div', { class: 'pt-cost' });
-    const viewer = h('div', { class: 'pt-viewer' }, this.canvas, h('div', { class: 'pt-vtop' }, this.studio, this.viewSeg), this.zoneTag, this.looksEl = h('div', { class: 'pt-looks' }));
-    this._renderLooks();
-    this.listen('market:changed', () => this._renderLooks());
+    // viewer tools: turntable (with speed) and full screen
+    this.spinBtn = h('button', { class: 'pt-tool', title: 'Turntable', onClick: () => this._turntable(!this.spinOn) }, icon('turntable', 22), h('span', null, 'Turntable'));
+    this.speedBtn = h('button', { class: 'pt-tool pt-speed', title: 'Turntable speed', onClick: () => this._turntable(true, (this.speedI + 1) % SPEEDS.length) });
+    this.fullBtn = h('button', { class: 'pt-tool', title: 'Full screen', onClick: () => this._fullscreen(!this.full) }, icon('fullscreen', 22), h('span', null, 'Full screen'));
+    this.tools = h('div', { class: 'pt-tools' }, this.spinBtn, this.speedBtn, this.fullBtn);
+    this.dropHint = h('div', { class: 'pt-drophint' }, icon('brush', 26), h('span', null, 'Drop on the car to apply'));
+    this.viewer = h('div', { class: 'pt-viewer' }, this.canvas, h('div', { class: 'pt-vtop' }, this.studio, this.viewSeg), this.zoneTag, this.tools, this.dropHint, this._skinTray());
+    const viewer = this.viewer;
+    this.listen('market:changed', () => this._renderSkins());
+    this.listen('vehicle:garage', () => this._renderSkins());
     this.listen('wallet:changed', () => this.applyBtn && this._foot());
     if (intent?.look) setTimeout(() => this.onIntent(intent), 300);
 
@@ -110,17 +112,157 @@ export default class PaintApp extends App {
     this._env('studio');
     this._refreshCar();
     this.setZone('body');
+    this.speedI = this.storageGet('spinSpeed', 1);
+    this._turntable(this.storageGet('turntable', false), this.speedI);
   }
-  onResume() { this.view.start(); }
+  onResume() { this._leaving = false; this.view.start(); }
   onPause() { this.view.stop(); }
-  onDestroy() { this.ro?.disconnect(); this.view.destroy(); }
+  onDestroy() { this.ro?.disconnect(); this._rmFullBack?.(); this.view.destroy(); }
   _looks() { return [...LOOKS, ...(OS.services.market?.ownedLiveries() || []).map((l) => ({ name: l.name, paint: l.paint, bought: true, id: l.id }))]; }
-  _applyLook(l) { this.commit(() => { this.draft = { ...clone(DEFAULT_PAINT), ...clone(l.paint), number: clone(l.paint.number || this.draft.number || DEFAULT_PAINT.number) }; }, `Applied look “${l.name}”`); }
-  _renderLooks() {
-    if (!this.looksEl) return;
-    clear(this.looksEl).append(...this._looks().map((l) => h('button', { class: `pt-look ${l.bought ? 'bought' : ''}`, onClick: () => this._applyLook(l) },
-      h('i', { style: { background: l.paint.body.color, borderColor: l.paint.livery.type !== 'none' ? l.paint.livery.color : l.paint.calipers.color } }), l.name)),
-      h('button', { class: 'pt-look more', onClick: () => OS.launch('store', { tab: 'liveries' }) }, icon('plus', 20), 'More'));
+  _applyLook(l) { this.commit(() => { this.draft = { ...clone(DEFAULT_PAINT), ...clone(l.paint), number: clone(l.paint.number || this.draft.number || DEFAULT_PAINT.number), glass: clone(l.paint.glass || this.draft.glass || DEFAULT_PAINT.glass) }; }, `Applied look “${l.name}”`); }
+  // ---- skin library: drag a skin onto the car (or tap it) to paint it ----
+  _skinTray() {
+    this.skinTab = this.storageGet('skinTab', 'all');
+    this.trayOpen = this.storageGet('trayOpen', true);
+    this.skinTabs = segmented([{ value: 'all', label: 'All' }, { value: 'factory', label: 'Factory' }, { value: 'owned', label: 'Owned' }, { value: 'garage', label: 'Garage' }], this.skinTab, (v) => { this.skinTab = v; this.storageSet('skinTab', v); this._renderSkins(); }, 'pt-skintabs');
+    this.trayBtn = h('button', { class: 'pt-traytoggle', title: 'Show or hide the skin library', onClick: () => this._setTray(!this.trayOpen) }, icon('chevDown', 22));
+    this.skinRow = h('div', { class: 'pt-skinrow' });
+    this.tray = h('div', { class: 'pt-tray' },
+      h('div', { class: 'pt-trayhead' }, h('div', { class: 'pt-traytitle', onClick: () => !this.trayOpen && this._setTray(true) }, icon('palette', 22), h('b', null, 'Skin library'), this.skinCount = h('span', { class: 'pt-skincount' })),
+        this.skinTabs, h('span', { class: 'pt-trayhint' }, icon('brush', 16), 'Drag a skin onto the car'), this.trayBtn),
+      this.skinRow);
+    this._setTray(this.trayOpen, true);
+    this._renderSkins();
+    return this.tray;
+  }
+  _setTray(open, quiet) {
+    this.trayOpen = open; this.tray.classList.toggle('closed', !open); this.viewer?.classList.toggle('tray-closed', !open);
+    if (!quiet) this.storageSet('trayOpen', open);
+  }
+  _skins() {
+    const owned = (OS.services.market?.ownedLiveries() || []).map((l) => ({ name: l.name, paint: l.paint, kind: 'owned', id: l.id }));
+    const garage = (this.V.garage || []).map((g, i) => ({ name: g.name, paint: g.paint, kind: 'garage', id: 'g' + i, ts: g.ts }));
+    const factory = LOOKS.map((l) => ({ ...l, kind: 'factory' }));
+    return { all: [...factory, ...owned, ...garage], factory, owned, garage }[this.skinTab] || factory;
+  }
+  _renderSkins() {
+    if (!this.skinRow) return;
+    const list = this._skins(), sc = this.skinRow.scrollLeft;
+    this.skinCount.textContent = String(list.length);
+    const tag = { owned: 'Owned', garage: 'Garage', factory: '' };
+    clear(this.skinRow).append(...list.map((sk) => {
+      const card = h('div', { class: `pt-skin k-${sk.kind} ${sameSkin(sk.paint, this.draft) ? 'on' : ''}`, title: `${sk.name}: drag onto the car` },
+        h('div', { class: 'pt-skinart', html: skinArt(sk.paint, { glass: this.draft.glass?.color }) }),
+        h('div', { class: 'pt-skinmeta' }, h('b', null, sk.name), h('span', null, [FIN_LABEL[sk.paint.body?.finish], tag[sk.kind]].filter(Boolean).join(' · '))),
+        h('i', { class: 'pt-skindot', style: { background: sk.paint.body?.color } }));
+      this._bindSkinDrag(card, sk);
+      return card;
+    }),
+    list.length ? null : h('div', { class: 'pt-skinempty' }, icon(this.skinTab === 'garage' ? 'folder' : 'store', 30),
+      h('span', null, this.skinTab === 'garage' ? 'Save a look to the garage and it shows up here as a skin.' : 'Liveries you buy in the Marketplace show up here.')),
+    h('button', { class: 'pt-skin pt-skinmore', onClick: () => OS.launch('store', { tab: 'liveries' }) }, icon('plus', 30), h('span', null, 'More skins')));
+    this.skinRow.scrollLeft = sc;
+  }
+  _markSkins() { if (this.skinRow) [...this.skinRow.querySelectorAll('.pt-skin:not(.pt-skinmore)')].forEach((el, i) => el.classList.toggle('on', sameSkin(this._skins()[i]?.paint, this.draft))); }
+  /** Pointer drag (works with mouse and touch inside the scaled stage): sideways scrolls the row, a pull
+   *  towards the car lifts the skin; hovering it over the car previews it live, dropping it applies it. */
+  _bindSkinDrag(card, sk) {
+    let st = null;
+    card.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return;
+      st = { x: e.clientX, y: e.clientY, sl: this.skinRow.scrollLeft, mode: null };
+      card.setPointerCapture(e.pointerId);
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (!st) return;
+      const k = OS.scale || 1, dx = (e.clientX - st.x) / k, dy = (e.clientY - st.y) / k;
+      if (!st.mode && Math.hypot(dx, dy) > 10) st.mode = Math.abs(dx) > Math.abs(dy) * 1.4 ? 'scroll' : 'drag';
+      if (st.mode === 'scroll') this.skinRow.scrollLeft = st.sl - dx;
+      else if (st.mode === 'drag') { if (!this._drag) this._dragStart(card, sk, e); this._dragMove(e); }
+    });
+    const end = (e, cancel) => {
+      if (!st) return;
+      const mode = st.mode; st = null;
+      if (mode === 'drag') this._dragEnd(e, cancel);
+      else if (!mode && !cancel) { this._applyLook(sk); this._splash(null, sk.paint.body.color); }
+    };
+    card.addEventListener('pointerup', (e) => end(e, false));
+    card.addEventListener('pointercancel', (e) => end(e, true));
+  }
+  _local(e) { const r = this.viewer.getBoundingClientRect(), k = r.width / this.viewer.offsetWidth || 1; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
+  _dragStart(card, sk, e) {
+    const art = card.querySelector('.pt-skinart').cloneNode(true);
+    this._drag = { sk, card, over: false, pre: clone(this.draft), t: 0, ghost: h('div', { class: 'pt-ghost' }, art, h('b', null, sk.name)) };
+    card.classList.add('lifted'); this.viewer.classList.add('pt-dragging'); this.viewer.append(this._drag.ghost);
+    this._wasSpin = this.spinOn; this.view.setTurntable(false);
+    OS.audio?.uiSound?.('toggle');
+  }
+  _overCar(e) {
+    const r = this.canvas.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return false;
+    if (this.tray.contains(document.elementFromPoint(e.clientX, e.clientY))) return false;
+    const part = this.view.mesh ? this.view.pick(e.clientX, e.clientY) : -1;
+    if (part >= 0) return true;
+    if (this.view.mesh) return false;
+    const nx = (e.clientX - r.left) / r.width - 0.5, ny = (e.clientY - r.top) / r.height - 0.5;   // no mesh yet: the car fills the middle
+    return nx * nx / 0.12 + ny * ny / 0.05 < 1;
+  }
+  _dragMove(e) {
+    const D = this._drag; if (!D) return;
+    const [x, y] = this._local(e);
+    D.ghost.style.transform = `translate(${x}px, ${y}px) translate(-50%, -60%) rotate(${D.over ? 0 : -4}deg) scale(${D.over ? 1.08 : 1})`;
+    const now = performance.now(); if (now - D.t < 70) return; D.t = now;   // picking walks the mesh: throttle it
+    const over = this._overCar(e);
+    if (over === D.over) return;
+    D.over = over;
+    this.viewer.classList.toggle('pt-drop-on', over); D.ghost.classList.toggle('over', over);
+    // live preview on the car while hovering, restored if the skin is pulled away again
+    this.draft = over ? { ...clone(D.pre), ...clone(D.sk.paint), number: clone(D.pre.number || DEFAULT_PAINT.number), glass: clone(D.sk.paint.glass || D.pre.glass) } : clone(D.pre);
+    this.view.setCar(this.V.geo(), this.draft);
+  }
+  _dragEnd(e, cancel) {
+    const D = this._drag; if (!D) return;
+    this._drag = null;
+    const over = !cancel && (D.over || this._overCar(e));
+    this.draft = clone(D.pre);
+    this.viewer.classList.remove('pt-dragging', 'pt-drop-on'); D.card.classList.remove('lifted');
+    if (over) {
+      D.ghost.classList.add('drop'); setTimeout(() => D.ghost.remove(), 260);
+      this._applyLook(D.sk); this._splash(this._local(e), D.sk.paint.body.color);
+    } else {
+      // fly back to the card it came from
+      const r = D.card.getBoundingClientRect(), v = this.viewer.getBoundingClientRect(), k = v.width / this.viewer.offsetWidth || 1;
+      D.ghost.classList.add('back');
+      D.ghost.style.transform = `translate(${(r.left + r.width / 2 - v.left) / k}px, ${(r.top + r.height / 2 - v.top) / k}px) translate(-50%, -50%) scale(.6)`;
+      setTimeout(() => D.ghost.remove(), 300);
+      this._refreshCar();
+    }
+    if (this._wasSpin) this.view.setTurntable(true, SPEEDS[this.speedI].v);
+  }
+  /** A burst of paint where the skin landed. */
+  _splash(at, color) {
+    const r = this.canvas.getBoundingClientRect(), v = this.viewer.getBoundingClientRect(), k = v.width / this.viewer.offsetWidth || 1;
+    const [x, y] = at || [(r.left + r.width / 2 - v.left) / k, (r.top + r.height * 0.52 - v.top) / k];
+    const s = h('div', { class: 'pt-splash', style: { left: x + 'px', top: y + 'px', '--c': color } });
+    this.viewer.append(s); setTimeout(() => s.remove(), 900);
+    OS.audio?.uiSound?.('unlock');
+  }
+  // ---- viewer modes ----
+  _turntable(on, speedI = this.speedI ?? 1) {
+    this.spinOn = !!on; this.speedI = speedI;
+    this.view.setTurntable(this.spinOn, SPEEDS[speedI].v);
+    this.spinBtn.classList.toggle('on', this.spinOn); this.speedBtn.textContent = SPEEDS[speedI].label;
+    this.speedBtn.classList.toggle('show', this.spinOn);
+    this.storageSet('turntable', this.spinOn); this.storageSet('spinSpeed', speedI);
+  }
+  _fullscreen(on) {
+    if (on === !!this.full) return;
+    this.full = on; this.root.classList.toggle('pt-full', on);
+    clear(this.fullBtn).append(icon(on ? 'fullscreenExit' : 'fullscreen', 22), h('span', null, on ? 'Exit full screen' : 'Full screen'));
+    if (on) {
+      this._rmFullBack = OS.wm.pushBackHandler(() => { this._rmFullBack = null; this._fullscreen(false); });
+    } else if (this._rmFullBack) { const f = this._rmFullBack; this._rmFullBack = null; f(); }
+    this.view.dirty = true;
   }
   onIntent(intent) {
     const id = intent?.look; if (!id) return;
@@ -131,6 +273,7 @@ export default class PaintApp extends App {
     OS.ui.dialog({ title: 'Leave the paint booth?', message: 'Your new paint hasn’t been applied to the car yet.', actions: [{ label: 'Cancel', value: 'c' }, { label: 'Discard', value: 'd', variant: 'text' }, { label: 'Apply', value: 'a', variant: 'filled' }] }).then((v) => {
       if (v === 'c' || v == null) return;
       if (v === 'a') this.apply();
+      else { this.draft = clone(this.V.paint); this.hist = [clone(this.draft)]; this.hi = 0; this._refreshCar(); this._renderEditor(); this._markSkins(); }   // discard really discards
       this._leaving = true; OS.wm.back();
     });
     return true;
@@ -147,11 +290,11 @@ export default class PaintApp extends App {
     fn?.();
     if (JSON.stringify(this.hist[this.hi]) === JSON.stringify(this.draft)) { this._refreshCar(); return; }
     this.hist = this.hist.slice(0, this.hi + 1); this.hist.push(clone(this.draft)); if (this.hist.length > 60) this.hist.shift(); this.hi = this.hist.length - 1;
-    this._refreshCar(); this._renderEditor();
+    this._refreshCar(); this._renderEditor(); this._markSkins();
     if (msg) OS.ui.toast(msg);
   }
-  undo() { if (this.hi <= 0) return; this.hi--; this.draft = clone(this.hist[this.hi]); this._refreshCar(); this._renderEditor(); }
-  redo() { if (this.hi >= this.hist.length - 1) return; this.hi++; this.draft = clone(this.hist[this.hi]); this._refreshCar(); this._renderEditor(); }
+  undo() { if (this.hi <= 0) return; this.hi--; this.draft = clone(this.hist[this.hi]); this._refreshCar(); this._renderEditor(); this._markSkins(); }
+  redo() { if (this.hi >= this.hist.length - 1) return; this.hi++; this.draft = clone(this.hist[this.hi]); this._refreshCar(); this._renderEditor(); this._markSkins(); }
   _foot() {
     this.undoBtn.disabled = this.hi <= 0; this.redoBtn.disabled = this.hi >= this.hist.length - 1;
     const d = this._dirty(); this.applyBtn.disabled = !d; this.revertBtn.disabled = !d;
