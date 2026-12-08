@@ -100,6 +100,15 @@ A browser-style social app (tab, back/forward/reload, address bar).
 
 The backend is simulated (players, lobbies, chat) until wired to real SDKs.
 
+## Connect → Home — race hub
+
+Connect's **Home** page is a race hub rather than a social feed:
+
+- **Hero (accent colour):** your rank emblem, large and drag-to-spin; a greeting and your name; your rank, XP and SR; an XP bar to the next rank; tiles for season races, wins, podiums and win rate; and *Find a lobby* / *Create lobby* buttons.
+- **Jump in:** three open lobbies, with lobbies your friends are in shown first. Each card shows the track art, mode, access, how full the grid is, which friends are there, and *Join*.
+- **Activity:** a one-line composer and a compact list of hosting, personal-best, rank-up and text posts, with likes and *Join* on hosting posts.
+- **Right column:** your lobby (if you're in one), friends online with *Join* / *Invite*, and regional standings (top 5 plus your row).
+
 ## Connect → Lobby — lobbies + chat (`lobby/index.html`, shown by `src/apps/online.js`)
 
 Connect's **Lobby** section is the full lobby + chat page. It came from the lobby reference page (`Frontier/Projects/Project-Networking/Reference/Lobby.html` on branch `arena/c72075b5-frontier`), which is a copy of `app/lobby.html` from streamlinkinbox/Frontier.

@@ -84,7 +84,7 @@ export class OnlineService {
       ...this.lobbies.slice(0, 3).map((L, i) => ({ id: 'f' + i, type: 'host', who: L.members[0], lobbyId: L.id, ts: now - (i + 1) * 260000, likes: 3 + i * 4, comments: i })),
       { id: 'f10', type: 'record', who: this.friends[2], text: 'New personal best on Highland Pass', lap: '1:02.341', ts: now - 1900000, likes: 24, comments: 6 },
       { id: 'f11', type: 'rank', who: this.friends[5], tier: 6, ts: now - 5400000, likes: 51, comments: 12 },
-      { id: 'f12', type: 'text', who: this.friends[1], text: 'Anyone up for a clean ranked lobby tonight? Region Africa South, no rammers 🙏', ts: now - 7200000, likes: 9, comments: 4 },
+      { id: 'f12', type: 'text', who: this.friends[1], text: 'Anyone up for a clean ranked lobby tonight? Region Africa South, no rammers.', ts: now - 7200000, likes: 9, comments: 4 },
       { id: 'f13', type: 'record', who: this.friends[11], text: 'Fastest lap in the Inverted Reef time trial', lap: '0:58.902', ts: now - 10800000, likes: 88, comments: 19 },
       { id: 'f14', type: 'rank', who: this.friends[3], tier: 3, ts: now - 15000000, likes: 17, comments: 2 },
     ];
