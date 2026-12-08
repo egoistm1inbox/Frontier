@@ -1,8 +1,10 @@
-// Frontier Online — a browser-style social app for multiplayer. Pick a server backend (Epic Online Services,
+// Connect — a browser-style social app for multiplayer. Pick a server backend (Epic Online Services,
 // Photon Cloud, Amazon GameLift or a dedicated server), sign in on that provider's login page, then use the social
 // site: a feed of friends' races, lobby / room / game-session search, create your own, join, ready up, chat, invite,
 // and start. When a session goes live the service emits OS.bus 'online:session'; the game/level takes over there.
-// C++ port: OnlineActivity — BrowserChrome(history, url) + LoginPage(backend) + SocialShell(Feed, LobbyBrowser,
+// The site uses the theme accent for its hero header (pill nav, big page title, description, actions, filters) over
+// dark tables — Lobby (grouped by mode, Join / Leave, Public / Friends / Private) and Leaderboard.
+// C++ port: ConnectActivity — BrowserChrome(history, url) + LoginPage(backend) + SiteShell(Home, Lobby, Leaderboard,
 // CreateLobby, LobbyRoom, Friends, Profile) over OnlineService.
 import { OS } from '../os/system.js';
 import { App, useCss } from '../os/app.js';
@@ -13,7 +15,7 @@ import { RANKS, CONNECT_PLATFORMS } from '../services/account.js';
 import { RankEmblem } from '../gfx/rankEmblem.js';
 import { XpMeter } from '../gfx/rankBadge.js';
 
-const SITE = 'online.frontier.gg';
+const SITE = 'connect.frontier.gg';
 const ART = { 'Inverted Reef': ['#2fd3c8', '#06243a'], 'Desert Run': ['#e8a640', '#3a1c08'], 'Neon Docks': ['#a46bff', '#0b1a4a'], 'Highland Pass': ['#3cf5a6', '#123a2a'], 'Metro Circuit': ['#3fa9ff', '#10203a'], 'Coastal Sprint': ['#3fc8ff', '#0a3048'] };
 const art = (lv) => { const [a, b] = ART[lv] || ['#888', '#222']; return `radial-gradient(120% 140% at 85% 0%, ${a}cc, transparent 60%), linear-gradient(160deg, ${b}, #0b0c10)`; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -25,11 +27,11 @@ export default class OnlineApp extends App {
   onCreate(intent) {
     useCss('online');
     this.O = OS.services.online; this.A = OS.services.account;
-    this.hist = []; this.hi = -1; this.gfx = []; this.filters = { q: '', mode: 'all', level: 'all', space: false, friends: false, crossplay: false };
+    this.hist = []; this.hi = -1; this.gfx = []; this.filters = { q: '', mode: 'all', level: 'all', privacy: 'all', space: false, friends: false, crossplay: false };
     this.draft = { name: '', mode: 'ranked', level: LEVELS[0], max: 12, privacy: 'public', password: '', ranked: true, crossplay: true, voice: true, jip: false };
 
     // browser chrome
-    this.tabTitle = h('span', { class: 'ob-tab-t' }, 'Frontier Online'); this.tabFav = h('span', { class: 'ob-fav' });
+    this.tabTitle = h('span', { class: 'ob-tab-t' }, 'Connect'); this.tabFav = h('span', { class: 'ob-fav' });
     this.btnBack = h('button', { class: 'ob-nb', title: 'Back', onClick: () => this.back() }, icon('back', 24));
     this.btnFwd = h('button', { class: 'ob-nb', title: 'Forward', onClick: () => this.fwd() }, icon('forward', 24));
     this.btnReload = h('button', { class: 'ob-nb', title: 'Reload', onClick: () => this.reload() }, icon('refresh', 22));
@@ -77,27 +79,29 @@ export default class OnlineApp extends App {
   go(text) {
     const t = text.trim(); if (!t) return;
     const m = (re) => t.match(re);
-    if (/^frontier:\/\/online\/?$/i.test(t) || /^about:|^frontier:/i.test(t)) return this.nav({ page: 'start' });
+    if (/^frontier:\/\/(online|connect)\/?$/i.test(t) || /^about:|^frontier:/i.test(t)) return this.nav({ page: 'start' });
     const bk = BACKENDS.find((b) => t.includes(new URL(b.url).host)); if (bk) return this.nav({ page: 'login', b: bk.id });
     if (m(/\/lobby\/([A-Z0-9]{6})/i)) { const L = this.O.lobbies.find((x) => x.code === m(/\/lobby\/([A-Z0-9]{6})/i)[1].toUpperCase()); return L ? this.nav({ page: 'lobby', id: L.id }) : this.nav({ page: 'notfound', what: t }); }
     if (m(/\/lobbies\/new/)) return this.nav({ page: 'create' });
     if (m(/\/lobbies/)) { const q = new URL(t.startsWith('http') ? t : 'https://' + t).searchParams.get('q') || ''; this.filters.q = q; return this.nav({ page: 'lobbies' }); }
     if (m(/\/friends/)) return this.nav({ page: 'friends' });
+    if (m(/\/leaderboard/)) return this.nav({ page: 'leaderboard' });
     if (m(/\/u\//)) return this.nav({ page: 'profile' });
-    if (m(/\/home|online\.frontier\.gg\/?$/)) return this.nav({ page: 'home' });
+    if (m(/\/home|connect\.frontier\.gg\/?$/)) return this.nav({ page: 'home' });
     if (this.O.connected) { this.filters.q = t; return this.nav({ page: 'lobbies' }); }
     this.nav({ page: 'notfound', what: t });
   }
   _urlFor(r) {
     const b = BK[r.b] || this.O.info;
     switch (r.page) {
-      case 'start': return 'frontier://online';
+      case 'start': return 'frontier://connect';
       case 'login': return BK[r.b].url;
       case 'home': return `https://${SITE}/home`;
       case 'lobbies': return `https://${SITE}/lobbies${this.filters.q ? '?q=' + encodeURIComponent(this.filters.q) : ''}`;
       case 'create': return `https://${SITE}/lobbies/new`;
       case 'lobby': { const L = this.O.byId(r.id); return `https://${SITE}/lobby/${L?.code || ''}`; }
       case 'friends': return `https://${SITE}/friends`;
+      case 'leaderboard': return `https://${SITE}/leaderboard`;
       case 'profile': return `https://${SITE}/u/${encodeURIComponent(this.O.me().name)}`;
       default: return r.what || `https://${SITE}/404` + (b ? '' : '');
     }
@@ -108,9 +112,9 @@ export default class OnlineApp extends App {
     const secure = this.url.value.startsWith('https');
     clear(this.urlLock).append(icon(secure ? 'lock' : 'globe', 16));
     this.btnBack.disabled = this.hi <= 0; this.btnFwd.disabled = this.hi >= this.hist.length - 1;
-    const titles = { start: 'New tab', login: r.b && `Sign in · ${BK[r.b].name}`, home: 'Home', lobbies: this.O.terms.many, create: this.O.terms.create, lobby: this.O.byId(r.id)?.name || this.O.terms.one, friends: 'Friends', profile: 'Profile', notfound: 'Not found' };
-    this.tabTitle.textContent = `${titles[r.page] || 'Frontier Online'}${['start', 'login'].includes(r.page) ? '' : ' · Frontier Online'}`;
-    clear(this.tabFav).append(r.page === 'login' ? logo(BK[r.b], 18) : h('span', { class: 'on-fo' }, 'F'));
+    const titles = { start: 'New tab', login: r.b && `Sign in · ${BK[r.b].name}`, home: 'Home', lobbies: 'Lobby', leaderboard: 'Leaderboard', create: this.O.terms.create, lobby: this.O.byId(r.id)?.name || this.O.terms.one, friends: 'Friends', profile: 'Profile', notfound: 'Not found' };
+    this.tabTitle.textContent = `${titles[r.page] || 'Connect'}${['start', 'login'].includes(r.page) ? '' : ' · Connect'}`;
+    clear(this.tabFav).append(r.page === 'login' ? logo(BK[r.b], 18) : h('span', { class: 'on-fo' }, icon('connection', 14)));
     const b = this.O.info;
     clear(this.conn).append(this.O.connected
       ? h('button', { class: 'ob-conn-b', title: 'Connection', onClick: () => this._connMenu() }, logo(b, 26), h('span', null, b.short), h('i', { class: 'ob-dot' }), h('b', { dataset: { ping: 1 } }, `${this.O.ping()} ms`))
@@ -139,7 +143,7 @@ export default class OnlineApp extends App {
   pg_start() {
     const A = this.A, s = A.session, off = OS.settings.get('onlineServices') === false;
     return h('div', { class: 'on-start' },
-      h('div', { class: 'on-start-h' }, h('span', { class: 'on-fo big' }, 'F'), h('div', null, h('h1', null, 'Frontier Online'), h('p', null, 'Choose a server to sign in to. Once you are in, find a lobby or start your own.'))),
+      h('div', { class: 'on-start-h' }, h('span', { class: 'on-fo big' }, icon('connection', 48)), h('div', null, h('h1', null, 'Connect'), h('p', null, 'Choose a server to sign in to. Once you are in, find a lobby or start your own.'))),
       off ? h('div', { class: 'on-warn' }, icon('warning', 22), h('span', null, 'Online services are switched off on this vehicle.'), button('Turn on', { small: true, onClick: () => { OS.settings.set('onlineServices', true); this.render(); } })) : null,
       h('div', { class: 'on-servers' }, ...BACKENDS.map((b) => {
         const r = regionsFor(b.id).filter((x) => x.ping).sort((x, y) => x.ping - y.ping)[0];
@@ -236,52 +240,58 @@ export default class OnlineApp extends App {
     return h('div', { class: 'on-404' }, h('b', null, '404'), h('p', null, `Can't open ${r.what || 'that page'}`), button('Go to start page', { onClick: () => this.nav({ page: 'start' }) }));
   }
 
-  // ---- social shell ------------------------------------------------------------------------------------
-  _shell(r, main) {
-    const O = this.O, b = O.info, me = O.me();
-    const item = (page, ic, label, badge, key) => h('button', { class: `sx-nav ${r.page === page ? 'on' : ''}`, onClick: () => this.nav(page === 'lobby' ? { page, id: O.lobby?.id } : { page }) }, icon(ic, 26), h('span', null, label), badge ? h('em', { dataset: key ? { nav: key } : {} }, badge) : null);
-    const left = h('nav', { class: 'sx-left' },
-      h('div', { class: 'sx-brand' }, h('span', { class: 'on-fo' }, 'F'), h('b', null, 'Frontier Online')),
-      item('home', 'home', 'Home'), item('lobbies', 'search', O.terms.many, String(O.lobbies.filter((L) => L.state === 'open').length)),
-      item('create', 'plus', O.terms.create), O.lobby ? item('lobby', 'flag', `Your ${O.terms.one.toLowerCase()}`, `${O.lobby.members.length}/${O.lobby.max}`, 'mine') : null,
-      item('friends', 'users', 'Friends', String(O.friends.filter((f) => f.friend && f.status !== 'offline').length)), item('profile', 'person', 'Profile'),
-      h('div', { class: 'sx-srv', style: { '--bk': b.color } }, h('div', { class: 'sx-srv-t' }, logo(b, 36), h('div', null, h('b', null, b.name), h('span', null, `${O.region().name}${O.region().auto ? ' · best' : ''}`))),
-        h('div', { class: 'sx-srv-p' }, h('i', { class: 'ob-dot' }), h('b', { dataset: { ping: 1 } }, `${O.ping()} ms`), h('span', null, 'connected')),
-        h('div', { class: 'sx-srv-a' }, button('Switch server', { small: true, variant: 'tonal', onClick: () => this.nav({ page: 'start' }) }), button('Sign out', { small: true, variant: 'text', onClick: () => { O.disconnect(); this.hist = []; this.hi = -1; this.nav({ page: 'start' }); } }))));
-    const right = h('aside', { class: 'sx-right' });
-    this._rail = () => {
-      if (!right.isConnected && this._railBuilt) return; this._railBuilt = true;
-      const L = O.lobby, fr = O.friends.filter((f) => f.friend && f.status !== 'offline');
-      clear(right).append(
-        L ? h('div', { class: 'sx-box sx-mine' }, h('div', { class: 'sx-box-h' }, `Your ${O.terms.one.toLowerCase()}`), h('div', { class: 'sx-mine-art', style: { background: art(L.level) } }, h('b', null, L.name), h('span', null, `${L.level} · ${L.modeName}`)),
-          h('div', { class: 'sx-mine-f' }, h('span', null, `${L.members.length}/${L.max} · ${L.members.filter((m) => m.ready).length} ready`), L.state === 'live' ? h('em', { class: 'live' }, 'LIVE') : L.state === 'starting' ? h('em', null, `Starting ${L.countdown}`) : null, button('Open', { small: true, onClick: () => this.nav({ page: 'lobby', id: L.id }) }))) : null,
-        h('div', { class: 'sx-box' }, h('div', { class: 'sx-box-h' }, `Friends online · ${fr.length}`),
-          ...fr.slice(0, 7).map((f) => { const FL = f.lobbyId && O.byId(f.lobbyId); return h('div', { class: 'sx-fr' }, h('span', { class: 'sx-av' }, avatar(f.name, 38), h('i', { class: f.status })), h('div', null, h('b', null, f.name), h('span', null, FL ? `In ${FL.name}` : 'Online')),
-            FL && FL !== O.lobby ? button('Join', { small: true, variant: 'tonal', onClick: () => this.join(FL.id) }) : L && !L.members.find((m) => m.id === f.id) ? button('Invite', { small: true, variant: 'tonal', onClick: () => O.invite(f.id) }) : null); }),
-          fr.length ? null : h('div', { class: 'muted' }, 'Nobody online right now')),
-        h('div', { class: 'sx-box' }, h('div', { class: 'sx-box-h' }, `Popular ${O.terms.many.toLowerCase()}`),
-          ...O.search({ space: true }).filter((x) => x.state === 'open' && x !== L).sort((a, c) => c.members.length - a.members.length).slice(0, 3).map((x) => h('button', { class: 'sx-pop', onClick: () => this.nav({ page: 'lobby', id: x.id }) }, h('i', { style: { background: art(x.level) } }), h('div', null, h('b', null, x.name), h('span', null, `${x.modeName} · ${x.members.length}/${x.max}`)), icon('forward', 18)))));
-    };
-    this._railBuilt = false; this._rail();
-    void me;
-    return h('div', { class: `sx ${r.page === 'lobby' && O.lobby?.id === r.id ? 'no-rail' : ''}` }, left, h('main', { class: 'sx-main' }, main), r.page === 'lobby' && O.lobby?.id === r.id ? null : right);
+  // ---- site shell: accent hero (logo, pill nav, big title, description, actions, filter bar) + dark body -----
+  /** Every social page returns { title, desc, actions, bar, body, small }. */
+  _shell(r, P) {
+    const O = this.O, me = O.me(), b = O.info;
+    const pill = (page, label, extra) => h('button', { class: `cx-pill ${r.page === page ? 'on' : ''}`, onClick: () => this.nav(page === 'lobby' ? { page, id: O.lobby?.id } : { page }) }, label, extra || null);
+    const top = h('div', { class: 'cx-top' },
+      h('button', { class: 'cx-logo', onClick: () => this.nav({ page: 'home' }) }, 'CONNECT'),
+      h('nav', { class: 'cx-pills' }, pill('home', 'Home'), pill('lobbies', 'Lobby'), pill('leaderboard', 'Leaderboard'), pill('friends', 'Friends'), pill('create', O.terms.create),
+        O.lobby ? pill('lobby', `Your ${O.terms.one.toLowerCase()}`, h('em', { dataset: { nav: 'mine' } }, `${O.lobby.members.length}/${O.lobby.max}`)) : null),
+      h('button', { class: 'cx-srv', title: 'Server', onClick: () => this._connMenu() }, logo(b, 24), h('span', null, b.short), h('i', { class: 'ob-dot' }), h('b', { dataset: { ping: 1 } }, `${O.ping()} ms`)),
+      h('button', { class: `cx-me ${r.page === 'profile' ? 'on' : ''}`, onClick: () => this.nav({ page: 'profile' }) }, avatar(me.name, 34, 'rgba(0,0,0,.35)'), h('span', null, me.name), icon('chevDown', 16)));
+    const hero = h('section', { class: `cx-hero ${P.small ? 'small' : ''}` }, top,
+      h('div', { class: 'cx-hero-b' },
+        h('h1', { class: 'cx-title' }, P.title),
+        h('div', { class: 'cx-hero-r' }, P.desc ? h('p', { class: 'cx-desc' }, P.desc) : h('span'), P.actions ? h('div', { class: 'cx-acts' }, ...[].concat(P.actions).filter(Boolean)) : null)),
+      P.bar ? h('div', { class: 'cx-bar' }, ...[].concat(P.bar).filter(Boolean)) : null);
+    return h('div', { class: 'cx' }, hero, h('div', { class: 'cx-body' }, P.body));
   }
   _connMenu() {
     const O = this.O;
-    OS.ui.menu?.(this.conn, [{ label: `${O.info.name} · ${O.region().name}`, icon: 'signal', onClick: () => {} }, '-', { label: 'Switch server', icon: 'swapH', onClick: () => this.nav({ page: 'start' }) }, { label: 'Sign out of server', icon: 'logout', onClick: () => { O.disconnect(); this.nav({ page: 'start' }); } }]);
+    OS.ui.menu?.(this.conn, [{ label: `${O.info.name} · ${O.region().name}`, icon: 'signal', onClick: () => {} }, '-', { label: 'Switch server', icon: 'swapH', onClick: () => this.nav({ page: 'start' }) }, { label: 'Sign out of server', icon: 'logout', onClick: () => { O.disconnect(); this.hist = []; this.hi = -1; this.nav({ page: 'start' }); } }]);
   }
+  /** Hero action button (light pill on the accent, like "Learn more +"). */
+  _hb(label, onClick, ic, cls = '') { return h('button', { class: `cx-hb ${cls}`, onClick }, label, ic ? icon(ic, 16) : null); }
+  _sel(value, opts, onChange) { return h('label', { class: 'cx-sel' }, h('select', { onChange: (e) => onChange(e.target.value) }, ...opts.map(([v, l]) => h('option', { value: v, selected: v === value }, l))), icon('chevDown', 16)); }
+  _find(ph, value, onInput) { return h('label', { class: 'cx-find' }, icon('search', 18), h('input', { placeholder: ph, value, onInput: (e) => onInput(e.target.value) })); }
 
-  // ---- home feed ---------------------------------------------------------------------------------------
+  // ---- home ------------------------------------------------------------------------------------------
   pg_home() {
-    const O = this.O, me = O.me();
+    const O = this.O, me = O.me(), fr = O.friends.filter((f) => f.friend && f.status !== 'offline');
     const input = h('textarea', { class: 'sx-compose-in', rows: 2, placeholder: `What's happening on track, ${me.name}?`, maxlength: 280 });
     const compose = h('div', { class: 'sx-card sx-compose' }, avatar(me.name, 52, 'var(--accent)'), h('div', null, input,
-      h('div', { class: 'sx-compose-f' }, h('span', { class: 'muted' }, 'Posting to friends'), button('Host a race', { small: true, variant: 'tonal', icon: 'flag', onClick: () => this.nav({ page: 'create' }) }), button('Post', { small: true, onClick: () => { if (!input.value.trim()) return; O.post(input.value); input.value = ''; } }))));
-    const stories = h('div', { class: 'sx-stories' }, ...O.friends.filter((f) => f.friend).sort((a, c) => (a.status === 'offline') - (c.status === 'offline')).slice(0, 9).map((f) => {
+      h('div', { class: 'sx-compose-f' }, h('span', { class: 'muted' }, 'Posting to friends'), button('Post', { small: true, onClick: () => { if (!input.value.trim()) return; O.post(input.value); input.value = ''; } }))));
+    const stories = h('div', { class: 'sx-stories' }, ...O.friends.filter((f) => f.friend).sort((a, c) => (a.status === 'offline') - (c.status === 'offline')).slice(0, 10).map((f) => {
       const FL = f.lobbyId && O.byId(f.lobbyId);
       return h('button', { class: `sx-story ${f.status}`, title: FL ? `${f.name} · ${FL.name}` : f.name, onClick: () => (FL ? this.nav({ page: 'lobby', id: FL.id }) : this.nav({ page: 'friends' })) }, h('span', { class: 'sx-ring' }, avatar(f.name, 64)), h('b', null, f.name.split(/[ _]/)[0]), h('small', null, FL ? 'in lobby' : f.status));
     }));
-    return h('div', { class: 'sx-col' }, stories, compose, ...O.allPosts().map((p) => this._post(p)));
+    const rail = h('aside', { class: 'cx-rail' });
+    this._rail = () => {
+      const L = O.lobby, fo = O.friends.filter((f) => f.friend && f.status !== 'offline');
+      clear(rail).append(
+        L ? h('div', { class: 'sx-box sx-mine' }, h('div', { class: 'sx-box-h' }, `Your ${O.terms.one.toLowerCase()}`), h('div', { class: 'sx-mine-art', style: { background: art(L.level) } }, h('b', null, L.name), h('span', null, `${L.level} · ${L.modeName}`)),
+          h('div', { class: 'sx-mine-f' }, h('span', null, `${L.members.length}/${L.max} · ${L.members.filter((m) => m.ready).length} ready`), L.state === 'live' ? h('em', { class: 'live' }, 'LIVE') : L.state === 'starting' ? h('em', null, `Starting ${L.countdown}`) : null, button('Open', { small: true, onClick: () => this.nav({ page: 'lobby', id: L.id }) }))) : null,
+        h('div', { class: 'sx-box' }, h('div', { class: 'sx-box-h' }, `Friends online · ${fo.length}`),
+          ...fo.slice(0, 7).map((f) => { const FL = f.lobbyId && O.byId(f.lobbyId); return h('div', { class: 'sx-fr' }, h('span', { class: 'sx-av' }, avatar(f.name, 38), h('i', { class: f.status })), h('div', null, h('b', null, f.name), h('span', null, FL ? `In ${FL.name}` : 'Online')),
+            FL && FL !== O.lobby ? this._act('Join', () => this.join(FL.id)) : L && !L.members.find((m) => m.id === f.id) ? this._act('Invite', () => O.invite(f.id), 'soft') : null); }),
+          fo.length ? null : h('div', { class: 'muted' }, 'Nobody online right now')));
+    };
+    this._rail();
+    return { title: 'Home', desc: `Signed in to ${O.info.name} · ${O.region().name}. ${fr.length} friends online, ${O.lobbies.filter((L) => L.state === 'open').length} ${O.terms.many.toLowerCase()} open right now.`,
+      actions: [this._hb(`Find a ${O.terms.one.toLowerCase()}`, () => this.nav({ page: 'lobbies' }), 'search'), this._hb(O.terms.create, () => this.nav({ page: 'create' }), 'plus')], small: true,
+      body: h('div', { class: 'cx-two' }, h('div', { class: 'sx-col' }, stories, compose, ...O.allPosts().map((p) => this._post(p))), rail) };
   }
   _post(p) {
     const O = this.O, who = p.who;
@@ -290,7 +300,7 @@ export default class OnlineApp extends App {
       const L = O.byId(p.lobbyId);
       body = L ? h('div', null, h('p', null, `Hosting `, h('b', null, L.name), ` — ${L.members.length < L.max ? 'come join!' : 'full, next one soon'}`), this._lobbyStrip(L)) : h('p', { class: 'muted' }, 'This lobby has closed.');
     } else if (p.type === 'record') body = h('div', null, h('p', null, p.text), h('div', { class: 'sx-rec' }, icon('timer', 24), h('b', null, p.lap), h('span', null, 'personal best')));
-    else if (p.type === 'rank') body = h('div', { class: 'sx-rank' }, this._emblem(p.tier, 150, { time: 3 + p.tier }), h('div', null, h('p', null, 'Reached a new rank'), h('b', null, RANKS[p.tier].name), h('span', null, `${RANKS[p.tier].xp.toLocaleString()} XP`)));
+    else if (p.type === 'rank') body = h('div', { class: 'sx-rank' }, this._emblem(p.tier, 170, { time: 3 + p.tier }), h('div', null, h('p', null, 'Reached a new rank'), h('b', null, RANKS[p.tier].name), h('span', null, `${RANKS[p.tier].xp.toLocaleString()} XP`)));
     else body = h('p', { class: 'sx-text' }, p.text);
     const likeB = h('button', { class: `sx-act ${p.liked ? 'on' : ''}`, onClick: () => O.like(p) }, icon(p.liked ? 'heartFill' : 'heart', 22), String(p.likes));
     return h('article', { class: 'sx-card sx-post' },
@@ -299,42 +309,64 @@ export default class OnlineApp extends App {
       h('div', { class: 'sx-acts' }, likeB, h('button', { class: 'sx-act' }, icon('comment', 22), String(p.comments)), h('button', { class: 'sx-act', onClick: () => { navigator.clipboard?.writeText(`https://${SITE}/p/${p.id}`).catch(() => {}); OS.ui.toast('Link copied'); } }, icon('share', 22), 'Share')));
   }
   _lobbyStrip(L) {
-    const O = this.O, mine = O.lobby === L;
     return h('div', { class: 'sx-strip', style: { background: art(L.level) } },
-      h('div', null, h('b', null, L.level), h('span', null, `${L.modeName} · ${L.members.length}/${L.max} · ${PRIV[L.privacy][1]}`)),
-      mine ? button('Open', { small: true, onClick: () => this.nav({ page: 'lobby', id: L.id }) }) : button('Join', { small: true, disabled: L.members.length >= L.max, onClick: () => this.join(L.id) }));
+      h('div', null, h('b', null, L.level), h('span', null, `${L.modeName} · ${L.members.length}/${L.max} · ${PRIV[L.privacy][1]}`)), this._lobbyAction(L));
   }
+  /** Small accent pill (the table's "Play" button). */
+  _act(label, onClick, variant = '', disabled = false, ic = null) { return h('button', { class: `cx-act ${variant}`, disabled, onClick: (e) => { e.stopPropagation(); onClick?.(); } }, ic ? icon(ic, 14) : null, label); }
+  _lobbyAction(L) {
+    const O = this.O;
+    if (O.lobby === L) return h('div', { class: 'cx-act2' }, this._act('Open', () => this.nav({ page: 'lobby', id: L.id }), 'soft'), this._act('Leave', () => this.leave(), 'leave'));
+    if (L.members.length >= L.max) return this._act('Full', null, 'off', true);
+    if (L.state === 'in-progress' && !L.jip) return this._act('In race', null, 'off', true);
+    return this._act(L.state === 'in-progress' ? 'Join race' : 'Join', () => this.join(L.id), '', false, L.privacy === 'private' && L.password ? 'lock' : null);
+  }
+  async leave() { const L = this.O.lobby; if (!L) return; if (!(await OS.ui.confirm(`Leave ${L.name}?`, L.mine ? `You're the host — the ${this.O.terms.one.toLowerCase()} closes when you leave.` : 'You can join again if there is space.', 'Leave'))) return; this.O.leave(); if (this.cur?.page === 'lobby') this.nav({ page: 'lobbies' }, true); else this.render(); }
 
-  // ---- lobby browser -----------------------------------------------------------------------------------
+  // ---- lobby browser (tables grouped by mode) ----------------------------------------------------------
   pg_lobbies() {
     const O = this.O, F = this.filters;
-    const q = h('input', { class: 'sx-search-in', placeholder: `Search ${O.terms.many.toLowerCase()}, hosts, tracks or a 6-letter code`, value: F.q, onInput: (e) => { F.q = e.target.value; this.url.value = this._urlFor(this.cur); this._list(); } });
-    const chip = (k, label) => h('button', { class: `sx-chip ${F[k] ? 'on' : ''}`, onClick: (e) => { F[k] = !F[k]; e.currentTarget.classList.toggle('on', F[k]); this._list(); } }, F[k] ? icon('check', 16) : null, label);
-    const levelSel = h('select', { class: 'sx-sel', onChange: (e) => { F.level = e.target.value; this._list(); } }, h('option', { value: 'all' }, 'All tracks'), ...LEVELS.map((l) => h('option', { value: l, selected: F.level === l }, l)));
-    const code = h('input', { class: 'sx-code-in', placeholder: 'CODE', maxlength: 6, onKeydown: (e) => { if (e.key === 'Enter') this._joinCode(code.value); } });
-    const list = h('div', { class: 'sx-lobbies' }), count = h('span', { class: 'muted' });
+    const body = h('div', { class: 'cx-groups' });
     this._list = () => {
       const res = O.search(F);
-      count.textContent = `${res.length} found · ${O.info.short} · ${O.region().name}`;
-      clear(list).append(...res.map((L) => this._lobbyCard(L)), res.length ? null : h('div', { class: 'sx-empty' }, icon('search', 40), h('b', null, `No ${O.terms.many.toLowerCase()} match`), h('span', null, 'Clear the filters or create your own.'), button(O.terms.create, { icon: 'plus', onClick: () => this.nav({ page: 'create' }) })));
+      const groups = MODES.filter((m) => F.mode === 'all' || m.id === F.mode).map((m) => [m, res.filter((L) => L.mode === m.id && (F.privacy === 'all' || !F.privacy || L.privacy === F.privacy))]).filter(([, ls]) => ls.length);
+      clear(body).append(...groups.map(([m, ls]) => this._table(m, ls)),
+        groups.length ? null : h('div', { class: 'sx-empty' }, icon('search', 40), h('b', null, `No ${O.terms.many.toLowerCase()} match`), h('span', null, 'Clear the filters or create your own.'), this._act(O.terms.create, () => this.nav({ page: 'create' }), '', false, 'plus')));
+      body.classList.toggle('one', groups.length === 1);
     };
     this._list();
-    return h('div', { class: 'sx-col wide' },
-      h('div', { class: 'sx-head' }, h('div', null, h('h2', null, O.terms.many), count), h('div', { class: 'sx-head-a' }, h('div', { class: 'sx-code' }, code, button('Join', { small: true, variant: 'tonal', onClick: () => this._joinCode(code.value) })), button(O.terms.create, { icon: 'plus', onClick: () => this.nav({ page: 'create' }) }))),
-      h('div', { class: 'sx-card sx-filters' }, h('div', { class: 'sx-search' }, icon('search', 24), q),
-        h('div', { class: 'sx-frow' }, segmented([{ value: 'all', label: 'All' }, ...MODES.map((m) => ({ value: m.id, label: m.name.replace(' Race', '').replace(' Battle', '') }))], F.mode, (v) => { F.mode = v; this._list(); }), levelSel, chip('space', 'Has space'), chip('friends', 'Friends'), chip('crossplay', 'Crossplay'))),
-      list);
+    const code = h('input', { class: 'cx-code-in', placeholder: 'CODE', maxlength: 6, onKeydown: (e) => { if (e.key === 'Enter') this._joinCode(code.value); } });
+    return {
+      title: 'Lobby',
+      desc: `${O.terms.many} on ${O.info.name} · ${O.region().name}. Pick a ${O.terms.one.toLowerCase()} and join, enter a 6-letter code from a friend, or create your own. Public ${O.terms.many.toLowerCase()} are open to everyone; friends-only and private ones need an invite or a password.`,
+      actions: [h('label', { class: 'cx-code' }, code, h('button', { onClick: () => this._joinCode(code.value) }, 'Join code')), this._hb(O.terms.create, () => this.nav({ page: 'create' }), 'plus')],
+      bar: [this._find(`Find a ${O.terms.one.toLowerCase()}, host or track…`, F.q, (v) => { F.q = v; this.url.value = this._urlFor(this.cur); this._list(); }), h('span', { class: 'cx-grow' }),
+        this._sel(F.mode, [['all', 'All modes'], ...MODES.map((m) => [m.id, m.name])], (v) => { F.mode = v; this._list(); }),
+        this._sel(F.level, [['all', 'All tracks'], ...LEVELS.map((l) => [l, l])], (v) => { F.level = v; this._list(); }),
+        this._sel(F.privacy || 'all', [['all', 'Any access'], ['public', 'Public'], ['friends', 'Friends only'], ['private', 'Private']], (v) => { F.privacy = v; this._list(); }),
+        this._sel(F.space ? 'space' : F.friends ? 'friends' : 'any', [['any', 'Any status'], ['space', 'Has space'], ['friends', 'Friends inside']], (v) => { F.space = v === 'space'; F.friends = v === 'friends'; this._list(); })],
+      body,
+    };
   }
-  _lobbyCard(L) {
-    const O = this.O, full = L.members.length >= L.max, fr = L.members.filter((m) => O.isFriend(m.id));
-    return h('button', { class: `sx-lob ${L === O.lobby ? 'mine' : ''}`, onClick: () => this.nav({ page: 'lobby', id: L.id }) },
-      h('div', { class: 'sx-lob-art', style: { background: art(L.level) } }, h('span', { class: `sx-state ${L.state}` }, L.state === 'open' ? (full ? 'Full' : 'Open') : L.state === 'in-progress' ? 'In race' : L.state), h('b', null, L.level), h('i', null, icon(PRIV[L.privacy][0], 16))),
-      h('div', { class: 'sx-lob-b' },
-        h('div', { class: 'sx-lob-t' }, h('b', null, L.name), h('span', { class: 'sx-ping', title: 'Ping' }, `${L.ping} ms`)),
-        h('div', { class: 'sx-lob-host' }, avatar(L.members[0].name, 26), h('span', null, L.members[0].name), h('em', null, L.modeName)),
-        h('div', { class: 'sx-lob-f' }, h('div', { class: 'sx-stack' }, ...L.members.slice(0, 5).map((m) => avatar(m.name, 28, m.me ? 'var(--accent)' : null))),
-          h('div', { class: 'sx-cap' }, h('i', { style: { width: `${(L.members.length / L.max) * 100}%` } })), h('b', null, `${L.members.length}/${L.max}`)),
-        h('div', { class: 'sx-lob-tags' }, fr.length ? h('em', { class: 'fr' }, icon('users', 14), `${fr[0].name}${fr.length > 1 ? ` +${fr.length - 1}` : ''}`) : null, L.ranked ? h('em', null, 'Ranked') : null, L.crossplay ? h('em', null, 'Crossplay') : null, L.voice ? h('em', null, icon('mic', 14), 'Voice') : null, L.jip ? h('em', null, 'Join in progress') : null)));
+  _table(m, ls) {
+    const O = this.O, more = this._more?.[m.id];
+    const rows = more ? ls : ls.slice(0, 6);
+    return h('section', { class: 'cx-tbl' },
+      h('div', { class: 'cx-tbl-h' }, h('h3', null, m.name), h('span', null, `${ls.length} ${ls.length === 1 ? O.terms.one.toLowerCase() : O.terms.many.toLowerCase()} · ${m.desc}`)),
+      h('div', { class: 'cx-row cx-head' }, h('span', null, '#'), h('span', null, O.terms.one), h('span', null, 'Track'), h('span', null, 'Spots'), h('span', null, 'Access'), h('span', null, 'Status'), h('span', null, 'Ping'), h('span')),
+      ...rows.map((L, i) => {
+        const fr = L.members.filter((x) => O.isFriend(x.id));
+        return h('div', { class: `cx-row ${O.lobby === L ? 'mine' : ''}`, onClick: () => this.nav({ page: 'lobby', id: L.id }) },
+          h('span', { class: 'cx-n' }, String(i + 1)),
+          h('span', { class: 'cx-name' }, avatar(L.members[0].name, 30, O.lobby === L ? 'var(--accent)' : null), h('span', null, h('b', null, L.name), h('small', null, fr.length ? `${L.members[0].name} · ${fr.length} friend${fr.length > 1 ? 's' : ''}` : L.members[0].name))),
+          h('span', null, L.level),
+          h('span', { class: 'cx-num' }, `${L.members.length}/${L.max}`),
+          h('span', { class: `cx-acc ${L.privacy}` }, icon(PRIV[L.privacy][0], 14), PRIV[L.privacy][1]),
+          h('span', { class: `cx-st ${L.state}` }, L.state === 'open' ? (L.members.length >= L.max ? 'Full' : 'Open') : L.state === 'in-progress' ? 'In race' : L.state === 'starting' ? 'Starting' : 'Live'),
+          h('span', { class: 'cx-num' }, `${L.ping}`),
+          h('span', { class: 'cx-end' }, this._lobbyAction(L)));
+      }),
+      ls.length > 6 ? h('button', { class: 'cx-more', onClick: () => { this._more = { ...(this._more || {}), [m.id]: !more }; this._list(); } }, more ? 'Show fewer' : `Show all ${ls.length}`) : null);
   }
   async _joinCode(c) { const res = this.O.joinCode(c || ''); if (res.error) OS.ui.toast(res.error); else this.nav({ page: 'lobby', id: res.lobby.id }); }
   async join(id) {
@@ -346,31 +378,67 @@ export default class OnlineApp extends App {
     this.nav({ page: 'lobby', id });
   }
 
+  // ---- leaderboard -------------------------------------------------------------------------------------
+  pg_leaderboard() {
+    const O = this.O, F = this.lb || (this.lb = { q: '', scope: 'global', season: '2026', mode: 'all', tab: 'list', sort: 'xp' });
+    const body = h('div', { class: 'cx-lb' }), tabs = h('div', { class: 'cx-tabs' });
+    const COLS = [['races', 'Races'], ['wins', 'Wins'], ['podiums', 'Pod'], ['poles', 'Poles'], ['fastest', 'FL'], ['best', 'Best lap'], ['winRate', 'Win %'], ['sr', 'SR'], ['xp', 'XP']];
+    const fmt = (k, v) => k === 'best' ? `${Math.floor(v / 60)}:${(v % 60).toFixed(3).padStart(6, '0')}` : k === 'winRate' ? `${(v * 100).toFixed(1)}` : k === 'xp' ? (v >= 10000 ? `${(v / 1000).toFixed(1)}k` : v.toLocaleString()) : String(v);
+    const draw = () => {
+      clear(tabs).append(...[['list', 'List'], ['friends', 'Friends'], ['near', 'Around me']].map(([v, l]) => h('button', { class: F.tab === v ? 'on' : '', onClick: () => { F.tab = v; draw(); } }, l)));
+      let rows = O.leaderboard({ scope: F.tab === 'friends' ? 'friends' : F.scope, season: F.season, mode: F.mode });
+      rows.sort((a, b) => (F.sort === 'best' ? a.best - b.best : b[F.sort] - a[F.sort])); rows.forEach((r, i) => { r.pos = i + 1; });
+      if (F.tab === 'near') { const i = rows.findIndex((r) => r.me); rows = rows.slice(Math.max(0, i - 5), i + 6); }
+      if (F.q) rows = rows.filter((r) => r.name.toLowerCase().includes(F.q.toLowerCase()));
+      clear(body).append(
+        h('div', { class: 'cx-lrow cx-head' }, h('span', null, '#'), h('span', null, 'Driver'), h('span', null, 'Rank'), ...COLS.map(([k, l]) => h('button', { class: F.sort === k ? 'on' : '', onClick: () => { F.sort = k; draw(); } }, l, F.sort === k ? icon('chevDown', 12) : null))),
+        ...rows.map((r) => h('div', { class: `cx-lrow ${r.me ? 'me' : ''} ${r.pos <= 3 ? 'top' + r.pos : ''}` },
+          h('span', { class: 'cx-n' }, String(r.pos)),
+          h('span', { class: 'cx-name' }, avatar(r.name, 30, r.me ? 'var(--accent)' : null), h('span', null, h('b', null, r.me ? `${r.name} (you)` : r.name), h('small', null, `${r.car} · ${r.country}`))),
+          h('span', { class: 'cx-rk' }, RANKS[r.tier].name),
+          ...COLS.map(([k]) => h('span', { class: 'cx-chip' }, fmt(k, r[k]))))),
+        rows.length ? null : h('div', { class: 'sx-empty small' }, h('span', null, 'No drivers match')));
+    };
+    draw();
+    return {
+      title: 'Leaderboard',
+      desc: `Season standings on ${O.info.name}. Tap a column to sort; switch between global, ${O.region().name} and friends, or jump to the drivers around you.`,
+      bar: [this._find('Find a driver…', F.q, (v) => { F.q = v; draw(); }), h('span', { class: 'cx-grow' }),
+        this._sel(F.scope, [['global', 'Global'], ['region', O.region().name], ['friends', 'Friends']], (v) => { F.scope = v; draw(); }),
+        this._sel(F.season, [['2026', '2026 Season'], ['2025', '2025 Season'], ['all', 'All time']], (v) => { F.season = v; draw(); }),
+        this._sel(F.mode, [['all', 'All modes'], ...MODES.map((m) => [m.id, m.name])], (v) => { F.mode = v; draw(); })],
+      body: h('div', { class: 'cx-lbw' }, tabs, body),
+    };
+  }
+
   // ---- create ------------------------------------------------------------------------------------------
   pg_create() {
     const O = this.O, D = this.draft, b = O.info;
     if (!D.name) D.name = `${O.me().name}'s ${O.terms.one.toLowerCase()}`;
     const api = h('pre', { class: 'sx-api' });
+    const maxV = h('b'), maxR = h('input', { type: 'range', min: '2', max: '16', value: String(D.max), class: 'sx-range', onInput: (e) => { D.max = +e.target.value; upd(); } });
+    const pw = h('label', { class: 'sx-f' }, h('span', null, 'Password'), h('input', { class: 'sx-in', type: 'password', value: D.password, placeholder: 'Optional', onInput: (e) => { D.password = e.target.value; } }));
     const upd = () => {
       const m = MODES.find((x) => x.id === D.mode);
       D.max = Math.min(D.max, m.max);
       const perm = { public: 'EOS_LPL_PUBLICADVERTISED', friends: 'EOS_LPL_JOINVIAPRESENCE', private: 'EOS_LPL_INVITEONLY' }[D.privacy];
       api.textContent = b.id === 'eos' ? `EOS_Lobby_CreateLobbyOptions {\n  MaxLobbyMembers   = ${D.max},\n  PermissionLevel   = ${perm},\n  BucketId          = "${D.mode}:${D.level}",\n  bPresenceEnabled  = ${D.privacy !== 'private'},\n  bAllowInvites     = true,\n  bEnableRTCRoom    = ${D.voice},\n  bEnableJoinById   = true,\n  bCrossplayOptOut  = ${!D.crossplay}\n}\nEOS_LobbyModification_AddAttribute("NAME", "${D.name}")\nEOS_Lobby_CreateLobby(...)`
-        : b.id === 'photon' ? `var options = new RoomOptions {\n  MaxPlayers = ${D.max},\n  IsVisible  = ${D.privacy === 'public'},\n  IsOpen     = true,\n  CustomRoomProperties = { {"mode","${D.mode}"}, {"level","${D.level}"}, {"ranked",${D.ranked}} },\n  CustomRoomPropertiesForLobby = { "mode", "level" },\n  PublishUserId = true\n};\nclient.OpCreateRoom(new EnterRoomParams {\n  RoomName = "${D.name}", RoomOptions = options${D.password ? ', ExpectedUsers = invited' : ''}\n});`
+        : b.id === 'photon' ? `var options = new RoomOptions {\n  MaxPlayers = ${D.max},\n  IsVisible  = ${D.privacy === 'public'},\n  IsOpen     = true,\n  CustomRoomProperties = { {"mode","${D.mode}"}, {"level","${D.level}"}, {"ranked",${D.ranked}} },\n  CustomRoomPropertiesForLobby = { "mode", "level" },\n  PublishUserId = true\n};\nclient.OpCreateRoom(new EnterRoomParams {\n  RoomName = "${D.name}", RoomOptions = options\n});`
           : b.id === 'gamelift' ? `gamelift.CreateGameSession({\n  FleetId: "fleet-frontier-${O.region().id}",\n  MaximumPlayerSessionCount: ${D.max},\n  Name: "${D.name}",\n  GameProperties: [\n    { Key: "mode",  Value: "${D.mode}" },\n    { Key: "level", Value: "${D.level}" },\n    { Key: "ranked", Value: "${D.ranked}" }\n  ],\n  PlayerSessionCreationPolicy: "${D.privacy === 'public' ? 'ACCEPT_ALL' : 'DENY_ALL'}"\n})\n→ CreatePlayerSession(GameSessionId, PlayerId)`
             : `POST https://${b.host}/lobbies\n${JSON.stringify({ name: D.name, mode: D.mode, level: D.level, max: D.max, privacy: D.privacy, ranked: D.ranked, crossplay: D.crossplay, voice: D.voice, joinInProgress: D.jip }, null, 2)}`;
       maxV.textContent = String(D.max); maxR.max = String(m.max); maxR.value = String(D.max);
       pw.style.display = D.privacy === 'private' ? '' : 'none';
     };
     const name = h('input', { class: 'sx-in', value: D.name, maxlength: 32, onInput: (e) => { D.name = e.target.value; upd(); } });
-    const maxV = h('b'), maxR = h('input', { type: 'range', min: '2', max: '16', value: String(D.max), class: 'sx-range', onInput: (e) => { D.max = +e.target.value; upd(); } });
-    const pw = h('label', { class: 'sx-f' }, h('span', null, 'Password'), h('input', { class: 'sx-in', type: 'password', value: D.password, placeholder: 'Optional', onInput: (e) => { D.password = e.target.value; } }));
     const opt = (k, t, d) => h('div', { class: 'sx-opt' }, h('div', null, h('b', null, t), h('span', null, d)), toggle(D[k], (v) => { D[k] = v; upd(); }));
     const levels = h('div', { class: 'sx-levels' }, ...LEVELS.map((l) => h('button', { class: `sx-lv ${D.level === l ? 'on' : ''}`, style: { background: art(l) }, onClick: (e) => { D.level = l; levels.querySelectorAll('.sx-lv').forEach((x) => x.classList.toggle('on', x === e.currentTarget)); upd(); } }, h('b', null, l), l === 'Inverted Reef' ? h('em', null, 'New') : null)));
     upd();
-    return h('div', { class: 'sx-col wide' },
-      h('div', { class: 'sx-head' }, h('div', null, h('h2', null, O.terms.create), h('span', { class: 'muted' }, `on ${b.name} · ${O.region().name}`))),
-      h('div', { class: 'sx-create' },
+    const create = () => { if (!D.name.trim()) { OS.ui.toast('Give it a name'); return; } const L = O.create(D); this.nav({ page: 'lobby', id: L.id }, true); };
+    return {
+      title: O.terms.create, small: true,
+      desc: `Host on ${b.name} · ${O.region().name}. Public ${O.terms.many.toLowerCase()} are listed in the Lobby; friends-only ones show to your friends; private ones need the code or the password.`,
+      actions: [this._hb(O.terms.create, create, 'plus')],
+      body: h('div', { class: 'sx-create' },
         h('div', { class: 'sx-card sx-form' },
           h('label', { class: 'sx-f' }, h('span', null, 'Name'), name),
           h('div', { class: 'sx-f' }, h('span', null, 'Mode'), segmented(MODES.map((m) => ({ value: m.id, label: m.name })), D.mode, (v) => { D.mode = v; D.ranked = v === 'ranked'; D.max = MODES.find((x) => x.id === v).max; upd(); })),
@@ -379,36 +447,36 @@ export default class OnlineApp extends App {
           h('div', { class: 'sx-f' }, h('span', null, 'Who can join'), segmented(Object.entries(PRIV).map(([v, [ic, l]]) => ({ value: v, label: l, icon: ic })), D.privacy, (v) => { D.privacy = v; upd(); })),
           pw,
           opt('ranked', 'Ranked', 'Results change rating and XP'), opt('crossplay', 'Crossplay', 'Players on every platform'), opt('voice', 'Voice chat', 'Lobby voice room'), opt('jip', 'Join in progress', 'Players can join after the start'),
-          h('div', { class: 'sx-form-a' }, button('Cancel', { variant: 'text', onClick: () => this.back() }), button(O.terms.create, { icon: 'plus', onClick: () => { if (!D.name.trim()) { OS.ui.toast('Give it a name'); return; } const L = O.create(D); this.nav({ page: 'lobby', id: L.id }, true); } }))),
-        h('div', { class: 'sx-card sx-apibox' }, h('div', { class: 'sx-box-h' }, icon('code', 18), `${b.short} call`), api, h('p', { class: 'muted' }, 'This is the call a native build makes; the demo backend simulates it.'))));
+          h('div', { class: 'sx-form-a' }, button('Cancel', { variant: 'text', onClick: () => this.back() }), button(O.terms.create, { icon: 'plus', onClick: create }))),
+        h('div', { class: 'sx-card sx-apibox' }, h('div', { class: 'sx-box-h' }, icon('code', 18), `${b.short} call`), api, h('p', { class: 'muted' }, 'This is the call a native build makes; the demo backend simulates it.'))),
+    };
   }
 
   // ---- lobby room --------------------------------------------------------------------------------------
   pg_lobby(r) {
     const O = this.O, L = O.byId(r.id);
-    if (!L) return h('div', { class: 'sx-empty' }, icon('flag', 40), h('b', null, `This ${O.terms.one.toLowerCase()} has closed`), button(`Find ${O.terms.many.toLowerCase()}`, { onClick: () => this.nav({ page: 'lobbies' }, true) }));
+    if (!L) return { title: 'Closed', small: true, body: h('div', { class: 'sx-empty' }, icon('flag', 40), h('b', null, `This ${O.terms.one.toLowerCase()} has closed`), this._act(`Find ${O.terms.many.toLowerCase()}`, () => this.nav({ page: 'lobbies' }, true))) };
     const inIt = O.lobby === L;
-    const head = h('div', { class: 'lb-head', style: { background: art(L.level) } },
-      h('div', { class: 'lb-head-t' }, h('span', { class: `sx-state ${L.state}`, dataset: { lstate: 1 } }, { open: 'Open', 'in-progress': 'In race', starting: 'Starting', live: 'Live' }[L.state]), h('h2', null, L.name),
-        h('div', { class: 'lb-meta' }, h('span', null, icon('flag', 18), L.level), h('span', null, icon('controller', 18), L.modeName), h('span', null, icon(PRIV[L.privacy][0], 18), PRIV[L.privacy][1]), L.ranked ? h('span', null, icon('trophy', 18), 'Ranked') : null, L.voice ? h('span', null, icon('mic', 18), 'Voice') : null)),
-      h('div', { class: 'lb-code' }, h('span', null, 'Code'), h('b', null, L.code), h('button', { title: 'Copy invite link', onClick: () => { navigator.clipboard?.writeText(`https://${SITE}/lobby/${L.code}`).catch(() => {}); OS.ui.toast('Invite link copied'); } }, icon('copy', 18))));
+    const facts = h('div', { class: 'cx-facts' },
+      h('span', { class: `cx-st ${L.state}`, dataset: { lstate: 1 } }, { open: 'Open', 'in-progress': 'In race', starting: 'Starting', live: 'Live' }[L.state]),
+      h('span', null, icon(PRIV[L.privacy][0], 16), PRIV[L.privacy][1]), h('span', null, icon('flag', 16), L.level), h('span', null, icon('controller', 16), L.modeName),
+      L.ranked ? h('span', null, icon('trophy', 16), 'Ranked') : h('span', null, 'Unranked'), L.crossplay ? h('span', null, 'Crossplay') : null, L.voice ? h('span', null, icon('mic', 16), 'Voice') : null, L.jip ? h('span', null, 'Join in progress') : null);
+    const codeB = h('button', { class: 'cx-hb soft', onClick: () => { navigator.clipboard?.writeText(`https://${SITE}/lobby/${L.code}`).catch(() => {}); OS.ui.toast('Invite link copied'); } }, h('span', { class: 'cx-codev' }, L.code), icon('copy', 16));
     const ref = h('div', { class: 'lb-ref' }, h('span', null, `${O.info.short} ${O.info.id === 'eos' ? 'LobbyId' : O.info.id === 'photon' ? 'Room name' : O.info.id === 'gamelift' ? 'GameSessionId' : 'Lobby id'}`), h('code', null, L.ref));
+    const P = { title: L.name, small: true, desc: h('span', null, `Hosted by ${L.members[0].name} · ${L.members.length} of ${L.max} drivers · ${L.ping} ms`, facts) };
     if (!inIt) {
-      const full = L.members.length >= L.max;
-      return h('div', { class: 'sx-col wide' }, head,
-        h('div', { class: 'sx-card lb-preview' }, h('div', { class: 'lb-slots' }, ...L.members.map((m) => this._slot(L, m, false))),
-          h('div', { class: 'lb-join' }, h('div', null, h('b', null, `${L.members.length} of ${L.max} drivers`), h('span', { class: 'muted' }, `Host ${L.members[0].name} · ${L.ping} ms`)),
-            button(full ? 'Full' : L.state === 'in-progress' ? (L.jip ? 'Join race in progress' : 'Race in progress') : `Join ${O.terms.one.toLowerCase()}`, { icon: 'play', disabled: full || (L.state === 'in-progress' && !L.jip), onClick: () => this.join(L.id) }))),
-        ref);
+      const full = L.members.length >= L.max, blocked = full || (L.state === 'in-progress' && !L.jip);
+      P.actions = [codeB, this._hb(full ? 'Full' : L.state === 'in-progress' ? (L.jip ? 'Join race in progress' : 'Race in progress') : `Join ${O.terms.one.toLowerCase()}`, blocked ? null : () => this.join(L.id), blocked ? null : 'play', blocked ? 'off' : '')];
+      P.body = h('div', { class: 'sx-col wide' }, h('div', { class: 'sx-card' }, h('div', { class: 'sx-box-h' }, `Drivers · ${L.members.length}/${L.max}`), h('div', { class: 'lb-slots' }, ...L.members.map((m) => this._slot(L, m, false)))), ref);
+      return P;
     }
-    // in the lobby
     const slotsH = h('div', { class: 'sx-box-h' }), slots = h('div', { class: 'lb-slots' }), state = h('div', { class: 'lb-state' }), log = h('div', { class: 'lb-log' }), inv = h('div', { class: 'lb-inv' });
     const chatIn = h('input', { class: 'lb-chat-in', placeholder: 'Message the lobby', maxlength: 200, onKeydown: (e) => { if (e.key === 'Enter') { O.chat(chatIn.value); chatIn.value = ''; } } });
     this._lobbyParts = () => {
       if (O.lobby !== L) { this.render(); return; }
       const me = L.members.find((m) => m.me), host = O.amHost, ready = L.members.filter((m) => m.ready).length;
       slotsH.textContent = `Drivers · ${L.members.length}/${L.max}`;
-      const chip = this.root.querySelector('[data-lstate]'); if (chip) { chip.className = `sx-state ${L.state}`; chip.textContent = { open: 'Open', 'in-progress': 'In race', starting: `Starting · ${L.countdown}`, live: 'Live' }[L.state]; }
+      const chip = this.root.querySelector('[data-lstate]'); if (chip) { chip.className = `cx-st ${L.state}`; chip.textContent = { open: 'Open', 'in-progress': 'In race', starting: `Starting · ${L.countdown}`, live: 'Live' }[L.state]; }
       clear(slots).append(...L.members.map((m) => this._slot(L, m, host)), ...Array.from({ length: Math.max(0, L.max - L.members.length) }, () => h('div', { class: 'lb-slot empty' }, h('span', { class: 'lb-plus' }, icon('plus', 22)), h('span', null, 'Open slot'))));
       if (L.state === 'starting') clear(state).append(h('div', { class: 'lb-count' }, h('b', null, String(L.countdown)), h('span', null, `Starting ${L.level}…`)));
       else if (L.state === 'live') {
@@ -422,23 +490,23 @@ export default class OnlineApp extends App {
         const allReady = L.members.length > 1 && ready === L.members.length;
         clear(state).append(h('div', { class: 'lb-ready' }, h('div', { class: 'lb-ready-n' }, h('b', null, `${ready}/${L.members.length}`), h('span', null, 'ready')),
           button(me?.ready ? 'Not ready' : 'Ready', { cls: `lb-rb ${me?.ready ? 'on' : ''}`, icon: me?.ready ? 'close' : 'check', onClick: () => O.setReady(!me?.ready) }),
-          host ? button('Start race', { icon: 'play', cls: 'lb-start', disabled: !me?.ready, title: allReady ? '' : 'Starts even if not everyone is ready', onClick: async () => { if (!allReady && !(await OS.ui.confirm('Start now?', `${L.members.length - ready} driver(s) aren't ready yet.`, 'Start'))) return; O.start(); } })
+          host ? button('Start race', { icon: 'play', cls: 'lb-start', disabled: !me?.ready, onClick: async () => { if (!allReady && !(await OS.ui.confirm('Start now?', `${L.members.length - ready} driver(s) aren't ready yet.`, 'Start'))) return; O.start(); } })
             : h('span', { class: 'muted lb-wait' }, `Waiting for ${L.members[0].name} to start`)));
       }
       const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
       clear(log).append(...L.chat.slice(-60).map((c) => c.sys ? h('div', { class: 'lb-sys' }, c.text) : h('div', { class: `lb-msg ${c.who.me ? 'me' : ''}` }, avatar(c.who.name, 30, c.who.me ? 'var(--accent)' : null), h('div', null, h('b', null, c.who.name), h('span', null, c.text)))));
       if (atBottom) log.scrollTop = log.scrollHeight;
       const fr = O.friends.filter((f) => f.friend && !L.members.find((m) => m.id === f.id));
-      clear(inv).append(...fr.slice(0, 8).map((f) => h('div', { class: 'sx-fr' }, h('span', { class: 'sx-av' }, avatar(f.name, 34), h('i', { class: f.status })), h('div', null, h('b', null, f.name), h('span', null, f.status === 'offline' ? 'Offline' : f.lobbyId ? 'In a lobby' : 'Online')), button('Invite', { small: true, variant: 'tonal', disabled: L.members.length >= L.max, onClick: () => O.invite(f.id) }))));
+      clear(inv).append(...fr.slice(0, 8).map((f) => h('div', { class: 'sx-fr' }, h('span', { class: 'sx-av' }, avatar(f.name, 34), h('i', { class: f.status })), h('div', null, h('b', null, f.name), h('span', null, f.status === 'offline' ? 'Offline' : f.lobbyId ? 'In a lobby' : 'Online')), this._act('Invite', () => O.invite(f.id), 'soft', L.members.length >= L.max))));
     };
     this._lobbyParts();
     requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
-    return h('div', { class: 'sx-col wide' }, head,
-      h('div', { class: 'lb-grid' },
-        h('div', { class: 'lb-main' }, h('div', { class: 'sx-card' }, state), h('div', { class: 'sx-card' }, slotsH, slots),
-          h('div', { class: 'lb-foot' }, ref, button(`Leave ${O.terms.one.toLowerCase()}`, { variant: 'text', icon: 'logout', onClick: () => { O.leave(); this.nav({ page: 'lobbies' }, true); } }))),
-        h('div', { class: 'lb-side' }, h('div', { class: 'sx-card lb-chat' }, h('div', { class: 'sx-box-h' }, icon('comment', 18), 'Lobby chat'), log, h('div', { class: 'lb-chat-f' }, chatIn, h('button', { class: 'lb-send', onClick: () => { O.chat(chatIn.value); chatIn.value = ''; } }, icon('send', 20)))),
-          h('div', { class: 'sx-card' }, h('div', { class: 'sx-box-h' }, icon('users', 18), 'Invite friends'), inv))));
+    P.actions = [codeB, this._hb(`Leave ${O.terms.one.toLowerCase()}`, () => this.leave(), 'logout', 'leave')];
+    P.body = h('div', { class: 'lb-grid' },
+      h('div', { class: 'lb-main' }, h('div', { class: 'sx-card' }, state), h('div', { class: 'sx-card' }, slotsH, slots), ref),
+      h('div', { class: 'lb-side' }, h('div', { class: 'sx-card lb-chat' }, h('div', { class: 'sx-box-h' }, icon('comment', 18), 'Lobby chat'), log, h('div', { class: 'lb-chat-f' }, chatIn, h('button', { class: 'lb-send', onClick: () => { O.chat(chatIn.value); chatIn.value = ''; } }, icon('send', 20)))),
+        h('div', { class: 'sx-card' }, h('div', { class: 'sx-box-h' }, icon('users', 18), 'Invite friends'), inv)));
+    return P;
   }
   _slot(L, m, host) {
     const t = m.me ? (this.A.stats().rank.tier) : tierOf(m);
@@ -451,23 +519,28 @@ export default class OnlineApp extends App {
   }
   _onLobby() {
     const nb = this.root.querySelector('[data-nav="mine"]'); if (nb && this.O.lobby) nb.textContent = `${this.O.lobby.members.length}/${this.O.lobby.max}`;
-    if ((!!this.O.lobby) !== (!!nb) && this.cur && !['start', 'login', 'lobby'].includes(this.cur.page)) { this.render(); return; }
+    if ((!!this.O.lobby) !== (!!nb) && this.cur && !['start', 'login', 'lobby', 'create'].includes(this.cur.page)) { this.render(); return; }
     if (this.cur?.page === 'lobby' && this._lobbyParts) this._lobbyParts();
     else if (this.cur?.page === 'lobby') this.render();
+    else if (this.cur?.page === 'lobbies') this._list?.();
     this._rail?.();
   }
 
   // ---- friends -----------------------------------------------------------------------------------------
   pg_friends() {
     const O = this.O, fr = O.friends.filter((f) => f.friend), others = O.friends.filter((f) => !f.friend);
-    const row = (f) => { const FL = f.lobbyId && O.byId(f.lobbyId); return h('div', { class: 'sx-card sx-frow2' }, h('span', { class: 'sx-av' }, avatar(f.name, 52), h('i', { class: f.status })),
-      h('div', null, h('b', null, f.name), h('span', null, `${RANKS[tierOf(f)].name} · ${f.car} · ${f.country}`), h('small', null, f.status === 'offline' ? 'Offline' : FL ? `In ${FL.name} · ${FL.members.length}/${FL.max}` : 'Online')),
-      h('div', { class: 'sx-frow2-a' }, FL && FL !== O.lobby ? button('Join', { small: true, onClick: () => this.join(FL.id) }) : null, O.lobby && f.status !== 'offline' && !O.lobby.members.find((m) => m.id === f.id) ? button('Invite', { small: true, variant: 'tonal', onClick: () => O.invite(f.id) }) : null,
-        f.friend ? h('button', { class: 'sx-more', title: 'Message', onClick: () => OS.launch('messaging') }, icon('comment', 20)) : null,
-        button(f.friend ? 'Remove' : 'Add friend', { small: true, variant: f.friend ? 'text' : 'tonal', icon: f.friend ? null : 'plus', onClick: () => O.toggleFriend(f.id) }))); };
+    const row = (f) => { const FL = f.lobbyId && O.byId(f.lobbyId); return h('div', { class: 'cx-row cx-frow' },
+      h('span', { class: 'cx-name' }, h('span', { class: 'sx-av' }, avatar(f.name, 40), h('i', { class: f.status })), h('span', null, h('b', null, f.name), h('small', null, `${f.car} · ${f.country}`))),
+      h('span', null, RANKS[tierOf(f)].name),
+      h('span', { class: `cx-st ${f.status === 'offline' ? 'off' : 'open'}` }, f.status === 'offline' ? 'Offline' : FL ? 'In lobby' : 'Online'),
+      h('span', { class: 'cx-sub' }, FL ? `${FL.name} · ${FL.members.length}/${FL.max} · ${PRIV[FL.privacy][1]}` : '—'),
+      h('span', { class: 'cx-end' }, FL && FL !== O.lobby ? this._act('Join', () => this.join(FL.id)) : null, O.lobby && f.status !== 'offline' && !O.lobby.members.find((m) => m.id === f.id) ? this._act('Invite', () => O.invite(f.id), 'soft') : null,
+        this._act(f.friend ? 'Remove' : 'Add friend', () => O.toggleFriend(f.id), f.friend ? 'off2' : 'soft'))); };
     const sorted = [...fr].sort((a, b) => (a.status === 'offline') - (b.status === 'offline'));
-    return h('div', { class: 'sx-col' }, h('div', { class: 'sx-head' }, h('div', null, h('h2', null, 'Friends'), h('span', { class: 'muted' }, `${fr.filter((f) => f.status !== 'offline').length} online · ${fr.length} friends`))),
-      ...sorted.map(row), h('div', { class: 'sx-box-h sx-sep' }, 'Drivers you raced with'), ...others.map(row));
+    const head = () => h('div', { class: 'cx-row cx-head cx-frow' }, h('span', null, 'Driver'), h('span', null, 'Rank'), h('span', null, 'Status'), h('span', null, 'Playing'), h('span'));
+    return { title: 'Friends', small: true, desc: `${fr.filter((f) => f.status !== 'offline').length} online · ${fr.length} friends. Join the lobby a friend is in, or invite them to yours.`,
+      body: h('div', { class: 'cx-groups one' }, h('section', { class: 'cx-tbl' }, h('div', { class: 'cx-tbl-h' }, h('h3', null, 'Friends')), head(), ...sorted.map(row)),
+        h('section', { class: 'cx-tbl' }, h('div', { class: 'cx-tbl-h' }, h('h3', null, 'Drivers you raced with')), head(), ...others.map(row))) };
   }
 
   // ---- online profile ----------------------------------------------------------------------------------
@@ -477,15 +550,12 @@ export default class OnlineApp extends App {
     requestAnimationFrame(() => { if (!em.isConnected) return; this.gfx.push(new RankEmblem(em, { tier: R.tier })); this.gfx.push(new XpMeter(xp, { tier: R.tier, progress: R.progress, interactive: false })); });
     const kv = (label, v) => h('div', { class: 'pf-kv' }, h('b', null, v), h('span', null, label));
     const mine = O.myPosts;
-    return h('div', { class: 'sx-col' },
-      h('div', { class: 'sx-card pf-head' },
-        h('div', { class: 'pf-banner', style: { background: art('Inverted Reef') } }),
-        h('div', { class: 'pf-row' }, avatar(me.name, 110, 'var(--accent)'), h('div', { class: 'pf-who' }, h('h2', null, me.name), h('span', null, `${s?.epicId ? 'Epic Games' : s?.linked?.[0] || O.info.name} · ${me.country} · on ${O.info.short}`),
-          h('div', { class: 'pf-tags' }, h('em', null, R.name), h('em', null, `SR ${st.rating}`), ...(s?.linked || []).map((l) => h('em', { class: 'ln' }, l)))),
-          button('Account settings', { small: true, variant: 'tonal', icon: 'settings', onClick: () => OS.launch('settings', { page: 'profile' }) }))),
-      h('div', { class: 'sx-card pf-rank' }, em, h('div', { class: 'pf-rank-t' }, h('span', { class: 'muted' }, 'Driver rank'), h('h2', null, R.name), h('p', null, R.next ? `${R.toNext.toLocaleString()} XP to ${R.next.name}` : 'Top rank reached'),
-        h('div', { class: 'pf-xpw' }, xp, h('div', null, h('b', null, `${st.xp.toLocaleString()} XP`), h('span', null, `${Math.round(R.progress * 100)}% through ${R.name}`))))),
-      h('div', { class: 'sx-card pf-kvs' }, kv('Races', st.races.toLocaleString()), kv('Wins', st.wins.toLocaleString()), kv('Podiums', st.podiums.toLocaleString()), kv('Win rate', `${(st.winRate * 100).toFixed(1)}%`), kv('Friends', String(O.friends.filter((f) => f.friend).length)), kv('Posts', String(mine.length))),
-      ...mine.map((p) => this._post(p)), mine.length ? null : h('div', { class: 'sx-empty small' }, h('span', null, 'Nothing posted yet. Share a lap from Home.')));
+    return { title: me.name, small: true, desc: `${s?.epicId ? 'Epic Games' : s?.linked?.[0] || O.info.name} · ${me.country} · on ${O.info.name}. ${R.name}, SR ${st.rating}.`,
+      actions: [this._hb('Account settings', () => OS.launch('settings', { page: 'profile' }), 'settings')],
+      body: h('div', { class: 'sx-col' },
+        h('div', { class: 'sx-card pf-rank' }, em, h('div', { class: 'pf-rank-t' }, h('span', { class: 'muted' }, 'Driver rank'), h('h2', null, R.name), h('p', null, R.next ? `${R.toNext.toLocaleString()} XP to ${R.next.name}` : 'Top rank reached'),
+          h('div', { class: 'pf-xpw' }, xp, h('div', null, h('b', null, `${st.xp.toLocaleString()} XP`), h('span', null, `${Math.round(R.progress * 100)}% through ${R.name}`))))),
+        h('div', { class: 'sx-card pf-kvs' }, kv('Races', st.races.toLocaleString()), kv('Wins', st.wins.toLocaleString()), kv('Podiums', st.podiums.toLocaleString()), kv('Win rate', `${(st.winRate * 100).toFixed(1)}%`), kv('Friends', String(O.friends.filter((f) => f.friend).length)), kv('Posts', String(mine.length))),
+        ...mine.map((p) => this._post(p)), mine.length ? null : h('div', { class: 'sx-empty small' }, h('span', null, 'Nothing posted yet. Share a lap from Home.'))) };
   }
 }

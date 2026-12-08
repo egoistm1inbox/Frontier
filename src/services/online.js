@@ -1,4 +1,4 @@
-// Online service — the multiplayer backend layer behind the Online app: which server you're connected to
+// Online service — the multiplayer backend layer behind the Connect app: which server you're connected to
 // (Epic Online Services, Photon Cloud, Amazon GameLift or a dedicated server), lobby / room / game-session search,
 // create, join, ready-up, chat, invites, and the hand-off to the game when the host starts the session.
 //
@@ -170,6 +170,30 @@ export class OnlineService {
     this._lobbyEmit();
   }
   endSession() { const L = this.lobby; if (!L) return; L.state = 'open'; L.session = null; L.members.forEach((m) => { m.ready = !!m.host && !m.me; }); L.chat.push({ sys: true, text: 'Back in the lobby', ts: Date.now() }); this._lobbyEmit(); }
+
+  /** Season leaderboard rows (simulated, deterministic per player + season + mode). scope: global | region | friends. */
+  leaderboard({ scope = 'global', season = '2026', mode = 'all' } = {}) {
+    const rnd = (k) => { let x = 0; for (const c of k) x = (x * 31 + c.charCodeAt(0)) | 0; return () => { x = (x * 1103515245 + 12345) | 0; return ((x >>> 8) & 0xffff) / 65536; }; };
+    const k = season === 'all' ? 3.2 : season === '2025' ? 1.1 : 0.7, mk = mode === 'all' ? 1 : mode === 'ranked' ? 0.5 : 0.25;
+    const row = (p, me) => {
+      const R = rnd(`${p.id}:${season}:${mode}`), skill = me ? 0.55 : Math.min(0.95, (p.level || 30) / 85 + R() * 0.15);
+      const races = Math.round((60 + R() * 140) * k * mk), wins = Math.round(races * skill * 0.32), podiums = Math.round(races * Math.min(0.85, skill * 0.75));
+      return { id: p.id, name: p.name, car: p.car, country: p.country || 'ZA', me: !!me, races, wins, podiums, poles: Math.round(races * skill * 0.2), fastest: Math.round(races * skill * 0.15),
+        best: 58.2 + (1 - skill) * 6 + R() * 1.5, winRate: races ? wins / races : 0, sr: Math.round(1100 + skill * 1100 + R() * 120), xp: Math.round(races * (300 + skill * 520)), tier: 0 };
+    };
+    const extra = ['Kito_M', 'Zanele R', 'Thabo_GT', 'Sven Ek', 'Lucía P', 'Haru', 'Orbit9', 'Kai Lange', 'Nadia F', 'Pistonhead'].map((n, i) => ({ id: 'x' + i, name: n, car: pick(['Raptor RS', 'Volt Arrow', 'Banshee X', 'Atlas Rally', 'Zero GT1']), level: 20 + ((i * 37) % 60), country: ['ZA', 'ZA', 'ZA', 'SE', 'ES', 'JP', 'US', 'DE', 'FR', 'UK'][i] }));
+    let pool = [...PLAYERS, ...extra];
+    if (scope === 'friends') pool = this.friends.filter((f) => f.friend);
+    if (scope === 'region') pool = pool.filter((p, i) => ['ZA', 'AR', 'PT', 'IN', 'UK', 'DE'].includes(p.country) || i % 3 === 0);
+    const me = this.me(), rows = pool.map((p) => row(p, false));
+    const meRow = row({ id: 'me', name: me.name, car: me.car, country: me.country, level: 42 }, true);
+    const st = OS.services.account?.stats({ scope: 'online' });
+    if (st && season === '2026' && mode === 'all') Object.assign(meRow, { races: Math.round(st.races * 0.35), wins: Math.round(st.wins * 0.35), podiums: Math.round(st.podiums * 0.35), sr: st.rating, winRate: st.winRate, best: Math.min(st.best, 70) });
+    rows.push(meRow);
+    const lv = Object.fromEntries(pool.map((p) => [p.id, p]));
+    rows.forEach((r) => { r.tier = r.me ? (st?.rank.tier ?? 0) : tierOf(lv[r.id] || { level: 30 }); });
+    return rows;
+  }
 
   // ---- social ------------------------------------------------------------------------------------------
   post(text) { const p = { id: 'm' + hex(6), type: 'text', who: this.me(), text: text.trim().slice(0, 280), ts: Date.now(), likes: 0, comments: 0, mine: true }; this.myPosts.unshift(p); this._save(); OS.bus.emit('online:feed'); return p; }
