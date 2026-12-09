@@ -4,7 +4,7 @@
 //   c · Object  — a small dimensional object illustration (gradients, highlights, contact shadow)
 // Each icon is a 100×100 SVG body; the icon *shape* (circle / squircle …) is still applied by CSS clipping
 // on .app-ico, so every symbol stays inside the central ~68 % of the tile.
-// Defaults are DEFAULT_PICKS; change them per app with tools/icons.html (stored in localStorage 'frontier.iconPicks.v4').
+// Defaults are DEFAULT_PICKS; change them per app with tools/icons.html (stored in localStorage 'frontier.iconPicks.v5').
 
 let UID = 0;
 const st = (stops) => stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a != null ? ` stop-opacity="${a}"` : ''}/>`).join('');
@@ -816,10 +816,10 @@ Object.assign(ICON_SETS.online, {
   }),
 });
 
-/** Defaults (the picks made in tools/icons.html); the seven reworked apps use the black + metal set ('g'). */
+/** Defaults: the user's picks from tools/icons.html (Telemetry, Marketplace and Energy use Noir; Exchange uses New 2). */
 export const DEFAULT_PICKS = {
-  configurator: 'b', paint: 'a', lighting: 'g', telemetry: 'g', radio: 'c', gallery: 'b', store: 'g', settings: 'b',
-  cockpit: 'g', messaging: 'b', exchange: 'g', energy: 'g', online: 'g', finance: 'b', newsstand: 'c',
+  configurator: 'b', paint: 'a', lighting: 'b', telemetry: 'g', radio: 'c', gallery: 'b', store: 'g', settings: 'b',
+  cockpit: 'c', messaging: 'b', exchange: 'e', energy: 'g', online: 'c', finance: 'b', newsstand: 'c',
 };
 
 /** Variant ids and labels used by the picker. */
@@ -837,9 +837,9 @@ export const NEW_FAMILIES = [
   { id: 'f', label: 'New 3', desc: 'Fresh idea' },
 ];
 
-// v4: defaults moved to the black + metal set, so picks stored by earlier picker versions are ignored.
+// v5: defaults updated to the user's latest picks, so picks stored by earlier picker versions are ignored.
 // Only the apps changed away from DEFAULT_PICKS are stored.
-export const PICKS_KEY = 'frontier.iconPicks.v4';
+export const PICKS_KEY = 'frontier.iconPicks.v5';
 export function storedPicks() { try { return JSON.parse(localStorage.getItem(PICKS_KEY) || '{}') || {}; } catch { return {}; } }
 export function iconPicks() { return { ...DEFAULT_PICKS, ...storedPicks() }; }
 export function variantSVGBody(app, v) { const s = ICON_SETS[app]; return s && s[v] ? s[v]() : null; }
