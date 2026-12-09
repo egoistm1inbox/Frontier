@@ -4,7 +4,7 @@
 //   c · Object  — a small dimensional object illustration (gradients, highlights, contact shadow)
 // Each icon is a 100×100 SVG body; the icon *shape* (circle / squircle …) is still applied by CSS clipping
 // on .app-ico, so every symbol stays inside the central ~68 % of the tile.
-// Defaults are DEFAULT_PICKS; change them per app with tools/icons.html (stored in localStorage 'frontier.iconPicks.v2').
+// Defaults are DEFAULT_PICKS; change them per app with tools/icons.html (stored in localStorage 'frontier.iconPicks.v4').
 
 let UID = 0;
 const st = (stops) => stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a != null ? ` stop-opacity="${a}"` : ''}/>`).join('');
@@ -748,14 +748,75 @@ const NEW = {
 };
 for (const [app, v] of Object.entries(NEW)) Object.assign(ICON_SETS[app], v);
 
-// ---------------------------------------------------------------- round 3: AI-rendered 3D icons (assets/icons/*.webp, 320 px)
-// One shared art direction so the set matches the Vivid picks: a single glossy 3D object, soft studio light, three-quarter
-// view, on an edge-to-edge gradient in the app's colour. The URL is resolved from this module so it works from any page.
-const RENDERED = ['lighting', 'telemetry', 'store', 'cockpit', 'exchange', 'energy', 'online'];
+// ---------------------------------------------------------------- round 3: black + metal set ('g')
+// Every 'g' icon sits on black. Real metal parts are copper or chrome. Energy, Marketplace and Exchange are rendered images
+// (assets/icons/*.webp, 320 px). Lighting, Telemetry, Cockpit and Connect are vector icons in the same palette. Image URLs
+// are resolved from this module, so they work from any page.
 const iconURL = (app) => new URL(`../../assets/icons/${app}.webp`, import.meta.url).href;
-for (const app of RENDERED) ICON_SETS[app].g = () => `<image href="${iconURL(app)}" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>`;
+for (const app of ['store', 'exchange', 'energy']) ICON_SETS[app].g = () => `<image href="${iconURL(app)}" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>`;
 
-/** Defaults (the picks made in tools/icons.html); the seven reworked apps use their rendered 3D icon ('g'). */
+const COPPER = [[0, '#ffd9bd'], [0.28, '#e3925b'], [0.55, '#9a4c22'], [0.78, '#dc8a52'], [1, '#5a2a10']];
+const NCHROME = [[0, '#ffffff'], [0.45, '#bcc2cb'], [0.56, '#6b717a'], [1, '#e8ebef']];
+/** Noir: black tile with shared copper/chrome gradients and an orange needle glow. draw(k) → {defs, body}. */
+function noir(draw) {
+  const k = K(), d = draw(k);
+  return `<defs>${RG(k.id('bg'), [50, 46, 60], [[0, '#17181c'], [0.6, '#08090b'], [1, '#000']])}` +
+    `${LG(k.id('cu'), [22, 18, 80, 84], COPPER)}${LG(k.id('cu2'), [80, 84, 22, 18], COPPER)}${LG(k.id('cr'), [38, 38, 62, 62], NCHROME)}` +
+    `${LG(k.id('gls'), [0, 14, 0, 52], [[0, '#fff', 0.16], [1, '#fff', 0]])}` +
+    `<filter id="${k.id('gl')}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>${d.defs || ''}</defs>` +
+    `<rect width="100" height="100" fill="${k.u('bg')}"/>${d.body}`;
+}
+/** Copper-bezel dial: bezel, matte face, bold ticks, red zone, orange needle, chrome cap. */
+function dial(k, cx, cy, r, needleA, { ticks: n = 5, red = true, tw = 2.6 } = {}) {
+  const face = r * 0.84, A0 = 135, A1 = 405;
+  const [nx, ny] = pt(cx, cy, face * 0.8, needleA), [b1x, b1y] = pt(cx, cy, r * 0.09, needleA + 90), [b2x, b2y] = pt(cx, cy, r * 0.09, needleA - 90), [tx, ty] = pt(cx, cy, r * 0.18, needleA + 180);
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${k.u('cu')}"/><circle cx="${cx}" cy="${cy}" r="${f2(r * 0.9)}" fill="${k.u('cu2')}"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="${f2(face)}" fill="#060607"/><circle cx="${cx}" cy="${cy}" r="${f2(face)}" fill="none" stroke="#000" stroke-width="1.2" opacity=".8"/>` +
+    (red ? `<path d="${sector(cx, cy, face * 0.8, face * 0.94, 360, A1)}" fill="#e3252f"/>` : '') +
+    ticks(cx, cy, face * 0.66, face * 0.9, A0, A1, n, `stroke="#fff" stroke-width="${tw}" stroke-linecap="round"`) +
+    `<path d="M${b1x} ${b1y} L${nx} ${ny} L${b2x} ${b2y} L${tx} ${ty} Z" fill="#ff8a1f" filter="${k.u('gl')}"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="${f2(r * 0.16)}" fill="${k.u('cr')}"/><circle cx="${cx}" cy="${cy}" r="${f2(r * 0.06)}" fill="#2a2d33"/>` +
+    `<path d="M${f2(cx - face * 0.8)} ${f2(cy - face * 0.15)} A${f2(face * 0.82)} ${f2(face * 0.82)} 0 0 1 ${f2(cx + face * 0.8)} ${f2(cy - face * 0.15)} Q${cx} ${f2(cy - face * 0.42)} ${f2(cx - face * 0.8)} ${f2(cy - face * 0.15)} Z" fill="#fff" opacity=".09"/>`;
+}
+Object.assign(ICON_SETS.telemetry, { g: () => noir((k) => ({ body: dial(k, 50, 50, 33, 300) })) });
+Object.assign(ICON_SETS.cockpit, {
+  g: () => noir((k) => ({
+    defs: LG(k.id('hs'), [0, 26, 0, 74], [[0, '#34363c'], [0.5, '#16171a'], [1, '#08090a']]),
+    body: `<rect x="7" y="27" width="86" height="46" rx="23" fill="${k.u('hs')}"/>` +
+      `<rect x="7.6" y="27.6" width="84.8" height="44.8" rx="22.4" fill="none" stroke="${k.u('cu')}" stroke-width="1.2"/>` +
+      `<path d="M20 29.5 H80" stroke="#fff" stroke-width="1" opacity=".18" stroke-linecap="round"/>` +
+      dial(k, 30, 50, 18, 290, { ticks: 4, red: false, tw: 2 }) + dial(k, 70, 50, 18, 240, { ticks: 4, tw: 2 }) +
+      `<circle cx="50" cy="50" r="2" fill="#ff8a1f" filter="${k.u('gl')}"/>`,
+  })),
+});
+Object.assign(ICON_SETS.lighting, {
+  g: () => noir((k) => ({
+    defs: RG(k.id('halo'), [50, 40, 36], [[0, '#fff', 0.32], [0.55, '#fff', 0.08], [1, '#fff', 0]]) +
+      RG(k.id('glass'), [44, 32, 28], [[0, '#ffffff'], [0.7, '#eef0f3'], [1, '#c9ced6']]),
+    body: `<circle cx="50" cy="40" r="36" fill="${k.u('halo')}"/>` +
+      `<path d="M41.5 62 C41.5 55 29 51.5 29 39 A21 21 0 1 1 71 39 C71 51.5 58.5 55 58.5 62 Z" fill="${k.u('glass')}"/>` +
+      `<path d="M44.5 61 V46 M55.5 61 V46" stroke="#1d1f24" stroke-width="1.6" stroke-linecap="round"/>` +
+      `<path d="M44.5 46 l2.75 -4.5 2.75 4.5 2.75 -4.5 2.75 4.5" fill="none" stroke="#1d1f24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M36 34 A15 15 0 0 1 46 25" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/>` +
+      `<rect x="40.5" y="62" width="19" height="13" rx="2.5" fill="${k.u('cr')}"/>` +
+      `<path d="M40.5 66.3 H59.5 M40.5 70.6 H59.5" stroke="#2b2e34" stroke-width="1.2"/>` +
+      `<path d="M44 75 H56 L53.5 80 Q50 81.5 46.5 80 Z" fill="#1d1f24"/>`,
+  })),
+});
+Object.assign(ICON_SETS.online, {
+  g: () => noir((k) => {
+    const ring = (front) => `<g transform="rotate(-18 50 50)"><path d="M14 50 A36 11 0 0 ${front ? 0 : 1} 86 50" fill="none" stroke="${k.u('cu')}" stroke-width="3.2" stroke-linecap="round"/></g>`;
+    return {
+      body: ring(false) + `<circle cx="50" cy="50" r="24" fill="#000"/>` +
+        `<g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="50" cy="50" r="24" stroke-width="2.6"/>` +
+        `<ellipse cx="50" cy="50" rx="10.5" ry="24"/><path d="M50 26 V74 M26 50 H74"/>` +
+        `<path d="M30.5 37 Q50 41.5 69.5 37 M30.5 63 Q50 58.5 69.5 63"/></g>` +
+        ring(true) + ``,
+    };
+  }),
+});
+
+/** Defaults (the picks made in tools/icons.html); the seven reworked apps use the black + metal set ('g'). */
 export const DEFAULT_PICKS = {
   configurator: 'b', paint: 'a', lighting: 'g', telemetry: 'g', radio: 'c', gallery: 'b', store: 'g', settings: 'b',
   cockpit: 'g', messaging: 'b', exchange: 'g', energy: 'g', online: 'g', finance: 'b', newsstand: 'c',
@@ -770,15 +831,15 @@ export const FAMILIES = [
 ];
 /** Round-2 designs, only for the apps that have them. */
 export const NEW_FAMILIES = [
-  { id: 'g', label: 'Rendered', desc: 'AI-rendered 3D' },
+  { id: 'g', label: 'Noir', desc: 'Black + metal' },
   { id: 'd', label: 'New 1', desc: 'Upgraded pick' },
   { id: 'e', label: 'New 2', desc: 'Fresh idea' },
   { id: 'f', label: 'New 3', desc: 'Fresh idea' },
 ];
 
-// v3: defaults moved to the rendered icons, so picks stored by earlier picker versions are ignored.
+// v4: defaults moved to the black + metal set, so picks stored by earlier picker versions are ignored.
 // Only the apps changed away from DEFAULT_PICKS are stored.
-export const PICKS_KEY = 'frontier.iconPicks.v3';
+export const PICKS_KEY = 'frontier.iconPicks.v4';
 export function storedPicks() { try { return JSON.parse(localStorage.getItem(PICKS_KEY) || '{}') || {}; } catch { return {}; } }
 export function iconPicks() { return { ...DEFAULT_PICKS, ...storedPicks() }; }
 export function variantSVGBody(app, v) { const s = ICON_SETS[app]; return s && s[v] ? s[v]() : null; }
