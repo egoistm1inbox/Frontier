@@ -4,7 +4,7 @@
 //   c · Object  — a small dimensional object illustration (gradients, highlights, contact shadow)
 // Each icon is a 100×100 SVG body; the icon *shape* (circle / squircle …) is still applied by CSS clipping
 // on .app-ico, so every symbol stays inside the central ~68 % of the tile.
-// Pick per app with tools/icons.html (stored in localStorage 'frontier.iconPicks', read by appIcons.js).
+// Defaults are DEFAULT_PICKS; change them per app with tools/icons.html (stored in localStorage 'frontier.iconPicks.v2').
 
 let UID = 0;
 const st = (stops) => stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a != null ? ` stop-opacity="${a}"` : ''}/>`).join('');
@@ -472,6 +472,288 @@ export const ICON_SETS = {
   },
 };
 
+// ---------------------------------------------------------------- round 2: better designs for the seven apps that needed them
+// d = an upgraded take on the design that was picked, e / f = fresh concepts. All in the dimensional Object style.
+const bloomF = (k, sd = 2) => `<filter id="${k.id('bl')}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${sd}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+const CHROME = [[0, '#ffffff'], [0.35, '#c9cfd8'], [0.55, '#7f8794'], [0.75, '#dfe3e9'], [1, '#9aa1ad']];
+const carbonPat = (k, a = '#16181d', b = '#22252c') => `<pattern id="${k.id('cf')}" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="3" fill="${a}"/><rect width="1.5" height="1.5" fill="${b}"/><rect x="1.5" y="1.5" width="1.5" height="1.5" fill="${b}"/></pattern>`;
+const stars = (pts) => pts.map(([x, y, r, o = 1]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${o}"/>`).join('');
+const spark = (x, y, s, c) => `<path d="M${x} ${y - s} Q${x + s * 0.18} ${y - s * 0.18} ${x + s} ${y} Q${x + s * 0.18} ${y + s * 0.18} ${x} ${y + s} Q${x - s * 0.18} ${y + s * 0.18} ${x - s} ${y} Q${x - s * 0.18} ${y - s * 0.18} ${x} ${y - s} Z" fill="${c}"/>`;
+/** A 3D coin: edge thickness t, face gradient id, rim + emblem drawn by caller. */
+const coin3d = (k, cx, cy, r, t, face, edge, rim) => `<ellipse cx="${cx}" cy="${cy + t}" rx="${r}" ry="${r}" fill="${edge}"/><rect x="${cx - r}" y="${cy}" width="${r * 2}" height="${t}" fill="${edge}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="${face}"/><circle cx="${cx}" cy="${cy}" r="${r * 0.78}" fill="none" stroke="${rim}" stroke-width="1.4" opacity=".7"/>`;
+
+const NEW = {
+  // ---------------------------------------------------------------- Lighting
+  lighting: {
+    d: () => object('#1b2752', '#04081a', (k) => ({
+      defs: bloomF(k, 1.8) + LG(k.id('ch'), [0, 26, 0, 68], CHROME) + RG(k.id('rf'), [50, 40, 40], [[0, '#2c3446'], [1, '#04060b']]) +
+        RG(k.id('lens'), [35, 46, 12], [[0, '#ffffff'], [0.35, '#e9f6ff'], [0.7, '#69b4ff'], [1, '#0a1a33']]) +
+        LG(k.id('beam'), [0, 60, 0, 100], [[0, '#dff1ff', 0.42], [1, '#dff1ff', 0]]) + RG(k.id('glo'), [50, 50, 34], [[0, '#bfe3ff', 0.35], [1, '#bfe3ff', 0]]),
+      body: `<path d="M26 60 L0 100 H82 L66 60 Z" fill="${k.u('beam')}"/><rect width="100" height="100" fill="${k.u('glo')}"/><g transform="translate(50 48) scale(.9) translate(-51 -47)">` +
+        `<path d="M12 46 Q14 31 31 29 L82 26 Q92 26 90 37 L84 59 Q82 68 71 68 L28 68 Q12 68 12 56 Z" fill="${k.u('ch')}"/>` +
+        `<path d="M16 46 Q18 34 32 32.5 L81 30 Q87.5 30 86 37.5 L80.5 58 Q79 64.5 70.5 64.5 L29 64.5 Q16 64.5 16 55 Z" fill="${k.u('rf')}"/>` +
+        `<path d="M21 43 Q25 36.5 37 35.5 L81 33.2" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" filter="${k.u('bl')}"/>` +
+        [[37, 51, 10], [61, 50, 9]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + 1.8}" fill="${k.u('ch')}"/><circle cx="${x}" cy="${y}" r="${r}" fill="#06080d"/>` +
+          `<circle cx="${x}" cy="${y}" r="${r - 1.6}" fill="${k.u('lens')}" filter="${k.u('bl')}"/><path d="${arc(x, y, r - 3, 200, 260)}" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".9"/>`).join('') +
+        `<rect x="70" y="58" width="11" height="3" rx="1.5" fill="#ffab2e" filter="${k.u('bl')}"/>` +
+        `<path d="M14 44 Q16 31 31 29.5 L82 26.5" fill="none" stroke="#fff" stroke-width=".9" opacity=".8"/></g>`,
+    })),
+    e: () => object('#132457', '#040a1f', (k) => ({
+      defs: bloomF(k, 1.6) + RG(k.id('halo'), [50, 40, 46], [[0, '#ffe07a', 0.6], [0.45, '#ffb21a', 0.16], [1, '#ffb21a', 0]]) +
+        RG(k.id('gl'), [46, 34, 28], [[0, '#fffef5', 0.98], [0.5, '#fff1b8', 0.9], [0.85, '#ffcf4a', 0.85], [1, '#f2a31a', 0.9]]) +
+        LG(k.id('th'), [38, 0, 62, 0], [[0, '#5c636e'], [0.3, '#f1f3f6'], [0.55, '#a6adb8'], [1, '#4f5560']]),
+      body: `<rect width="100" height="100" fill="${k.u('halo')}"/>` +
+        ticks(50, 38, 31, 40, 0, 330, 12, 'stroke="#ffd86a" stroke-width="2" stroke-linecap="round" opacity=".45"') +
+        `<path d="M50 14 C65 14 74 25 74 37 C74 46 68 52 64 57.5 C62 60.5 61.5 63 61.5 65 H38.5 C38.5 63 38 60.5 36 57.5 C32 52 26 46 26 37 C26 25 35 14 50 14 Z" fill="${k.u('gl')}"/>` +
+        `<path d="M45 64 V48 M55 64 V48" stroke="#b88a3a" stroke-width="1.3"/>` +
+        `<path d="M45 48 l1.7 -3 1.7 3 1.6 -3 1.7 3 1.6 -3 1.7 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" filter="${k.u('bl')}"/>` +
+        `<path d="M34 25 Q38 18 46 17" stroke="#fff" stroke-width="3.2" stroke-linecap="round" fill="none" opacity=".9"/><circle cx="33" cy="31" r="1.6" fill="#fff" opacity=".8"/>` +
+        `<path d="M38.5 65 H61.5 L60 69 H40 Z" fill="${k.u('th')}"/>` +
+        [69, 73.5, 78].map((y) => `<rect x="39.5" y="${y}" width="21" height="4" rx="2" fill="${k.u('th')}"/><path d="M40 ${y + 4} H60" stroke="#3a3f48" stroke-width=".8"/>`).join('') +
+        `<path d="M43 82 H57 L54 87 H46 Z" fill="#2a2d34"/>`,
+    })),
+    f: () => object('#16204a', '#03050f', (k) => ({
+      defs: bloomF(k, 1.6) + LG(k.id('beam'), [0, 58, 0, 100], [[0, '#e9f5ff', 0.5], [1, '#e9f5ff', 0]]) + LG(k.id('car'), [0, 34, 0, 74], [[0, '#3a4560'], [1, '#121621']]) +
+        LG(k.id('ws'), [0, 37, 0, 50], [[0, '#7184ad'], [1, '#1b2336']]) + LG(k.id('rd'), [0, 70, 0, 100], [[0, '#1c2233'], [1, '#0a0d16']]),
+      body: stars([[16, 16, 0.9], [80, 14, 1], [64, 22, 0.7, 0.7], [28, 24, 0.6, 0.6]]) + `<rect x="0" y="70" width="100" height="30" fill="${k.u('rd')}"/>` +
+        `<path d="M24 60 L0 100 H40 L33 60 Z" fill="${k.u('beam')}"/><path d="M76 60 L100 100 H60 L67 60 Z" fill="${k.u('beam')}"/>` +
+        `<path d="M16 63 Q16 53 25 51 L31 40 Q34 34 42 34 H58 Q66 34 69 40 L75 51 Q84 53 84 63 V71 Q84 74 81 74 H19 Q16 74 16 71 Z" fill="${k.u('car')}"/>` +
+        `<path d="M33.5 41 Q36 37 42 37 H58 Q64 37 66.5 41 L70.5 50 H29.5 Z" fill="${k.u('ws')}"/><path d="M38 39 L60 39 L52 49 H44 Z" fill="#fff" opacity=".08"/>` +
+        `<path d="M20 56 L35 55 L34 60.5 L21 61.5 Z" fill="#fff" filter="${k.u('bl')}"/><path d="M80 56 L65 55 L66 60.5 L79 61.5 Z" fill="#fff" filter="${k.u('bl')}"/>` +
+        `<path d="M21 54 L34 53" stroke="#9fd8ff" stroke-width="1.4" stroke-linecap="round"/><path d="M79 54 L66 53" stroke="#9fd8ff" stroke-width="1.4" stroke-linecap="round"/>` +
+        `<rect x="40" y="58" width="20" height="8" rx="2.5" fill="#07090e"/><path d="M42 60.5 H58 M42 63.5 H58" stroke="#2c3346" stroke-width="1"/>` +
+        `<rect x="19" y="72" width="11" height="5" rx="2" fill="#05060a"/><rect x="70" y="72" width="11" height="5" rx="2" fill="#05060a"/>`,
+    })),
+  },
+
+  // ---------------------------------------------------------------- Telemetry
+  telemetry: {
+    d: () => object('#f3f5f8', '#c6ccd6', (k) => {
+      const nums = [0, 2, 4, 6, 8].map((n, i) => { const [x, y] = pt(50, 50, 16.5, 135 + i * 67.5); return `<text x="${x}" y="${y + 1.8}" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-weight="700" font-size="5" fill="#e9ebf0">${n}</text>`; }).join('');
+      return {
+        defs: bloomF(k, 1.2) + carbonPat(k) + LG(k.id('bz'), [0, 14, 0, 86], CHROME) + LG(k.id('arc'), [22, 0, 78, 0], [[0, '#2fe07b'], [0.55, '#ffd23f'], [0.8, '#ff8a1a'], [1, '#ff2d46']]) +
+          RG(k.id('vg'), [50, 44, 32], [[0.5, '#000', 0], [1, '#000', 0.65]]) + LG(k.id('gls'), [0, 18, 0, 52], [[0, '#fff', 0.4], [1, '#fff', 0]]),
+        body: shadowEl(k, 50, 85, 28, 5, 0.38) + `<circle cx="50" cy="50" r="37" fill="${k.u('bz')}"/>` + ticks(50, 50, 33.5, 37, 0, 354, 60, 'stroke="#6f7682" stroke-width="1" opacity=".55"') +
+          `<circle cx="50" cy="50" r="32.5" fill="#1a1c21"/><circle cx="50" cy="50" r="31" fill="url(#${k.id('cf')})"/><circle cx="50" cy="50" r="31" fill="${k.u('vg')}"/>` +
+          `<path d="${arc(50, 50, 25.5, 135, 405)}" fill="none" stroke="#000" stroke-width="4.2" opacity=".5"/><path d="${arc(50, 50, 25.5, 135, 405)}" fill="none" stroke="${k.u('arc')}" stroke-width="3.4"/>` +
+          ticks(50, 50, 20, 23, 135, 405, 21, (i) => `stroke="#fff" stroke-width="${i % 5 === 0 ? 1.8 : 0.8}" opacity="${i % 5 === 0 ? 1 : 0.6}"`) + nums +
+          `<rect x="42" y="62" width="16" height="7" rx="2" fill="#050608" stroke="#2c3038" stroke-width=".6"/><text x="50" y="67.4" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-weight="700" font-size="5.4" fill="#7cffb2">7.2</text>` +
+          `<g transform="rotate(-24 50 50)"><path d="M48.8 54 L50 23 L51.2 54 Z" fill="#000" opacity=".45" transform="translate(1.6 2)"/><path d="M48.6 56 L50 22 L51.4 56 Z" fill="#ff2d46" filter="${k.u('bl')}"/></g>` +
+          `<circle cx="50" cy="50" r="5" fill="${k.u('bz')}"/><circle cx="50" cy="50" r="2" fill="#1a1c21"/>` +
+          `<path d="M20 48 A30.5 30.5 0 0 1 80 48 Q50 36 20 48 Z" fill="${k.u('gls')}"/><path d="M28 30 Q34 24 42 22" stroke="#fff" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".6"/>`,
+      };
+    }),
+    e: () => object('#e9f2ff', '#c2d4ee', (k) => {
+      const tr = 'M23 58 C29 58 31 44 37 44 S45 54 50 52 S57 36 62 37 S70 48 77 41';
+      return {
+        defs: bloomF(k, 1.2) + LG(k.id('bz'), [0, 22, 0, 78], [[0, '#3c4250'], [1, '#121419']]) + LG(k.id('fl'), [0, 34, 0, 66], [[0, '#2de2ff', 0.45], [1, '#2de2ff', 0]]) +
+          LG(k.id('ln'), [23, 0, 77, 0], [[0, '#2de2ff'], [1, '#7cffb2']]) + LG(k.id('rf'), [16, 22, 60, 78], [[0, '#fff', 0.1], [0.5, '#fff', 0], [1, '#fff', 0]]),
+        body: shadowEl(k, 50, 84, 34, 4, 0.35) + `<rect x="13" y="22" width="74" height="56" rx="9" fill="${k.u('bz')}"/><rect x="17" y="26" width="66" height="48" rx="5.5" fill="#05080f"/>` +
+          `<path d="M17 38 H83 M17 50 H83 M17 62 H83 M33 26 V74 M50 26 V74 M67 26 V74" stroke="#fff" stroke-width=".5" opacity=".1"/>` +
+          `<path d="M23 66 C30 66 32 58 38 60 S46 64 52 63 S60 54 66 56 S73 60 77 58" fill="none" stroke="#ff5ca8" stroke-width="1.6" opacity=".7"/>` +
+          `<path d="${tr} V70 H23 Z" fill="${k.u('fl')}"/><path d="${tr}" fill="none" stroke="${k.u('ln')}" stroke-width="2.4" stroke-linecap="round" filter="${k.u('bl')}"/><circle cx="77" cy="41" r="2.2" fill="#fff"/>` +
+          `<rect x="21" y="29" width="14" height="4" rx="2" fill="#2de2ff" opacity=".8"/><rect x="38" y="29" width="9" height="4" rx="2" fill="#2a3040"/>` +
+          `<circle cx="74" cy="32" r="4.6" fill="none" stroke="#5a6070" stroke-width=".8"/><circle cx="75.5" cy="30.5" r="1.4" fill="#ffd23f"/>` +
+          `<rect x="13" y="22" width="74" height="56" rx="9" fill="${k.u('rf')}"/>`,
+      };
+    }),
+    f: () => object('#111a30', '#03060d', (k) => {
+      const trail = [[50, 50], [47, 44], [42, 40], [37, 39], [33, 42], [32, 48], [35, 55], [41, 60], [49, 62], [57, 59], [62, 53]];
+      return {
+        defs: bloomF(k, 1.6) + LG(k.id('bz'), [0, 12, 0, 88], CHROME) + RG(k.id('fc'), [50, 44, 34], [[0, '#18233d'], [1, '#05080f']]),
+        body: `<circle cx="50" cy="50" r="38" fill="${k.u('bz')}"/><circle cx="50" cy="50" r="34.5" fill="#0a0d14"/><circle cx="50" cy="50" r="33" fill="${k.u('fc')}"/>` +
+          [9, 18, 27].map((r) => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="#2de2ff" stroke-width=".8" opacity=".3"/>`).join('') +
+          `<path d="M17 50 H83 M50 17 V83" stroke="#2de2ff" stroke-width=".7" opacity=".3"/>` +
+          trail.slice(0, -1).map(([x, y], i) => `<line x1="${x}" y1="${y}" x2="${trail[i + 1][0]}" y2="${trail[i + 1][1]}" stroke="${i < 5 ? '#2de2ff' : '#ff5ca8'}" stroke-width="${1 + i * 0.22}" stroke-linecap="round" opacity="${0.25 + i * 0.07}"/>`).join('') +
+          `<circle cx="62" cy="53" r="4" fill="#ff5ca8" filter="${k.u('bl')}"/><circle cx="62" cy="53" r="1.8" fill="#fff"/>` +
+          `<text x="50" y="30" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-weight="700" font-size="6" fill="#bfefff">1.4G</text>`,
+      };
+    }),
+  },
+
+  // ---------------------------------------------------------------- Marketplace
+  store: {
+    d: () => object('#ffeef2', '#f5c4d1', (k) => ({
+      defs: LG(k.id('f'), [0, 38, 0, 86], [[0, '#ff5a83'], [1, '#d8124a']]) + LG(k.id('s'), [0, 36, 0, 82], [[0, '#b40f3c'], [1, '#860a2c']]) + LG(k.id('gl'), [28, 0, 40, 0], [[0, '#fff', 0.35], [1, '#fff', 0]]),
+      body: shadowEl(k, 52, 86, 28, 4, 0.35) +
+        `<path d="M40 38 C40 21 62 21 62 38" fill="none" stroke="#7a0a28" stroke-width="3.4" stroke-linecap="round"/>` +
+        `<path d="M70 40 L78 35 L75.5 77 Q75 81 71 82 L67 80 Z" fill="${k.u('s')}"/><path d="M25 40 H70 L78 35 H33 Z" fill="#6a0722"/>` +
+        `<path d="M25 40 H70 L67 80 Q66.5 84 62 84 H33 Q28.5 84 28 80 Z" fill="${k.u('f')}"/><path d="M28 42 H38 L36 82 H31 Q29 82 29 80 Z" fill="${k.u('gl')}"/>` +
+        `<path d="M36 43 C36 24 59 24 59 43" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round"/><circle cx="36" cy="44" r="2.4" fill="#ffd0dc"/><circle cx="59" cy="44" r="2.4" fill="#ffd0dc"/>` +
+        `<path d="M37 59 Q47.5 71 58 59" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>` +
+        spark(78, 22, 5, '#ffc21a') + spark(20, 30, 3.2, '#ff7aa0') + spark(84, 50, 2.6, '#ffc21a'),
+    })),
+    e: () => object('#edf3ff', '#c9d8f2', (k) => {
+      const st = Array.from({ length: 7 }, (_, i) => { const x = 16 + i * 9.7; return `<path d="M${x} 30 H${x + 9.7} V42 A4.85 4.85 0 0 1 ${x} 42 Z" fill="${i % 2 ? '#fff' : '#ff3b5c'}"/>`; }).join('');
+      return {
+        defs: LG(k.id('wl'), [0, 42, 0, 84], [[0, '#ffffff'], [1, '#e2e7ef']]) + LG(k.id('gw'), [28, 52, 52, 76], [[0, '#8fd0ff'], [1, '#2f7bff']]),
+        body: shadowEl(k, 50, 86, 34, 4, 0.3) + `<rect x="20" y="40" width="60" height="44" rx="3" fill="${k.u('wl')}"/>` +
+          `<rect x="27" y="51" width="27" height="24" rx="2" fill="${k.u('gw')}"/><path d="M29 72 L44 53 H50 L35 72 Z" fill="#fff" opacity=".25"/>` +
+          `<rect x="31" y="66" width="7" height="8" rx="1" fill="#ffc21a"/><rect x="40" y="63" width="8" height="11" rx="1" fill="#ff5ca8"/>` +
+          `<rect x="59" y="51" width="15" height="33" rx="2" fill="#ff3b5c"/><rect x="61" y="54" width="11" height="13" rx="1.5" fill="#fff" opacity=".35"/><circle cx="71" cy="70" r="1.3" fill="#fff"/>` +
+          `<rect x="14" y="25" width="72" height="6" rx="2" fill="#a3122f"/>` + st + `<path d="M16 31 H84" stroke="#000" stroke-width="1" opacity=".15"/>` +
+          `<rect x="34" y="14" width="32" height="9" rx="2.5" fill="#1d2130"/>` + spark(50, 18.5, 3, '#ffc21a'),
+      };
+    }),
+    f: () => object('#fff5e6', '#f2d8b0', (k) => ({
+      defs: LG(k.id('w'), [0, 36, 0, 70], [[0, '#c9ced6'], [1, '#6b7280']]),
+      body: shadowEl(k, 52, 86, 30, 4, 0.33) +
+        `<rect x="36" y="22" width="16" height="20" rx="2" fill="#2fb8ff" transform="rotate(-10 44 32)"/><rect x="50" y="26" width="18" height="16" rx="2" fill="#ff3b5c"/><path d="M59 26 V42" stroke="#fff" stroke-width="2.4"/>` +
+        `<rect x="40" y="30" width="12" height="12" rx="2" fill="#ffc21a"/>` +
+        `<path d="M12 26 H22 L30 64 H72 L80 38 H26" fill="none" stroke="${k.u('w')}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>` +
+        `<path d="M27 38 H79 L72 62 H31 Z" fill="#fff" opacity=".45"/><path d="M40 39 L42 62 M53 39 V62 M66 39 L63 62 M28.5 50 H76" stroke="${k.u('w')}" stroke-width="1.8"/>` +
+        `<path d="M30 64 L27 72 H74" fill="none" stroke="${k.u('w')}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>` +
+        `<circle cx="34" cy="79" r="5.2" fill="#22252c"/><circle cx="34" cy="79" r="2" fill="#c9ced6"/><circle cx="68" cy="79" r="5.2" fill="#22252c"/><circle cx="68" cy="79" r="2" fill="#c9ced6"/>`,
+    })),
+  },
+
+  // ---------------------------------------------------------------- Cockpit
+  cockpit: {
+    d: () => object('#edf0f7', '#c0c7d6', (k) => ({
+      defs: bloomF(k, 1.1) + LG(k.id('h'), [0, 24, 0, 74], [[0, '#4a505d'], [0.5, '#1b1e25'], [1, '#0b0c10']]) + LG(k.id('rpm'), [18, 0, 42, 0], [[0, '#2de2ff'], [1, '#c6f6ff']]) +
+        LG(k.id('spd'), [58, 0, 82, 0], [[0, '#ffb21a'], [1, '#ff2d46']]) + LG(k.id('gl'), [0, 26, 0, 50], [[0, '#fff', 0.24], [1, '#fff', 0]]),
+      body: shadowEl(k, 50, 80, 36, 4, 0.35) +
+        `<path d="M8 36 Q50 20 92 36 V68 Q50 56 8 68 Z" fill="${k.u('h')}"/><path d="M8 36 Q50 20 92 36" fill="none" stroke="#9aa1ad" stroke-width="1" opacity=".8"/>` +
+        `<path d="M12.5 38.5 Q50 24.5 87.5 38.5 V64.5 Q50 53.5 12.5 64.5 Z" fill="#030407"/>` +
+        `<path d="${arc(29, 50, 11, 135, 405)}" fill="none" stroke="#1a1d24" stroke-width="3"/><path d="${arc(29, 50, 11, 135, 330)}" fill="none" stroke="${k.u('rpm')}" stroke-width="3" filter="${k.u('bl')}"/>` +
+        `<path d="${arc(71, 50, 11, 135, 405)}" fill="none" stroke="#1a1d24" stroke-width="3"/><path d="${arc(71, 50, 11, 135, 300)}" fill="none" stroke="${k.u('spd')}" stroke-width="3" filter="${k.u('bl')}"/>` +
+        `<line x1="29" y1="50" x2="${pt(29, 50, 8, 330).join('" y2="')}" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><line x1="71" y1="50" x2="${pt(71, 50, 8, 300).join('" y2="')}" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>` +
+        `<text x="50" y="48.5" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-weight="700" font-size="9" fill="#fff">128</text>` +
+        `<text x="50" y="54.5" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-weight="600" font-size="3.6" fill="#8a909b">KM/H</text>` +
+        `<rect x="46" y="56.5" width="8" height="5" rx="1.2" fill="#2de2ff" opacity=".2"/><text x="50" y="60.6" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-weight="700" font-size="4.4" fill="#2de2ff">D</text>` +
+        `<circle cx="20" cy="40" r="1.3" fill="#3ddc84"/><circle cx="80" cy="40" r="1.3" fill="#ffb21a"/>` +
+        `<path d="M12.5 38.5 Q50 24.5 87.5 38.5 V44 Q50 32 12.5 46 Z" fill="${k.u('gl')}"/>`,
+    })),
+    e: () => object('#e8ecf4', '#bfc7d5', (k) => ({
+      defs: carbonPat(k, '#1b1d22', '#2b2e35') + LG(k.id('lt'), [0, 16, 0, 84], [[0, '#4a4e57'], [0.5, '#1d1f24'], [1, '#2e3138']]) + LG(k.id('ch'), [0, 40, 0, 64], CHROME),
+      body: shadowEl(k, 50, 86, 30, 4, 0.35) +
+        `<rect x="8" y="44" width="10" height="20" rx="4" fill="${k.u('ch')}"/><rect x="82" y="44" width="10" height="20" rx="4" fill="${k.u('ch')}"/>` +
+        `<path d="M50 14 a34 34 0 0 1 32 45 L75 76 a7 7 0 0 1 -6.5 4.6 H31.5 a7 7 0 0 1 -6.5 -4.6 L18 59 A34 34 0 0 1 50 14 Z M50 23 a25 25 0 0 0 -24 32 L31 71 h38 l5 -16 A25 25 0 0 0 50 23 Z" fill="${k.u('lt')}" fill-rule="evenodd"/>` +
+        `<path d="M50 18.5 a29.5 29.5 0 0 1 28 39" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="1.6 1.6" opacity=".35"/><path d="M22 57.5 A29.5 29.5 0 0 1 50 18.5" fill="none" stroke="#fff" stroke-width=".8" stroke-dasharray="1.6 1.6" opacity=".35"/>` +
+        `<path d="M26 50 Q50 42 74 50 L66 60 H34 Z" fill="url(#${k.id('cf')})"/><path d="M43 60 L45.5 71 H54.5 L57 60 Z" fill="url(#${k.id('cf')})"/>` +
+        `<circle cx="50" cy="55" r="9" fill="${k.u('ch')}"/><circle cx="50" cy="55" r="7" fill="#15171b"/><path d="M46.5 58 L50 51 L53.5 58 Z" fill="#ff3b4e"/>` +
+        `<rect x="47" y="14" width="6" height="9" rx="1.5" fill="#ff5a1a"/><path d="M32 22 Q40 16 50 15.5" stroke="#fff" stroke-width="1.6" fill="none" opacity=".35" stroke-linecap="round"/>`,
+    })),
+    f: () => object('#161b26', '#05070b', (k) => ({
+      defs: bloomF(k, 1.2) + carbonPat(k, '#15171c', '#23262d') + LG(k.id('ch'), [0, 36, 0, 76], CHROME) + RG(k.id('fc'), [50, 50, 16], [[0, '#1d2230'], [1, '#07090d']]),
+      body: `<path d="M8 50 Q8 30 30 28 H70 Q92 30 92 50 V74 Q92 80 86 80 H14 Q8 80 8 74 Z" fill="url(#${k.id('cf')})"/>` +
+        `<path d="M10 50 Q10 32 30 30.5 H70 Q90 32 90 50" fill="none" stroke="#6f7682" stroke-width=".8" stroke-dasharray="1.6 1.4"/>` +
+        [[30, 56, 300], [70, 56, 250]].map(([x, y, a]) => `<circle cx="${x}" cy="${y}" r="17" fill="${k.u('ch')}"/><circle cx="${x}" cy="${y}" r="14.5" fill="${k.u('fc')}"/>` +
+          ticks(x, y, 10.5, 13, 135, 405, 11, 'stroke="#f4f6f9" stroke-width="1" opacity=".9"') + `<path d="${arc(x, y, 12, 350, 405)}" fill="none" stroke="#ff3b4e" stroke-width="2"/>` +
+          `<line x1="${x}" y1="${y}" x2="${pt(x, y, 11, a).join('" y2="')}" stroke="#ff5a1a" stroke-width="1.6" stroke-linecap="round" filter="${k.u('bl')}"/><circle cx="${x}" cy="${y}" r="2.2" fill="${k.u('ch')}"/>`).join('') +
+        `<rect x="44" y="64" width="12" height="7" rx="1.5" fill="#050608"/><text x="50" y="69.4" text-anchor="middle" font-family="Outfit, system-ui, sans-serif" font-weight="700" font-size="5" fill="#ff8a3d">4</text>`,
+    })),
+  },
+
+  // ---------------------------------------------------------------- Exchange
+  exchange: {
+    d: () => object('#f3efff', '#d3c8f3', (k) => ({
+      defs: bloomF(k, 1) + LG(k.id('ar'), [16, 16, 84, 84], [[0, '#8e5cff'], [1, '#ff4fa3']]) +
+        RG(k.id('g'), [36, 38, 16], [[0, '#fff6c2'], [0.6, '#ffc21a'], [1, '#d78a00']]) + RG(k.id('b'), [56, 52, 16], [[0, '#d9f7ff'], [0.6, '#2fb8ff'], [1, '#0a5fb8']]),
+      body: shadowEl(k, 50, 84, 26, 4, 0.3) +
+        `<g fill="none" stroke="${k.u('ar')}" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" filter="${k.u('ds')}">` +
+        `<path d="${arc(50, 50, 33, 205, 318)}"/><path d="M${pt(50, 50, 33, 318).join(' ')} m-9 -1.5 l9 1.5 l0.5 -9"/>` +
+        `<path d="${arc(50, 50, 33, 25, 138)}"/><path d="M${pt(50, 50, 33, 138).join(' ')} m9 1.5 l-9 -1.5 l-0.5 9"/></g>` +
+        coin3d(k, 60, 56, 15, 3.6, k.u('b'), '#0a4a8f', '#0a4a8f') + `<path d="M60 48 l6.5 4 v8 l-6.5 4 -6.5 -4 v-8 Z" fill="none" stroke="#fff" stroke-width="1.8" opacity=".9"/>` +
+        coin3d(k, 40, 42, 15, 3.6, k.u('g'), '#a86400', '#a86400') + `<path d="M40 34 l5 8 -5 8 -5 -8 Z" fill="#b87000" opacity=".8"/><path d="M33 33 Q37 29 42 29" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/>` +
+        spark(80, 22, 3.4, '#ffc21a'),
+    })),
+    e: () => object('#ecf9f2', '#c7e6d6', (k) => ({
+      defs: LG(k.id('fl'), [0, 30, 0, 66], [[0, '#2fe07b', 0.4], [1, '#2fe07b', 0]]) + LG(k.id('side'), [22, 0, 52, 0], [[0, '#9a5b00'], [0.4, '#ffd45a'], [1, '#a86400']]) +
+        RG(k.id('top'), [33, 0, 16, 33, 0], [[0, '#fff6c2'], [1, '#ffbf1a']]),
+      body: shadowEl(k, 50, 85, 32, 4, 0.3) + `<rect x="30" y="16" width="56" height="46" rx="7" fill="#fff" filter="${k.u('ds')}"/>` +
+        `<path d="M36 52 L46 44 L54 48 L66 34 L80 26 V56 H36 Z" fill="${k.u('fl')}"/><path d="M36 52 L46 44 L54 48 L66 34 L78 27" fill="none" stroke="#18b866" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<path d="M72 25 L79.5 26.5 L77 33.5" fill="none" stroke="#18b866" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 24 H50" stroke="#c9ced6" stroke-width="2.4" stroke-linecap="round"/>` +
+        [78, 72, 66, 60].map((y, i) => `<ellipse cx="37" cy="${y + 3.6}" rx="15" ry="5.4" fill="#b06d00"/><rect x="22" y="${y}" width="30" height="3.6" fill="${k.u('side')}"/><ellipse cx="37" cy="${y}" rx="15" ry="5.4" fill="${i === 3 ? k.u('top') : '#ffcc3d'}"/>`).join('') +
+        `<ellipse cx="37" cy="60" rx="9.5" ry="3.2" fill="none" stroke="#c98a00" stroke-width="1"/>`,
+    })),
+    f: () => object('#f6f1ff', '#dbd0f6', (k) => {
+      const stack = (x, n, side, top, edge) => Array.from({ length: n }, (_, i) => { const y = 78 - i * 6; return `<ellipse cx="${x}" cy="${y + 3.6}" rx="13" ry="4.8" fill="${edge}"/><rect x="${x - 13}" y="${y}" width="26" height="3.6" fill="${side}"/><ellipse cx="${x}" cy="${y}" rx="13" ry="4.8" fill="${i === n - 1 ? top : edge}" ${i === n - 1 ? '' : 'opacity=".9"'}/>`; }).join('');
+      return {
+        defs: LG(k.id('gs'), [17, 0, 43, 0], [[0, '#9a5b00'], [0.4, '#ffd45a'], [1, '#a86400']]) + RG(k.id('gt'), [27, 0, 14], [[0, '#fff6c2'], [1, '#ffbf1a']]) +
+          LG(k.id('ps'), [57, 0, 83, 0], [[0, '#3b1f8f'], [0.4, '#b38cff'], [1, '#4a2aa8']]) + RG(k.id('pt'), [67, 0, 14], [[0, '#f1e6ff'], [1, '#8e5cff']]) + LG(k.id('ar'), [24, 0, 76, 0], [[0, '#ffb21a'], [1, '#8e5cff']]),
+        body: shadowEl(k, 50, 84, 34, 4, 0.3) + stack(30, 6, k.u('gs'), k.u('gt'), '#c98a00') + stack(70, 4, k.u('ps'), k.u('pt'), '#5b36c4') +
+          `<path d="M28 38 Q50 6 72 50" fill="none" stroke="${k.u('ar')}" stroke-width="4.4" stroke-linecap="round" filter="${k.u('ds')}"/><path d="M64 46 L72 51 L74.5 42" fill="none" stroke="#8e5cff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+      };
+    }),
+  },
+
+  // ---------------------------------------------------------------- Energy (fuel + electric)
+  energy: {
+    d: () => vivid('#3be07c', '#0a8a8e', (k) => ({
+      body: `<rect x="22" y="20" width="32" height="56" rx="6" fill="${W}"/><rect x="18" y="74" width="40" height="7" rx="3.5" fill="${W}"/>` +
+        `<rect x="27" y="26" width="22" height="15" rx="3" fill="${k.u('bg')}"/><path d="M39.5 28.5 L34 34.5 H38 L36.5 39 L42 33 H38 Z" fill="${W}"/>` +
+        `<path d="M38 50 C41 54 43.5 57 43.5 60 a5.5 5.5 0 0 1 -11 0 C32.5 57 35 54 38 50 Z" fill="${k.u('bg')}"/>` +
+        `<path d="M54 34 H61 a6 6 0 0 1 6 6 V64 a5 5 0 0 0 10 0 V50" fill="none" stroke="${W}" stroke-width="4.4" stroke-linecap="round"/>` +
+        `<rect x="71" y="38" width="12" height="14" rx="3.5" fill="${W}"/><path d="M74.5 38 V32 M79.5 38 V32" stroke="${W}" stroke-width="2.6" stroke-linecap="round"/>`,
+    })),
+    e: () => vivid('#ffb21a', '#18c25e', (k) => ({
+      body: `<rect x="46" y="22" width="32" height="56" rx="8" fill="${W}"/><rect x="55" y="17" width="14" height="6" rx="2.5" fill="${W}"/>` +
+        `<path d="M64.5 32 L55 49 H62 L59 66 L70 46 H63 Z" fill="${k.u('bg')}"/>` +
+        `<path d="M32 30 C39 40 46 48 46 56 a14 14 0 0 1 -28 0 C18 48 25 40 32 30 Z" fill="${W}" stroke="${k.u('bg')}" stroke-width="3"/>` +
+        `<path d="M25 58 a7 7 0 0 0 7 7" fill="none" stroke="${k.u('bg')}" stroke-width="2.6" stroke-linecap="round"/>`,
+    })),
+    f: () => object('#e9faf1', '#c0e7d2', (k) => ({
+      defs: bloomF(k, 1) + LG(k.id('b'), [28, 0, 62, 0], [[0, '#ffffff'], [0.7, '#e6ebf0'], [1, '#c3cbd4']]) + LG(k.id('sd'), [62, 0, 70, 0], [[0, '#aab3be'], [1, '#8a939f']]),
+      body: shadowEl(k, 50, 86, 30, 4, 0.33) + `<rect x="26" y="80" width="48" height="5" rx="2.5" fill="#8a939f"/>` +
+        `<path d="M62 22 L68 20 V80 L62 82 Z" fill="${k.u('sd')}"/><rect x="32" y="20" width="32" height="62" rx="4" fill="${k.u('b')}"/><rect x="32" y="20" width="32" height="9" rx="4" fill="#18c25e"/>` +
+        `<rect x="36" y="33" width="24" height="17" rx="2.5" fill="#0a0d14"/><path d="M42.5 36 L39 42 H42 L40.5 47 L45 40.5 H42 Z" fill="#7cffb2" filter="${k.u('bl')}"/>` +
+        `<path d="M53 36.5 C55 39.5 56.5 41.5 56.5 43.5 a3.5 3.5 0 0 1 -7 0 C49.5 41.5 51 39.5 53 36.5 Z" fill="#ffb21a" filter="${k.u('bl')}"/>` +
+        `<rect x="38" y="56" width="20" height="3" rx="1.5" fill="#c3cbd4"/><rect x="38" y="62" width="14" height="3" rx="1.5" fill="#c3cbd4"/>` +
+        `<path d="M32 40 C22 40 20 50 20 60 V66" fill="none" stroke="#22252c" stroke-width="3.4" stroke-linecap="round"/><path d="M15 64 H25 L23.5 74 H18 Z" fill="#22252c"/><rect x="17" y="66" width="2" height="5" fill="#ffb21a"/>` +
+        `<path d="M68 42 C78 42 80 52 80 60 V64" fill="none" stroke="#22252c" stroke-width="3.4" stroke-linecap="round"/><rect x="75.5" y="63" width="9" height="11" rx="2.5" fill="#22252c"/><circle cx="80" cy="68.5" r="2" fill="#2fe07b" filter="${k.u('bl')}"/>`,
+    })),
+  },
+
+  // ---------------------------------------------------------------- Connect
+  online: {
+    d: () => object('#0e2462', '#020822', (k) => {
+      const nodes = [[22, 58, '#2de2ff'], [50, 22, '#ff5ca8'], [80, 46, '#ffc21a']];
+      return {
+        defs: bloomF(k, 1.4) + RG(k.id('atm'), [50, 52, 34], [[0.7, '#5ab8ff', 0], [0.82, '#5ab8ff', 0.45], [1, '#5ab8ff', 0]]) +
+          RG(k.id('pl'), [41, 42, 30], [[0, '#a8dcff'], [0.45, '#2f74ff'], [1, '#0a1a58']]) + RG(k.id('sh'), [36, 38, 34], [[0.5, '#000', 0], [1, '#000', 0.55]]) +
+          LG(k.id('ld'), [30, 34, 70, 74], [[0, '#7dffcf'], [1, '#1fa37a']]) + `<clipPath id="${k.id('c')}"><circle cx="50" cy="52" r="24"/></clipPath>` +
+          LG(k.id('rg'), [10, 0, 90, 0], [[0, '#2de2ff'], [0.5, '#ffc21a'], [1, '#ff5ca8']]),
+        body: stars([[14, 18, 0.9], [84, 14, 1.1], [88, 76, 0.8, 0.8], [12, 82, 1, 0.7], [70, 12, 0.6, 0.6]]) +
+          `<path d="${arc(50, 52, 38, 180, 360).replace('A38 38', 'A38 12')}" fill="none" stroke="${k.u('rg')}" stroke-width="1.6" opacity=".5" transform="rotate(-14 50 52)"/>` +
+          `<circle cx="50" cy="52" r="32" fill="${k.u('atm')}"/><circle cx="50" cy="52" r="24" fill="${k.u('pl')}"/>` +
+          `<g clip-path="url(#${k.id('c')})" fill="${k.u('ld')}" opacity=".8"><path d="M28 42 q8 -9 17 -3 q4 6 -4 10 q-6 4 -4 11 q-7 2 -10 -6 q-3 -7 1 -12 Z"/><path d="M55 33 q11 -1 15 8 q-6 3 -11 -1 q-6 -3 -4 -7 Z"/><path d="M55 56 q11 -4 15 5 q-2 10 -11 12 q-6 -7 -4 -17 Z"/></g>` +
+          `<circle cx="50" cy="52" r="24" fill="${k.u('sh')}"/><path d="M34 38 Q40 31 49 30" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".55"/>` +
+          `<path d="${arc(50, 52, 38, 0, 180).replace('A38 38', 'A38 12')}" fill="none" stroke="${k.u('rg')}" stroke-width="2" transform="rotate(-14 50 52)"/>` +
+          `<path d="M22 58 Q30 30 50 22 M50 22 Q70 26 80 46" fill="none" stroke="#fff" stroke-width="1.1" stroke-dasharray="2 2" opacity=".75"/>` +
+          nodes.map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="${c}" filter="${k.u('bl')}"/><circle cx="${x}" cy="${y}" r="1.8" fill="#fff"/>`).join(''),
+      };
+    }),
+    e: () => object('#eaf2ff', '#c4d4f4', (k) => {
+      const av = (x, y, r, c1, c2, id) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${k.id(id)})" filter="${k.u('ds')}"/><circle cx="${x}" cy="${y - r * 0.2}" r="${r * 0.3}" fill="#fff"/><path d="M${x - r * 0.52} ${y + r * 0.55} a${r * 0.52} ${r * 0.42} 0 0 1 ${r * 1.04} 0 Z" fill="#fff"/><path d="M${x - r * 0.55} ${y - r * 0.55} Q${x - r * 0.2} ${y - r * 0.9} ${x + r * 0.2} ${y - r * 0.85}" stroke="#fff" stroke-width="1.4" fill="none" opacity=".55" stroke-linecap="round"/>`;
+      return {
+        defs: RG(k.id('a1'), [24, 26, 14], [[0, '#8fd0ff'], [1, '#1d5cf0']]) + RG(k.id('a2'), [72, 26, 14], [[0, '#ffb0d0'], [1, '#e0246e']]) + RG(k.id('a3'), [48, 72, 14], [[0, '#a6ffcf'], [1, '#14a35e']]) +
+          RG(k.id('hb'), [46, 46, 10], [[0, '#ffffff'], [1, '#c9d2e3']]),
+        body: shadowEl(k, 50, 88, 26, 3, 0.25) +
+          `<path d="M28 32 Q40 46 50 48 M72 32 Q60 46 50 48 M50 48 V68" fill="none" stroke="#5a7bd6" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>` +
+          `<circle cx="38" cy="41" r="1.6" fill="#2f7bff"/><circle cx="62" cy="41" r="1.6" fill="#e0246e"/><circle cx="50" cy="59" r="1.6" fill="#14a35e"/>` +
+          `<circle cx="50" cy="48" r="8" fill="${k.u('hb')}" filter="${k.u('ds')}"/><circle cx="50" cy="48" r="3.2" fill="#2f7bff"/>` +
+          av(26, 28, 13, 0, 0, 'a1') + av(74, 28, 13, 0, 0, 'a2') + av(50, 74, 13, 0, 0, 'a3'),
+      };
+    }),
+    f: () => object('#0b1633', '#02050e', (k) => ({
+      defs: bloomF(k, 1.4) + LG(k.id('a'), [20, 0, 80, 0], [[0, '#2de2ff'], [1, '#ff5ca8']]) + RG(k.id('gg'), [50, 50, 34], [[0, '#1b3a7a', 0.6], [1, '#1b3a7a', 0]]),
+      body: `<circle cx="50" cy="50" r="34" fill="${k.u('gg')}"/>` +
+        `<g fill="none" stroke="#3e91ff" stroke-width=".9" opacity=".55"><circle cx="50" cy="54" r="26"/><ellipse cx="50" cy="54" rx="12" ry="26"/><ellipse cx="50" cy="54" rx="21" ry="26"/><path d="M24 54 H76"/><ellipse cx="50" cy="54" rx="24" ry="8" transform="translate(0 -12)"/><ellipse cx="50" cy="54" rx="24" ry="8" transform="translate(0 12)"/></g>` +
+        `<g fill="none" stroke="${k.u('a')}" stroke-width="2" stroke-linecap="round" filter="${k.u('bl')}"><path d="M30 60 Q36 26 56 40"/><path d="M56 40 Q70 30 72 58"/><path d="M42 70 Q56 56 72 58"/></g>` +
+        [[30, 60, '#2de2ff'], [56, 40, '#8e9bff'], [72, 58, '#ff5ca8'], [42, 70, '#2de2ff']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="${c}" filter="${k.u('bl')}"/><circle cx="${x}" cy="${y}" r="1.3" fill="#fff"/>`).join('') +
+        stars([[16, 20, 0.8], [82, 18, 1], [86, 84, 0.7, 0.7]]),
+    })),
+  },
+};
+for (const [app, v] of Object.entries(NEW)) Object.assign(ICON_SETS[app], v);
+
+/** Defaults (the picks made in tools/icons.html); the seven reworked apps start on their new 'd' design. */
+export const DEFAULT_PICKS = {
+  configurator: 'b', paint: 'a', lighting: 'd', telemetry: 'd', radio: 'c', gallery: 'b', store: 'd', settings: 'b',
+  cockpit: 'd', messaging: 'b', exchange: 'd', energy: 'd', online: 'd', finance: 'b', newsstand: 'c',
+};
+
 /** Variant ids and labels used by the picker. */
 export const FAMILIES = [
   { id: 'classic', label: 'Classic', desc: 'Current flat icon' },
@@ -479,7 +761,15 @@ export const FAMILIES = [
   { id: 'b', label: 'Vivid', desc: 'Gradient tile, white symbol' },
   { id: 'c', label: 'Object', desc: 'Dimensional illustration' },
 ];
+/** Round-2 designs, only for the apps that have them. */
+export const NEW_FAMILIES = [
+  { id: 'd', label: 'New 1', desc: 'Upgraded pick' },
+  { id: 'e', label: 'New 2', desc: 'Fresh idea' },
+  { id: 'f', label: 'New 3', desc: 'Fresh idea' },
+];
 
-export const PICKS_KEY = 'frontier.iconPicks';
-export function iconPicks() { try { return JSON.parse(localStorage.getItem(PICKS_KEY) || '{}') || {}; } catch { return {}; } }
+// v2: the first round of picks is now baked into DEFAULT_PICKS, so older stored picks are ignored
+export const PICKS_KEY = 'frontier.iconPicks.v2';
+export function storedPicks() { try { return JSON.parse(localStorage.getItem(PICKS_KEY) || '{}') || {}; } catch { return {}; } }
+export function iconPicks() { return { ...DEFAULT_PICKS, ...storedPicks() }; }
 export function variantSVGBody(app, v) { const s = ICON_SETS[app]; return s && s[v] ? s[v]() : null; }
