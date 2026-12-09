@@ -1,6 +1,6 @@
-// Hard-surface modelling kit: superellipsoids, lofts, frustums, extrusions and links, baked into one rigid-skinned
-// vertex stream. Vertex layout reuses the level format (pos3 nrm3 uv2 sway1): uv.x = material id, uv.y = per-part
-// extra (emissive gain / pattern seed), sway = bone index. Geometry is authored in "body units" and scaled on bake.
+// Hard-surface modelling kit: superellipsoids, lofts, frustums, extrusions, tubes and discs, baked into one
+// rigid-skinned vertex stream. Vertex layout reuses the level format (pos3 nrm3 uv2 sway1): uv.x = material id,
+// uv.y = per-part extra (pass null to keep the primitive's own uv.y, e.g. a disc's radial coordinate), sway = bone.
 import { Geo, STRIDE } from '../undersea/gl.js';
 import { I4 } from './xf.js';
 
@@ -150,10 +150,38 @@ export class Kit {
       const p = [(xf[0] * x + xf[4] * y + xf[8] * z + xf[12]) * k, (xf[1] * x + xf[5] * y + xf[9] * z + xf[13]) * k, (xf[2] * x + xf[6] * y + xf[10] * z + xf[14]) * k];
       let n = [N[0] * nx + N[3] * ny + N[6] * nz, N[1] * nx + N[4] * ny + N[7] * nz, N[2] * nx + N[5] * ny + N[8] * nz];
       const l = (Math.hypot(n[0], n[1], n[2]) || 1) * N[9];
-      this.g.vert(p, [n[0] / l, n[1] / l, n[2] / l], [mat, extra], bone);
+      this.g.vert(p, [n[0] / l, n[1] / l, n[2] / l], [mat, extra === null ? V[q + 7] : extra], bone);
     }
     for (const i of src.i) this.g.i.push(i + o);
     return this;
   }
   build(gl) { return this.g.build(gl); }
+}
+
+/** Flat disc fan facing +Z with uv.y = normalised radius (0 centre → 1 rim) — lenses, eye rings, hubs. */
+export function disc(r, seg = 40) {
+  const g = new Geo(); g.vert([0, 0, 0], [0, 0, 1], [0, 0]);
+  for (let i = 0; i < seg; i++) { const a = (2 * Math.PI * i) / seg; g.vert([Math.cos(a) * r, Math.sin(a) * r, 0], [0, 0, 1], [0, 1]); }
+  for (let i = 0; i < seg; i++) g.tri(0, 1 + i, 1 + ((i + 1) % seg));
+  return g;
+}
+
+/** Tube along a polyline of points with radius function rad(t) — hoses, cables, ribbed conduits. */
+export function tube(pts, rad, seg = 12) {
+  const g = new Geo(), n = pts.length;
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], nrm = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
+  const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  let prevN = null;
+  for (let i = 0; i < n; i++) {
+    const T = nrm(sub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]));
+    let N = prevN ? nrm(cr(cr(T, prevN), T)) : nrm(cr(T, Math.abs(T[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
+    if (!prevN) N = nrm(cr(N, T));
+    prevN = N; const Bv = cr(T, N), r = rad(i / (n - 1));
+    for (let k = 0; k < seg; k++) {
+      const a = (2 * Math.PI * k) / seg, c = Math.cos(a), s = Math.sin(a), d = [N[0] * c + Bv[0] * s, N[1] * c + Bv[1] * s, N[2] * c + Bv[2] * s];
+      g.vert([pts[i][0] + d[0] * r, pts[i][1] + d[1] * r, pts[i][2] + d[2] * r], d, [0, i / (n - 1)]);
+    }
+  }
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) { const a = i * seg + k, b = i * seg + ((k + 1) % seg); g.quad(a, b, b + seg, a + seg); }
+  return g.normals();
 }

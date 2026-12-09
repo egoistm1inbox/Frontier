@@ -266,34 +266,33 @@ A standalone level page, separate from the OS: open `http://localhost:5173/level
 - **Controls:** a cinematic tour runs by default. Drag to look, use WASD to swim, Space/Q to move up and down, Shift to go faster, C to return to the cinematic tour and H to hide the HUD. Add `?q=low|med|high` for quality, `?free` to start in free-swim mode and `?cam=0..6` to hold one shot (reef garden, arch, mesa, bait ball, eels, whales, overview).
 - **Portability:** raw WebGL2 and GLSL ES 3.0, written as plain ES modules (math, noise, gl, world, terrain, flora, fauna, shaders and main), so it maps directly onto C++ with OpenGL and glm.
 
-## Levels — Iron Pack (`levels/hunt/`)
+## Model viewer — Leviathan (`levels/serpent/`)
 
-A second standalone level: open `http://localhost:5173/levels/hunt/`. A pack of six giant mechanical hyenas hunts cars across a canyon basin at dusk. The design follows the scooter-inspired robot hyena concept: white armour with hyena spots, a bronze dorsal mane of fin blades, a cream ribcage, cyan running lights, a red visor stripe, hip motor discs with red cores, a red tail-light band, a chain tail with a forked claw and clawed steel feet.
+A standalone viewer for the giant mechanical serpent, separate from the OS: open `http://localhost:5173/levels/serpent/` (`?q=low` for weaker GPUs). It is fully procedural, with no external assets, and written in raw WebGL2 / GLSL ES 3.0 so it ports directly to a custom C++/OpenGL 3.3+ renderer. The mat4 helpers in `xf.js` map 1:1 to glm.
 
-- **Scale:** about 4.3 m at the shoulder and about 9.5 m from nose to rump, so roughly twice the size of a car.
-- **Model (`hyena.js`):** procedural hard-surface parts (superellipsoids, lofts, frustums, extrusions and chain links from `kit.js`) rigidly skinned to 40 bones. Each animal is one draw call with a bone-matrix array. Pattern seed and armour tint vary per individual.
-- **Rig:**
-  - Gaits are procedural and blend by speed: lateral-sequence walk, diagonal trot and rotary gallop. Phase advances by distance, so planted feet don't slide.
-  - Legs use two-bone IK with digitigrade pasterns and hocks, and fold during the swing phase.
-  - Spine flexes in the gallop and the body banks into turns. Head stays stabilised and tracks its target.
-  - Tail is a swaying chain. The dorsal blades bristle when the animal is aggressive and rattle when it laughs.
-- **Actions:** keyframed bite (wind-up, lunge, snap, head-shake tug), bark, laugh (giggle fit with jaw chatter), eat (plunge, rip, shake), sniff and snarl. Glowing eyes flare during the hunt and the maw glows when the jaw opens.
-- **Pack AI (`pack.js`):**
-  - **Roam:** the matriarch wanders between waypoints while the others keep loose formation slots, sniffing, laughing and snarling at each other.
-  - **Stalk:** the pack crouches, raises its hackles, spreads into an arc and the matriarch barks the signal; the others answer.
-  - **Chase:** roles are assigned by side: matriarch and pursuers lead the target, flankers run alongside, and a cut-off runner heads it off. They bite when the car is in reach.
-  - **Kill and feed:** a laughing fit, then the pack rings the carcass, tears off bumpers, doors, the hood, wheels and the roof, carries them in its jaws and drops them as tumbling debris.
-- **Prey (`cars.js`):**
-  - Sedans and SUVs cruise the road loop on a bicycle model.
-  - When the pack closes in they honk and flee: they leave the road, weave and turn back at the basin edge.
-  - Bites knock them sideways, slow them and scratch the paint down to bare metal. A dead car skids to a stop with its hazard lights blinking, and wrecks stay on the field (the oldest are recycled).
-- **World and look:** terraced mesa walls with strata, a looping two-lane road with telegraph poles for scale, boulders and scrub. One orthographic sun shadow map with hardware PCF, a dusk sky, height fog, dust from footfalls and skids, sparks from bites on metal, bloom and an ACES grade.
-- **Sound (`audio.js`, opt-in):** synthesised in WebAudio with no samples. Robotic barks and giggles (formant-filtered buzz with ring modulation), metal crunches, giant footfalls and car horns, with distance falloff, stereo pan and a canyon reverb.
-- **Controls:**
-  - **Hunt mode:** a director camera cuts between side, low, front, over-the-shoulder, chase, car rear-view, heli and orbit shots by pack state. Drag to orbit, use the wheel to zoom and C to cycle Director/Orbit/Free (WASD). 1–6 follow a hyena, 0 follows the prey, R releases a car.
-  - **Showcase mode (Tab):** one hyena with Idle/Walk/Trot/Run/Stalk gaits and buttons for Bite/Bark/Laugh/Eat/Sniff/Snarl.
-  - **General:** M toggles sound, H hides the HUD, and `?q=low|med|high` sets quality. `?mode=show` opens straight into the showcase.
-- **Portability:** the same raw WebGL2 / GLSL ES 3.0 plain-module style as the reef. It reuses the reef's `gl.js`, `math.js` and `noise.js`, and its transforms (`xf.js`) map 1:1 to glm.
+- **Model** (`model.js`, `kit.js`), about 0.25 M triangles:
+  - **Body armour:** about 1,900 faceted shard plates, ridge-keeled and chamfered, with flat-shaded facets. They overlap like shingles, point toward the tail, and are drawn as one instanced mesh.
+  - **Core:** a molten core tube glows through the gaps between plates.
+  - **Head:** a twin ring-eye cluster plus a top eye and two lower eyes, a layered carapace and crest, five ribbed hoses arching over the collar, and cheek cables.
+  - **Head detail:** hot vents, a two-ring collar of blade plates, hinged mandibles, and about 200 surface greebles (bolts, panels and vents).
+  - **Arms:** six jointed claw arms. Each segment has twin rods, an armour blade, a hydraulic piston and a cable.
+- **Rig** (`serpent.js`):
+  - **Spine:** a pilot point steers through the sky, and the body is its trail resampled by arc length, so it moves follow-the-leader like a real snake. A lateral wave is layered on top.
+  - **Frames:** the spine uses 200 parallel-transported frames, uploaded each frame as an `NS × 3` RGBA32F texture. The scale and core vertex shaders wrap around it.
+  - **Head:** rigid-skinned with 21 bone matrices (head, two mandibles, six arms × three segments).
+- **Animations:**
+  - **Fly:** banking figure-eight loops (keys 1 and 2 switch between Fly and Coil).
+  - **Coil:** the pilot follows a tight rising helix, so the body winds into loops.
+  - **Strike** (S): a neck Bézier override pulls the head back into an S, then lunges. The arms cock and snap shut, the mandibles flare and clamp, and the eyes flash.
+  - **Roar** (R): the head rears, the arms splay and tremble, and the mandibles gape. A wave of plate flare and core glow runs down the body.
+- **Rendering** (`shaders.js`):
+  - **Materials:** GGX/Smith/Schlick metal with sky-reflection IBL, and 3×3 PCF sun shadows from a shadow map fitted to the camera focus.
+  - **Plate surfaces:** a coated gunmetal shader with edge chips, scratches, rivets and per-plate oxidation. Plate roots are occluded, and the plate undersides catch the core glow.
+  - **Backdrop:** a procedural sunset sky with a dark cloud deck above and a sea of clouds below.
+  - **Post:** 4× MSAA HDR, a dual-filter bloom chain and an ACES composite.
+- **Camera:** drag to orbit and use the wheel to zoom. **Head**, **Body** and **Full** focus are available (C cycles them). The head view orbits relative to the heading so the face stays in shot. The camera has an anti-clip guard around the body.
+- **Other controls:** T toggles slow motion, Space pauses and H hides the HUD.
+- **QA hook:** `window.__level` (`set`, `advance`).
 
 ## Controls stay in sync
 
@@ -336,7 +335,7 @@ src/
   gfx/       WebGPU car renderer, Integrator mesh loader, snapshot rasteriser, procedural car mesh, shaders, wallpaper, 2D map renderer
 levels/
   undersea/  Inverted Reef: standalone WebGL2 underwater level
-  hunt/      Iron Pack: giant mechanical hyena pack hunting cars (WebGL2)
+  serpent/   Leviathan: mechanical serpent model viewer (WebGL2)
 assets/
   vehicle/   Controlled Integrator facet meshes (body, rim, tyre)
   css/       os.css + apps/<id>.css (loaded on demand)
