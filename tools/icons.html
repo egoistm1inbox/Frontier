@@ -43,7 +43,6 @@
   .row.r2 { border-top: 0; padding-top: 0; }
   .row.r2 .opt { background: color-mix(in srgb, var(--accent) 5%, var(--card)); }
   .newtag { align-self: flex-start; padding: 3px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-  .opt-gap { }
   .tag { position: absolute; left: 14px; top: 10px; font-size: 12px; color: var(--text3); font-weight: 600; letter-spacing: .04em; }
   /* live drawer preview */
   .preview { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; align-items: center; gap: 18px; padding: 14px 28px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
@@ -58,7 +57,7 @@
 </head>
 <body>
 <header>
-  <h1>App icons <small>Your picks are now the defaults. Lighting, Telemetry, Marketplace, Cockpit, Exchange, Energy and Connect have three new designs each (New 1 is on now). Tap to change; Frontier OS updates straight away.</small></h1>
+  <h1>App icons <small>Your picks are the defaults. Lighting, Telemetry, Marketplace, Cockpit, Exchange, Energy and Connect now use rendered 3D icons (Rendered); the earlier New 1–3 designs are still there. Tap to change; Frontier OS updates straight away.</small></h1>
   <div class="sp"></div>
   <div class="grp" id="all"><span>All apps</span></div>
   <div class="grp" id="shape"><span>Shape</span></div>
@@ -77,7 +76,7 @@
 <div class="toast" id="toast"></div>
 
 <script type="module">
-import { ICON_SETS, FAMILIES, NEW_FAMILIES, PICKS_KEY, iconPicks } from '../src/os/iconSets.js';
+import { ICON_SETS, FAMILIES, NEW_FAMILIES, PICKS_KEY, DEFAULT_PICKS, iconPicks } from '../src/os/iconSets.js';
 import { appIconSVG } from '../src/os/appIcons.js';
 
 const APPS = ['configurator', 'paint', 'lighting', 'telemetry', 'radio', 'gallery', 'store', 'settings', 'cockpit', 'messaging', 'exchange', 'energy', 'online', 'finance', 'newsstand'];
@@ -88,7 +87,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 const ico = (app, v, cls) => el('div', `ico ${cls}`, appIconSVG(app, v));
 
 let picks = iconPicks();   // defaults + anything changed here
-const save = () => { localStorage.setItem(PICKS_KEY, JSON.stringify(picks)); renderTray(); };
+const save = () => { const diff = Object.fromEntries(Object.entries(picks).filter(([a, v]) => DEFAULT_PICKS[a] !== v)); localStorage.setItem(PICKS_KEY, JSON.stringify(diff)); renderTray(); };
 const ALL_F = [...FAMILIES, ...NEW_FAMILIES];
 const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('show'), 1600); };
 
@@ -123,7 +122,7 @@ function renderRows() {
     rows.append(row);
     if (ICON_SETS[app].d) {   // round-2 designs for this app
       const r2 = el('div', 'row r2'); r2.dataset.app = app;
-      r2.append(el('div', 'app', '<span class="newtag">New designs</span>'), el('div', 'opt-gap'));
+      r2.append(el('div', 'app', '<span class="newtag">New designs</span>'));
       NEW_FAMILIES.forEach((f) => card(f, r2));
       rows.append(r2);
     }

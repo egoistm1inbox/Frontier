@@ -748,10 +748,17 @@ const NEW = {
 };
 for (const [app, v] of Object.entries(NEW)) Object.assign(ICON_SETS[app], v);
 
-/** Defaults (the picks made in tools/icons.html); the seven reworked apps start on their new 'd' design. */
+// ---------------------------------------------------------------- round 3: AI-rendered 3D icons (assets/icons/*.webp, 320 px)
+// One shared art direction so the set matches the Vivid picks: a single glossy 3D object, soft studio light, three-quarter
+// view, on an edge-to-edge gradient in the app's colour. The URL is resolved from this module so it works from any page.
+const RENDERED = ['lighting', 'telemetry', 'store', 'cockpit', 'exchange', 'energy', 'online'];
+const iconURL = (app) => new URL(`../../assets/icons/${app}.webp`, import.meta.url).href;
+for (const app of RENDERED) ICON_SETS[app].g = () => `<image href="${iconURL(app)}" x="0" y="0" width="100" height="100" preserveAspectRatio="xMidYMid slice"/>`;
+
+/** Defaults (the picks made in tools/icons.html); the seven reworked apps use their rendered 3D icon ('g'). */
 export const DEFAULT_PICKS = {
-  configurator: 'b', paint: 'a', lighting: 'd', telemetry: 'd', radio: 'c', gallery: 'b', store: 'd', settings: 'b',
-  cockpit: 'd', messaging: 'b', exchange: 'd', energy: 'd', online: 'd', finance: 'b', newsstand: 'c',
+  configurator: 'b', paint: 'a', lighting: 'g', telemetry: 'g', radio: 'c', gallery: 'b', store: 'g', settings: 'b',
+  cockpit: 'g', messaging: 'b', exchange: 'g', energy: 'g', online: 'g', finance: 'b', newsstand: 'c',
 };
 
 /** Variant ids and labels used by the picker. */
@@ -763,13 +770,15 @@ export const FAMILIES = [
 ];
 /** Round-2 designs, only for the apps that have them. */
 export const NEW_FAMILIES = [
+  { id: 'g', label: 'Rendered', desc: 'AI-rendered 3D' },
   { id: 'd', label: 'New 1', desc: 'Upgraded pick' },
   { id: 'e', label: 'New 2', desc: 'Fresh idea' },
   { id: 'f', label: 'New 3', desc: 'Fresh idea' },
 ];
 
-// v2: the first round of picks is now baked into DEFAULT_PICKS, so older stored picks are ignored
-export const PICKS_KEY = 'frontier.iconPicks.v2';
+// v3: defaults moved to the rendered icons, so picks stored by earlier picker versions are ignored.
+// Only the apps changed away from DEFAULT_PICKS are stored.
+export const PICKS_KEY = 'frontier.iconPicks.v3';
 export function storedPicks() { try { return JSON.parse(localStorage.getItem(PICKS_KEY) || '{}') || {}; } catch { return {}; } }
 export function iconPicks() { return { ...DEFAULT_PICKS, ...storedPicks() }; }
 export function variantSVGBody(app, v) { const s = ICON_SETS[app]; return s && s[v] ? s[v]() : null; }
