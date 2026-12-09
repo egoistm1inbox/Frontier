@@ -489,4 +489,4 @@ export class RankEmblem {
   }
 }
 /** Style of the level-100 crest: one part or a '+'-joined set of 'crown' | 'halo' | 'ribbon' | 'gem' | 'plaque' | 'bezel'. */
-RankEmblem.crest = 'ribbon+gem';
+RankEmblem.crest = 'halo+gem';
