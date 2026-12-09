@@ -1,0 +1,2090 @@
+# Sketcher document — feature tree of GeometryProcessing (regenerated on load)
+Format = 'Sketcher'
+FormatVersion = 1
+Title = '3-Tube Equilateral Delta-Truss Chandelier'
+Description = 'Three frosted 3500K opal tubes in equilateral delta cross-section · 4 flat-bar yokes · clevis pins'
+
+Parameters = [
+  { Name = 'DeltaTruss.Length', Value = 1.92, Low = 1.2, High = 2.8, Description = 'truss tube span' },
+  { Name = 'DeltaTruss.Drop', Value = 0.72, Low = 0.3, High = 1.8, Description = 'wire suspension drop' },
+]
+
+[Appearance]
+BodyMatcap = 'Studio'
+Bodies = [
+  { Body = 'Extrude#2', Matcap = 'Ceramic' },
+  { Body = 'Revolve#38', Matcap = 'GunmetalAnodized' },
+  { Body = 'Pipe#40', Matcap = 'BrushedSteel' },
+  { Body = 'Revolve#48', Matcap = 'GunmetalAnodized' },
+  { Body = 'Pipe#50', Matcap = 'BrushedSteel' },
+  { Body = 'Revolve#62', Matcap = 'GunmetalAnodized' },
+  { Body = 'Pipe#64', Matcap = 'BrushedSteel' },
+]
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#1'
+Caption = 'TubeApex'
+PlaneOrigin = [ -0.94, 0.0, 2.212 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.0145, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.0145, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#2'
+Caption = 'TubeApex'
+Profile = 'Sketch#1'
+Extent = { Literal = 1.88 }
+Combination = 4
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#3'
+Caption = 'SleeveApex1'
+PlaneOrigin = [ -0.8716, 0.0, 2.212 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0148, 0.0 ], [ 0.0154, 0.0 ], [ 0.0172, 0.0018 ], [ 0.0172, 0.0902 ], [ 0.0154, 0.092 ], [ 0.0148, 0.092 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 8, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0018, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0902, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.092, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.092, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#4'
+Caption = 'SleeveApex1'
+Profile = 'Sketch#3'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#5'
+Caption = 'SleeveApex2'
+PlaneOrigin = [ -0.315, 0.0, 2.212 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0148, 0.0 ], [ 0.0154, 0.0 ], [ 0.0172, 0.0018 ], [ 0.0172, 0.0522 ], [ 0.0154, 0.054 ], [ 0.0148, 0.054 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 8, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0018, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0522, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.054, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.054, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#6'
+Caption = 'SleeveApex2'
+Profile = 'Sketch#5'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#7'
+Caption = 'SleeveApex3'
+PlaneOrigin = [ 0.261, 0.0, 2.212 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0148, 0.0 ], [ 0.0154, 0.0 ], [ 0.0172, 0.0018 ], [ 0.0172, 0.0522 ], [ 0.0154, 0.054 ], [ 0.0148, 0.054 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 8, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0018, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0522, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.054, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.054, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#8'
+Caption = 'SleeveApex3'
+Profile = 'Sketch#7'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#9'
+Caption = 'SleeveApex4'
+PlaneOrigin = [ 0.7796, 0.0, 2.212 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0148, 0.0 ], [ 0.0154, 0.0 ], [ 0.0172, 0.0018 ], [ 0.0172, 0.0902 ], [ 0.0154, 0.092 ], [ 0.0148, 0.092 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 8, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0018, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0902, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.092, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.092, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#10'
+Caption = 'SleeveApex4'
+Profile = 'Sketch#9'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#11'
+Caption = 'TubeRight'
+PlaneOrigin = [ -0.94, -0.05632, 2.11984 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.0145, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.0145, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#12'
+Caption = 'TubeRight'
+Profile = 'Sketch#11'
+Extent = { Literal = 1.88 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#13'
+Caption = 'SleeveRight1'
+PlaneOrigin = [ -0.8716, -0.05632, 2.11984 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0148, 0.0 ], [ 0.0154, 0.0 ], [ 0.0172, 0.0018 ], [ 0.0172, 0.0902 ], [ 0.0154, 0.092 ], [ 0.0148, 0.092 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 8, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0018, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0902, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.092, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.092, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#14'
+Caption = 'SleeveRight1'
+Profile = 'Sketch#13'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#15'
+Caption = 'SleeveRight2'
+PlaneOrigin = [ -0.315, -0.05632, 2.11984 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0148, 0.0 ], [ 0.0154, 0.0 ], [ 0.0172, 0.0018 ], [ 0.0172, 0.0522 ], [ 0.0154, 0.054 ], [ 0.0148, 0.054 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 8, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0018, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0522, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.054, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.054, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#16'
+Caption = 'SleeveRight2'
+Profile = 'Sketch#15'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#17'
+Caption = 'SleeveRight3'
+PlaneOrigin = [ 0.261, -0.05632, 2.11984 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0148, 0.0 ], [ 0.0154, 0.0 ], [ 0.0172, 0.0018 ], [ 0.0172, 0.0522 ], [ 0.0154, 0.054 ], [ 0.0148, 0.054 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 8, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0018, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0522, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.054, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.054, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#18'
+Caption = 'SleeveRight3'
+Profile = 'Sketch#17'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#19'
+Caption = 'SleeveRight4'
+PlaneOrigin = [ 0.7796, -0.05632, 2.11984 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0148, 0.0 ], [ 0.0154, 0.0 ], [ 0.0172, 0.0018 ], [ 0.0172, 0.0902 ], [ 0.0154, 0.092 ], [ 0.0148, 0.092 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 8, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0018, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0902, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.092, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.092, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#20'
+Caption = 'SleeveRight4'
+Profile = 'Sketch#19'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#21'
+Caption = 'TubeLeft'
+PlaneOrigin = [ -0.94, 0.05632, 2.11984 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.0145, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.0145, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#22'
+Caption = 'TubeLeft'
+Profile = 'Sketch#21'
+Extent = { Literal = 1.88 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#23'
+Caption = 'SleeveLeft1'
+PlaneOrigin = [ -0.8716, 0.05632, 2.11984 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0148, 0.0 ], [ 0.0154, 0.0 ], [ 0.0172, 0.0018 ], [ 0.0172, 0.0902 ], [ 0.0154, 0.092 ], [ 0.0148, 0.092 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 8, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0018, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0902, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.092, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.092, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#24'
+Caption = 'SleeveLeft1'
+Profile = 'Sketch#23'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#25'
+Caption = 'SleeveLeft2'
+PlaneOrigin = [ -0.315, 0.05632, 2.11984 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0148, 0.0 ], [ 0.0154, 0.0 ], [ 0.0172, 0.0018 ], [ 0.0172, 0.0522 ], [ 0.0154, 0.054 ], [ 0.0148, 0.054 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 8, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0018, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0522, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.054, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.054, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#26'
+Caption = 'SleeveLeft2'
+Profile = 'Sketch#25'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#27'
+Caption = 'SleeveLeft3'
+PlaneOrigin = [ 0.261, 0.05632, 2.11984 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0148, 0.0 ], [ 0.0154, 0.0 ], [ 0.0172, 0.0018 ], [ 0.0172, 0.0522 ], [ 0.0154, 0.054 ], [ 0.0148, 0.054 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 8, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0018, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0522, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.054, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.054, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#28'
+Caption = 'SleeveLeft3'
+Profile = 'Sketch#27'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#29'
+Caption = 'SleeveLeft4'
+PlaneOrigin = [ 0.7796, 0.05632, 2.11984 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 1.0, 0.0, 0.0 ]
+PlaneZAxis = [ 0.0, 0.0, -1.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0148, 0.0 ], [ 0.0154, 0.0 ], [ 0.0172, 0.0018 ], [ 0.0172, 0.0902 ], [ 0.0154, 0.092 ], [ 0.0148, 0.092 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 8, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0018, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0172, SecondValue = 0.0902, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0154, SecondValue = 0.092, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0148, SecondValue = 0.092, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#30'
+Caption = 'SleeveLeft4'
+Profile = 'Sketch#29'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#31'
+Caption = 'Yoke1'
+PlaneOrigin = [ -0.8331, 0.0, 2.09894 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ -0.05632, 0.0 ], [ 0.05632, 0.0 ], [ 0.05632, 0.0 ], [ 0.0619818326, 0.000805798111 ], [ 0.0623065684, 0.000900142569 ], [ 0.0673631257, 0.00318326576 ], [ 0.0676486462, 0.00336446253 ], [ 0.0718674552, 0.00696766584 ], [ 0.0720910864, 0.00722132562 ], [ 0.0751371204, 0.0118584692 ], [ 0.0752811032, 0.0121644482 ], [ 0.0769124686, 0.0174672843 ], [ 0.0769653689, 0.0178012839 ], [ 0.0770525147, 0.0233487004 ], [ 0.0770101316, 0.0236841968 ], [ 0.0755461373, 0.0290356587 ], [ 0.0754118366, 0.0293460093 ], [ 0.0724238262, 0.0342219992 ], [ 0.0724236274, 0.0342223236 ], [ 0.00717663306, 0.140771556 ], [ 0.007, 0.14139823 ], [ 0.007, 0.15986 ], [ 0.0058, 0.16106 ], [ -0.0058, 0.16106 ], [ -0.007, 0.15986 ], [ -0.007, 0.14139823 ], [ -0.00717663306, 0.140771556 ], [ -0.0724236274, 0.0342223236 ], [ -0.0724238262, 0.0342219992 ], [ -0.0754118366, 0.0293460093 ], [ -0.0755461373, 0.0290356587 ], [ -0.0770101316, 0.0236841968 ], [ -0.0770525147, 0.0233487004 ], [ -0.0769653689, 0.0178012839 ], [ -0.0769124686, 0.0174672843 ], [ -0.0752811032, 0.0121644482 ], [ -0.0751371204, 0.0118584692 ], [ -0.0720910864, 0.00722132562 ], [ -0.0718674552, 0.00696766584 ], [ -0.0676486462, 0.00336446253 ], [ -0.0673631257, 0.00318326576 ], [ -0.0623065684, 0.000900142569 ], [ -0.0619818326, 0.000805798111 ], [ -0.05632, 0.0 ], [ 0.0618127512, 0.0019938265 ], [ 0.0668693085, 0.00427694969 ], [ 0.0710881175, 0.007880153 ], [ 0.0741341515, 0.0125172966 ], [ 0.0757655169, 0.0178201327 ], [ 0.0758526627, 0.0233675491 ], [ 0.0743886684, 0.028719011 ], [ 0.0734469944, 0.0348489975 ], [ 0.0082, 0.14139823 ], [ 0.0058, 0.15986 ], [ -0.0058, 0.15986 ], [ -0.0082, 0.14139823 ], [ -0.0734469944, 0.0348489975 ], [ -0.0743886684, 0.028719011 ], [ -0.0758526627, 0.0233675491 ], [ -0.0757655169, 0.0178201327 ], [ -0.0741341515, 0.0125172966 ], [ -0.0710881175, 0.007880153 ], [ -0.0668693085, 0.00427694969 ], [ -0.0618127512, 0.0019938265 ], [ 0.0609181352, 0.00201262836 ], [ 0.0613996505, 0.00211347277 ], [ 0.0667368341, 0.00445157269 ], [ 0.0670609402, 0.00466136092 ], [ 0.0714207574, 0.008610642 ], [ 0.0716614728, 0.00891248952 ], [ 0.0745415865, 0.0140417948 ], [ 0.0746739946, 0.014404457 ], [ 0.0757762814, 0.0201828471 ], [ 0.0757866764, 0.0205687846 ], [ 0.0749970376, 0.0263981326 ], [ 0.0748843436, 0.0267673965 ], [ 0.0722845153, 0.032044301 ], [ 0.0720603974, 0.0323586685 ], [ 0.0678529393, 0.0366040632 ], [ 0.0677236881, 0.0367584828 ], [ 0.000981578953, 0.131664217 ], [ -0.000981578953, 0.131664217 ], [ -0.0654724105, 0.0399597474 ], [ -0.0640490821, 0.0381537239 ], [ -0.0590504693, 0.0401328147 ], [ -0.0584583199, 0.0402076205 ], [ -0.0494472493, 0.0390692576 ], [ -0.0488923069, 0.0388495404 ], [ -0.0415442561, 0.0335108689 ], [ -0.0411638059, 0.0330509837 ], [ -0.0372965845, 0.0248327198 ], [ -0.0371847448, 0.024246436 ], [ -0.0377550517, 0.0151816683 ], [ -0.0379394903, 0.0146140247 ], [ -0.0428062391, 0.00694525564 ], [ -0.0432413282, 0.00653667978 ], [ -0.0473749602, 0.00426419637 ], [ -0.0467968558, 0.00201262836 ], [ 0.0609181352, 0.00321262836 ], [ 0.0662553188, 0.00555072828 ], [ 0.0706151361, 0.00950000936 ], [ 0.0734952499, 0.0146293146 ], [ 0.0745975367, 0.0204077046 ], [ 0.0738078979, 0.0262370526 ], [ 0.0712080696, 0.0315139571 ], [ 0.068705267, 0.0374487746 ], [ 0.0, 0.130973926 ], [ -0.0644908316, 0.0392694557 ], [ -0.0586087198, 0.0390170829 ], [ -0.0495976492, 0.03787872 ], [ -0.0422495984, 0.0325400485 ], [ -0.0383823769, 0.0243217846 ], [ -0.0389526838, 0.0152570169 ], [ -0.0438194326, 0.0075882478 ], [ -0.0467968558, 0.00321262836 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 44, End = 1, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 2, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 2, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 5, Start = 4, End = 5, Centre = 45, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 7, Start = 6, End = 7, Centre = 46, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 8, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 9, Start = 8, End = 9, Centre = 47, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 10, Start = 9, End = 10, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 11, Start = 10, End = 11, Centre = 48, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 12, Start = 11, End = 12, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 13, Start = 12, End = 13, Centre = 49, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 14, Start = 13, End = 14, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 15, Start = 14, End = 15, Centre = 50, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 16, Start = 15, End = 16, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 17, Start = 16, End = 17, Centre = 51, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 18, Start = 17, End = 18, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 19, Start = 19, End = 18, Centre = 52, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 20, Start = 19, End = 20, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 21, Start = 21, End = 20, Centre = 53, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 22, Start = 21, End = 22, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 23, Start = 22, End = 23, Centre = 54, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 24, Start = 23, End = 24, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 25, Start = 24, End = 25, Centre = 55, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 26, Start = 25, End = 26, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 27, Start = 27, End = 26, Centre = 56, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 28, Start = 27, End = 28, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 29, Start = 29, End = 28, Centre = 57, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 30, Start = 29, End = 30, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 31, Start = 30, End = 31, Centre = 58, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 32, Start = 31, End = 32, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 33, Start = 32, End = 33, Centre = 59, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 34, Start = 33, End = 34, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 35, Start = 34, End = 35, Centre = 60, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 36, Start = 35, End = 36, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 37, Start = 36, End = 37, Centre = 61, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 38, Start = 37, End = 38, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 39, Start = 38, End = 39, Centre = 62, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 40, Start = 39, End = 40, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 41, Start = 40, End = 41, Centre = 63, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 42, Start = 41, End = 42, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 43, Start = 42, End = 43, Centre = 64, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 44, Start = 43, End = 44, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 45, Start = 98, End = 65, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 46, Start = 65, End = 66, Centre = 99, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 47, Start = 66, End = 67, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 48, Start = 67, End = 68, Centre = 100, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 49, Start = 68, End = 69, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 50, Start = 69, End = 70, Centre = 101, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 51, Start = 70, End = 71, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 52, Start = 71, End = 72, Centre = 102, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 53, Start = 72, End = 73, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 54, Start = 73, End = 74, Centre = 103, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 55, Start = 74, End = 75, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 56, Start = 75, End = 76, Centre = 104, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 57, Start = 76, End = 77, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 58, Start = 77, End = 78, Centre = 105, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 59, Start = 78, End = 79, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 60, Start = 80, End = 79, Centre = 106, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 61, Start = 80, End = 81, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 62, Start = 81, End = 82, Centre = 107, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 63, Start = 82, End = 83, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 64, Start = 83, End = 84, Centre = 108, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 65, Start = 84, End = 85, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 66, Start = 86, End = 85, Centre = 109, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 67, Start = 86, End = 87, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 68, Start = 88, End = 87, Centre = 110, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 69, Start = 88, End = 89, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 70, Start = 90, End = 89, Centre = 111, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 71, Start = 90, End = 91, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 72, Start = 92, End = 91, Centre = 112, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 73, Start = 92, End = 93, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 74, Start = 94, End = 93, Centre = 113, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 75, Start = 94, End = 95, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 76, Start = 96, End = 95, Centre = 114, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 77, Start = 96, End = 97, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 78, Start = 97, End = 98, Centre = 115, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = -0.05632, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.05632, SecondValue = 0.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.05632, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0619818326, SecondValue = 0.000805798111, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0623065684, SecondValue = 0.000900142569, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0673631257, SecondValue = 0.00318326576, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0676486462, SecondValue = 0.00336446253, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0718674552, SecondValue = 0.00696766584, Label = 'P8' },
+    { Kind = 1, First = 9, Second = -1, Third = -1, Value = 0.0720910864, SecondValue = 0.00722132562, Label = 'P9' },
+    { Kind = 1, First = 10, Second = -1, Third = -1, Value = 0.0751371204, SecondValue = 0.0118584692, Label = 'P10' },
+    { Kind = 1, First = 11, Second = -1, Third = -1, Value = 0.0752811032, SecondValue = 0.0121644482, Label = 'P11' },
+    { Kind = 1, First = 12, Second = -1, Third = -1, Value = 0.0769124686, SecondValue = 0.0174672843, Label = 'P12' },
+    { Kind = 1, First = 13, Second = -1, Third = -1, Value = 0.0769653689, SecondValue = 0.0178012839, Label = 'P13' },
+    { Kind = 1, First = 14, Second = -1, Third = -1, Value = 0.0770525147, SecondValue = 0.0233487004, Label = 'P14' },
+    { Kind = 1, First = 15, Second = -1, Third = -1, Value = 0.0770101316, SecondValue = 0.0236841968, Label = 'P15' },
+    { Kind = 1, First = 16, Second = -1, Third = -1, Value = 0.0755461373, SecondValue = 0.0290356587, Label = 'P16' },
+    { Kind = 1, First = 17, Second = -1, Third = -1, Value = 0.0754118366, SecondValue = 0.0293460093, Label = 'P17' },
+    { Kind = 1, First = 18, Second = -1, Third = -1, Value = 0.0724238262, SecondValue = 0.0342219992, Label = 'P18' },
+    { Kind = 1, First = 19, Second = -1, Third = -1, Value = 0.0724236274, SecondValue = 0.0342223236, Label = 'P19' },
+    { Kind = 1, First = 20, Second = -1, Third = -1, Value = 0.00717663306, SecondValue = 0.140771556, Label = 'P20' },
+    { Kind = 1, First = 21, Second = -1, Third = -1, Value = 0.007, SecondValue = 0.14139823, Label = 'P21' },
+    { Kind = 1, First = 22, Second = -1, Third = -1, Value = 0.007, SecondValue = 0.15986, Label = 'P22' },
+    { Kind = 1, First = 23, Second = -1, Third = -1, Value = 0.0058, SecondValue = 0.16106, Label = 'P23' },
+    { Kind = 1, First = 24, Second = -1, Third = -1, Value = -0.0058, SecondValue = 0.16106, Label = 'P24' },
+    { Kind = 1, First = 25, Second = -1, Third = -1, Value = -0.007, SecondValue = 0.15986, Label = 'P25' },
+    { Kind = 1, First = 26, Second = -1, Third = -1, Value = -0.007, SecondValue = 0.14139823, Label = 'P26' },
+    { Kind = 1, First = 27, Second = -1, Third = -1, Value = -0.00717663306, SecondValue = 0.140771556, Label = 'P27' },
+    { Kind = 1, First = 28, Second = -1, Third = -1, Value = -0.0724236274, SecondValue = 0.0342223236, Label = 'P28' },
+    { Kind = 1, First = 29, Second = -1, Third = -1, Value = -0.0724238262, SecondValue = 0.0342219992, Label = 'P29' },
+    { Kind = 1, First = 30, Second = -1, Third = -1, Value = -0.0754118366, SecondValue = 0.0293460093, Label = 'P30' },
+    { Kind = 1, First = 31, Second = -1, Third = -1, Value = -0.0755461373, SecondValue = 0.0290356587, Label = 'P31' },
+    { Kind = 1, First = 32, Second = -1, Third = -1, Value = -0.0770101316, SecondValue = 0.0236841968, Label = 'P32' },
+    { Kind = 1, First = 33, Second = -1, Third = -1, Value = -0.0770525147, SecondValue = 0.0233487004, Label = 'P33' },
+    { Kind = 1, First = 34, Second = -1, Third = -1, Value = -0.0769653689, SecondValue = 0.0178012839, Label = 'P34' },
+    { Kind = 1, First = 35, Second = -1, Third = -1, Value = -0.0769124686, SecondValue = 0.0174672843, Label = 'P35' },
+    { Kind = 1, First = 36, Second = -1, Third = -1, Value = -0.0752811032, SecondValue = 0.0121644482, Label = 'P36' },
+    { Kind = 1, First = 37, Second = -1, Third = -1, Value = -0.0751371204, SecondValue = 0.0118584692, Label = 'P37' },
+    { Kind = 1, First = 38, Second = -1, Third = -1, Value = -0.0720910864, SecondValue = 0.00722132562, Label = 'P38' },
+    { Kind = 1, First = 39, Second = -1, Third = -1, Value = -0.0718674552, SecondValue = 0.00696766584, Label = 'P39' },
+    { Kind = 1, First = 40, Second = -1, Third = -1, Value = -0.0676486462, SecondValue = 0.00336446253, Label = 'P40' },
+    { Kind = 1, First = 41, Second = -1, Third = -1, Value = -0.0673631257, SecondValue = 0.00318326576, Label = 'P41' },
+    { Kind = 1, First = 42, Second = -1, Third = -1, Value = -0.0623065684, SecondValue = 0.000900142569, Label = 'P42' },
+    { Kind = 1, First = 43, Second = -1, Third = -1, Value = -0.0619818326, SecondValue = 0.000805798111, Label = 'P43' },
+    { Kind = 1, First = 44, Second = -1, Third = -1, Value = -0.05632, SecondValue = 0.0, Label = 'P44' },
+    { Kind = 1, First = 45, Second = -1, Third = -1, Value = 0.0618127512, SecondValue = 0.0019938265, Label = 'P45' },
+    { Kind = 1, First = 46, Second = -1, Third = -1, Value = 0.0668693085, SecondValue = 0.00427694969, Label = 'P46' },
+    { Kind = 1, First = 47, Second = -1, Third = -1, Value = 0.0710881175, SecondValue = 0.007880153, Label = 'P47' },
+    { Kind = 1, First = 48, Second = -1, Third = -1, Value = 0.0741341515, SecondValue = 0.0125172966, Label = 'P48' },
+    { Kind = 1, First = 49, Second = -1, Third = -1, Value = 0.0757655169, SecondValue = 0.0178201327, Label = 'P49' },
+    { Kind = 1, First = 50, Second = -1, Third = -1, Value = 0.0758526627, SecondValue = 0.0233675491, Label = 'P50' },
+    { Kind = 1, First = 51, Second = -1, Third = -1, Value = 0.0743886684, SecondValue = 0.028719011, Label = 'P51' },
+    { Kind = 1, First = 52, Second = -1, Third = -1, Value = 0.0734469944, SecondValue = 0.0348489975, Label = 'P52' },
+    { Kind = 1, First = 53, Second = -1, Third = -1, Value = 0.0082, SecondValue = 0.14139823, Label = 'P53' },
+    { Kind = 1, First = 54, Second = -1, Third = -1, Value = 0.0058, SecondValue = 0.15986, Label = 'P54' },
+    { Kind = 1, First = 55, Second = -1, Third = -1, Value = -0.0058, SecondValue = 0.15986, Label = 'P55' },
+    { Kind = 1, First = 56, Second = -1, Third = -1, Value = -0.0082, SecondValue = 0.14139823, Label = 'P56' },
+    { Kind = 1, First = 57, Second = -1, Third = -1, Value = -0.0734469944, SecondValue = 0.0348489975, Label = 'P57' },
+    { Kind = 1, First = 58, Second = -1, Third = -1, Value = -0.0743886684, SecondValue = 0.028719011, Label = 'P58' },
+    { Kind = 1, First = 59, Second = -1, Third = -1, Value = -0.0758526627, SecondValue = 0.0233675491, Label = 'P59' },
+    { Kind = 1, First = 60, Second = -1, Third = -1, Value = -0.0757655169, SecondValue = 0.0178201327, Label = 'P60' },
+    { Kind = 1, First = 61, Second = -1, Third = -1, Value = -0.0741341515, SecondValue = 0.0125172966, Label = 'P61' },
+    { Kind = 1, First = 62, Second = -1, Third = -1, Value = -0.0710881175, SecondValue = 0.007880153, Label = 'P62' },
+    { Kind = 1, First = 63, Second = -1, Third = -1, Value = -0.0668693085, SecondValue = 0.00427694969, Label = 'P63' },
+    { Kind = 1, First = 64, Second = -1, Third = -1, Value = -0.0618127512, SecondValue = 0.0019938265, Label = 'P64' },
+    { Kind = 1, First = 65, Second = -1, Third = -1, Value = 0.0609181352, SecondValue = 0.00201262836, Label = 'P65' },
+    { Kind = 1, First = 66, Second = -1, Third = -1, Value = 0.0613996505, SecondValue = 0.00211347277, Label = 'P66' },
+    { Kind = 1, First = 67, Second = -1, Third = -1, Value = 0.0667368341, SecondValue = 0.00445157269, Label = 'P67' },
+    { Kind = 1, First = 68, Second = -1, Third = -1, Value = 0.0670609402, SecondValue = 0.00466136092, Label = 'P68' },
+    { Kind = 1, First = 69, Second = -1, Third = -1, Value = 0.0714207574, SecondValue = 0.008610642, Label = 'P69' },
+    { Kind = 1, First = 70, Second = -1, Third = -1, Value = 0.0716614728, SecondValue = 0.00891248952, Label = 'P70' },
+    { Kind = 1, First = 71, Second = -1, Third = -1, Value = 0.0745415865, SecondValue = 0.0140417948, Label = 'P71' },
+    { Kind = 1, First = 72, Second = -1, Third = -1, Value = 0.0746739946, SecondValue = 0.014404457, Label = 'P72' },
+    { Kind = 1, First = 73, Second = -1, Third = -1, Value = 0.0757762814, SecondValue = 0.0201828471, Label = 'P73' },
+    { Kind = 1, First = 74, Second = -1, Third = -1, Value = 0.0757866764, SecondValue = 0.0205687846, Label = 'P74' },
+    { Kind = 1, First = 75, Second = -1, Third = -1, Value = 0.0749970376, SecondValue = 0.0263981326, Label = 'P75' },
+    { Kind = 1, First = 76, Second = -1, Third = -1, Value = 0.0748843436, SecondValue = 0.0267673965, Label = 'P76' },
+    { Kind = 1, First = 77, Second = -1, Third = -1, Value = 0.0722845153, SecondValue = 0.032044301, Label = 'P77' },
+    { Kind = 1, First = 78, Second = -1, Third = -1, Value = 0.0720603974, SecondValue = 0.0323586685, Label = 'P78' },
+    { Kind = 1, First = 79, Second = -1, Third = -1, Value = 0.0678529393, SecondValue = 0.0366040632, Label = 'P79' },
+    { Kind = 1, First = 80, Second = -1, Third = -1, Value = 0.0677236881, SecondValue = 0.0367584828, Label = 'P80' },
+    { Kind = 1, First = 81, Second = -1, Third = -1, Value = 0.000981578953, SecondValue = 0.131664217, Label = 'P81' },
+    { Kind = 1, First = 82, Second = -1, Third = -1, Value = -0.000981578953, SecondValue = 0.131664217, Label = 'P82' },
+    { Kind = 1, First = 83, Second = -1, Third = -1, Value = -0.0654724105, SecondValue = 0.0399597474, Label = 'P83' },
+    { Kind = 1, First = 84, Second = -1, Third = -1, Value = -0.0640490821, SecondValue = 0.0381537239, Label = 'P84' },
+    { Kind = 1, First = 85, Second = -1, Third = -1, Value = -0.0590504693, SecondValue = 0.0401328147, Label = 'P85' },
+    { Kind = 1, First = 86, Second = -1, Third = -1, Value = -0.0584583199, SecondValue = 0.0402076205, Label = 'P86' },
+    { Kind = 1, First = 87, Second = -1, Third = -1, Value = -0.0494472493, SecondValue = 0.0390692576, Label = 'P87' },
+    { Kind = 1, First = 88, Second = -1, Third = -1, Value = -0.0488923069, SecondValue = 0.0388495404, Label = 'P88' },
+    { Kind = 1, First = 89, Second = -1, Third = -1, Value = -0.0415442561, SecondValue = 0.0335108689, Label = 'P89' },
+    { Kind = 1, First = 90, Second = -1, Third = -1, Value = -0.0411638059, SecondValue = 0.0330509837, Label = 'P90' },
+    { Kind = 1, First = 91, Second = -1, Third = -1, Value = -0.0372965845, SecondValue = 0.0248327198, Label = 'P91' },
+    { Kind = 1, First = 92, Second = -1, Third = -1, Value = -0.0371847448, SecondValue = 0.024246436, Label = 'P92' },
+    { Kind = 1, First = 93, Second = -1, Third = -1, Value = -0.0377550517, SecondValue = 0.0151816683, Label = 'P93' },
+    { Kind = 1, First = 94, Second = -1, Third = -1, Value = -0.0379394903, SecondValue = 0.0146140247, Label = 'P94' },
+    { Kind = 1, First = 95, Second = -1, Third = -1, Value = -0.0428062391, SecondValue = 0.00694525564, Label = 'P95' },
+    { Kind = 1, First = 96, Second = -1, Third = -1, Value = -0.0432413282, SecondValue = 0.00653667978, Label = 'P96' },
+    { Kind = 1, First = 97, Second = -1, Third = -1, Value = -0.0473749602, SecondValue = 0.00426419637, Label = 'P97' },
+    { Kind = 1, First = 98, Second = -1, Third = -1, Value = -0.0467968558, SecondValue = 0.00201262836, Label = 'P98' },
+    { Kind = 1, First = 99, Second = -1, Third = -1, Value = 0.0609181352, SecondValue = 0.00321262836, Label = 'P99' },
+    { Kind = 1, First = 100, Second = -1, Third = -1, Value = 0.0662553188, SecondValue = 0.00555072828, Label = 'P100' },
+    { Kind = 1, First = 101, Second = -1, Third = -1, Value = 0.0706151361, SecondValue = 0.00950000936, Label = 'P101' },
+    { Kind = 1, First = 102, Second = -1, Third = -1, Value = 0.0734952499, SecondValue = 0.0146293146, Label = 'P102' },
+    { Kind = 1, First = 103, Second = -1, Third = -1, Value = 0.0745975367, SecondValue = 0.0204077046, Label = 'P103' },
+    { Kind = 1, First = 104, Second = -1, Third = -1, Value = 0.0738078979, SecondValue = 0.0262370526, Label = 'P104' },
+    { Kind = 1, First = 105, Second = -1, Third = -1, Value = 0.0712080696, SecondValue = 0.0315139571, Label = 'P105' },
+    { Kind = 1, First = 106, Second = -1, Third = -1, Value = 0.068705267, SecondValue = 0.0374487746, Label = 'P106' },
+    { Kind = 1, First = 107, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.130973926, Label = 'P107' },
+    { Kind = 1, First = 108, Second = -1, Third = -1, Value = -0.0644908316, SecondValue = 0.0392694557, Label = 'P108' },
+    { Kind = 1, First = 109, Second = -1, Third = -1, Value = -0.0586087198, SecondValue = 0.0390170829, Label = 'P109' },
+    { Kind = 1, First = 110, Second = -1, Third = -1, Value = -0.0495976492, SecondValue = 0.03787872, Label = 'P110' },
+    { Kind = 1, First = 111, Second = -1, Third = -1, Value = -0.0422495984, SecondValue = 0.0325400485, Label = 'P111' },
+    { Kind = 1, First = 112, Second = -1, Third = -1, Value = -0.0383823769, SecondValue = 0.0243217846, Label = 'P112' },
+    { Kind = 1, First = 113, Second = -1, Third = -1, Value = -0.0389526838, SecondValue = 0.0152570169, Label = 'P113' },
+    { Kind = 1, First = 114, Second = -1, Third = -1, Value = -0.0438194326, SecondValue = 0.0075882478, Label = 'P114' },
+    { Kind = 1, First = 115, Second = -1, Third = -1, Value = -0.0467968558, SecondValue = 0.00321262836, Label = 'P115' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#32'
+Caption = 'Yoke1'
+Profile = 'Sketch#31'
+Extent = { Literal = 0.015 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#33'
+Caption = 'Yoke1.ClevisPin'
+PlaneOrigin = [ -0.8356, 0.0, 2.251 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.0032, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.0032, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#34'
+Caption = 'Yoke1.ClevisPin'
+Profile = 'Sketch#33'
+Extent = { Literal = 0.02 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#35'
+Caption = 'Hanger1.Gripper'
+PlaneOrigin = [ -0.8256, 0.0, 2.259 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 0.0, -1.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0014, -0.005 ], [ 0.0058, -0.005 ], [ 0.0058, 0.0186 ], [ 0.0044, 0.02 ], [ 0.0014, 0.02 ], [ 0.0044, 0.0186 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 7, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 5, Start = 5, End = 6, Centre = 8, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0014, SecondValue = -0.005, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0058, SecondValue = -0.005, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0058, SecondValue = 0.0186, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0044, SecondValue = 0.02, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0014, SecondValue = 0.02, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0044, SecondValue = 0.0186, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#36'
+Caption = 'Hanger1.Gripper'
+Profile = 'Sketch#35'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#37'
+Caption = 'Hanger1.Rose'
+PlaneOrigin = [ -0.8256, 0.0, 2.9815 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 0.0, -1.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0014, 0.0 ], [ 0.0048, 0.0 ], [ 0.0064, 0.0016 ], [ 0.0064, 0.0059 ], [ 0.008, 0.0075 ], [ 0.0193372583, 0.0075 ], [ 0.0204686292, 0.00796862915 ], [ 0.0235313708, 0.0110313708 ], [ 0.024, 0.0121627417 ], [ 0.024, 0.0185 ], [ 0.0014, 0.0185 ], [ 0.0048, 0.0016 ], [ 0.008, 0.0059 ], [ 0.0193372583, 0.0091 ], [ 0.0224, 0.0121627417 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 13, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 4, Start = 4, End = 5, Centre = 14, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 6, Start = 7, End = 6, Centre = 15, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 8, Start = 8, End = 9, Centre = 16, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 9, Start = 9, End = 10, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 10, Start = 10, End = 11, Centre = 17, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 11, Start = 11, End = 12, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 12, Start = 12, End = 13, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0014, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0048, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0064, SecondValue = 0.0016, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0064, SecondValue = 0.0059, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.008, SecondValue = 0.0075, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0193372583, SecondValue = 0.0075, Label = 'P8' },
+    { Kind = 1, First = 9, Second = -1, Third = -1, Value = 0.0204686292, SecondValue = 0.00796862915, Label = 'P9' },
+    { Kind = 1, First = 10, Second = -1, Third = -1, Value = 0.0235313708, SecondValue = 0.0110313708, Label = 'P10' },
+    { Kind = 1, First = 11, Second = -1, Third = -1, Value = 0.024, SecondValue = 0.0121627417, Label = 'P11' },
+    { Kind = 1, First = 12, Second = -1, Third = -1, Value = 0.024, SecondValue = 0.0185, Label = 'P12' },
+    { Kind = 1, First = 13, Second = -1, Third = -1, Value = 0.0014, SecondValue = 0.0185, Label = 'P13' },
+    { Kind = 1, First = 14, Second = -1, Third = -1, Value = 0.0048, SecondValue = 0.0016, Label = 'P14' },
+    { Kind = 1, First = 15, Second = -1, Third = -1, Value = 0.008, SecondValue = 0.0059, Label = 'P15' },
+    { Kind = 1, First = 16, Second = -1, Third = -1, Value = 0.0193372583, SecondValue = 0.0091, Label = 'P16' },
+    { Kind = 1, First = 17, Second = -1, Third = -1, Value = 0.0224, SecondValue = 0.0121627417, Label = 'P17' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#38'
+Caption = 'Hanger1.Rose'
+Profile = 'Sketch#37'
+Extent = { Literal = 0.0 }
+Combination = 4
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+
+[[Steps]]
+Kind = 5
+KindLabel = 'SpaceCurve'
+Label = 'SpaceCurve#39'
+Caption = 'Hanger1.Wire.Path'
+Points = [
+  [ -0.8256, 0.0, 2.9925 ],
+  [ -0.8256, 0.0, 2.268 ],
+]
+Closed = false
+Tolerance = { Literal = 0.0002 }
+
+[[Steps]]
+Kind = 15
+KindLabel = 'Pipe'
+Label = 'Pipe#40'
+Caption = 'Hanger1.Wire'
+Sections = [ 'SpaceCurve#39' ]
+Size = { Literal = 0.0011 }
+Combination = 4
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#41'
+Caption = 'Yoke2'
+PlaneOrigin = [ -0.2955, 0.0, 2.09894 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ -0.05632, 0.0 ], [ 0.05632, 0.0 ], [ 0.05632, 0.0 ], [ 0.0619818326, 0.000805798111 ], [ 0.0623065684, 0.000900142569 ], [ 0.0673631257, 0.00318326576 ], [ 0.0676486462, 0.00336446253 ], [ 0.0718674552, 0.00696766584 ], [ 0.0720910864, 0.00722132562 ], [ 0.0751371204, 0.0118584692 ], [ 0.0752811032, 0.0121644482 ], [ 0.0769124686, 0.0174672843 ], [ 0.0769653689, 0.0178012839 ], [ 0.0770525147, 0.0233487004 ], [ 0.0770101316, 0.0236841968 ], [ 0.0755461373, 0.0290356587 ], [ 0.0754118366, 0.0293460093 ], [ 0.0724238262, 0.0342219992 ], [ 0.0724236274, 0.0342223236 ], [ 0.00717663306, 0.140771556 ], [ 0.007, 0.14139823 ], [ 0.007, 0.15986 ], [ 0.0058, 0.16106 ], [ -0.0058, 0.16106 ], [ -0.007, 0.15986 ], [ -0.007, 0.14139823 ], [ -0.00717663306, 0.140771556 ], [ -0.0724236274, 0.0342223236 ], [ -0.0724238262, 0.0342219992 ], [ -0.0754118366, 0.0293460093 ], [ -0.0755461373, 0.0290356587 ], [ -0.0770101316, 0.0236841968 ], [ -0.0770525147, 0.0233487004 ], [ -0.0769653689, 0.0178012839 ], [ -0.0769124686, 0.0174672843 ], [ -0.0752811032, 0.0121644482 ], [ -0.0751371204, 0.0118584692 ], [ -0.0720910864, 0.00722132562 ], [ -0.0718674552, 0.00696766584 ], [ -0.0676486462, 0.00336446253 ], [ -0.0673631257, 0.00318326576 ], [ -0.0623065684, 0.000900142569 ], [ -0.0619818326, 0.000805798111 ], [ -0.05632, 0.0 ], [ 0.0618127512, 0.0019938265 ], [ 0.0668693085, 0.00427694969 ], [ 0.0710881175, 0.007880153 ], [ 0.0741341515, 0.0125172966 ], [ 0.0757655169, 0.0178201327 ], [ 0.0758526627, 0.0233675491 ], [ 0.0743886684, 0.028719011 ], [ 0.0734469944, 0.0348489975 ], [ 0.0082, 0.14139823 ], [ 0.0058, 0.15986 ], [ -0.0058, 0.15986 ], [ -0.0082, 0.14139823 ], [ -0.0734469944, 0.0348489975 ], [ -0.0743886684, 0.028719011 ], [ -0.0758526627, 0.0233675491 ], [ -0.0757655169, 0.0178201327 ], [ -0.0741341515, 0.0125172966 ], [ -0.0710881175, 0.007880153 ], [ -0.0668693085, 0.00427694969 ], [ -0.0618127512, 0.0019938265 ], [ 0.0609181352, 0.00201262836 ], [ 0.0613996505, 0.00211347277 ], [ 0.0667368341, 0.00445157269 ], [ 0.0670609402, 0.00466136092 ], [ 0.0714207574, 0.008610642 ], [ 0.0716614728, 0.00891248952 ], [ 0.0745415865, 0.0140417948 ], [ 0.0746739946, 0.014404457 ], [ 0.0757762814, 0.0201828471 ], [ 0.0757866764, 0.0205687846 ], [ 0.0749970376, 0.0263981326 ], [ 0.0748843436, 0.0267673965 ], [ 0.0722845153, 0.032044301 ], [ 0.0720603974, 0.0323586685 ], [ 0.0678529393, 0.0366040632 ], [ 0.0677236881, 0.0367584828 ], [ 0.000981578953, 0.131664217 ], [ -0.000981578953, 0.131664217 ], [ -0.0654724105, 0.0399597474 ], [ -0.0640490821, 0.0381537239 ], [ -0.0590504693, 0.0401328147 ], [ -0.0584583199, 0.0402076205 ], [ -0.0494472493, 0.0390692576 ], [ -0.0488923069, 0.0388495404 ], [ -0.0415442561, 0.0335108689 ], [ -0.0411638059, 0.0330509837 ], [ -0.0372965845, 0.0248327198 ], [ -0.0371847448, 0.024246436 ], [ -0.0377550517, 0.0151816683 ], [ -0.0379394903, 0.0146140247 ], [ -0.0428062391, 0.00694525564 ], [ -0.0432413282, 0.00653667978 ], [ -0.0473749602, 0.00426419637 ], [ -0.0467968558, 0.00201262836 ], [ 0.0609181352, 0.00321262836 ], [ 0.0662553188, 0.00555072828 ], [ 0.0706151361, 0.00950000936 ], [ 0.0734952499, 0.0146293146 ], [ 0.0745975367, 0.0204077046 ], [ 0.0738078979, 0.0262370526 ], [ 0.0712080696, 0.0315139571 ], [ 0.068705267, 0.0374487746 ], [ 0.0, 0.130973926 ], [ -0.0644908316, 0.0392694557 ], [ -0.0586087198, 0.0390170829 ], [ -0.0495976492, 0.03787872 ], [ -0.0422495984, 0.0325400485 ], [ -0.0383823769, 0.0243217846 ], [ -0.0389526838, 0.0152570169 ], [ -0.0438194326, 0.0075882478 ], [ -0.0467968558, 0.00321262836 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 44, End = 1, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 2, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 2, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 5, Start = 4, End = 5, Centre = 45, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 7, Start = 6, End = 7, Centre = 46, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 8, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 9, Start = 8, End = 9, Centre = 47, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 10, Start = 9, End = 10, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 11, Start = 10, End = 11, Centre = 48, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 12, Start = 11, End = 12, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 13, Start = 12, End = 13, Centre = 49, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 14, Start = 13, End = 14, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 15, Start = 14, End = 15, Centre = 50, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 16, Start = 15, End = 16, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 17, Start = 16, End = 17, Centre = 51, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 18, Start = 17, End = 18, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 19, Start = 19, End = 18, Centre = 52, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 20, Start = 19, End = 20, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 21, Start = 21, End = 20, Centre = 53, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 22, Start = 21, End = 22, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 23, Start = 22, End = 23, Centre = 54, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 24, Start = 23, End = 24, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 25, Start = 24, End = 25, Centre = 55, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 26, Start = 25, End = 26, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 27, Start = 27, End = 26, Centre = 56, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 28, Start = 27, End = 28, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 29, Start = 29, End = 28, Centre = 57, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 30, Start = 29, End = 30, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 31, Start = 30, End = 31, Centre = 58, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 32, Start = 31, End = 32, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 33, Start = 32, End = 33, Centre = 59, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 34, Start = 33, End = 34, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 35, Start = 34, End = 35, Centre = 60, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 36, Start = 35, End = 36, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 37, Start = 36, End = 37, Centre = 61, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 38, Start = 37, End = 38, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 39, Start = 38, End = 39, Centre = 62, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 40, Start = 39, End = 40, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 41, Start = 40, End = 41, Centre = 63, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 42, Start = 41, End = 42, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 43, Start = 42, End = 43, Centre = 64, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 44, Start = 43, End = 44, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 45, Start = 98, End = 65, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 46, Start = 65, End = 66, Centre = 99, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 47, Start = 66, End = 67, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 48, Start = 67, End = 68, Centre = 100, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 49, Start = 68, End = 69, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 50, Start = 69, End = 70, Centre = 101, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 51, Start = 70, End = 71, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 52, Start = 71, End = 72, Centre = 102, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 53, Start = 72, End = 73, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 54, Start = 73, End = 74, Centre = 103, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 55, Start = 74, End = 75, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 56, Start = 75, End = 76, Centre = 104, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 57, Start = 76, End = 77, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 58, Start = 77, End = 78, Centre = 105, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 59, Start = 78, End = 79, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 60, Start = 80, End = 79, Centre = 106, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 61, Start = 80, End = 81, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 62, Start = 81, End = 82, Centre = 107, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 63, Start = 82, End = 83, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 64, Start = 83, End = 84, Centre = 108, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 65, Start = 84, End = 85, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 66, Start = 86, End = 85, Centre = 109, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 67, Start = 86, End = 87, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 68, Start = 88, End = 87, Centre = 110, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 69, Start = 88, End = 89, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 70, Start = 90, End = 89, Centre = 111, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 71, Start = 90, End = 91, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 72, Start = 92, End = 91, Centre = 112, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 73, Start = 92, End = 93, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 74, Start = 94, End = 93, Centre = 113, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 75, Start = 94, End = 95, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 76, Start = 96, End = 95, Centre = 114, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 77, Start = 96, End = 97, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 78, Start = 97, End = 98, Centre = 115, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = -0.05632, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.05632, SecondValue = 0.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.05632, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0619818326, SecondValue = 0.000805798111, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0623065684, SecondValue = 0.000900142569, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0673631257, SecondValue = 0.00318326576, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0676486462, SecondValue = 0.00336446253, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0718674552, SecondValue = 0.00696766584, Label = 'P8' },
+    { Kind = 1, First = 9, Second = -1, Third = -1, Value = 0.0720910864, SecondValue = 0.00722132562, Label = 'P9' },
+    { Kind = 1, First = 10, Second = -1, Third = -1, Value = 0.0751371204, SecondValue = 0.0118584692, Label = 'P10' },
+    { Kind = 1, First = 11, Second = -1, Third = -1, Value = 0.0752811032, SecondValue = 0.0121644482, Label = 'P11' },
+    { Kind = 1, First = 12, Second = -1, Third = -1, Value = 0.0769124686, SecondValue = 0.0174672843, Label = 'P12' },
+    { Kind = 1, First = 13, Second = -1, Third = -1, Value = 0.0769653689, SecondValue = 0.0178012839, Label = 'P13' },
+    { Kind = 1, First = 14, Second = -1, Third = -1, Value = 0.0770525147, SecondValue = 0.0233487004, Label = 'P14' },
+    { Kind = 1, First = 15, Second = -1, Third = -1, Value = 0.0770101316, SecondValue = 0.0236841968, Label = 'P15' },
+    { Kind = 1, First = 16, Second = -1, Third = -1, Value = 0.0755461373, SecondValue = 0.0290356587, Label = 'P16' },
+    { Kind = 1, First = 17, Second = -1, Third = -1, Value = 0.0754118366, SecondValue = 0.0293460093, Label = 'P17' },
+    { Kind = 1, First = 18, Second = -1, Third = -1, Value = 0.0724238262, SecondValue = 0.0342219992, Label = 'P18' },
+    { Kind = 1, First = 19, Second = -1, Third = -1, Value = 0.0724236274, SecondValue = 0.0342223236, Label = 'P19' },
+    { Kind = 1, First = 20, Second = -1, Third = -1, Value = 0.00717663306, SecondValue = 0.140771556, Label = 'P20' },
+    { Kind = 1, First = 21, Second = -1, Third = -1, Value = 0.007, SecondValue = 0.14139823, Label = 'P21' },
+    { Kind = 1, First = 22, Second = -1, Third = -1, Value = 0.007, SecondValue = 0.15986, Label = 'P22' },
+    { Kind = 1, First = 23, Second = -1, Third = -1, Value = 0.0058, SecondValue = 0.16106, Label = 'P23' },
+    { Kind = 1, First = 24, Second = -1, Third = -1, Value = -0.0058, SecondValue = 0.16106, Label = 'P24' },
+    { Kind = 1, First = 25, Second = -1, Third = -1, Value = -0.007, SecondValue = 0.15986, Label = 'P25' },
+    { Kind = 1, First = 26, Second = -1, Third = -1, Value = -0.007, SecondValue = 0.14139823, Label = 'P26' },
+    { Kind = 1, First = 27, Second = -1, Third = -1, Value = -0.00717663306, SecondValue = 0.140771556, Label = 'P27' },
+    { Kind = 1, First = 28, Second = -1, Third = -1, Value = -0.0724236274, SecondValue = 0.0342223236, Label = 'P28' },
+    { Kind = 1, First = 29, Second = -1, Third = -1, Value = -0.0724238262, SecondValue = 0.0342219992, Label = 'P29' },
+    { Kind = 1, First = 30, Second = -1, Third = -1, Value = -0.0754118366, SecondValue = 0.0293460093, Label = 'P30' },
+    { Kind = 1, First = 31, Second = -1, Third = -1, Value = -0.0755461373, SecondValue = 0.0290356587, Label = 'P31' },
+    { Kind = 1, First = 32, Second = -1, Third = -1, Value = -0.0770101316, SecondValue = 0.0236841968, Label = 'P32' },
+    { Kind = 1, First = 33, Second = -1, Third = -1, Value = -0.0770525147, SecondValue = 0.0233487004, Label = 'P33' },
+    { Kind = 1, First = 34, Second = -1, Third = -1, Value = -0.0769653689, SecondValue = 0.0178012839, Label = 'P34' },
+    { Kind = 1, First = 35, Second = -1, Third = -1, Value = -0.0769124686, SecondValue = 0.0174672843, Label = 'P35' },
+    { Kind = 1, First = 36, Second = -1, Third = -1, Value = -0.0752811032, SecondValue = 0.0121644482, Label = 'P36' },
+    { Kind = 1, First = 37, Second = -1, Third = -1, Value = -0.0751371204, SecondValue = 0.0118584692, Label = 'P37' },
+    { Kind = 1, First = 38, Second = -1, Third = -1, Value = -0.0720910864, SecondValue = 0.00722132562, Label = 'P38' },
+    { Kind = 1, First = 39, Second = -1, Third = -1, Value = -0.0718674552, SecondValue = 0.00696766584, Label = 'P39' },
+    { Kind = 1, First = 40, Second = -1, Third = -1, Value = -0.0676486462, SecondValue = 0.00336446253, Label = 'P40' },
+    { Kind = 1, First = 41, Second = -1, Third = -1, Value = -0.0673631257, SecondValue = 0.00318326576, Label = 'P41' },
+    { Kind = 1, First = 42, Second = -1, Third = -1, Value = -0.0623065684, SecondValue = 0.000900142569, Label = 'P42' },
+    { Kind = 1, First = 43, Second = -1, Third = -1, Value = -0.0619818326, SecondValue = 0.000805798111, Label = 'P43' },
+    { Kind = 1, First = 44, Second = -1, Third = -1, Value = -0.05632, SecondValue = 0.0, Label = 'P44' },
+    { Kind = 1, First = 45, Second = -1, Third = -1, Value = 0.0618127512, SecondValue = 0.0019938265, Label = 'P45' },
+    { Kind = 1, First = 46, Second = -1, Third = -1, Value = 0.0668693085, SecondValue = 0.00427694969, Label = 'P46' },
+    { Kind = 1, First = 47, Second = -1, Third = -1, Value = 0.0710881175, SecondValue = 0.007880153, Label = 'P47' },
+    { Kind = 1, First = 48, Second = -1, Third = -1, Value = 0.0741341515, SecondValue = 0.0125172966, Label = 'P48' },
+    { Kind = 1, First = 49, Second = -1, Third = -1, Value = 0.0757655169, SecondValue = 0.0178201327, Label = 'P49' },
+    { Kind = 1, First = 50, Second = -1, Third = -1, Value = 0.0758526627, SecondValue = 0.0233675491, Label = 'P50' },
+    { Kind = 1, First = 51, Second = -1, Third = -1, Value = 0.0743886684, SecondValue = 0.028719011, Label = 'P51' },
+    { Kind = 1, First = 52, Second = -1, Third = -1, Value = 0.0734469944, SecondValue = 0.0348489975, Label = 'P52' },
+    { Kind = 1, First = 53, Second = -1, Third = -1, Value = 0.0082, SecondValue = 0.14139823, Label = 'P53' },
+    { Kind = 1, First = 54, Second = -1, Third = -1, Value = 0.0058, SecondValue = 0.15986, Label = 'P54' },
+    { Kind = 1, First = 55, Second = -1, Third = -1, Value = -0.0058, SecondValue = 0.15986, Label = 'P55' },
+    { Kind = 1, First = 56, Second = -1, Third = -1, Value = -0.0082, SecondValue = 0.14139823, Label = 'P56' },
+    { Kind = 1, First = 57, Second = -1, Third = -1, Value = -0.0734469944, SecondValue = 0.0348489975, Label = 'P57' },
+    { Kind = 1, First = 58, Second = -1, Third = -1, Value = -0.0743886684, SecondValue = 0.028719011, Label = 'P58' },
+    { Kind = 1, First = 59, Second = -1, Third = -1, Value = -0.0758526627, SecondValue = 0.0233675491, Label = 'P59' },
+    { Kind = 1, First = 60, Second = -1, Third = -1, Value = -0.0757655169, SecondValue = 0.0178201327, Label = 'P60' },
+    { Kind = 1, First = 61, Second = -1, Third = -1, Value = -0.0741341515, SecondValue = 0.0125172966, Label = 'P61' },
+    { Kind = 1, First = 62, Second = -1, Third = -1, Value = -0.0710881175, SecondValue = 0.007880153, Label = 'P62' },
+    { Kind = 1, First = 63, Second = -1, Third = -1, Value = -0.0668693085, SecondValue = 0.00427694969, Label = 'P63' },
+    { Kind = 1, First = 64, Second = -1, Third = -1, Value = -0.0618127512, SecondValue = 0.0019938265, Label = 'P64' },
+    { Kind = 1, First = 65, Second = -1, Third = -1, Value = 0.0609181352, SecondValue = 0.00201262836, Label = 'P65' },
+    { Kind = 1, First = 66, Second = -1, Third = -1, Value = 0.0613996505, SecondValue = 0.00211347277, Label = 'P66' },
+    { Kind = 1, First = 67, Second = -1, Third = -1, Value = 0.0667368341, SecondValue = 0.00445157269, Label = 'P67' },
+    { Kind = 1, First = 68, Second = -1, Third = -1, Value = 0.0670609402, SecondValue = 0.00466136092, Label = 'P68' },
+    { Kind = 1, First = 69, Second = -1, Third = -1, Value = 0.0714207574, SecondValue = 0.008610642, Label = 'P69' },
+    { Kind = 1, First = 70, Second = -1, Third = -1, Value = 0.0716614728, SecondValue = 0.00891248952, Label = 'P70' },
+    { Kind = 1, First = 71, Second = -1, Third = -1, Value = 0.0745415865, SecondValue = 0.0140417948, Label = 'P71' },
+    { Kind = 1, First = 72, Second = -1, Third = -1, Value = 0.0746739946, SecondValue = 0.014404457, Label = 'P72' },
+    { Kind = 1, First = 73, Second = -1, Third = -1, Value = 0.0757762814, SecondValue = 0.0201828471, Label = 'P73' },
+    { Kind = 1, First = 74, Second = -1, Third = -1, Value = 0.0757866764, SecondValue = 0.0205687846, Label = 'P74' },
+    { Kind = 1, First = 75, Second = -1, Third = -1, Value = 0.0749970376, SecondValue = 0.0263981326, Label = 'P75' },
+    { Kind = 1, First = 76, Second = -1, Third = -1, Value = 0.0748843436, SecondValue = 0.0267673965, Label = 'P76' },
+    { Kind = 1, First = 77, Second = -1, Third = -1, Value = 0.0722845153, SecondValue = 0.032044301, Label = 'P77' },
+    { Kind = 1, First = 78, Second = -1, Third = -1, Value = 0.0720603974, SecondValue = 0.0323586685, Label = 'P78' },
+    { Kind = 1, First = 79, Second = -1, Third = -1, Value = 0.0678529393, SecondValue = 0.0366040632, Label = 'P79' },
+    { Kind = 1, First = 80, Second = -1, Third = -1, Value = 0.0677236881, SecondValue = 0.0367584828, Label = 'P80' },
+    { Kind = 1, First = 81, Second = -1, Third = -1, Value = 0.000981578953, SecondValue = 0.131664217, Label = 'P81' },
+    { Kind = 1, First = 82, Second = -1, Third = -1, Value = -0.000981578953, SecondValue = 0.131664217, Label = 'P82' },
+    { Kind = 1, First = 83, Second = -1, Third = -1, Value = -0.0654724105, SecondValue = 0.0399597474, Label = 'P83' },
+    { Kind = 1, First = 84, Second = -1, Third = -1, Value = -0.0640490821, SecondValue = 0.0381537239, Label = 'P84' },
+    { Kind = 1, First = 85, Second = -1, Third = -1, Value = -0.0590504693, SecondValue = 0.0401328147, Label = 'P85' },
+    { Kind = 1, First = 86, Second = -1, Third = -1, Value = -0.0584583199, SecondValue = 0.0402076205, Label = 'P86' },
+    { Kind = 1, First = 87, Second = -1, Third = -1, Value = -0.0494472493, SecondValue = 0.0390692576, Label = 'P87' },
+    { Kind = 1, First = 88, Second = -1, Third = -1, Value = -0.0488923069, SecondValue = 0.0388495404, Label = 'P88' },
+    { Kind = 1, First = 89, Second = -1, Third = -1, Value = -0.0415442561, SecondValue = 0.0335108689, Label = 'P89' },
+    { Kind = 1, First = 90, Second = -1, Third = -1, Value = -0.0411638059, SecondValue = 0.0330509837, Label = 'P90' },
+    { Kind = 1, First = 91, Second = -1, Third = -1, Value = -0.0372965845, SecondValue = 0.0248327198, Label = 'P91' },
+    { Kind = 1, First = 92, Second = -1, Third = -1, Value = -0.0371847448, SecondValue = 0.024246436, Label = 'P92' },
+    { Kind = 1, First = 93, Second = -1, Third = -1, Value = -0.0377550517, SecondValue = 0.0151816683, Label = 'P93' },
+    { Kind = 1, First = 94, Second = -1, Third = -1, Value = -0.0379394903, SecondValue = 0.0146140247, Label = 'P94' },
+    { Kind = 1, First = 95, Second = -1, Third = -1, Value = -0.0428062391, SecondValue = 0.00694525564, Label = 'P95' },
+    { Kind = 1, First = 96, Second = -1, Third = -1, Value = -0.0432413282, SecondValue = 0.00653667978, Label = 'P96' },
+    { Kind = 1, First = 97, Second = -1, Third = -1, Value = -0.0473749602, SecondValue = 0.00426419637, Label = 'P97' },
+    { Kind = 1, First = 98, Second = -1, Third = -1, Value = -0.0467968558, SecondValue = 0.00201262836, Label = 'P98' },
+    { Kind = 1, First = 99, Second = -1, Third = -1, Value = 0.0609181352, SecondValue = 0.00321262836, Label = 'P99' },
+    { Kind = 1, First = 100, Second = -1, Third = -1, Value = 0.0662553188, SecondValue = 0.00555072828, Label = 'P100' },
+    { Kind = 1, First = 101, Second = -1, Third = -1, Value = 0.0706151361, SecondValue = 0.00950000936, Label = 'P101' },
+    { Kind = 1, First = 102, Second = -1, Third = -1, Value = 0.0734952499, SecondValue = 0.0146293146, Label = 'P102' },
+    { Kind = 1, First = 103, Second = -1, Third = -1, Value = 0.0745975367, SecondValue = 0.0204077046, Label = 'P103' },
+    { Kind = 1, First = 104, Second = -1, Third = -1, Value = 0.0738078979, SecondValue = 0.0262370526, Label = 'P104' },
+    { Kind = 1, First = 105, Second = -1, Third = -1, Value = 0.0712080696, SecondValue = 0.0315139571, Label = 'P105' },
+    { Kind = 1, First = 106, Second = -1, Third = -1, Value = 0.068705267, SecondValue = 0.0374487746, Label = 'P106' },
+    { Kind = 1, First = 107, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.130973926, Label = 'P107' },
+    { Kind = 1, First = 108, Second = -1, Third = -1, Value = -0.0644908316, SecondValue = 0.0392694557, Label = 'P108' },
+    { Kind = 1, First = 109, Second = -1, Third = -1, Value = -0.0586087198, SecondValue = 0.0390170829, Label = 'P109' },
+    { Kind = 1, First = 110, Second = -1, Third = -1, Value = -0.0495976492, SecondValue = 0.03787872, Label = 'P110' },
+    { Kind = 1, First = 111, Second = -1, Third = -1, Value = -0.0422495984, SecondValue = 0.0325400485, Label = 'P111' },
+    { Kind = 1, First = 112, Second = -1, Third = -1, Value = -0.0383823769, SecondValue = 0.0243217846, Label = 'P112' },
+    { Kind = 1, First = 113, Second = -1, Third = -1, Value = -0.0389526838, SecondValue = 0.0152570169, Label = 'P113' },
+    { Kind = 1, First = 114, Second = -1, Third = -1, Value = -0.0438194326, SecondValue = 0.0075882478, Label = 'P114' },
+    { Kind = 1, First = 115, Second = -1, Third = -1, Value = -0.0467968558, SecondValue = 0.00321262836, Label = 'P115' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#42'
+Caption = 'Yoke2'
+Profile = 'Sketch#41'
+Extent = { Literal = 0.015 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#43'
+Caption = 'Yoke2.ClevisPin'
+PlaneOrigin = [ -0.298, 0.0, 2.251 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.0032, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.0032, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#44'
+Caption = 'Yoke2.ClevisPin'
+Profile = 'Sketch#43'
+Extent = { Literal = 0.02 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#45'
+Caption = 'Hanger2.Gripper'
+PlaneOrigin = [ -0.288, 0.0, 2.259 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 0.0, -1.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0014, -0.005 ], [ 0.0058, -0.005 ], [ 0.0058, 0.0186 ], [ 0.0044, 0.02 ], [ 0.0014, 0.02 ], [ 0.0044, 0.0186 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 7, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 5, Start = 5, End = 6, Centre = 8, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0014, SecondValue = -0.005, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0058, SecondValue = -0.005, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0058, SecondValue = 0.0186, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0044, SecondValue = 0.02, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0014, SecondValue = 0.02, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0044, SecondValue = 0.0186, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#46'
+Caption = 'Hanger2.Gripper'
+Profile = 'Sketch#45'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#47'
+Caption = 'Hanger2.Rose'
+PlaneOrigin = [ -0.288, 0.0, 2.9815 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 0.0, -1.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0014, 0.0 ], [ 0.0048, 0.0 ], [ 0.0064, 0.0016 ], [ 0.0064, 0.0059 ], [ 0.008, 0.0075 ], [ 0.0193372583, 0.0075 ], [ 0.0204686292, 0.00796862915 ], [ 0.0235313708, 0.0110313708 ], [ 0.024, 0.0121627417 ], [ 0.024, 0.0185 ], [ 0.0014, 0.0185 ], [ 0.0048, 0.0016 ], [ 0.008, 0.0059 ], [ 0.0193372583, 0.0091 ], [ 0.0224, 0.0121627417 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 13, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 4, Start = 4, End = 5, Centre = 14, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 6, Start = 7, End = 6, Centre = 15, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 8, Start = 8, End = 9, Centre = 16, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 9, Start = 9, End = 10, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 10, Start = 10, End = 11, Centre = 17, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 11, Start = 11, End = 12, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 12, Start = 12, End = 13, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0014, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0048, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0064, SecondValue = 0.0016, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0064, SecondValue = 0.0059, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.008, SecondValue = 0.0075, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0193372583, SecondValue = 0.0075, Label = 'P8' },
+    { Kind = 1, First = 9, Second = -1, Third = -1, Value = 0.0204686292, SecondValue = 0.00796862915, Label = 'P9' },
+    { Kind = 1, First = 10, Second = -1, Third = -1, Value = 0.0235313708, SecondValue = 0.0110313708, Label = 'P10' },
+    { Kind = 1, First = 11, Second = -1, Third = -1, Value = 0.024, SecondValue = 0.0121627417, Label = 'P11' },
+    { Kind = 1, First = 12, Second = -1, Third = -1, Value = 0.024, SecondValue = 0.0185, Label = 'P12' },
+    { Kind = 1, First = 13, Second = -1, Third = -1, Value = 0.0014, SecondValue = 0.0185, Label = 'P13' },
+    { Kind = 1, First = 14, Second = -1, Third = -1, Value = 0.0048, SecondValue = 0.0016, Label = 'P14' },
+    { Kind = 1, First = 15, Second = -1, Third = -1, Value = 0.008, SecondValue = 0.0059, Label = 'P15' },
+    { Kind = 1, First = 16, Second = -1, Third = -1, Value = 0.0193372583, SecondValue = 0.0091, Label = 'P16' },
+    { Kind = 1, First = 17, Second = -1, Third = -1, Value = 0.0224, SecondValue = 0.0121627417, Label = 'P17' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#48'
+Caption = 'Hanger2.Rose'
+Profile = 'Sketch#47'
+Extent = { Literal = 0.0 }
+Combination = 4
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+
+[[Steps]]
+Kind = 5
+KindLabel = 'SpaceCurve'
+Label = 'SpaceCurve#49'
+Caption = 'Hanger2.Wire.Path'
+Points = [
+  [ -0.288, 0.0, 2.9925 ],
+  [ -0.288, 0.0, 2.268 ],
+]
+Closed = false
+Tolerance = { Literal = 0.0002 }
+
+[[Steps]]
+Kind = 15
+KindLabel = 'Pipe'
+Label = 'Pipe#50'
+Caption = 'Hanger2.Wire'
+Sections = [ 'SpaceCurve#49' ]
+Size = { Literal = 0.0011 }
+Combination = 4
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#51'
+Caption = 'Yoke3'
+PlaneOrigin = [ 0.2805, 0.0, 2.09894 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ -0.05632, 0.0 ], [ 0.05632, 0.0 ], [ 0.05632, 0.0 ], [ 0.0619818326, 0.000805798111 ], [ 0.0623065684, 0.000900142569 ], [ 0.0673631257, 0.00318326576 ], [ 0.0676486462, 0.00336446253 ], [ 0.0718674552, 0.00696766584 ], [ 0.0720910864, 0.00722132562 ], [ 0.0751371204, 0.0118584692 ], [ 0.0752811032, 0.0121644482 ], [ 0.0769124686, 0.0174672843 ], [ 0.0769653689, 0.0178012839 ], [ 0.0770525147, 0.0233487004 ], [ 0.0770101316, 0.0236841968 ], [ 0.0755461373, 0.0290356587 ], [ 0.0754118366, 0.0293460093 ], [ 0.0724238262, 0.0342219992 ], [ 0.0724236274, 0.0342223236 ], [ 0.00717663306, 0.140771556 ], [ 0.007, 0.14139823 ], [ 0.007, 0.15986 ], [ 0.0058, 0.16106 ], [ -0.0058, 0.16106 ], [ -0.007, 0.15986 ], [ -0.007, 0.14139823 ], [ -0.00717663306, 0.140771556 ], [ -0.0724236274, 0.0342223236 ], [ -0.0724238262, 0.0342219992 ], [ -0.0754118366, 0.0293460093 ], [ -0.0755461373, 0.0290356587 ], [ -0.0770101316, 0.0236841968 ], [ -0.0770525147, 0.0233487004 ], [ -0.0769653689, 0.0178012839 ], [ -0.0769124686, 0.0174672843 ], [ -0.0752811032, 0.0121644482 ], [ -0.0751371204, 0.0118584692 ], [ -0.0720910864, 0.00722132562 ], [ -0.0718674552, 0.00696766584 ], [ -0.0676486462, 0.00336446253 ], [ -0.0673631257, 0.00318326576 ], [ -0.0623065684, 0.000900142569 ], [ -0.0619818326, 0.000805798111 ], [ -0.05632, 0.0 ], [ 0.0618127512, 0.0019938265 ], [ 0.0668693085, 0.00427694969 ], [ 0.0710881175, 0.007880153 ], [ 0.0741341515, 0.0125172966 ], [ 0.0757655169, 0.0178201327 ], [ 0.0758526627, 0.0233675491 ], [ 0.0743886684, 0.028719011 ], [ 0.0734469944, 0.0348489975 ], [ 0.0082, 0.14139823 ], [ 0.0058, 0.15986 ], [ -0.0058, 0.15986 ], [ -0.0082, 0.14139823 ], [ -0.0734469944, 0.0348489975 ], [ -0.0743886684, 0.028719011 ], [ -0.0758526627, 0.0233675491 ], [ -0.0757655169, 0.0178201327 ], [ -0.0741341515, 0.0125172966 ], [ -0.0710881175, 0.007880153 ], [ -0.0668693085, 0.00427694969 ], [ -0.0618127512, 0.0019938265 ], [ 0.0609181352, 0.00201262836 ], [ 0.0613996505, 0.00211347277 ], [ 0.0667368341, 0.00445157269 ], [ 0.0670609402, 0.00466136092 ], [ 0.0714207574, 0.008610642 ], [ 0.0716614728, 0.00891248952 ], [ 0.0745415865, 0.0140417948 ], [ 0.0746739946, 0.014404457 ], [ 0.0757762814, 0.0201828471 ], [ 0.0757866764, 0.0205687846 ], [ 0.0749970376, 0.0263981326 ], [ 0.0748843436, 0.0267673965 ], [ 0.0722845153, 0.032044301 ], [ 0.0720603974, 0.0323586685 ], [ 0.0678529393, 0.0366040632 ], [ 0.0677236881, 0.0367584828 ], [ 0.000981578953, 0.131664217 ], [ -0.000981578953, 0.131664217 ], [ -0.0654724105, 0.0399597474 ], [ -0.0640490821, 0.0381537239 ], [ -0.0590504693, 0.0401328147 ], [ -0.0584583199, 0.0402076205 ], [ -0.0494472493, 0.0390692576 ], [ -0.0488923069, 0.0388495404 ], [ -0.0415442561, 0.0335108689 ], [ -0.0411638059, 0.0330509837 ], [ -0.0372965845, 0.0248327198 ], [ -0.0371847448, 0.024246436 ], [ -0.0377550517, 0.0151816683 ], [ -0.0379394903, 0.0146140247 ], [ -0.0428062391, 0.00694525564 ], [ -0.0432413282, 0.00653667978 ], [ -0.0473749602, 0.00426419637 ], [ -0.0467968558, 0.00201262836 ], [ 0.0609181352, 0.00321262836 ], [ 0.0662553188, 0.00555072828 ], [ 0.0706151361, 0.00950000936 ], [ 0.0734952499, 0.0146293146 ], [ 0.0745975367, 0.0204077046 ], [ 0.0738078979, 0.0262370526 ], [ 0.0712080696, 0.0315139571 ], [ 0.068705267, 0.0374487746 ], [ 0.0, 0.130973926 ], [ -0.0644908316, 0.0392694557 ], [ -0.0586087198, 0.0390170829 ], [ -0.0495976492, 0.03787872 ], [ -0.0422495984, 0.0325400485 ], [ -0.0383823769, 0.0243217846 ], [ -0.0389526838, 0.0152570169 ], [ -0.0438194326, 0.0075882478 ], [ -0.0467968558, 0.00321262836 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 44, End = 1, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 2, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 2, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 5, Start = 4, End = 5, Centre = 45, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 7, Start = 6, End = 7, Centre = 46, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 8, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 9, Start = 8, End = 9, Centre = 47, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 10, Start = 9, End = 10, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 11, Start = 10, End = 11, Centre = 48, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 12, Start = 11, End = 12, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 13, Start = 12, End = 13, Centre = 49, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 14, Start = 13, End = 14, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 15, Start = 14, End = 15, Centre = 50, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 16, Start = 15, End = 16, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 17, Start = 16, End = 17, Centre = 51, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 18, Start = 17, End = 18, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 19, Start = 19, End = 18, Centre = 52, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 20, Start = 19, End = 20, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 21, Start = 21, End = 20, Centre = 53, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 22, Start = 21, End = 22, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 23, Start = 22, End = 23, Centre = 54, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 24, Start = 23, End = 24, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 25, Start = 24, End = 25, Centre = 55, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 26, Start = 25, End = 26, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 27, Start = 27, End = 26, Centre = 56, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 28, Start = 27, End = 28, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 29, Start = 29, End = 28, Centre = 57, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 30, Start = 29, End = 30, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 31, Start = 30, End = 31, Centre = 58, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 32, Start = 31, End = 32, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 33, Start = 32, End = 33, Centre = 59, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 34, Start = 33, End = 34, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 35, Start = 34, End = 35, Centre = 60, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 36, Start = 35, End = 36, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 37, Start = 36, End = 37, Centre = 61, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 38, Start = 37, End = 38, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 39, Start = 38, End = 39, Centre = 62, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 40, Start = 39, End = 40, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 41, Start = 40, End = 41, Centre = 63, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 42, Start = 41, End = 42, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 43, Start = 42, End = 43, Centre = 64, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 44, Start = 43, End = 44, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 45, Start = 98, End = 65, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 46, Start = 65, End = 66, Centre = 99, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 47, Start = 66, End = 67, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 48, Start = 67, End = 68, Centre = 100, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 49, Start = 68, End = 69, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 50, Start = 69, End = 70, Centre = 101, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 51, Start = 70, End = 71, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 52, Start = 71, End = 72, Centre = 102, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 53, Start = 72, End = 73, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 54, Start = 73, End = 74, Centre = 103, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 55, Start = 74, End = 75, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 56, Start = 75, End = 76, Centre = 104, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 57, Start = 76, End = 77, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 58, Start = 77, End = 78, Centre = 105, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 59, Start = 78, End = 79, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 60, Start = 80, End = 79, Centre = 106, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 61, Start = 80, End = 81, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 62, Start = 81, End = 82, Centre = 107, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 63, Start = 82, End = 83, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 64, Start = 83, End = 84, Centre = 108, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 65, Start = 84, End = 85, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 66, Start = 86, End = 85, Centre = 109, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 67, Start = 86, End = 87, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 68, Start = 88, End = 87, Centre = 110, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 69, Start = 88, End = 89, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 70, Start = 90, End = 89, Centre = 111, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 71, Start = 90, End = 91, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 72, Start = 92, End = 91, Centre = 112, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 73, Start = 92, End = 93, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 74, Start = 94, End = 93, Centre = 113, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 75, Start = 94, End = 95, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 76, Start = 96, End = 95, Centre = 114, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 77, Start = 96, End = 97, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 78, Start = 97, End = 98, Centre = 115, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = -0.05632, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.05632, SecondValue = 0.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.05632, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0619818326, SecondValue = 0.000805798111, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0623065684, SecondValue = 0.000900142569, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0673631257, SecondValue = 0.00318326576, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0676486462, SecondValue = 0.00336446253, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0718674552, SecondValue = 0.00696766584, Label = 'P8' },
+    { Kind = 1, First = 9, Second = -1, Third = -1, Value = 0.0720910864, SecondValue = 0.00722132562, Label = 'P9' },
+    { Kind = 1, First = 10, Second = -1, Third = -1, Value = 0.0751371204, SecondValue = 0.0118584692, Label = 'P10' },
+    { Kind = 1, First = 11, Second = -1, Third = -1, Value = 0.0752811032, SecondValue = 0.0121644482, Label = 'P11' },
+    { Kind = 1, First = 12, Second = -1, Third = -1, Value = 0.0769124686, SecondValue = 0.0174672843, Label = 'P12' },
+    { Kind = 1, First = 13, Second = -1, Third = -1, Value = 0.0769653689, SecondValue = 0.0178012839, Label = 'P13' },
+    { Kind = 1, First = 14, Second = -1, Third = -1, Value = 0.0770525147, SecondValue = 0.0233487004, Label = 'P14' },
+    { Kind = 1, First = 15, Second = -1, Third = -1, Value = 0.0770101316, SecondValue = 0.0236841968, Label = 'P15' },
+    { Kind = 1, First = 16, Second = -1, Third = -1, Value = 0.0755461373, SecondValue = 0.0290356587, Label = 'P16' },
+    { Kind = 1, First = 17, Second = -1, Third = -1, Value = 0.0754118366, SecondValue = 0.0293460093, Label = 'P17' },
+    { Kind = 1, First = 18, Second = -1, Third = -1, Value = 0.0724238262, SecondValue = 0.0342219992, Label = 'P18' },
+    { Kind = 1, First = 19, Second = -1, Third = -1, Value = 0.0724236274, SecondValue = 0.0342223236, Label = 'P19' },
+    { Kind = 1, First = 20, Second = -1, Third = -1, Value = 0.00717663306, SecondValue = 0.140771556, Label = 'P20' },
+    { Kind = 1, First = 21, Second = -1, Third = -1, Value = 0.007, SecondValue = 0.14139823, Label = 'P21' },
+    { Kind = 1, First = 22, Second = -1, Third = -1, Value = 0.007, SecondValue = 0.15986, Label = 'P22' },
+    { Kind = 1, First = 23, Second = -1, Third = -1, Value = 0.0058, SecondValue = 0.16106, Label = 'P23' },
+    { Kind = 1, First = 24, Second = -1, Third = -1, Value = -0.0058, SecondValue = 0.16106, Label = 'P24' },
+    { Kind = 1, First = 25, Second = -1, Third = -1, Value = -0.007, SecondValue = 0.15986, Label = 'P25' },
+    { Kind = 1, First = 26, Second = -1, Third = -1, Value = -0.007, SecondValue = 0.14139823, Label = 'P26' },
+    { Kind = 1, First = 27, Second = -1, Third = -1, Value = -0.00717663306, SecondValue = 0.140771556, Label = 'P27' },
+    { Kind = 1, First = 28, Second = -1, Third = -1, Value = -0.0724236274, SecondValue = 0.0342223236, Label = 'P28' },
+    { Kind = 1, First = 29, Second = -1, Third = -1, Value = -0.0724238262, SecondValue = 0.0342219992, Label = 'P29' },
+    { Kind = 1, First = 30, Second = -1, Third = -1, Value = -0.0754118366, SecondValue = 0.0293460093, Label = 'P30' },
+    { Kind = 1, First = 31, Second = -1, Third = -1, Value = -0.0755461373, SecondValue = 0.0290356587, Label = 'P31' },
+    { Kind = 1, First = 32, Second = -1, Third = -1, Value = -0.0770101316, SecondValue = 0.0236841968, Label = 'P32' },
+    { Kind = 1, First = 33, Second = -1, Third = -1, Value = -0.0770525147, SecondValue = 0.0233487004, Label = 'P33' },
+    { Kind = 1, First = 34, Second = -1, Third = -1, Value = -0.0769653689, SecondValue = 0.0178012839, Label = 'P34' },
+    { Kind = 1, First = 35, Second = -1, Third = -1, Value = -0.0769124686, SecondValue = 0.0174672843, Label = 'P35' },
+    { Kind = 1, First = 36, Second = -1, Third = -1, Value = -0.0752811032, SecondValue = 0.0121644482, Label = 'P36' },
+    { Kind = 1, First = 37, Second = -1, Third = -1, Value = -0.0751371204, SecondValue = 0.0118584692, Label = 'P37' },
+    { Kind = 1, First = 38, Second = -1, Third = -1, Value = -0.0720910864, SecondValue = 0.00722132562, Label = 'P38' },
+    { Kind = 1, First = 39, Second = -1, Third = -1, Value = -0.0718674552, SecondValue = 0.00696766584, Label = 'P39' },
+    { Kind = 1, First = 40, Second = -1, Third = -1, Value = -0.0676486462, SecondValue = 0.00336446253, Label = 'P40' },
+    { Kind = 1, First = 41, Second = -1, Third = -1, Value = -0.0673631257, SecondValue = 0.00318326576, Label = 'P41' },
+    { Kind = 1, First = 42, Second = -1, Third = -1, Value = -0.0623065684, SecondValue = 0.000900142569, Label = 'P42' },
+    { Kind = 1, First = 43, Second = -1, Third = -1, Value = -0.0619818326, SecondValue = 0.000805798111, Label = 'P43' },
+    { Kind = 1, First = 44, Second = -1, Third = -1, Value = -0.05632, SecondValue = 0.0, Label = 'P44' },
+    { Kind = 1, First = 45, Second = -1, Third = -1, Value = 0.0618127512, SecondValue = 0.0019938265, Label = 'P45' },
+    { Kind = 1, First = 46, Second = -1, Third = -1, Value = 0.0668693085, SecondValue = 0.00427694969, Label = 'P46' },
+    { Kind = 1, First = 47, Second = -1, Third = -1, Value = 0.0710881175, SecondValue = 0.007880153, Label = 'P47' },
+    { Kind = 1, First = 48, Second = -1, Third = -1, Value = 0.0741341515, SecondValue = 0.0125172966, Label = 'P48' },
+    { Kind = 1, First = 49, Second = -1, Third = -1, Value = 0.0757655169, SecondValue = 0.0178201327, Label = 'P49' },
+    { Kind = 1, First = 50, Second = -1, Third = -1, Value = 0.0758526627, SecondValue = 0.0233675491, Label = 'P50' },
+    { Kind = 1, First = 51, Second = -1, Third = -1, Value = 0.0743886684, SecondValue = 0.028719011, Label = 'P51' },
+    { Kind = 1, First = 52, Second = -1, Third = -1, Value = 0.0734469944, SecondValue = 0.0348489975, Label = 'P52' },
+    { Kind = 1, First = 53, Second = -1, Third = -1, Value = 0.0082, SecondValue = 0.14139823, Label = 'P53' },
+    { Kind = 1, First = 54, Second = -1, Third = -1, Value = 0.0058, SecondValue = 0.15986, Label = 'P54' },
+    { Kind = 1, First = 55, Second = -1, Third = -1, Value = -0.0058, SecondValue = 0.15986, Label = 'P55' },
+    { Kind = 1, First = 56, Second = -1, Third = -1, Value = -0.0082, SecondValue = 0.14139823, Label = 'P56' },
+    { Kind = 1, First = 57, Second = -1, Third = -1, Value = -0.0734469944, SecondValue = 0.0348489975, Label = 'P57' },
+    { Kind = 1, First = 58, Second = -1, Third = -1, Value = -0.0743886684, SecondValue = 0.028719011, Label = 'P58' },
+    { Kind = 1, First = 59, Second = -1, Third = -1, Value = -0.0758526627, SecondValue = 0.0233675491, Label = 'P59' },
+    { Kind = 1, First = 60, Second = -1, Third = -1, Value = -0.0757655169, SecondValue = 0.0178201327, Label = 'P60' },
+    { Kind = 1, First = 61, Second = -1, Third = -1, Value = -0.0741341515, SecondValue = 0.0125172966, Label = 'P61' },
+    { Kind = 1, First = 62, Second = -1, Third = -1, Value = -0.0710881175, SecondValue = 0.007880153, Label = 'P62' },
+    { Kind = 1, First = 63, Second = -1, Third = -1, Value = -0.0668693085, SecondValue = 0.00427694969, Label = 'P63' },
+    { Kind = 1, First = 64, Second = -1, Third = -1, Value = -0.0618127512, SecondValue = 0.0019938265, Label = 'P64' },
+    { Kind = 1, First = 65, Second = -1, Third = -1, Value = 0.0609181352, SecondValue = 0.00201262836, Label = 'P65' },
+    { Kind = 1, First = 66, Second = -1, Third = -1, Value = 0.0613996505, SecondValue = 0.00211347277, Label = 'P66' },
+    { Kind = 1, First = 67, Second = -1, Third = -1, Value = 0.0667368341, SecondValue = 0.00445157269, Label = 'P67' },
+    { Kind = 1, First = 68, Second = -1, Third = -1, Value = 0.0670609402, SecondValue = 0.00466136092, Label = 'P68' },
+    { Kind = 1, First = 69, Second = -1, Third = -1, Value = 0.0714207574, SecondValue = 0.008610642, Label = 'P69' },
+    { Kind = 1, First = 70, Second = -1, Third = -1, Value = 0.0716614728, SecondValue = 0.00891248952, Label = 'P70' },
+    { Kind = 1, First = 71, Second = -1, Third = -1, Value = 0.0745415865, SecondValue = 0.0140417948, Label = 'P71' },
+    { Kind = 1, First = 72, Second = -1, Third = -1, Value = 0.0746739946, SecondValue = 0.014404457, Label = 'P72' },
+    { Kind = 1, First = 73, Second = -1, Third = -1, Value = 0.0757762814, SecondValue = 0.0201828471, Label = 'P73' },
+    { Kind = 1, First = 74, Second = -1, Third = -1, Value = 0.0757866764, SecondValue = 0.0205687846, Label = 'P74' },
+    { Kind = 1, First = 75, Second = -1, Third = -1, Value = 0.0749970376, SecondValue = 0.0263981326, Label = 'P75' },
+    { Kind = 1, First = 76, Second = -1, Third = -1, Value = 0.0748843436, SecondValue = 0.0267673965, Label = 'P76' },
+    { Kind = 1, First = 77, Second = -1, Third = -1, Value = 0.0722845153, SecondValue = 0.032044301, Label = 'P77' },
+    { Kind = 1, First = 78, Second = -1, Third = -1, Value = 0.0720603974, SecondValue = 0.0323586685, Label = 'P78' },
+    { Kind = 1, First = 79, Second = -1, Third = -1, Value = 0.0678529393, SecondValue = 0.0366040632, Label = 'P79' },
+    { Kind = 1, First = 80, Second = -1, Third = -1, Value = 0.0677236881, SecondValue = 0.0367584828, Label = 'P80' },
+    { Kind = 1, First = 81, Second = -1, Third = -1, Value = 0.000981578953, SecondValue = 0.131664217, Label = 'P81' },
+    { Kind = 1, First = 82, Second = -1, Third = -1, Value = -0.000981578953, SecondValue = 0.131664217, Label = 'P82' },
+    { Kind = 1, First = 83, Second = -1, Third = -1, Value = -0.0654724105, SecondValue = 0.0399597474, Label = 'P83' },
+    { Kind = 1, First = 84, Second = -1, Third = -1, Value = -0.0640490821, SecondValue = 0.0381537239, Label = 'P84' },
+    { Kind = 1, First = 85, Second = -1, Third = -1, Value = -0.0590504693, SecondValue = 0.0401328147, Label = 'P85' },
+    { Kind = 1, First = 86, Second = -1, Third = -1, Value = -0.0584583199, SecondValue = 0.0402076205, Label = 'P86' },
+    { Kind = 1, First = 87, Second = -1, Third = -1, Value = -0.0494472493, SecondValue = 0.0390692576, Label = 'P87' },
+    { Kind = 1, First = 88, Second = -1, Third = -1, Value = -0.0488923069, SecondValue = 0.0388495404, Label = 'P88' },
+    { Kind = 1, First = 89, Second = -1, Third = -1, Value = -0.0415442561, SecondValue = 0.0335108689, Label = 'P89' },
+    { Kind = 1, First = 90, Second = -1, Third = -1, Value = -0.0411638059, SecondValue = 0.0330509837, Label = 'P90' },
+    { Kind = 1, First = 91, Second = -1, Third = -1, Value = -0.0372965845, SecondValue = 0.0248327198, Label = 'P91' },
+    { Kind = 1, First = 92, Second = -1, Third = -1, Value = -0.0371847448, SecondValue = 0.024246436, Label = 'P92' },
+    { Kind = 1, First = 93, Second = -1, Third = -1, Value = -0.0377550517, SecondValue = 0.0151816683, Label = 'P93' },
+    { Kind = 1, First = 94, Second = -1, Third = -1, Value = -0.0379394903, SecondValue = 0.0146140247, Label = 'P94' },
+    { Kind = 1, First = 95, Second = -1, Third = -1, Value = -0.0428062391, SecondValue = 0.00694525564, Label = 'P95' },
+    { Kind = 1, First = 96, Second = -1, Third = -1, Value = -0.0432413282, SecondValue = 0.00653667978, Label = 'P96' },
+    { Kind = 1, First = 97, Second = -1, Third = -1, Value = -0.0473749602, SecondValue = 0.00426419637, Label = 'P97' },
+    { Kind = 1, First = 98, Second = -1, Third = -1, Value = -0.0467968558, SecondValue = 0.00201262836, Label = 'P98' },
+    { Kind = 1, First = 99, Second = -1, Third = -1, Value = 0.0609181352, SecondValue = 0.00321262836, Label = 'P99' },
+    { Kind = 1, First = 100, Second = -1, Third = -1, Value = 0.0662553188, SecondValue = 0.00555072828, Label = 'P100' },
+    { Kind = 1, First = 101, Second = -1, Third = -1, Value = 0.0706151361, SecondValue = 0.00950000936, Label = 'P101' },
+    { Kind = 1, First = 102, Second = -1, Third = -1, Value = 0.0734952499, SecondValue = 0.0146293146, Label = 'P102' },
+    { Kind = 1, First = 103, Second = -1, Third = -1, Value = 0.0745975367, SecondValue = 0.0204077046, Label = 'P103' },
+    { Kind = 1, First = 104, Second = -1, Third = -1, Value = 0.0738078979, SecondValue = 0.0262370526, Label = 'P104' },
+    { Kind = 1, First = 105, Second = -1, Third = -1, Value = 0.0712080696, SecondValue = 0.0315139571, Label = 'P105' },
+    { Kind = 1, First = 106, Second = -1, Third = -1, Value = 0.068705267, SecondValue = 0.0374487746, Label = 'P106' },
+    { Kind = 1, First = 107, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.130973926, Label = 'P107' },
+    { Kind = 1, First = 108, Second = -1, Third = -1, Value = -0.0644908316, SecondValue = 0.0392694557, Label = 'P108' },
+    { Kind = 1, First = 109, Second = -1, Third = -1, Value = -0.0586087198, SecondValue = 0.0390170829, Label = 'P109' },
+    { Kind = 1, First = 110, Second = -1, Third = -1, Value = -0.0495976492, SecondValue = 0.03787872, Label = 'P110' },
+    { Kind = 1, First = 111, Second = -1, Third = -1, Value = -0.0422495984, SecondValue = 0.0325400485, Label = 'P111' },
+    { Kind = 1, First = 112, Second = -1, Third = -1, Value = -0.0383823769, SecondValue = 0.0243217846, Label = 'P112' },
+    { Kind = 1, First = 113, Second = -1, Third = -1, Value = -0.0389526838, SecondValue = 0.0152570169, Label = 'P113' },
+    { Kind = 1, First = 114, Second = -1, Third = -1, Value = -0.0438194326, SecondValue = 0.0075882478, Label = 'P114' },
+    { Kind = 1, First = 115, Second = -1, Third = -1, Value = -0.0467968558, SecondValue = 0.00321262836, Label = 'P115' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#52'
+Caption = 'Yoke3'
+Profile = 'Sketch#51'
+Extent = { Literal = 0.015 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#53'
+Caption = 'Yoke3.ClevisPin'
+PlaneOrigin = [ 0.278, 0.0, 2.251 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.0032, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.0032, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#54'
+Caption = 'Yoke3.ClevisPin'
+Profile = 'Sketch#53'
+Extent = { Literal = 0.02 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#55'
+Caption = 'Yoke4'
+PlaneOrigin = [ 0.8181, 0.0, 2.09894 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ -0.05632, 0.0 ], [ 0.05632, 0.0 ], [ 0.05632, 0.0 ], [ 0.0619818326, 0.000805798111 ], [ 0.0623065684, 0.000900142569 ], [ 0.0673631257, 0.00318326576 ], [ 0.0676486462, 0.00336446253 ], [ 0.0718674552, 0.00696766584 ], [ 0.0720910864, 0.00722132562 ], [ 0.0751371204, 0.0118584692 ], [ 0.0752811032, 0.0121644482 ], [ 0.0769124686, 0.0174672843 ], [ 0.0769653689, 0.0178012839 ], [ 0.0770525147, 0.0233487004 ], [ 0.0770101316, 0.0236841968 ], [ 0.0755461373, 0.0290356587 ], [ 0.0754118366, 0.0293460093 ], [ 0.0724238262, 0.0342219992 ], [ 0.0724236274, 0.0342223236 ], [ 0.00717663306, 0.140771556 ], [ 0.007, 0.14139823 ], [ 0.007, 0.15986 ], [ 0.0058, 0.16106 ], [ -0.0058, 0.16106 ], [ -0.007, 0.15986 ], [ -0.007, 0.14139823 ], [ -0.00717663306, 0.140771556 ], [ -0.0724236274, 0.0342223236 ], [ -0.0724238262, 0.0342219992 ], [ -0.0754118366, 0.0293460093 ], [ -0.0755461373, 0.0290356587 ], [ -0.0770101316, 0.0236841968 ], [ -0.0770525147, 0.0233487004 ], [ -0.0769653689, 0.0178012839 ], [ -0.0769124686, 0.0174672843 ], [ -0.0752811032, 0.0121644482 ], [ -0.0751371204, 0.0118584692 ], [ -0.0720910864, 0.00722132562 ], [ -0.0718674552, 0.00696766584 ], [ -0.0676486462, 0.00336446253 ], [ -0.0673631257, 0.00318326576 ], [ -0.0623065684, 0.000900142569 ], [ -0.0619818326, 0.000805798111 ], [ -0.05632, 0.0 ], [ 0.0618127512, 0.0019938265 ], [ 0.0668693085, 0.00427694969 ], [ 0.0710881175, 0.007880153 ], [ 0.0741341515, 0.0125172966 ], [ 0.0757655169, 0.0178201327 ], [ 0.0758526627, 0.0233675491 ], [ 0.0743886684, 0.028719011 ], [ 0.0734469944, 0.0348489975 ], [ 0.0082, 0.14139823 ], [ 0.0058, 0.15986 ], [ -0.0058, 0.15986 ], [ -0.0082, 0.14139823 ], [ -0.0734469944, 0.0348489975 ], [ -0.0743886684, 0.028719011 ], [ -0.0758526627, 0.0233675491 ], [ -0.0757655169, 0.0178201327 ], [ -0.0741341515, 0.0125172966 ], [ -0.0710881175, 0.007880153 ], [ -0.0668693085, 0.00427694969 ], [ -0.0618127512, 0.0019938265 ], [ 0.0609181352, 0.00201262836 ], [ 0.0613996505, 0.00211347277 ], [ 0.0667368341, 0.00445157269 ], [ 0.0670609402, 0.00466136092 ], [ 0.0714207574, 0.008610642 ], [ 0.0716614728, 0.00891248952 ], [ 0.0745415865, 0.0140417948 ], [ 0.0746739946, 0.014404457 ], [ 0.0757762814, 0.0201828471 ], [ 0.0757866764, 0.0205687846 ], [ 0.0749970376, 0.0263981326 ], [ 0.0748843436, 0.0267673965 ], [ 0.0722845153, 0.032044301 ], [ 0.0720603974, 0.0323586685 ], [ 0.0678529393, 0.0366040632 ], [ 0.0677236881, 0.0367584828 ], [ 0.000981578953, 0.131664217 ], [ -0.000981578953, 0.131664217 ], [ -0.0654724105, 0.0399597474 ], [ -0.0640490821, 0.0381537239 ], [ -0.0590504693, 0.0401328147 ], [ -0.0584583199, 0.0402076205 ], [ -0.0494472493, 0.0390692576 ], [ -0.0488923069, 0.0388495404 ], [ -0.0415442561, 0.0335108689 ], [ -0.0411638059, 0.0330509837 ], [ -0.0372965845, 0.0248327198 ], [ -0.0371847448, 0.024246436 ], [ -0.0377550517, 0.0151816683 ], [ -0.0379394903, 0.0146140247 ], [ -0.0428062391, 0.00694525564 ], [ -0.0432413282, 0.00653667978 ], [ -0.0473749602, 0.00426419637 ], [ -0.0467968558, 0.00201262836 ], [ 0.0609181352, 0.00321262836 ], [ 0.0662553188, 0.00555072828 ], [ 0.0706151361, 0.00950000936 ], [ 0.0734952499, 0.0146293146 ], [ 0.0745975367, 0.0204077046 ], [ 0.0738078979, 0.0262370526 ], [ 0.0712080696, 0.0315139571 ], [ 0.068705267, 0.0374487746 ], [ 0.0, 0.130973926 ], [ -0.0644908316, 0.0392694557 ], [ -0.0586087198, 0.0390170829 ], [ -0.0495976492, 0.03787872 ], [ -0.0422495984, 0.0325400485 ], [ -0.0383823769, 0.0243217846 ], [ -0.0389526838, 0.0152570169 ], [ -0.0438194326, 0.0075882478 ], [ -0.0467968558, 0.00321262836 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 44, End = 1, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 2, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 2, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 5, Start = 4, End = 5, Centre = 45, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 7, Start = 6, End = 7, Centre = 46, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 8, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 9, Start = 8, End = 9, Centre = 47, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 10, Start = 9, End = 10, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 11, Start = 10, End = 11, Centre = 48, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 12, Start = 11, End = 12, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 13, Start = 12, End = 13, Centre = 49, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 14, Start = 13, End = 14, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 15, Start = 14, End = 15, Centre = 50, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 16, Start = 15, End = 16, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 17, Start = 16, End = 17, Centre = 51, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 18, Start = 17, End = 18, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 19, Start = 19, End = 18, Centre = 52, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 20, Start = 19, End = 20, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 21, Start = 21, End = 20, Centre = 53, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 22, Start = 21, End = 22, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 23, Start = 22, End = 23, Centre = 54, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 24, Start = 23, End = 24, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 25, Start = 24, End = 25, Centre = 55, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 26, Start = 25, End = 26, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 27, Start = 27, End = 26, Centre = 56, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 28, Start = 27, End = 28, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 29, Start = 29, End = 28, Centre = 57, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 30, Start = 29, End = 30, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 31, Start = 30, End = 31, Centre = 58, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 32, Start = 31, End = 32, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 33, Start = 32, End = 33, Centre = 59, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 34, Start = 33, End = 34, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 35, Start = 34, End = 35, Centre = 60, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 36, Start = 35, End = 36, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 37, Start = 36, End = 37, Centre = 61, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 38, Start = 37, End = 38, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 39, Start = 38, End = 39, Centre = 62, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 40, Start = 39, End = 40, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 41, Start = 40, End = 41, Centre = 63, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 42, Start = 41, End = 42, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 43, Start = 42, End = 43, Centre = 64, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 44, Start = 43, End = 44, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 45, Start = 98, End = 65, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 46, Start = 65, End = 66, Centre = 99, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 47, Start = 66, End = 67, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 48, Start = 67, End = 68, Centre = 100, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 49, Start = 68, End = 69, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 50, Start = 69, End = 70, Centre = 101, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 51, Start = 70, End = 71, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 52, Start = 71, End = 72, Centre = 102, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 53, Start = 72, End = 73, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 54, Start = 73, End = 74, Centre = 103, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 55, Start = 74, End = 75, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 56, Start = 75, End = 76, Centre = 104, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 57, Start = 76, End = 77, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 58, Start = 77, End = 78, Centre = 105, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 59, Start = 78, End = 79, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 60, Start = 80, End = 79, Centre = 106, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 61, Start = 80, End = 81, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 62, Start = 81, End = 82, Centre = 107, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 63, Start = 82, End = 83, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 64, Start = 83, End = 84, Centre = 108, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 65, Start = 84, End = 85, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 66, Start = 86, End = 85, Centre = 109, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 67, Start = 86, End = 87, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 68, Start = 88, End = 87, Centre = 110, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 69, Start = 88, End = 89, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 70, Start = 90, End = 89, Centre = 111, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 71, Start = 90, End = 91, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 72, Start = 92, End = 91, Centre = 112, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 73, Start = 92, End = 93, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 74, Start = 94, End = 93, Centre = 113, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 75, Start = 94, End = 95, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 76, Start = 96, End = 95, Centre = 114, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 77, Start = 96, End = 97, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 78, Start = 97, End = 98, Centre = 115, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = -0.05632, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.05632, SecondValue = 0.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.05632, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0619818326, SecondValue = 0.000805798111, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0623065684, SecondValue = 0.000900142569, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0673631257, SecondValue = 0.00318326576, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0676486462, SecondValue = 0.00336446253, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0718674552, SecondValue = 0.00696766584, Label = 'P8' },
+    { Kind = 1, First = 9, Second = -1, Third = -1, Value = 0.0720910864, SecondValue = 0.00722132562, Label = 'P9' },
+    { Kind = 1, First = 10, Second = -1, Third = -1, Value = 0.0751371204, SecondValue = 0.0118584692, Label = 'P10' },
+    { Kind = 1, First = 11, Second = -1, Third = -1, Value = 0.0752811032, SecondValue = 0.0121644482, Label = 'P11' },
+    { Kind = 1, First = 12, Second = -1, Third = -1, Value = 0.0769124686, SecondValue = 0.0174672843, Label = 'P12' },
+    { Kind = 1, First = 13, Second = -1, Third = -1, Value = 0.0769653689, SecondValue = 0.0178012839, Label = 'P13' },
+    { Kind = 1, First = 14, Second = -1, Third = -1, Value = 0.0770525147, SecondValue = 0.0233487004, Label = 'P14' },
+    { Kind = 1, First = 15, Second = -1, Third = -1, Value = 0.0770101316, SecondValue = 0.0236841968, Label = 'P15' },
+    { Kind = 1, First = 16, Second = -1, Third = -1, Value = 0.0755461373, SecondValue = 0.0290356587, Label = 'P16' },
+    { Kind = 1, First = 17, Second = -1, Third = -1, Value = 0.0754118366, SecondValue = 0.0293460093, Label = 'P17' },
+    { Kind = 1, First = 18, Second = -1, Third = -1, Value = 0.0724238262, SecondValue = 0.0342219992, Label = 'P18' },
+    { Kind = 1, First = 19, Second = -1, Third = -1, Value = 0.0724236274, SecondValue = 0.0342223236, Label = 'P19' },
+    { Kind = 1, First = 20, Second = -1, Third = -1, Value = 0.00717663306, SecondValue = 0.140771556, Label = 'P20' },
+    { Kind = 1, First = 21, Second = -1, Third = -1, Value = 0.007, SecondValue = 0.14139823, Label = 'P21' },
+    { Kind = 1, First = 22, Second = -1, Third = -1, Value = 0.007, SecondValue = 0.15986, Label = 'P22' },
+    { Kind = 1, First = 23, Second = -1, Third = -1, Value = 0.0058, SecondValue = 0.16106, Label = 'P23' },
+    { Kind = 1, First = 24, Second = -1, Third = -1, Value = -0.0058, SecondValue = 0.16106, Label = 'P24' },
+    { Kind = 1, First = 25, Second = -1, Third = -1, Value = -0.007, SecondValue = 0.15986, Label = 'P25' },
+    { Kind = 1, First = 26, Second = -1, Third = -1, Value = -0.007, SecondValue = 0.14139823, Label = 'P26' },
+    { Kind = 1, First = 27, Second = -1, Third = -1, Value = -0.00717663306, SecondValue = 0.140771556, Label = 'P27' },
+    { Kind = 1, First = 28, Second = -1, Third = -1, Value = -0.0724236274, SecondValue = 0.0342223236, Label = 'P28' },
+    { Kind = 1, First = 29, Second = -1, Third = -1, Value = -0.0724238262, SecondValue = 0.0342219992, Label = 'P29' },
+    { Kind = 1, First = 30, Second = -1, Third = -1, Value = -0.0754118366, SecondValue = 0.0293460093, Label = 'P30' },
+    { Kind = 1, First = 31, Second = -1, Third = -1, Value = -0.0755461373, SecondValue = 0.0290356587, Label = 'P31' },
+    { Kind = 1, First = 32, Second = -1, Third = -1, Value = -0.0770101316, SecondValue = 0.0236841968, Label = 'P32' },
+    { Kind = 1, First = 33, Second = -1, Third = -1, Value = -0.0770525147, SecondValue = 0.0233487004, Label = 'P33' },
+    { Kind = 1, First = 34, Second = -1, Third = -1, Value = -0.0769653689, SecondValue = 0.0178012839, Label = 'P34' },
+    { Kind = 1, First = 35, Second = -1, Third = -1, Value = -0.0769124686, SecondValue = 0.0174672843, Label = 'P35' },
+    { Kind = 1, First = 36, Second = -1, Third = -1, Value = -0.0752811032, SecondValue = 0.0121644482, Label = 'P36' },
+    { Kind = 1, First = 37, Second = -1, Third = -1, Value = -0.0751371204, SecondValue = 0.0118584692, Label = 'P37' },
+    { Kind = 1, First = 38, Second = -1, Third = -1, Value = -0.0720910864, SecondValue = 0.00722132562, Label = 'P38' },
+    { Kind = 1, First = 39, Second = -1, Third = -1, Value = -0.0718674552, SecondValue = 0.00696766584, Label = 'P39' },
+    { Kind = 1, First = 40, Second = -1, Third = -1, Value = -0.0676486462, SecondValue = 0.00336446253, Label = 'P40' },
+    { Kind = 1, First = 41, Second = -1, Third = -1, Value = -0.0673631257, SecondValue = 0.00318326576, Label = 'P41' },
+    { Kind = 1, First = 42, Second = -1, Third = -1, Value = -0.0623065684, SecondValue = 0.000900142569, Label = 'P42' },
+    { Kind = 1, First = 43, Second = -1, Third = -1, Value = -0.0619818326, SecondValue = 0.000805798111, Label = 'P43' },
+    { Kind = 1, First = 44, Second = -1, Third = -1, Value = -0.05632, SecondValue = 0.0, Label = 'P44' },
+    { Kind = 1, First = 45, Second = -1, Third = -1, Value = 0.0618127512, SecondValue = 0.0019938265, Label = 'P45' },
+    { Kind = 1, First = 46, Second = -1, Third = -1, Value = 0.0668693085, SecondValue = 0.00427694969, Label = 'P46' },
+    { Kind = 1, First = 47, Second = -1, Third = -1, Value = 0.0710881175, SecondValue = 0.007880153, Label = 'P47' },
+    { Kind = 1, First = 48, Second = -1, Third = -1, Value = 0.0741341515, SecondValue = 0.0125172966, Label = 'P48' },
+    { Kind = 1, First = 49, Second = -1, Third = -1, Value = 0.0757655169, SecondValue = 0.0178201327, Label = 'P49' },
+    { Kind = 1, First = 50, Second = -1, Third = -1, Value = 0.0758526627, SecondValue = 0.0233675491, Label = 'P50' },
+    { Kind = 1, First = 51, Second = -1, Third = -1, Value = 0.0743886684, SecondValue = 0.028719011, Label = 'P51' },
+    { Kind = 1, First = 52, Second = -1, Third = -1, Value = 0.0734469944, SecondValue = 0.0348489975, Label = 'P52' },
+    { Kind = 1, First = 53, Second = -1, Third = -1, Value = 0.0082, SecondValue = 0.14139823, Label = 'P53' },
+    { Kind = 1, First = 54, Second = -1, Third = -1, Value = 0.0058, SecondValue = 0.15986, Label = 'P54' },
+    { Kind = 1, First = 55, Second = -1, Third = -1, Value = -0.0058, SecondValue = 0.15986, Label = 'P55' },
+    { Kind = 1, First = 56, Second = -1, Third = -1, Value = -0.0082, SecondValue = 0.14139823, Label = 'P56' },
+    { Kind = 1, First = 57, Second = -1, Third = -1, Value = -0.0734469944, SecondValue = 0.0348489975, Label = 'P57' },
+    { Kind = 1, First = 58, Second = -1, Third = -1, Value = -0.0743886684, SecondValue = 0.028719011, Label = 'P58' },
+    { Kind = 1, First = 59, Second = -1, Third = -1, Value = -0.0758526627, SecondValue = 0.0233675491, Label = 'P59' },
+    { Kind = 1, First = 60, Second = -1, Third = -1, Value = -0.0757655169, SecondValue = 0.0178201327, Label = 'P60' },
+    { Kind = 1, First = 61, Second = -1, Third = -1, Value = -0.0741341515, SecondValue = 0.0125172966, Label = 'P61' },
+    { Kind = 1, First = 62, Second = -1, Third = -1, Value = -0.0710881175, SecondValue = 0.007880153, Label = 'P62' },
+    { Kind = 1, First = 63, Second = -1, Third = -1, Value = -0.0668693085, SecondValue = 0.00427694969, Label = 'P63' },
+    { Kind = 1, First = 64, Second = -1, Third = -1, Value = -0.0618127512, SecondValue = 0.0019938265, Label = 'P64' },
+    { Kind = 1, First = 65, Second = -1, Third = -1, Value = 0.0609181352, SecondValue = 0.00201262836, Label = 'P65' },
+    { Kind = 1, First = 66, Second = -1, Third = -1, Value = 0.0613996505, SecondValue = 0.00211347277, Label = 'P66' },
+    { Kind = 1, First = 67, Second = -1, Third = -1, Value = 0.0667368341, SecondValue = 0.00445157269, Label = 'P67' },
+    { Kind = 1, First = 68, Second = -1, Third = -1, Value = 0.0670609402, SecondValue = 0.00466136092, Label = 'P68' },
+    { Kind = 1, First = 69, Second = -1, Third = -1, Value = 0.0714207574, SecondValue = 0.008610642, Label = 'P69' },
+    { Kind = 1, First = 70, Second = -1, Third = -1, Value = 0.0716614728, SecondValue = 0.00891248952, Label = 'P70' },
+    { Kind = 1, First = 71, Second = -1, Third = -1, Value = 0.0745415865, SecondValue = 0.0140417948, Label = 'P71' },
+    { Kind = 1, First = 72, Second = -1, Third = -1, Value = 0.0746739946, SecondValue = 0.014404457, Label = 'P72' },
+    { Kind = 1, First = 73, Second = -1, Third = -1, Value = 0.0757762814, SecondValue = 0.0201828471, Label = 'P73' },
+    { Kind = 1, First = 74, Second = -1, Third = -1, Value = 0.0757866764, SecondValue = 0.0205687846, Label = 'P74' },
+    { Kind = 1, First = 75, Second = -1, Third = -1, Value = 0.0749970376, SecondValue = 0.0263981326, Label = 'P75' },
+    { Kind = 1, First = 76, Second = -1, Third = -1, Value = 0.0748843436, SecondValue = 0.0267673965, Label = 'P76' },
+    { Kind = 1, First = 77, Second = -1, Third = -1, Value = 0.0722845153, SecondValue = 0.032044301, Label = 'P77' },
+    { Kind = 1, First = 78, Second = -1, Third = -1, Value = 0.0720603974, SecondValue = 0.0323586685, Label = 'P78' },
+    { Kind = 1, First = 79, Second = -1, Third = -1, Value = 0.0678529393, SecondValue = 0.0366040632, Label = 'P79' },
+    { Kind = 1, First = 80, Second = -1, Third = -1, Value = 0.0677236881, SecondValue = 0.0367584828, Label = 'P80' },
+    { Kind = 1, First = 81, Second = -1, Third = -1, Value = 0.000981578953, SecondValue = 0.131664217, Label = 'P81' },
+    { Kind = 1, First = 82, Second = -1, Third = -1, Value = -0.000981578953, SecondValue = 0.131664217, Label = 'P82' },
+    { Kind = 1, First = 83, Second = -1, Third = -1, Value = -0.0654724105, SecondValue = 0.0399597474, Label = 'P83' },
+    { Kind = 1, First = 84, Second = -1, Third = -1, Value = -0.0640490821, SecondValue = 0.0381537239, Label = 'P84' },
+    { Kind = 1, First = 85, Second = -1, Third = -1, Value = -0.0590504693, SecondValue = 0.0401328147, Label = 'P85' },
+    { Kind = 1, First = 86, Second = -1, Third = -1, Value = -0.0584583199, SecondValue = 0.0402076205, Label = 'P86' },
+    { Kind = 1, First = 87, Second = -1, Third = -1, Value = -0.0494472493, SecondValue = 0.0390692576, Label = 'P87' },
+    { Kind = 1, First = 88, Second = -1, Third = -1, Value = -0.0488923069, SecondValue = 0.0388495404, Label = 'P88' },
+    { Kind = 1, First = 89, Second = -1, Third = -1, Value = -0.0415442561, SecondValue = 0.0335108689, Label = 'P89' },
+    { Kind = 1, First = 90, Second = -1, Third = -1, Value = -0.0411638059, SecondValue = 0.0330509837, Label = 'P90' },
+    { Kind = 1, First = 91, Second = -1, Third = -1, Value = -0.0372965845, SecondValue = 0.0248327198, Label = 'P91' },
+    { Kind = 1, First = 92, Second = -1, Third = -1, Value = -0.0371847448, SecondValue = 0.024246436, Label = 'P92' },
+    { Kind = 1, First = 93, Second = -1, Third = -1, Value = -0.0377550517, SecondValue = 0.0151816683, Label = 'P93' },
+    { Kind = 1, First = 94, Second = -1, Third = -1, Value = -0.0379394903, SecondValue = 0.0146140247, Label = 'P94' },
+    { Kind = 1, First = 95, Second = -1, Third = -1, Value = -0.0428062391, SecondValue = 0.00694525564, Label = 'P95' },
+    { Kind = 1, First = 96, Second = -1, Third = -1, Value = -0.0432413282, SecondValue = 0.00653667978, Label = 'P96' },
+    { Kind = 1, First = 97, Second = -1, Third = -1, Value = -0.0473749602, SecondValue = 0.00426419637, Label = 'P97' },
+    { Kind = 1, First = 98, Second = -1, Third = -1, Value = -0.0467968558, SecondValue = 0.00201262836, Label = 'P98' },
+    { Kind = 1, First = 99, Second = -1, Third = -1, Value = 0.0609181352, SecondValue = 0.00321262836, Label = 'P99' },
+    { Kind = 1, First = 100, Second = -1, Third = -1, Value = 0.0662553188, SecondValue = 0.00555072828, Label = 'P100' },
+    { Kind = 1, First = 101, Second = -1, Third = -1, Value = 0.0706151361, SecondValue = 0.00950000936, Label = 'P101' },
+    { Kind = 1, First = 102, Second = -1, Third = -1, Value = 0.0734952499, SecondValue = 0.0146293146, Label = 'P102' },
+    { Kind = 1, First = 103, Second = -1, Third = -1, Value = 0.0745975367, SecondValue = 0.0204077046, Label = 'P103' },
+    { Kind = 1, First = 104, Second = -1, Third = -1, Value = 0.0738078979, SecondValue = 0.0262370526, Label = 'P104' },
+    { Kind = 1, First = 105, Second = -1, Third = -1, Value = 0.0712080696, SecondValue = 0.0315139571, Label = 'P105' },
+    { Kind = 1, First = 106, Second = -1, Third = -1, Value = 0.068705267, SecondValue = 0.0374487746, Label = 'P106' },
+    { Kind = 1, First = 107, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.130973926, Label = 'P107' },
+    { Kind = 1, First = 108, Second = -1, Third = -1, Value = -0.0644908316, SecondValue = 0.0392694557, Label = 'P108' },
+    { Kind = 1, First = 109, Second = -1, Third = -1, Value = -0.0586087198, SecondValue = 0.0390170829, Label = 'P109' },
+    { Kind = 1, First = 110, Second = -1, Third = -1, Value = -0.0495976492, SecondValue = 0.03787872, Label = 'P110' },
+    { Kind = 1, First = 111, Second = -1, Third = -1, Value = -0.0422495984, SecondValue = 0.0325400485, Label = 'P111' },
+    { Kind = 1, First = 112, Second = -1, Third = -1, Value = -0.0383823769, SecondValue = 0.0243217846, Label = 'P112' },
+    { Kind = 1, First = 113, Second = -1, Third = -1, Value = -0.0389526838, SecondValue = 0.0152570169, Label = 'P113' },
+    { Kind = 1, First = 114, Second = -1, Third = -1, Value = -0.0438194326, SecondValue = 0.0075882478, Label = 'P114' },
+    { Kind = 1, First = 115, Second = -1, Third = -1, Value = -0.0467968558, SecondValue = 0.00321262836, Label = 'P115' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#56'
+Caption = 'Yoke4'
+Profile = 'Sketch#55'
+Extent = { Literal = 0.015 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#57'
+Caption = 'Yoke4.ClevisPin'
+PlaneOrigin = [ 0.8156, 0.0, 2.251 ]
+PlaneXAxis = [ 0.0, 1.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 1.0, 0.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ] ]
+  Curves = [
+    { Kind = 1, Identifier = 1, Start = -1, End = -1, Centre = 1, Radius = 0.0032, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 5, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'X' },
+    { Kind = 6, First = 0, Second = 1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Y' },
+    { Kind = 12, First = 0, Second = -1, Third = -1, Value = 0.0032, SecondValue = 0.0, Label = 'Radius' },
+  ]
+
+[[Steps]]
+Kind = 1
+KindLabel = 'Extrude'
+Label = 'Extrude#58'
+Caption = 'Yoke4.ClevisPin'
+Profile = 'Sketch#57'
+Extent = { Literal = 0.02 }
+Combination = 1
+AxisIdentifier = -1
+Angle = { Literal = 0.0 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#59'
+Caption = 'Hanger4.Gripper'
+PlaneOrigin = [ 0.8256, 0.0, 2.259 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 0.0, -1.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0014, -0.005 ], [ 0.0058, -0.005 ], [ 0.0058, 0.0186 ], [ 0.0044, 0.02 ], [ 0.0014, 0.02 ], [ 0.0044, 0.0186 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 7, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 4, Start = 4, End = 5, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 5, Start = 5, End = 6, Centre = 8, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 6, Start = 6, End = 7, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0014, SecondValue = -0.005, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0058, SecondValue = -0.005, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0058, SecondValue = 0.0186, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0044, SecondValue = 0.02, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.0014, SecondValue = 0.02, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0044, SecondValue = 0.0186, Label = 'P8' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#60'
+Caption = 'Hanger4.Gripper'
+Profile = 'Sketch#59'
+Extent = { Literal = 0.0 }
+Combination = 1
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+Target = 'Extrude#2'
+
+[[Steps]]
+Kind = 0
+KindLabel = 'Sketch'
+Label = 'Sketch#61'
+Caption = 'Hanger4.Rose'
+PlaneOrigin = [ 0.8256, 0.0, 2.9815 ]
+PlaneXAxis = [ 1.0, 0.0, 0.0 ]
+PlaneYAxis = [ 0.0, 0.0, 1.0 ]
+PlaneZAxis = [ 0.0, -1.0, 0.0 ]
+Elevation = { Literal = 0.0 }
+
+  [Steps.Sketch]
+  Points = [ [ 0.0, 0.0 ], [ 0.0, 0.0 ], [ 0.0, 1.0 ], [ 0.0014, 0.0 ], [ 0.0048, 0.0 ], [ 0.0064, 0.0016 ], [ 0.0064, 0.0059 ], [ 0.008, 0.0075 ], [ 0.0193372583, 0.0075 ], [ 0.0204686292, 0.00796862915 ], [ 0.0235313708, 0.0110313708 ], [ 0.024, 0.0121627417 ], [ 0.024, 0.0185 ], [ 0.0014, 0.0185 ], [ 0.0048, 0.0016 ], [ 0.008, 0.0059 ], [ 0.0193372583, 0.0091 ], [ 0.0224, 0.0121627417 ] ]
+  Curves = [
+    { Kind = 0, Identifier = 1, Start = 1, End = 2, Centre = -1, Radius = 1.0, Construction = true },
+    { Kind = 0, Identifier = 2, Start = 13, End = 3, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 3, Start = 3, End = 4, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 4, Start = 4, End = 5, Centre = 14, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 5, Start = 5, End = 6, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 6, Start = 7, End = 6, Centre = 15, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 7, Start = 7, End = 8, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 8, Start = 8, End = 9, Centre = 16, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 9, Start = 9, End = 10, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 2, Identifier = 10, Start = 10, End = 11, Centre = 17, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 11, Start = 11, End = 12, Centre = -1, Radius = 1.0, Construction = false },
+    { Kind = 0, Identifier = 12, Start = 12, End = 13, Centre = -1, Radius = 1.0, Construction = false },
+  ]
+  Constraints = [
+    { Kind = 1, First = 0, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'Origin' },
+    { Kind = 1, First = 1, Second = -1, Third = -1, Value = 0.0, SecondValue = 0.0, Label = 'P1' },
+    { Kind = 1, First = 2, Second = -1, Third = -1, Value = 0.0, SecondValue = 1.0, Label = 'P2' },
+    { Kind = 1, First = 3, Second = -1, Third = -1, Value = 0.0014, SecondValue = 0.0, Label = 'P3' },
+    { Kind = 1, First = 4, Second = -1, Third = -1, Value = 0.0048, SecondValue = 0.0, Label = 'P4' },
+    { Kind = 1, First = 5, Second = -1, Third = -1, Value = 0.0064, SecondValue = 0.0016, Label = 'P5' },
+    { Kind = 1, First = 6, Second = -1, Third = -1, Value = 0.0064, SecondValue = 0.0059, Label = 'P6' },
+    { Kind = 1, First = 7, Second = -1, Third = -1, Value = 0.008, SecondValue = 0.0075, Label = 'P7' },
+    { Kind = 1, First = 8, Second = -1, Third = -1, Value = 0.0193372583, SecondValue = 0.0075, Label = 'P8' },
+    { Kind = 1, First = 9, Second = -1, Third = -1, Value = 0.0204686292, SecondValue = 0.00796862915, Label = 'P9' },
+    { Kind = 1, First = 10, Second = -1, Third = -1, Value = 0.0235313708, SecondValue = 0.0110313708, Label = 'P10' },
+    { Kind = 1, First = 11, Second = -1, Third = -1, Value = 0.024, SecondValue = 0.0121627417, Label = 'P11' },
+    { Kind = 1, First = 12, Second = -1, Third = -1, Value = 0.024, SecondValue = 0.0185, Label = 'P12' },
+    { Kind = 1, First = 13, Second = -1, Third = -1, Value = 0.0014, SecondValue = 0.0185, Label = 'P13' },
+    { Kind = 1, First = 14, Second = -1, Third = -1, Value = 0.0048, SecondValue = 0.0016, Label = 'P14' },
+    { Kind = 1, First = 15, Second = -1, Third = -1, Value = 0.008, SecondValue = 0.0059, Label = 'P15' },
+    { Kind = 1, First = 16, Second = -1, Third = -1, Value = 0.0193372583, SecondValue = 0.0091, Label = 'P16' },
+    { Kind = 1, First = 17, Second = -1, Third = -1, Value = 0.0224, SecondValue = 0.0121627417, Label = 'P17' },
+  ]
+
+[[Steps]]
+Kind = 2
+KindLabel = 'Revolve'
+Label = 'Revolve#62'
+Caption = 'Hanger4.Rose'
+Profile = 'Sketch#61'
+Extent = { Literal = 0.0 }
+Combination = 4
+AxisIdentifier = 1
+Angle = { Literal = 6.28318531 }
+
+[[Steps]]
+Kind = 5
+KindLabel = 'SpaceCurve'
+Label = 'SpaceCurve#63'
+Caption = 'Hanger4.Wire.Path'
+Points = [
+  [ 0.8256, 0.0, 2.9925 ],
+  [ 0.8256, 0.0, 2.268 ],
+]
+Closed = false
+Tolerance = { Literal = 0.0002 }
+
+[[Steps]]
+Kind = 15
+KindLabel = 'Pipe'
+Label = 'Pipe#64'
+Caption = 'Hanger4.Wire'
+Sections = [ 'SpaceCurve#63' ]
+Size = { Literal = 0.0011 }
+Combination = 4
+

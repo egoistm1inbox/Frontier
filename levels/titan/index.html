@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HASF-HF-TITAN · Frontier mech demo</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #c9ccce; overflow: hidden; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #15181a; }
+    canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    .hud { position: fixed; transition: opacity .4s; }
+    body.clean .hud { opacity: 0; pointer-events: none; }
+
+    /* spec sheet block, after the reference drawing's title strip */
+    .sheet { left: 26px; top: 22px; pointer-events: none; background: rgba(246, 247, 247, .86); border: 1px solid #15181a; backdrop-filter: blur(6px); min-width: 520px; }
+    .sheet h1 { margin: 0; padding: 10px 14px 6px; font-size: 40px; line-height: 1; font-weight: 800; letter-spacing: .015em; }
+    .sheet h1 span { font-weight: 400; }
+    .sheet .row { display: flex; border-top: 1px solid #15181a; font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; }
+    .sheet .row > div { padding: 4px 14px; white-space: nowrap; }
+    .sheet .row > div + div { border-left: 1px solid #15181a; }
+    .sheet .row .grow { flex: 1; }
+    .sheet .mono { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-weight: 600; letter-spacing: .08em; }
+
+    .chips { right: 24px; top: 24px; display: flex; gap: 8px; pointer-events: none; }
+    .chip { padding: 6px 12px; border-radius: 999px; background: rgba(20, 23, 25, .72); color: #eef1f2; border: 1px solid rgba(255, 255, 255, .12); backdrop-filter: blur(8px); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #clip::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: #52ff86; box-shadow: 0 0 8px #52ff86; }
+    .note { right: 24px; top: 62px; max-width: 380px; text-align: right; color: rgba(20, 23, 25, .75); font-size: 12px; pointer-events: none; text-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
+
+    .bar { left: 50%; bottom: 46px; transform: translateX(-50%); width: max-content; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: 96vw; }
+    .grp { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(20, 23, 25, .74); border: 1px solid rgba(255, 255, 255, .1); backdrop-filter: blur(10px); }
+    .grp button { font: inherit; color: rgba(238, 241, 242, .82); background: transparent; border: 0; padding: 7px 13px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+    .grp button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+    .grp button.on { background: rgba(82, 255, 134, .14); color: #c9ffd9; box-shadow: inset 0 0 0 1px rgba(82, 255, 134, .45); }
+    .grp .lab { align-self: center; padding: 0 8px 0 10px; color: rgba(238, 241, 242, .42); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; }
+    .hint { left: 50%; bottom: 16px; transform: translateX(-50%); color: rgba(20, 23, 25, .62); font-size: 12px; white-space: nowrap; pointer-events: none; }
+    .hint kbd { font: inherit; padding: 1px 6px; border-radius: 5px; border: 1px solid rgba(20, 23, 25, .25); color: #15181a; background: rgba(255, 255, 255, .45); }
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #c9ccce; z-index: 5; transition: opacity .8s; }
+    #loading.done { opacity: 0; pointer-events: none; }
+    #loading div { text-align: center; }
+    #loading b { display: block; font-weight: 800; font-size: 28px; margin-bottom: 8px; letter-spacing: .02em; }
+    #loading span { color: rgba(20, 23, 25, .6); }
+    @media (max-width: 900px) { .sheet { min-width: 0; transform: scale(.72); transform-origin: 0 0; } .note { display: none; } }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div class="hud sheet">
+    <h1><span>HASF-HF-</span>TITAN</h1>
+    <div class="row"><div class="mono">S127238IOOA1 ____ DRONE UNIT</div><div class="mono">M2048</div><div class="grow"></div><div class="mono">A/11</div></div>
+    <div class="row"><div class="grow">Heavy armoured assault frame · MK 107 · 150 mm "Titan series"</div></div>
+    <div class="row"><div class="grow" id="built">Built in SolidArc · solved legs, arms and rams</div><div id="speed">0.0 km/h</div></div>
+  </div>
+  <div class="hud chips"><span class="chip" id="clip">Idle</span><span class="chip" id="tri">–</span><span class="chip" id="fps">– fps</span></div>
+  <div class="hud note" id="note"></div>
+  <div class="hud bar">
+    <div class="grp"><span class="lab">Motion</span><button data-clip="Idle" class="on">Idle</button><button data-clip="Walk">Walk</button><button data-clip="Traverse">Traverse</button><button data-clip="Assault">Assault</button></div>
+    <div class="grp"><span class="lab">Action</span><button data-clip="Fire">Fire</button><button data-clip="Shields">Shields</button></div>
+    <div class="grp"><span class="lab">Camera</span><button data-cam="hero" class="on">Hero</button><button data-cam="side">Side</button><button data-cam="front">Front</button><button data-cam="rear">Rear</button><button data-cam="gun">Gun</button><button data-cam="feet">Feet</button></div>
+    <div class="grp"><button id="btn-orbit">Orbit</button><button id="btn-slow">Slow-mo</button><button id="btn-pause">Pause</button></div>
+  </div>
+  <div class="hud hint">Drag to orbit · wheel zoom · <kbd>1</kbd>–<kbd>4</kbd> motions · <kbd>F</kbd> fire · <kbd>G</kbd> shields · <kbd>C</kbd> camera · <kbd>O</kbd> orbit · <kbd>T</kbd> slow-mo · <kbd>Space</kbd> pause · <kbd>H</kbd> hide HUD</div>
+  <div id="loading"><div><b>HASF-HF-TITAN</b><span>Loading the SolidArc build…</span></div></div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
