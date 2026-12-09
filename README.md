@@ -294,6 +294,27 @@ A standalone viewer for the giant mechanical serpent, separate from the OS: open
 - **Other controls:** T toggles slow motion, Space pauses and H hides the HUD.
 - **QA hook:** `window.__level` (`set`, `advance`).
 
+## Modelling schematic — Mech Hyena (`models/hyena/`)
+
+A hand-off kit for modelling the mech hyena from the concept sheet. You model it in Blender (or similar), and it comes back for animation. Open `http://localhost:5173/models/hyena/`.
+
+- **`index.html` + `viewer.js`:** the interactive 3D schematic.
+  - Views: 3D, Front, Right, Top and Back orthographic, matching Blender's numpad views, with dimensions and a 0.1 m grid.
+  - Joint pivots with parent links, an exploded view and the concept crouch pose.
+  - **Range test** moves every joint through its rotation limits.
+  - Click a part to see its pivot in Blender and glTF coordinates.
+- **`hyena_blockout.glb`:** the importable 3D schematic, validated with Khronos glTF-Validator (0 errors, 0 warnings).
+  - 42 joint nodes, each a pure translation with zero rest rotation.
+  - 81 named placeholder meshes in joint-local space and 7 named material slots.
+  - Rotation limits and notes are stored in node `extras`.
+- **`SPEC.md`:** the contract.
+  - Axes and scale, hierarchy and pivot rules, a part-by-part design guide (the face uses the scooter tail-light motif), material slots and polygon budget.
+  - Blender export settings, reference-image placement and the return checklist.
+  - Generated joint, part and material tables.
+- **`sheets/`:** blueprint sheets (orthographic, rig, exploded parts) and scale-exact `ref_front|right|top|back.png` reference images (4.00 m wide, 2048²).
+- **`rig.js`:** the single source of truth for joints and parts. `node models/hyena/export.mjs` rebuilds the `.glb` and the SPEC tables from it.
+- **`incoming/`:** drop the finished model here.
+
 ## Controls stay in sync
 
 Every duplicated control reflects the shared state, wherever it was changed. `ui.live(ctrl, events, get)` re-reads the value on a bus event and skips the control while a finger is on it; `ui.liveSetting(ctrl, key)` binds to a settings key. Listeners drop themselves when the page is rebuilt. Examples:
@@ -336,6 +357,8 @@ src/
 levels/
   undersea/  Inverted Reef: standalone WebGL2 underwater level
   serpent/   Leviathan: mechanical serpent model viewer (WebGL2)
+models/
+  hyena/     Mech Hyena modelling schematic: blockout .glb, SPEC, sheets, interactive 3D viewer
 assets/
   vehicle/   Controlled Integrator facet meshes (body, rim, tyre)
   css/       os.css + apps/<id>.css (loaded on demand)

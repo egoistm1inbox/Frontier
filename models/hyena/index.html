@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mech Hyena · 3D modelling schematic</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0e2137; overflow: hidden; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #e6f3ff; }
+    canvas, svg#ann { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+    svg#ann { pointer-events: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    canvas { touch-action: none; cursor: grab; }
+    body.sheet .ui { display: none !important; }
+    .ui { position: fixed; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .dim { color: rgba(200, 225, 250, .55); }
+    .small { font-size: 11.5px; line-height: 1.6; }
+    .title { left: 22px; top: 18px; pointer-events: none; }
+    .title b { display: block; font-size: 20px; font-weight: 600; letter-spacing: .02em; }
+    .title small { color: #9fd8ff; letter-spacing: .14em; text-transform: uppercase; font-size: 10.5px; }
+    .bar { left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 96vw; }
+    .grp { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(5, 15, 28, .75); border: 1px solid rgba(120, 180, 240, .22); backdrop-filter: blur(8px); }
+    .grp button { font: inherit; color: rgba(230, 243, 255, .8); background: transparent; border: 0; padding: 6px 11px; border-radius: 7px; cursor: pointer; }
+    .grp button:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+    .grp button.on { background: rgba(255, 170, 70, .16); color: #ffd3a0; box-shadow: inset 0 0 0 1px rgba(255, 170, 70, .5); }
+    .grp .lab { align-self: center; padding: 0 6px 0 8px; color: rgba(200, 225, 250, .45); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+    .side { right: 14px; top: 14px; bottom: 74px; width: 290px; display: flex; flex-direction: column; gap: 10px; }
+    .card { background: rgba(5, 15, 28, .78); border: 1px solid rgba(120, 180, 240, .22); border-radius: 10px; padding: 10px 12px; backdrop-filter: blur(8px); }
+    .card h4 { margin: 0 0 6px; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #9fd8ff; font-weight: 600; }
+    #tree { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; font: 12px/1.75 ui-monospace, Menlo, Consolas, monospace; }
+    #tree li { cursor: pointer; border-radius: 5px; color: rgba(230, 243, 255, .8); }
+    #tree li:hover { background: rgba(255, 255, 255, .06); }
+    #tree li.on { background: rgba(255, 170, 70, .18); color: #ffd3a0; }
+    .treecard { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    #info table { border-collapse: collapse; margin: 6px 0; font-size: 12px; }
+    #info td { padding: 1px 8px 1px 0; vertical-align: top; }
+    #info i { color: rgba(200, 225, 250, .5); font-style: normal; }
+    #info p { margin: 6px 0; }
+    .dl a { display: block; color: #9fd8ff; text-decoration: none; padding: 2px 0; }
+    .dl a:hover { color: #fff; }
+    #stats { left: 22px; top: 70px; color: rgba(200, 225, 250, .6); pointer-events: none; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <svg id="ann" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="ui title"><small>Frontier · modelling schematic</small><b>Mech Hyena</b></div>
+  <div class="ui" id="stats"></div>
+  <div class="ui side">
+    <div class="card" id="info"></div>
+    <div class="card treecard"><h4>Joint hierarchy</h4><ul id="tree"></ul></div>
+    <div class="card dl"><h4>Downloads</h4>
+      <a href="./hyena_blockout.glb" download>hyena_blockout.glb · blockout to model over</a>
+      <a href="./SPEC.md" target="_blank">SPEC.md · names, pivots, export rules</a>
+      <a href="./sheets/sheet_ortho.png" target="_blank">Sheet · orthographic views</a>
+      <a href="./sheets/sheet_rig.png" target="_blank">Sheet · rig &amp; pivots</a>
+      <a href="./sheets/sheet_parts.png" target="_blank">Sheet · exploded parts</a>
+      <a href="./sheets/" target="_blank">Blender reference images (ref_*.png)</a>
+    </div>
+  </div>
+  <div class="ui bar">
+    <div class="grp"><span class="lab">View</span><button data-view="persp">3D</button><button data-view="front">Front</button><button data-view="right">Right</button><button data-view="top">Top</button><button data-view="back">Back</button></div>
+    <div class="grp"><span class="lab">Pose</span><button data-pose="neutral">Neutral</button><button data-pose="concept">Concept crouch</button><button id="b-test">Range test</button></div>
+    <div class="grp"><button id="b-explode">Exploded</button><button id="b-joints">Joints</button><button id="b-labels">Labels</button><button id="b-grid">Grid</button></div>
+  </div>
+  <script type="module" src="./viewer.js"></script>
+</body>
+</html>
