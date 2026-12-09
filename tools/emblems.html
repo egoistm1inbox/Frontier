@@ -1,9 +1,13 @@
 <!doctype html><meta charset="utf-8"><title>Rank emblems</title>
 <style>body{margin:0;background:#07080a;display:grid;grid-template-columns:repeat(4,320px);gap:0;font:12px system-ui;color:#9aa}canvas{width:320px;height:320px;display:block}</style>
-<!-- Dev preview of the eight rank emblems. Each shows its accumulated insignia; the XP tick ring is drawn at a
-     sample progress (?p=0..1, default 0.4). -->
+<!-- Dev preview of the eight rank emblems.
+     ?p=0..1   level inside the rank (default 0.4 → level 40)
+     ?anim=1   simulate XP: every badge levels 0 → 100 in a loop (colour, progress ring and number change)
+     ?tier=n   show one rank at levels 0, 20, 40, 60, 80, 100 -->
 <script type="module">
 import { RankEmblem } from '../src/gfx/rankEmblem.js';
-const p = +(new URLSearchParams(location.search).get('p') ?? 0.4);
-for (let i = 0; i < 8; i++) { const c = document.createElement('canvas'); document.body.append(c); new RankEmblem(c, { tier: i, progress: p, animate: false, interactive: false, time: 3 + i }); }
+const Q = new URLSearchParams(location.search), p = +(Q.get('p') ?? 0.4), anim = Q.get('anim') === '1', one = Q.get('tier');
+const list = one != null ? [0, 0.2, 0.4, 0.6, 0.8, 1].map((q) => [+one, q]) : [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i, p]);
+const ems = list.map(([tier, q], i) => { const c = document.createElement('canvas'); document.body.append(c); return new RankEmblem(c, { tier, progress: q, animate: anim, interactive: anim, time: 3 + i }); });
+if (anim) { const t0 = performance.now(); setInterval(() => { const k = ((performance.now() - t0) / 8000) % 1.15; ems.forEach((e) => e.set({ progress: Math.min(1, k) })); }, 50); }
 </script>

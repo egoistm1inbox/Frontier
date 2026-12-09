@@ -73,17 +73,23 @@ The code for the retired apps (Feed, Navigation, Game Center, Vehicle Audio, Lap
   When signed in, an *Online / Offline* switch flips the whole dashboard between your online career and the races driven offline on this vehicle.
 - **Offline vs online profile.** Signed out, *Account & profile* shows an **Offline profile** card (driver name, offline races and XP, offline rank — nothing leaves the vehicle) above the sign-in methods. Signed in, it shows the **Online profile** (Epic IDs, session, linked accounts) plus a *Frontier Online* section with the game server you're connected to and your offline record kept separately. Offline races are stored by `account.recordOffline({ position, of, map, mode, bestLap })`; `account.stats({ scope: 'online' | 'offline' })` returns either career.
 - **Rank emblems (`src/gfx/rankEmblem.js`).** Each rank has its own emblem built like an After Effects comp: flat layers (rings, brackets, chips, panels, grids, particles) stacked at different depths, so tilting gives real parallax. Far layers get depth-of-field blur, some get chromatic aberration, and everything glows more as you rank up. Changing rank plays a staggered layer fly-in. Badges sit **flat (2D, face-on) by default**; drag to tilt, and they ease back to flat (double-click resets).
-  **Symbols accumulate with XP:** an insignia ring around every badge keeps the symbols of all lower ranks and adds one per rank (Rookie: cardinal arrows, Amateur: outer ring, Club Racer: side brackets, Semi-Pro: base diamonds, Pro: glyph code, Elite: wings, Master: flame crown), and its 60-tick ring lights up clockwise with the XP earned inside the current rank (`progress`). Preview all eight at `tools/emblems.html?p=0.4`.
+  **Symbols accumulate with XP:** an insignia ring around every badge keeps the symbols of all lower ranks and adds one per rank (Rookie: cardinal arrows, Amateur: outer ring, Club Racer: side brackets, Semi-Pro: base diamonds, Pro: glyph code, Elite: wings, Master: flame crown), Rookie through Master are also redrawn slightly smaller than before, which leaves more space around each one.
+  **Level inside the rank (0–100).** The XP earned inside the current rank (`progress` 0..1) is shown three ways:
+  - the centre number is the level (for example *Beginner 20* or *Pro 100*). With no progress known it falls back to the rank number;
+  - a symmetrical progress ring fills both sides from the bottom up and closes at the top at level 100. Each rank draws it differently: a smooth arc, dashed segments, a twin-rail ladder, a tapered blade, chevrons, an LED bus, thick segments, or a gradient with rising embers;
+  - the badge colour shifts from near-white at level 0 to the full rank colour at 100.
+
+  Preview all eight at `tools/emblems.html?p=0.4`. Use `?anim=1` to loop levels 0 to 100, or `?tier=5` to see one rank at levels 0, 20, 40, 60, 80 and 100. On the Stats page, *Simulate level-up* plays the rank shown from 0 to 100.
   | Rank | Emblem |
   |---|---|
   | Beginner | *Ignition*: thin steel ring, hex core, amber 0 |
   | Rookie | *Chevron*: teal bracket arcs, dashed halo, stacked chevrons |
   | Amateur | *Grid*: green perspective grid, translucent band, wired tags, aberrated arcs |
-  | Club Racer | *Iris*: white lens ring, yellow side arcs, cyan settings panels |
-  | Semi-Pro | *Compass*: blue-to-magenta compass rose, crosshair, radar sweep with target blips |
-  | Pro | *Circuit*: circuit traces from a red core to blinking LED chips, pulses running along them |
-  | Elite | *Glyph*: segmented white arcs, inward triangle ring, glyph code on the axes, winged violet crest |
-  | Master | *Phoenix*: flat geometric flame crest in a gold chevron shield, rising embers, light rays |
+  | Club Racer | *Vector*: diamond frame with corner nodes, white diagonal strokes, numbered side rails, a glowing arrow bar |
+  | Semi-Pro | *Shield*: lime chevron shield with three stars and a lightning bolt; its three chevrons light up with the level |
+  | Pro | *Circuit*: a circuit board with gold rings, long green light bars, green/yellow/red LED clusters, a red elliptic core |
+  | Elite | *Glyph*: segmented white arcs, inward triangle ring, glyph code on the axes, a large winged violet crest |
+  | Master | *Phoenix*: a simplified flat flame crest in a gold chevron shield, rising embers, light rays |
 - **XP meter (`src/gfx/rankBadge.js`, exported as `XpMeter`).** The holographic rev counter now shows XP, not rank: the needle is your XP inside the current rank (redline = about to rank up) and the gear box shows the rank number.
 
 ## Screensavers — particle prototypes (`screensavers/index.html`)

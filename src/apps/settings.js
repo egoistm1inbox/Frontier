@@ -369,7 +369,7 @@ export default class SettingsApp extends App {
     const rname = h('b', { class: 'sd-rank-n' }), rsub = h('span', { class: 'sd-rank-s' }), xpt = h('span', { class: 'sd-xpt' }), ename = h('span', { class: 'sd-ename' }), eblurb = h('p', { class: 'sd-eblurb' });
     const bar = h('i'), strip = h('div', { class: 'sd-tiers' });
     const show = (tier) => {
-      const t = tier ?? R.tier;
+      this._shown = tier; const t = tier ?? R.tier;
       this._badge?.set({ tier: t, progress: tier == null ? R.progress : t < R.tier ? 1 : t === R.tier ? R.progress : 0 });
       this._xpm?.set({ tier: t, progress: tier == null ? R.progress : 0 });
       rname.textContent = RANKS[t].name; ename.textContent = `${EMBLEMS[t].name} emblem${tier == null ? '' : ' · preview'}`; eblurb.textContent = EMBLEMS[t].blurb;
@@ -385,7 +385,13 @@ export default class SettingsApp extends App {
     }));
     requestAnimationFrame(() => { this._badge?.destroy(); this._xpm?.destroy(); this._badge = new RankEmblem(canvas, { tier: R.tier, progress: R.progress }); this._xpm = new XpMeter(xpc, { tier: R.tier, progress: R.progress, interactive: false }); show(null); });
     const rank = card('sd-rank',
-      h('div', { class: 'sd-badge-wrap' }, canvas, h('div', { class: 'sd-hint' }, 'Drag to rotate · double-click to reset')),
+      h('div', { class: 'sd-badge-wrap' }, canvas, h('div', { class: 'sd-hint' }, 'Drag to rotate · double-click to reset'),
+        h('button', { class: 'sd-sim', title: 'Play this rank from level 0 to 100', onClick: (e) => {
+          // simulate XP: run the shown rank from level 0 → 100 (colour, progress ring and number), then go back
+          const b = this._badge; if (!b || this._simRaf) return; const t0 = performance.now(), btn = e.currentTarget; btn.classList.add('on');
+          const step = (now) => { const k = (now - t0) / 7000; if (k < 1.12 && b.canvas.isConnected) { b.set({ progress: Math.min(1, k) }); this._simRaf = requestAnimationFrame(step); } else { this._simRaf = 0; btn.classList.remove('on'); show(this._shown ?? null); } };
+          this._simRaf = requestAnimationFrame(step);
+        } }, icon('play', 14), 'Simulate level-up')),
       h('div', { class: 'sd-rank-info' },
         h('div', { class: 'sd-rank-h' }, h('span', { class: 'sd-logo rk' }, icon('trophy', 18)), h('b', null, online ? 'Driver rank' : 'Offline rank'), ename),
         rname, eblurb,
