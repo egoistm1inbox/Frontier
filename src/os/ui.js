@@ -42,7 +42,7 @@ export const clear = (el) => { while (el.firstChild) el.firstChild.remove(); ret
 
 export function icon(name, size = 24, cls = '') { const s = h('span', { class: `ic ${cls}` }); s.innerHTML = glyph(name, size); return s; }
 export function appIcon(name, size = 96, cls = '') {
-  const s = h('span', { class: `app-ico ${cls}`, style: size ? { width: size + 'px', height: size + 'px' } : null });
+  const s = h('span', { class: `app-ico ${cls}`, 'data-ico': name, style: size ? { width: size + 'px', height: size + 'px' } : null });
   s.innerHTML = appIconSVG(name);
   return s;
 }

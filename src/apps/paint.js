@@ -91,9 +91,10 @@ export default class PaintApp extends App {
     this.spinBtn = h('button', { class: 'pt-tool', title: 'Turntable', onClick: () => this._turntable(!this.spinOn) }, icon('turntable', 22), h('span', null, 'Turntable'));
     this.speedBtn = h('button', { class: 'pt-tool pt-speed', title: 'Turntable speed', onClick: () => this._turntable(true, (this.speedI + 1) % SPEEDS.length) });
     this.fullBtn = h('button', { class: 'pt-tool', title: 'Full screen', onClick: () => this._fullscreen(!this.full) }, icon('fullscreen', 22), h('span', null, 'Full screen'));
-    this.tools = h('div', { class: 'pt-tools' }, this.spinBtn, this.speedBtn, this.fullBtn);
+    this.libBtn = h('button', { class: 'pt-tool', title: 'Show or hide the skin library', onClick: () => this._setTray(!this.trayOpen) }, icon('palette', 22), h('span', null, 'Skins'));
+    this.tools = h('div', { class: 'pt-tools' }, this.libBtn, this.spinBtn, this.speedBtn, this.fullBtn);
     this.dropHint = h('div', { class: 'pt-drophint' }, icon('brush', 26), h('span', null, 'Drop on the car to apply'));
-    this.viewer = h('div', { class: 'pt-viewer' }, this.canvas, h('div', { class: 'pt-vtop' }, this.studio, this.viewSeg), this.zoneTag, this.tools, this.dropHint, this._skinTray());
+    this.viewer = h('div', { class: 'pt-viewer' }, this.canvas, h('div', { class: 'pt-vtop' }, this.studio, this.viewSeg), this.zoneTag, this.tools, this.dropHint);
     const viewer = this.viewer;
     this.listen('market:changed', () => this._renderSkins());
     this.listen('vehicle:garage', () => this._renderSkins());
@@ -105,7 +106,9 @@ export default class PaintApp extends App {
     this.applyBtn = button('Apply paint', { icon: 'brush', onClick: () => this.apply() });
     this.revertBtn = button('Revert', { variant: 'text', icon: 'undo', onClick: () => this.commit(() => { this.draft = clone(this.V.paint); }, 'Reverted') });
     const panel = h('div', { class: 'pt-panel' }, this.zonesEl, this.editor, h('div', { class: 'pt-foot' }, this.costEl, this.revertBtn, this.applyBtn));
-    this.root.append(this.bar, h('div', { class: 'pt-body' }, viewer, panel));
+    // skin library is its own column on the left; drag ghosts float over the whole body (library → car)
+    this.bodyEl = h('div', { class: 'pt-body' }, this._skinTray(), viewer, panel);
+    this.root.append(this.bar, this.bodyEl);
     this.ro = new ResizeObserver(() => { this.view.dirty = true; }); this.ro.observe(this.canvas);
     this.listen('settings', () => this._env(this.studio.value));
     this.listen('vehicle:config', () => this.view.setCar(this.V.geo(), this.draft));
@@ -120,64 +123,76 @@ export default class PaintApp extends App {
   onDestroy() { this.ro?.disconnect(); this._rmFullBack?.(); this.view.destroy(); }
   _looks() { return [...LOOKS, ...(OS.services.market?.ownedLiveries() || []).map((l) => ({ name: l.name, paint: l.paint, bought: true, id: l.id }))]; }
   _applyLook(l) { this.commit(() => { this.draft = { ...clone(DEFAULT_PAINT), ...clone(l.paint), number: clone(l.paint.number || this.draft.number || DEFAULT_PAINT.number), glass: clone(l.paint.glass || this.draft.glass || DEFAULT_PAINT.glass) }; }, `Applied look “${l.name}”`); }
-  // ---- skin library: drag a skin onto the car (or tap it) to paint it ----
+  // ---- skin library (left column): a list of skins with a thumbnail, name and details; drag one onto the car (or tap it) ----
   _skinTray() {
     this.skinTab = this.storageGet('skinTab', 'all');
     this.trayOpen = this.storageGet('trayOpen', true);
     this.skinTabs = segmented([{ value: 'all', label: 'All' }, { value: 'factory', label: 'Factory' }, { value: 'owned', label: 'Owned' }, { value: 'garage', label: 'Garage' }], this.skinTab, (v) => { this.skinTab = v; this.storageSet('skinTab', v); this._renderSkins(); }, 'pt-skintabs');
-    this.trayBtn = h('button', { class: 'pt-traytoggle', title: 'Show or hide the skin library', onClick: () => this._setTray(!this.trayOpen) }, icon('chevDown', 22));
-    this.skinRow = h('div', { class: 'pt-skinrow' });
-    this.tray = h('div', { class: 'pt-tray' },
-      h('div', { class: 'pt-trayhead' }, h('div', { class: 'pt-traytitle', onClick: () => !this.trayOpen && this._setTray(true) }, icon('palette', 22), h('b', null, 'Skin library'), this.skinCount = h('span', { class: 'pt-skincount' })),
-        this.skinTabs, h('span', { class: 'pt-trayhint' }, icon('brush', 16), 'Drag a skin onto the car'), this.trayBtn),
-      this.skinRow);
+    this.trayBtn = h('button', { class: 'pt-traytoggle', title: 'Hide the skin library', onClick: () => this._setTray(false) }, icon('close', 20));
+    this.skinQuery = '';
+    this.skinSearch = h('input', { class: 'pt-libsearch', placeholder: 'Search skins', oninput: () => { this.skinQuery = this.skinSearch.value.trim().toLowerCase(); this._renderSkins(); } });
+    this.skinRow = h('div', { class: 'pt-skinlist' });
+    this.tray = h('aside', { class: 'pt-lib' },
+      h('div', { class: 'pt-libhead' }, h('div', { class: 'pt-traytitle' }, icon('palette', 22), h('b', null, 'Skin library'), this.skinCount = h('span', { class: 'pt-skincount' })), this.trayBtn),
+      this.skinTabs,
+      h('label', { class: 'pt-libfind' }, icon('search', 18), this.skinSearch),
+      this.skinRow,
+      h('div', { class: 'pt-libfoot' }, h('span', { class: 'pt-trayhint' }, icon('brush', 16), 'Drag a skin onto the car'),
+        button('More', { variant: 'tonal', icon: 'store', small: true, onClick: () => OS.launch('store', { tab: 'liveries' }) })));
     this._setTray(this.trayOpen, true);
     this._renderSkins();
     return this.tray;
   }
   _setTray(open, quiet) {
-    this.trayOpen = open; this.tray.classList.toggle('closed', !open); this.viewer?.classList.toggle('tray-closed', !open);
-    if (!quiet) this.storageSet('trayOpen', open);
+    this.trayOpen = open; this.tray.classList.toggle('closed', !open); this.libBtn?.classList.toggle('on', open);
+    if (!quiet) { this.storageSet('trayOpen', open); if (this.view) this.view.dirty = true; }
   }
   _skins() {
     const owned = (OS.services.market?.ownedLiveries() || []).map((l) => ({ name: l.name, paint: l.paint, kind: 'owned', id: l.id }));
     const garage = (this.V.garage || []).map((g, i) => ({ name: g.name, paint: g.paint, kind: 'garage', id: 'g' + i, ts: g.ts }));
     const factory = LOOKS.map((l) => ({ ...l, kind: 'factory' }));
-    return { all: [...factory, ...owned, ...garage], factory, owned, garage }[this.skinTab] || factory;
+    const list = { all: [...factory, ...owned, ...garage], factory, owned, garage }[this.skinTab] || factory;
+    return this.skinQuery ? list.filter((sk) => sk.name.toLowerCase().includes(this.skinQuery)) : list;
   }
   _renderSkins() {
     if (!this.skinRow) return;
-    const list = this._skins(), sc = this.skinRow.scrollLeft;
+    const list = this._skins(), sc = this.skinRow.scrollTop;
     this.skinCount.textContent = String(list.length);
-    const tag = { owned: 'Owned', garage: 'Garage', factory: '' };
+    const tag = { owned: 'Owned', garage: 'Garage', factory: 'Factory' };
+    const LIV = Object.fromEntries(LIVERIES.map((l) => [l.value, l.label]));
+    const SW = [['body', 'Body'], ['roof', 'Roof'], ['accent', 'Aero & trim'], ['rims', 'Rims'], ['calipers', 'Calipers']];
     clear(this.skinRow).append(...list.map((sk) => {
-      const card = h('div', { class: `pt-skin k-${sk.kind} ${sameSkin(sk.paint, this.draft) ? 'on' : ''}`, title: `${sk.name}: drag onto the car` },
-        h('div', { class: 'pt-skinart', html: skinArt(sk.paint, { glass: this.draft.glass?.color }) }),
-        h('div', { class: 'pt-skinmeta' }, h('b', null, sk.name), h('span', null, [FIN_LABEL[sk.paint.body?.finish], tag[sk.kind]].filter(Boolean).join(' · '))),
-        h('i', { class: 'pt-skindot', style: { background: sk.paint.body?.color } }));
+      const P = sk.paint, on = sameSkin(P, this.draft);
+      const sub = [FIN_LABEL[P.body?.finish], P.livery && P.livery.type !== 'none' ? LIV[P.livery.type] : 'No livery'].filter(Boolean).join(' · ');
+      const card = h('div', { class: `pt-skin k-${sk.kind} ${on ? 'on' : ''}`, title: `${sk.name}: drag onto the car or tap to apply` },
+        h('div', { class: 'pt-skinart', html: skinArt(P, { glass: this.draft.glass?.color }) }),
+        h('div', { class: 'pt-skinmeta' },
+          h('div', { class: 'pt-skinname' }, h('b', null, sk.name), h('span', { class: `pt-skintag t-${sk.kind}` }, sk.kind === 'garage' && sk.ts ? timeAgo(sk.ts) : tag[sk.kind])),
+          h('span', { class: 'pt-skinsub' }, sub),
+          h('div', { class: 'pt-skinsw' }, ...SW.map(([z, l]) => h('i', { title: `${l}: ${FIN_LABEL[P[z]?.finish] || ''}`, class: `f-${P[z]?.finish || 'gloss'}`, style: { '--c': P[z]?.color || 'transparent' } })))),
+        h('span', { class: 'pt-skinon' }, icon('check', 16)));
       this._bindSkinDrag(card, sk);
       return card;
     }),
-    list.length ? null : h('div', { class: 'pt-skinempty' }, icon(this.skinTab === 'garage' ? 'folder' : 'store', 30),
-      h('span', null, this.skinTab === 'garage' ? 'Save a look to the garage and it shows up here as a skin.' : 'Liveries you buy in the Marketplace show up here.')),
-    h('button', { class: 'pt-skin pt-skinmore', onClick: () => OS.launch('store', { tab: 'liveries' }) }, icon('plus', 30), h('span', null, 'More skins')));
-    this.skinRow.scrollLeft = sc;
+    list.length ? null : h('div', { class: 'pt-skinempty' }, icon(this.skinQuery ? 'search' : this.skinTab === 'garage' ? 'folder' : 'store', 30),
+      h('span', null, this.skinQuery ? 'No skins match your search.' : this.skinTab === 'garage' ? 'Save a look to the garage and it shows up here as a skin.' : 'Liveries you buy in the Marketplace show up here.')));
+    this.skinRow.scrollTop = sc;
   }
-  _markSkins() { if (this.skinRow) [...this.skinRow.querySelectorAll('.pt-skin:not(.pt-skinmore)')].forEach((el, i) => el.classList.toggle('on', sameSkin(this._skins()[i]?.paint, this.draft))); }
-  /** Pointer drag (works with mouse and touch inside the scaled stage): sideways scrolls the row, a pull
-   *  towards the car lifts the skin; hovering it over the car previews it live, dropping it applies it. */
+  _markSkins() { if (this.skinRow) { const list = this._skins(); [...this.skinRow.querySelectorAll('.pt-skin')].forEach((el, i) => el.classList.toggle('on', sameSkin(list[i]?.paint, this.draft))); } }
+  /** Pointer drag (works with mouse and touch inside the scaled stage): a pull
+   *  towards the car (sideways) lifts the skin, up/down scrolls the list; hovering it over the car previews it live, dropping it applies it. */
   _bindSkinDrag(card, sk) {
     let st = null;
     card.addEventListener('pointerdown', (e) => {
       if (e.button > 0) return;
-      st = { x: e.clientX, y: e.clientY, sl: this.skinRow.scrollLeft, mode: null };
+      st = { x: e.clientX, y: e.clientY, sl: this.skinRow.scrollTop, mode: null };
       card.setPointerCapture(e.pointerId);
     });
     card.addEventListener('pointermove', (e) => {
       if (!st) return;
       const k = OS.scale || 1, dx = (e.clientX - st.x) / k, dy = (e.clientY - st.y) / k;
-      if (!st.mode && Math.hypot(dx, dy) > 10) st.mode = Math.abs(dx) > Math.abs(dy) * 1.4 ? 'scroll' : 'drag';
-      if (st.mode === 'scroll') this.skinRow.scrollLeft = st.sl - dx;
+      if (!st.mode && Math.hypot(dx, dy) > 10) st.mode = Math.abs(dy) > Math.abs(dx) * 1.2 ? 'scroll' : 'drag';
+      if (st.mode === 'scroll') this.skinRow.scrollTop = st.sl - dy;
       else if (st.mode === 'drag') { if (!this._drag) this._dragStart(card, sk, e); this._dragMove(e); }
     });
     const end = (e, cancel) => {
@@ -189,11 +204,11 @@ export default class PaintApp extends App {
     card.addEventListener('pointerup', (e) => end(e, false));
     card.addEventListener('pointercancel', (e) => end(e, true));
   }
-  _local(e) { const r = this.viewer.getBoundingClientRect(), k = r.width / this.viewer.offsetWidth || 1; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
+  _local(e, el = this.bodyEl) { const r = el.getBoundingClientRect(), k = r.width / el.offsetWidth || 1; return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; }
   _dragStart(card, sk, e) {
     const art = card.querySelector('.pt-skinart').cloneNode(true);
     this._drag = { sk, card, over: false, pre: clone(this.draft), t: 0, ghost: h('div', { class: 'pt-ghost' }, art, h('b', null, sk.name)) };
-    card.classList.add('lifted'); this.viewer.classList.add('pt-dragging'); this.viewer.append(this._drag.ghost);
+    card.classList.add('lifted'); this.viewer.classList.add('pt-dragging'); this.bodyEl.append(this._drag.ghost);
     this._wasSpin = this.spinOn; this.view.setTurntable(false);
     OS.audio?.uiSound?.('toggle');
   }
@@ -228,10 +243,10 @@ export default class PaintApp extends App {
     this.viewer.classList.remove('pt-dragging', 'pt-drop-on'); D.card.classList.remove('lifted');
     if (over) {
       D.ghost.classList.add('drop'); setTimeout(() => D.ghost.remove(), 260);
-      this._applyLook(D.sk); this._splash(this._local(e), D.sk.paint.body.color);
+      this._applyLook(D.sk); this._splash(this._local(e, this.viewer), D.sk.paint.body.color);
     } else {
       // fly back to the card it came from
-      const r = D.card.getBoundingClientRect(), v = this.viewer.getBoundingClientRect(), k = v.width / this.viewer.offsetWidth || 1;
+      const r = D.card.getBoundingClientRect(), v = this.bodyEl.getBoundingClientRect(), k = v.width / this.bodyEl.offsetWidth || 1;
       D.ghost.classList.add('back');
       D.ghost.style.transform = `translate(${(r.left + r.width / 2 - v.left) / k}px, ${(r.top + r.height / 2 - v.top) / k}px) translate(-50%, -50%) scale(.6)`;
       setTimeout(() => D.ghost.remove(), 300);

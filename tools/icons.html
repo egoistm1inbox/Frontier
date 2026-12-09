@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontier OS · App icon picker</title>
+<!-- Pick one of three new designs (or the classic one) for every app.
+     Picks are saved in localStorage 'frontier.iconPicks' and applied live in Frontier OS
+     (any open OS tab on the same server refreshes its icons immediately). -->
+<style>
+  @font-face { font-family: 'Outfit'; font-weight: 100 900; src: url('../src/fonts/outfit-latin-wght-normal.woff2') format('woff2-variations'); }
+  :root { --r: 50%; --accent: #3e91ff; --bg: #0b0c0f; --card: #15171c; --card2: #1c1f26; --line: #2a2e37; --text: #f2f4f7; --text2: #a3a9b5; --text3: #6f7682; }
+  body.day { --bg: #e9ebef; --card: #ffffff; --card2: #f3f4f7; --line: #d7dae0; --text: #15171c; --text2: #4a505c; --text3: #868c98; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.4 Outfit, system-ui, sans-serif; padding-bottom: 150px; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; padding: 18px 32px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
+  h1 small { display: block; font-size: 13px; font-weight: 400; color: var(--text3); }
+  .grp { display: flex; align-items: center; gap: 6px; }
+  .grp > span { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; margin-right: 4px; }
+  .chip { height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid var(--line); background: var(--card); color: var(--text2); font: inherit; font-size: 14px; cursor: pointer; }
+  .chip:hover { color: var(--text); border-color: var(--text3); }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .sp { flex: 1; }
+  main { max-width: 1240px; margin: 0 auto; padding: 18px 32px; }
+  .legend { display: grid; grid-template-columns: 180px repeat(4, 1fr); gap: 14px; padding: 6px 0 10px; position: sticky; top: 77px; z-index: 4; background: var(--bg); }
+  .legend div { font-size: 13px; color: var(--text3); text-align: center; }
+  .legend b { display: block; font-size: 15px; color: var(--text); font-weight: 600; }
+  .row { display: grid; grid-template-columns: 180px repeat(4, 1fr); gap: 14px; align-items: stretch; padding: 14px 0; border-top: 1px solid var(--line); }
+  .app { display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+  .app b { font-size: 19px; font-weight: 600; }
+  .app span { font-size: 13px; color: var(--text3); }
+  .opt { position: relative; display: flex; align-items: center; justify-content: center; gap: 22px; padding: 18px 12px 16px; border-radius: 20px; background: var(--card); border: 2px solid transparent; cursor: pointer; transition: border-color .15s, transform .15s, background .15s; }
+  .opt:hover { border-color: var(--line); transform: translateY(-2px); }
+  .opt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+  .opt.on::after { content: '✓'; position: absolute; top: 10px; right: 12px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 14px; font-weight: 700; display: grid; place-items: center; }
+  .ico { border-radius: var(--r); overflow: hidden; flex: none; box-shadow: 0 8px 22px rgba(0,0,0,.4); }
+  body.day .ico { box-shadow: 0 4px 12px rgba(0,0,0,.14); }
+  .ico svg { display: block; width: 100%; height: 100%; }
+  .big { width: 116px; height: 116px; }
+  .smalls { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .sm { width: 56px; height: 56px; } .xs { width: 34px; height: 34px; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+  .tag { position: absolute; left: 14px; top: 10px; font-size: 12px; color: var(--text3); font-weight: 600; letter-spacing: .04em; }
+  /* live drawer preview */
+  .preview { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; align-items: center; gap: 18px; padding: 14px 28px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
+  .preview .tray { flex: 1; display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px; scrollbar-width: thin; }
+  .preview .cell { flex: none; width: 76px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); text-align: center; }
+  .preview .cell .ico { width: 62px; height: 62px; }
+  .btn { height: 44px; padding: 0 20px; border-radius: 22px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; }
+  .btn.alt { background: var(--card2); color: var(--text); border: 1px solid var(--line); }
+  .toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); padding: 10px 18px; border-radius: 20px; background: #000c; color: #fff; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>App icons <small>Tap a design to choose it for that app; your picks show up in Frontier OS straight away.</small></h1>
+  <div class="sp"></div>
+  <div class="grp" id="all"><span>All apps</span></div>
+  <div class="grp" id="shape"><span>Shape</span></div>
+  <div class="grp" id="theme"><span>Theme</span></div>
+</header>
+<main>
+  <div class="legend" id="legend"><div></div></div>
+  <div id="rows"></div>
+</main>
+<div class="preview">
+  <div class="tray" id="tray"></div>
+  <button class="btn alt" id="copy" title="Copy a summary of your picks">Copy picks</button>
+  <a class="btn" href="../?nolock" target="frontier-os">Open Frontier OS</a>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { ICON_SETS, FAMILIES, PICKS_KEY, iconPicks } from '../src/os/iconSets.js';
+import { appIconSVG } from '../src/os/appIcons.js';
+
+const APPS = ['configurator', 'paint', 'lighting', 'telemetry', 'radio', 'gallery', 'store', 'settings', 'cockpit', 'messaging', 'exchange', 'energy', 'online', 'finance', 'newsstand'];
+const ABOUT = { configurator: 'Vehicle setup', paint: 'Colours & liveries', lighting: 'Car lights', telemetry: 'Live data', radio: 'Voice comms', gallery: 'Photos', store: 'Shop', settings: 'System', cockpit: 'Instrument cluster', messaging: 'Chats', exchange: 'Coins', energy: 'Fuel & charge', online: 'Multiplayer', finance: 'Funds & card', newsstand: 'Reading' };
+const SHAPES = [['circle', '50%'], ['squircle', '30%'], ['rounded', '16%'], ['square', '6%']];
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const ico = (app, v, cls) => el('div', `ico ${cls}`, appIconSVG(app, v));
+
+let picks = iconPicks();
+const save = () => { localStorage.setItem(PICKS_KEY, JSON.stringify(picks)); renderTray(); };
+const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('show'), 1600); };
+
+// legend + bulk buttons
+FAMILIES.forEach((f) => {
+  $('#legend').append(el('div', '', `<b>${f.label}</b>${f.desc}`));
+  const b = el('button', 'chip', f.label); b.onclick = () => { APPS.forEach((a) => { picks[a] = f.id; }); save(); renderRows(); toast(`${f.label} for every app`); }; $('#all').append(b);
+});
+// shape + theme
+const shapeKey = 'frontier.iconPicker.shape', themeKey = 'frontier.iconPicker.theme';
+const setShape = (id) => { const s = SHAPES.find((x) => x[0] === id) || SHAPES[0]; document.documentElement.style.setProperty('--r', s[1]); localStorage.setItem(shapeKey, s[0]); [...$('#shape').querySelectorAll('.chip')].forEach((c) => c.classList.toggle('on', c.dataset.id === s[0])); };
+SHAPES.forEach(([id]) => { const b = el('button', 'chip', id[0].toUpperCase() + id.slice(1)); b.dataset.id = id; b.onclick = () => setShape(id); $('#shape').append(b); });
+const setTheme = (t) => { document.body.classList.toggle('day', t === 'day'); localStorage.setItem(themeKey, t); [...$('#theme').querySelectorAll('.chip')].forEach((c) => c.classList.toggle('on', c.dataset.id === t)); };
+[['dark', 'Dark'], ['day', 'Day']].forEach(([id, l]) => { const b = el('button', 'chip', l); b.dataset.id = id; b.onclick = () => setTheme(id); $('#theme').append(b); });
+setShape(localStorage.getItem(shapeKey) || 'circle'); setTheme(localStorage.getItem(themeKey) || 'dark');
+
+function renderRows() {
+  const rows = $('#rows'); rows.innerHTML = '';
+  APPS.forEach((app) => {
+    const row = el('div', 'row');
+    row.append(el('div', 'app', `<b>${ICON_SETS[app].name}</b><span>${ABOUT[app]}</span>`));
+    FAMILIES.forEach((f) => {
+      const cur = picks[app] || 'classic';
+      const o = el('div', `opt ${cur === f.id ? 'on' : ''}`);
+      o.title = `${ICON_SETS[app].name}: ${f.label}`;
+      o.append(el('span', 'tag', f.id === 'classic' ? 'NOW' : f.id.toUpperCase()), ico(app, f.id, 'big'));
+      const smalls = el('div', 'smalls'); smalls.append(ico(app, f.id, 'sm'), ico(app, f.id, 'xs')); o.append(smalls);
+      o.onclick = () => { picks[app] = f.id; save(); [...row.querySelectorAll('.opt')].forEach((x) => x.classList.toggle('on', x === o)); };
+      row.append(o);
+    });
+    rows.append(row);
+  });
+}
+function renderTray() {
+  const t = $('#tray'); t.innerHTML = '';
+  APPS.forEach((app) => { const c = el('div', 'cell'); c.append(ico(app, picks[app] || 'classic', ''), el('span', '', ICON_SETS[app].name)); t.append(c); });
+}
+$('#copy').onclick = async () => {
+  const txt = APPS.map((a) => `${ICON_SETS[a].name}: ${(FAMILIES.find((f) => f.id === (picks[a] || 'classic')) || FAMILIES[0]).label}`).join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('Picks copied — paste them in the chat'); } catch { prompt('Your picks', txt.replace(/\n/g, ' · ')); }
+};
+renderRows(); renderTray();
+window.__schem = true;
+</script>
+</body>
+</html>

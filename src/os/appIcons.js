@@ -1,6 +1,7 @@
 // Launcher icons (100x100 SVG). Colourful, object-like symbols built from flat layered shapes (no gradients):
 // a coloured base, one lighter tonal disc for depth, and a crisp white or full-colour symbol on top.
 // The icon *shape* (circle by default, squircle …) is applied by CSS clipping on .app-ico.
+import { iconPicks, variantSVGBody, PICKS_KEY } from './iconSets.js';
 const W = '#fff';
 const disc = (c, r = 50) => `<circle cx="50" cy="50" r="${r}" fill="${c}"/>`;
 const base = (c, tone) => `<rect width="100" height="100" fill="${c}"/>${tone ? `<circle cx="50" cy="50" r="38" fill="${tone}"/>` : ''}`;
@@ -109,7 +110,17 @@ function gear(c) {
   return `${teeth}<circle r="25" fill="${c}"/>`;
 }
 
-export function appIconSVG(name) {
+/** Launcher icon for an app. A design picked in tools/icons.html (Carbon / Vivid / Object, per app) wins over the
+ *  classic flat icon; `variant` forces one ('classic' | 'a' | 'b' | 'c'). */
+export function appIconSVG(name, variant) {
+  const v = variant || iconPicks()[name];
+  const body = v && v !== 'classic' ? variantSVGBody(name, v) : null;
   const f = ICONS[name] || ICONS.default;
-  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">${f()}</svg>`;
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">${body || f()}</svg>`;
 }
+
+// picks changed in another tab (the icon picker) → refresh every icon on screen
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => {
+  if (e.key !== PICKS_KEY) return;
+  document.querySelectorAll('.app-ico[data-ico]').forEach((el) => { el.innerHTML = appIconSVG(el.dataset.ico); });
+});
