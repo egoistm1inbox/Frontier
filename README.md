@@ -181,8 +181,8 @@ The real-money wallet, kept separate from Exchange (Exchange only trades in-game
 - **Prices and gates.** Edit them in `TIERS` and `GATES`.
 - **Content locks.** Marketplace locks magazines below Aurum, showing a banner and a "card needed" dialog that opens Wallet. `market.buy` enforces it as well.
 - **Entitlements.** The game reads them from `finance.entitlements()`, or the `finance:card` event (car, level and feature IDs).
-- **The app.** Three pages, switched at the top: **Funds**, **Card** and **History**.
-  - **Funds:** a big balance with *Add funds*, *Convert* and quick top-ups (+$5 to +$50). Below it are tiles for Credits, Epiccoin, Pigment and Voltcoin, each with its balance, rate and a *Convert* button. On the right are a small summary of your card (tap to open the Card page) and recent activity.
+- **The app.** Three pages on a black background, switched at the top: **Wallet**, **Cards** and **History**.
+  - **Wallet:** a single widget showing your name, *<card> card · ending 1234*, the *Add funds* and *Convert* buttons, and your current card drawn large with the **total balance printed on it**. The balance goes in through `memberCard(..., { extra })`.
   - **Convert:** opens as its own full-screen page (Back returns to Funds), with its own controls rather than a dialog:
     - *From* (USD amount, with 10% / 25% / 50% / Max and a usage bar), a swap marker, and *To* (the coin you receive, with your balance before → after);
     - a breakdown of rate, card bonus, funds after and total;
@@ -190,7 +190,7 @@ The real-money wallet, kept separate from Exchange (Exchange only trades in-game
     - the applied card shown on its own, with a link to the next card's bonus.
 
     Intents: `OS.launch('finance', { view: 'convert', coin: 'EPC' })`.
-  - **Card:** the card stands straight on a lit pedestal next to the card list. Tap a card to preview it, then upgrade.
+  - **Cards:** an animated carousel. All four cards stand on a dark pedestal; the selected card is in front, gently hovering, with a light sweep, and the others stack behind to the sides, dimmed. Swipe, use the arrows or dots, or tap a card behind to bring it forward. Below the carousel are the card's name, perks and unlocks, and *Get / Upgrade · $x* (or *Your card* / *Included*).
   - **History:** totals (added, converted, spent on cards), filters (All, Top-ups, Conversions, Cards) and the full list.
 
   Daily rewards and sneak peeks are still in `services/finance.js`, but the app doesn't show them.

@@ -12,7 +12,7 @@ const CHIP = '<svg viewBox="0 0 50 38" aria-hidden="true">' +
   '<path d="M0 13h15c3 0 4 2 4 5v2c0 3-1 5-4 5H0M50 13H35c-3 0-4 2-4 5v2c0 3 1 5 4 5h15M19 0v10c0 2 1 3 3 3h6c2 0 3-1 3-3V0M19 38V28c0-2 1-3 3-3h6c2 0 3 1 3 3v10M19 19h12" fill="none" stroke="rgba(0,0,0,.32)" stroke-width="1.2"/></svg>';
 const NFC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7.5a6.5 6.5 0 0 1 0 9M12 5a10 10 0 0 1 0 14M15.5 2.8a13 13 0 0 1 0 18.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 
-export function memberCard(tierId, { width = 560, holder = 'Driver', last4 = '0000', since = Date.now(), tilt = false, cls = '' } = {}) {
+export function memberCard(tierId, { width = 560, holder = 'Driver', last4 = '0000', since = Date.now(), tilt = false, cls = '', extra = null } = {}) {
   useCss('finance');
   const name = h('b', { class: 'fc-tname' }), kick = h('small', { class: 'fc-tkick' });
   const face = h('div', { class: 'fc-face' },
@@ -23,6 +23,7 @@ export function memberCard(tierId, { width = 560, holder = 'Driver', last4 = '00
       h('div', { class: 'fc-holder' }, h('b', null, holder.toUpperCase().slice(0, 22)), h('small', null, `Member since ${new Date(since).toLocaleDateString('en-GB', { month: '2-digit', year: '2-digit' })}`)),
       h('span', { class: 'fc-num' }, `•••• ${last4}`),
       h('span', { class: 'fc-pay' }, h('span', { class: 'fc-pmark', html: MARK }), h('span', null, 'FRONTIER', h('em', null, 'PAY')))));
+  if (extra) face.append(extra);                         // e.g. the Wallet balance printed on the card
   // laid out at a fixed 600px and scaled, so small renders keep their proportions (no minimum-font clamping)
   const el = h('div', { class: `fc-card ${cls}`, style: { '--w': width + 'px', '--k': (width / 600).toFixed(4) } }, h('div', { class: 'fc-scale' }, face));
   el.setTier = (id) => {

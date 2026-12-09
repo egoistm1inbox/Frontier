@@ -14,7 +14,7 @@ import { TIERS, TIER, UNLOCKS, PACKS, CR_PER_USD, usd } from '../services/financ
 import { COIN, coinSvg, fmtSmart } from '../services/wallet.js';
 import { memberCard, MARK } from './shared/memberCard.js';
 
-const VIEWS = [{ value: 'funds', label: 'Funds', icon: 'wallet' }, { value: 'card', label: 'Card', icon: 'starFill' }, { value: 'history', label: 'History', icon: 'list' }];
+const VIEWS = [{ value: 'funds', label: 'Wallet', icon: 'wallet' }, { value: 'card', label: 'Cards', icon: 'starFill' }, { value: 'history', label: 'History', icon: 'list' }];
 const LEGACY = { cards: 'card', activity: 'history' };
 const FILTERS = [{ value: 'all', label: 'All' }, { value: 'topup', label: 'Top-ups' }, { value: 'convert', label: 'Conversions' }, { value: 'card', label: 'Cards' }];
 const CONVERT_TO = ['CR', 'EPC', 'PGM', 'VLT'];
@@ -36,8 +36,6 @@ export default class FinanceApp extends App {
     this.nav = segmented(VIEWS, this.view, (v) => this.go(v), 'fn-nav');
     this.navRow = h('div', { class: 'fn-navrow' }, this.nav);
 
-    // the card page keeps one persistent card element so purchases can play the flip animation on it
-    this.card = memberCard(this.F.card, { width: 560, holder: holderName(), last4: this.F.last4, since: this.F.cardSince, tilt: false });
     this.page = h('div', { class: 'fn-page' });
 
     this.root.append(this.bar, this.navRow, this.page);
@@ -45,7 +43,7 @@ export default class FinanceApp extends App {
     this.listen('wallet:changed', () => this.render());
     this.listen('market:changed', () => this.render());
     this.listen('xsolla:config', () => this.renderXs());
-    this.listen('settings:driverName', () => this.card.setHolder(holderName()));
+    this.listen('settings:driverName', () => this.render(true));
     this.render();
     this.onIntent(intent);
   }
@@ -61,11 +59,9 @@ export default class FinanceApp extends App {
   back() { if (!this.onBack()) OS.wm.back(); }
   onBack() {
     if (this.view === 'convert') { this.go('funds'); return true; }
-    if (this.preview) { this.setPreview(null); return true; }
     return false;
   }
   go(v) {
-    if (v !== 'card') this.preview = null;
     this.view = v; if (v !== 'convert') this.nav.set(v);
     this.render(true);
   }
@@ -88,31 +84,20 @@ export default class FinanceApp extends App {
 
   /* ================================================================ FUNDS */
   pageFunds() {
-    const F = this.F, W = this.W, t = F.tier;
-    const quick = PACKS.filter((p) => [500, 1000, 2000, 5000].includes(p.amount)).map((p) => h('button', { class: 'fn-qa', onClick: () => this.addFunds(p.amount) }, `+${usd(p.amount, false)}`));
-    const hero = h('section', { class: 'fn-hero' },
-      h('div', { class: 'fn-f-head' }, h('div', null, h('b', null, 'Funds'), h('span', null, 'USD · paid through Xsolla')), h('span', { class: 'fn-f-mark', html: MARK })),
-      h('div', { class: 'fn-f-big' }, money(F.funds, 'xl')),
-      h('div', { class: 'fn-f-sub' }, `$1 = ${(CR_PER_USD * (1 + t.bonus)).toLocaleString('en-US')} CR with your ${t.name} card${t.bonus ? ` (+${Math.round(t.bonus * 100)}% bonus)` : ''}`),
-      h('div', { class: 'fn-f-act' }, btn('Add funds', 'white', () => this.addFunds(), 'plus'), btn('Convert', 'accent', () => this.openConvert(), 'swapH')),
-      h('div', { class: 'fn-qrow' }, h('span', null, 'Quick add'), ...quick));
-    const coins = h('section', { class: 'fn-coinsec' },
-      h('div', { class: 'fn-sec-h' }, h('b', null, 'In-game currency'), h('span', null, 'Converted from funds · spend in Marketplace, Paint and Exchange')),
-      h('div', { class: 'fn-ctiles' }, ...CONVERT_TO.map((c) => h('div', { class: 'fn-ctile', style: { '--cc': COIN[c].color } },
-        h('div', { class: 'fn-ct-top' }, h('span', { html: coinSvg(c, 44) }), h('div', null, h('b', null, COIN[c].name), h('small', null, COIN[c].use))),
-        h('div', { class: 'fn-ct-bal' }, fmtSmart(W.balance(c), c), h('em', null, ` ${c}`)),
-        h('div', { class: 'fn-ct-rate' }, `$1 → ${fmtSmart(perUsd(c, t.bonus), c)} ${c}`),
-        h('div', { class: 'fn-ct-act' }, btn('Convert', 'soft sm', () => this.openConvert(c), 'swapH'), h('button', { class: 'fn-ct-ex', title: 'Open in Exchange', onClick: () => OS.launch('exchange', { coin: c }) }, icon('arrowUpRight', 20)))))));
-    // the card lives on its own page — here only a small summary that links to it
-    const cardBox = h('button', { class: 'fn-mycard', onClick: () => this.go('card') },
-      h('div', { class: 'fn-sec-h' }, h('b', null, 'Your card'), h('span', { class: 'fn-link' }, 'Open card', icon('chevRight', 18))),
-      memberCard(F.card, { width: 420, holder: holderName(), last4: F.last4, since: F.cardSince, cls: 'mini' }),
-      h('div', { class: 'fn-mc-t' }, h('b', null, t.name), h('span', null, t.bonus ? `+${Math.round(t.bonus * 100)}% bonus on every conversion` : 'No conversion bonus · Titanium adds +5%')));
-    const recent = F.activity.slice(0, 4);
-    const act = h('section', { class: 'fn-recent' },
-      h('div', { class: 'fn-sec-h' }, h('b', null, 'Recent activity'), recent.length ? h('button', { class: 'fn-link', onClick: () => this.go('history') }, 'See all', icon('chevRight', 18)) : null),
-      recent.length ? h('div', { class: 'fn-acts' }, ...recent.map((a) => this.actRow(a))) : h('div', { class: 'fn-empty sm' }, h('span', null, 'Funds you add and conversions show up here.')));
-    return h('div', { class: 'fn-fgrid' }, h('div', { class: 'fn-col' }, hero, coins), h('div', { class: 'fn-col' }, cardBox, act));
+    const F = this.F, t = F.tier, name = holderName();
+    // one widget, like a phone wallet: who you are + the card you hold, with the balance printed on it
+    const bal = h('div', { class: 'fc-bal' }, money(F.funds), h('small', null, 'Total balance'));
+    const card = memberCard(F.card, { width: 900, holder: name, last4: F.last4, since: F.cardSince, tilt: true, extra: bal });
+    if (this._flip === F.card) { card.classList.add('fn-new-card'); this._flip = null; }
+    return h('div', { class: 'fn-home' },
+      h('section', { class: 'fn-wid', style: { '--tc': t.color, '--tg': t.glow } },
+        h('i', { class: 'fn-wid-streak' }),
+        h('div', { class: 'fn-wid-h' },
+          h('div', null, h('b', null, name), h('span', null, `${t.name} card · ending ${F.last4}`)),
+          h('div', { class: 'fn-wid-a' },
+            h('button', { class: 'fn-pillbtn', onClick: () => this.addFunds() }, icon('plus', 20), 'Add funds'),
+            h('button', { class: 'fn-pillbtn acc', onClick: () => this.openConvert() }, icon('swapH', 20), 'Convert'))),
+        card));
   }
 
   /* ================================================================ CONVERT (full screen) */
@@ -187,62 +172,65 @@ export default class FinanceApp extends App {
     this.page.querySelector('.fn-cv-out')?.classList.add('flash');
   }
 
-  /* ================================================================ CARD (own page) */
+  /* ================================================================ CARDS (carousel) */
+  // All four cards stand on a pedestal; the selected one is in front, the rest stack behind it to the sides.
+  // Swipe, the arrows, the dots or tapping a card behind brings it forward (CSS transitions do the motion).
   renderCardPage(fresh) {
-    if (fresh || !this.cardPage?.isConnected) {
-      this.stage = h('div', { class: 'fn-stage' });
-      this.stageTag = h('div', { class: 'fn-stag' });
-      this.stage.append(h('i', { class: 'fn-rings' }), h('i', { class: 'fn-glow' }), this.stageTag,
-        h('div', { class: 'fn-float' }, this.card),
-        h('div', { class: 'fn-ped' }, h('i', { class: 'fn-ped-body' }), h('i', { class: 'fn-ped-top' }), h('i', { class: 'fn-ped-light' })));
-      this.cinfo = h('div', { class: 'fn-cinfo' });
-      this.pane = h('div', { class: 'fn-pane' });
-      this.cardPage = h('div', { class: 'fn-body' }, h('section', { class: 'fn-left' }, this.stage, this.cinfo), h('aside', { class: 'fn-right' }, this.pane));
-      clear(this.page).append(this.cardPage);
-    }
-    this.renderStage(); this.renderPane();
-  }
-  setPreview(id) { this.preview = id && id !== this.F.card ? id : null; if (this.view === 'card') { this.renderStage(); this.renderPane(); } }
-  renderStage() {
-    const F = this.F, id = this.preview || F.card, t = TIER[id], mine = id === F.card;
-    this.card.setTier(id);
-    this.root.style.setProperty('--tg', t.glow); this.root.style.setProperty('--tc', t.color);
-    clear(this.stageTag).append(h('span', { class: 'fn-chip' }, h('i'), mine ? 'My card' : 'Preview'), t.bonus ? h('span', { class: 'fn-chip dim' }, `+${Math.round(t.bonus * 100)}% conversion bonus`) : null);
-    const cost = F.upgradeCost(id);
-    const actions = mine
-      ? [F.tier.rank < 3 ? btn(`Upgrade to ${TIERS[F.tier.rank + 1].name} · ${usd(F.upgradeCost(TIERS[F.tier.rank + 1].id))}`, 'white', () => this.upgrade(TIERS[F.tier.rank + 1].id), 'arrowUpRight') : h('span', { class: 'fn-top' }, icon('starFill', 20), 'Highest card'),
-        btn('Card history', 'soft', () => { this.filter = 'card'; this.go('history'); }, 'list')]
-      : [cost != null ? btn(`${F.tier.rank ? 'Upgrade' : 'Get'} ${t.name} · ${usd(cost)}`, 'white', () => this.upgrade(id), 'arrowUpRight') : h('span', { class: 'fn-top' }, icon('check', 20), `Your ${F.tier.name} card already includes this`),
-        btn('Back to my card', 'soft', () => this.setPreview(null), 'back')];
-    clear(this.cinfo).append(
-      h('div', { class: 'fn-ci-t' },
-        h('div', null, h('small', null, mine ? (F.tier.rank ? `Lifetime card · bought ${new Date(F.cardSince).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Starter card · every driver has one') : `Lifetime card · ${t.price ? usd(t.price) : 'Free'}`),
-          h('h2', null, `${t.name}`), h('p', null, t.blurb)),
-        h('div', { class: 'fn-ci-a' }, ...actions)));
-  }
-  renderPane() {
-    const sc = this.pane.scrollTop;
-    clear(this.pane).append(this.paneCards());
-    this.pane.scrollTop = sc;
-  }
-  paneCards() {
     const F = this.F;
-    return h('div', { class: 'fn-stack' },
-      h('div', { class: 'fn-note' }, icon('info', 22), h('span', null, 'One card per player, bought once — no subscription. Upgrading only costs the difference to what you already paid, and you keep every unlock from the cards below it.')),
-      ...TIERS.map((t) => {
-        const mine = t.id === F.card, cost = F.upgradeCost(t.id), lower = t.rank < F.tier.rank, sel = this.preview === t.id;
-        const mini = memberCard(t.id, { width: 196, holder: holderName(), last4: F.last4, since: F.cardSince, cls: 'mini' });
-        const act = mine ? h('span', { class: 'fn-state cur' }, icon('check', 18), 'Your card')
-          : lower ? h('span', { class: 'fn-state' }, 'Included')
-          : btn(`${F.tier.rank ? 'Upgrade' : 'Get'} · ${usd(cost)}`, 'accent sm', (e) => { e.stopPropagation(); this.upgrade(t.id); });
-        const ul = UNLOCKS.filter((u) => u.tier === t.id);
-        return h('div', { class: `fn-tier ${mine ? 'mine' : ''} ${sel ? 'sel' : ''}`, onClick: () => this.setPreview(t.id) },
-          mini,
-          h('div', { class: 'fn-tier-t' },
-            h('div', { class: 'fn-tier-h' }, h('b', null, t.name), h('span', null, t.price ? `${usd(t.price)} once` : 'Included')),
-            h('ul', null, ...t.perks.map((p) => h('li', null, p)), ...ul.map((u) => h('li', { class: 'ex' }, `${u.kind}: ${u.name}`)))),
-          act);
-      }));
+    if (this.sel == null || fresh && !this.preview) this.sel = F.tier.rank;
+    if (this.preview) { this.sel = TIER[this.preview].rank; this.preview = null; }
+    if (fresh || !this.carPage?.isConnected) {
+      this.carItems = TIERS.map((t, i) => {
+        const c = memberCard(t.id, { width: 520, holder: holderName(), last4: F.last4, since: t.id === F.card ? F.cardSince : Date.now() });
+        return h('div', { class: 'fn-car-it', onClick: () => { if (!this._dragged && i !== this.sel) this.select(i); } }, h('div', { class: 'fn-car-float' }, c), h('i', { class: 'fn-car-refl' }));
+      });
+      const ring = h('div', { class: 'fn-car-ring' }, ...this.carItems);
+      this.carDots = h('div', { class: 'fn-car-dots' }, ...TIERS.map((t, i) => h('button', { onClick: () => this.select(i), title: t.name })));
+      const stage = h('div', { class: 'fn-car' },
+        h('i', { class: 'fn-car-glow' }),
+        h('div', { class: 'fn-car-ped' }, h('i', { class: 'b' }), h('i', { class: 't' }), h('i', { class: 's' }), h('i', { class: 'l' })),
+        ring,
+        h('button', { class: 'fn-car-nav l', onClick: () => this.select(this.sel - 1) }, icon('back', 28)),
+        h('button', { class: 'fn-car-nav r', onClick: () => this.select(this.sel + 1) }, icon('forward', 28)),
+        this.carDots);
+      // swipe
+      let x0 = null;
+      stage.addEventListener('pointerdown', (e) => { x0 = e.clientX; this._dragged = false; });
+      stage.addEventListener('pointermove', (e) => { if (x0 != null && Math.abs(e.clientX - x0) > 60) { this._dragged = true; this.select(this.sel + (e.clientX < x0 ? 1 : -1)); x0 = null; } });
+      const end = () => { x0 = null; setTimeout(() => { this._dragged = false; }, 0); };
+      stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+      this.carInfo = h('div', { class: 'fn-car-info' });
+      this.carPage = h('div', { class: 'fn-cards' }, stage, this.carInfo);
+      clear(this.page).append(this.carPage);
+    }
+    this.layoutCarousel();
+  }
+  select(i) { this.sel = Math.max(0, Math.min(TIERS.length - 1, i)); this.layoutCarousel(); OS.audio?.uiSound?.('tick'); }
+  setPreview(id) { if (id && TIER[id]) { if (this.view === 'card') this.select(TIER[id].rank); else this.preview = id; } }
+  layoutCarousel() {
+    const F = this.F, s = this.sel, t = TIERS[s];
+    this.carItems.forEach((el, i) => {
+      const d = i - s, a = Math.abs(d), sg = Math.sign(d);
+      el.style.transform = `translateX(${d * 230 + sg * (a > 1 ? 20 * (a - 1) : 0)}px) translateZ(${-a * 170}px) rotateY(${-sg * 16}deg)`;
+      el.style.zIndex = String(10 - a);
+      el.style.setProperty('--dim', a ? String(Math.max(0.18, 0.5 - (a - 1) * 0.16)) : '1');
+      el.classList.toggle('front', d === 0);
+      el.classList.toggle('mine', TIERS[i].id === F.card);
+    });
+    [...this.carDots.children].forEach((b, i) => b.classList.toggle('on', i === s));
+    this.carPage.style.setProperty('--tg', t.glow); this.carPage.style.setProperty('--tc', t.color);
+    if (this._flip) { const it = this.carItems[TIER[this._flip].rank]?.querySelector('.fc-card'); if (it) { it.classList.remove('fn-new-card'); void it.offsetWidth; it.classList.add('fn-new-card'); } this._flip = null; }
+    const mine = t.id === F.card, lower = t.rank < F.tier.rank, cost = F.upgradeCost(t.id);
+    const ul = UNLOCKS.filter((u) => u.tier === t.id);
+    const act = mine ? h('span', { class: 'fn-state cur big' }, icon('check', 20), 'Your card')
+      : lower ? h('span', { class: 'fn-state big' }, `Included with ${F.tier.name}`)
+      : btn(`${F.tier.rank ? 'Upgrade' : 'Get'} ${t.name} · ${usd(cost)}`, 'white', () => this.upgrade(t.id), 'arrowUpRight');
+    clear(this.carInfo).append(
+      h('div', { class: 'fn-ci-l' },
+        h('small', null, mine ? (F.tier.rank ? `Your card · bought ${new Date(F.cardSince).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Your card · every driver has one') : t.price ? `Lifetime card · ${usd(t.price)} once` : 'Included'),
+        h('h2', null, t.name), h('p', null, t.blurb)),
+      h('ul', { class: 'fn-ci-perks' }, ...t.perks.map((p) => h('li', null, p)), ...ul.map((u) => h('li', { class: 'ex' }, `${u.kind}: ${u.name}`))),
+      h('div', { class: 'fn-ci-r' }, act, h('small', null, 'One card per player · upgrades cost only the difference')));
   }
 
   /* ================================================================ HISTORY */
@@ -329,8 +317,7 @@ export default class FinanceApp extends App {
       ok = F.buyCardPaid(id, res.orderId);
     }
     if (!ok) return;
-    this.preview = null;
-    this.card.classList.remove('fn-new-card'); void this.card.offsetWidth; this.card.classList.add('fn-new-card');
+    this._flip = id; this.render();
     OS.audio?.uiSound?.('unlock');
     OS.ui.toast(`${t.name} card activated · ${UNLOCKS.filter((u) => u.tier === id).map((u) => u.name).join(', ') || 'perks'} unlocked`);
   }

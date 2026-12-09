@@ -71,7 +71,7 @@
 /* =====================================================================================
    APP
    ===================================================================================== */
-.app-finance { display: flex; flex-direction: column; background: #070709; --tg: #5d6470; --tc: #8b9099; }
+.app-finance { display: flex; flex-direction: column; background: #000; --tg: #5d6470; --tc: #8b9099; }
 .fn-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 760px; gap: 24px; padding: 4px 32px 26px; }
 
 /* Xsolla status chip in the app bar */
@@ -455,3 +455,66 @@
 .fn-hstats small { font-size: 14px; color: var(--text3); }
 .fn-hstats b { font-size: 30px; font-weight: 300; font-variant-numeric: tabular-nums; }
 .fn-hfilter { align-self: flex-start; }
+
+/* =====================================================================================
+   v3: Wallet home (one widget: name + card + balance) and the Cards carousel — on black
+   ===================================================================================== */
+/* balance printed on the card face (memberCard extra) — in card em units */
+.fc-bal { position: absolute; left: 1.5em; top: 8.3em; display: flex; flex-direction: column; gap: .35em; color: var(--ink); text-shadow: var(--emb); }
+.fc-bal .fn-money { font-size: 2.7em; font-weight: 300; letter-spacing: -.02em; }
+.fc-bal .fn-money em { color: inherit; opacity: .45; }
+.fc-bal small { font-size: .62em; letter-spacing: .04em; opacity: .75; }
+
+.fn-home { display: flex; align-items: center; justify-content: center; padding: 0 32px 24px; }
+.fn-wid { position: relative; overflow: hidden; padding: 30px 26px 26px; border-radius: 46px; background: #050506;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 40px 90px -30px color-mix(in srgb, var(--tg) 45%, transparent); }
+.fn-wid-streak { position: absolute; left: 34%; top: -120px; width: 200px; height: 420px; transform: rotate(-28deg); pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tg) 55%, transparent), transparent); filter: blur(30px); opacity: .55; }
+.fn-wid-h { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 0 10px 24px; }
+.fn-wid-h b { display: block; font-size: 36px; font-weight: 400; letter-spacing: -.01em; }
+.fn-wid-h span { font-size: 17px; color: rgba(255,255,255,.42); }
+.fn-wid-a { display: flex; gap: 10px; }
+.fn-pillbtn { display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 24px; border-radius: 26px; font-size: 17px; color: #fff;
+  background: rgba(255,255,255,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); transition: transform .12s; }
+.fn-pillbtn.acc { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 85%, #fff 15%), color-mix(in srgb, var(--accent) 70%, #000 30%)); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 8px 24px -8px var(--accent); }
+.fn-pillbtn:active { transform: scale(.96); }
+.fn-wid .fc-card { position: relative; }
+
+/* ---- Cards carousel ---- */
+.fn-cards { display: flex; flex-direction: column; padding: 0 32px 22px; gap: 14px; }
+.fn-car { position: relative; flex: 1; min-height: 430px; overflow: hidden; border-radius: 36px; touch-action: pan-y; user-select: none;
+  background: radial-gradient(60% 75% at 50% 30%, #121214 0%, #050506 55%, #000 100%); }
+.fn-car-glow { position: absolute; left: 50%; top: 38%; width: 820px; height: 380px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--tg); opacity: .16; filter: blur(110px); transition: background .8s; pointer-events: none; }
+/* the pedestal: a dark bowl with a diagonal facet, like a jewellery stand */
+.fn-car-ped { position: absolute; left: 50%; bottom: -150px; width: 760px; height: 330px; transform: translateX(-50%); pointer-events: none; }
+.fn-car-ped .b { position: absolute; left: 0; right: 0; top: 50px; bottom: 0; border-radius: 0 0 50% 50% / 0 0 70% 70%;
+  background: linear-gradient(90deg, #030303 0%, #18181a 26%, #232326 44%, #0d0d0f 62%, #020202 100%); }
+.fn-car-ped .t { position: absolute; left: 0; right: 0; top: 0; height: 100px; border-radius: 50%; background: radial-gradient(60% 70% at 50% 40%, #222225, #0b0b0c 75%); box-shadow: inset 0 2px 0 rgba(255,255,255,.07), inset 0 -14px 30px rgba(0,0,0,.7); }
+.fn-car-ped .s { position: absolute; left: 38%; top: 40px; width: 70%; height: 300px; background: linear-gradient(100deg, rgba(0,0,0,.65), transparent 60%); transform: skewX(-38deg); border-radius: 0 0 40% 0; }
+.fn-car-ped .l { position: absolute; left: 50%; top: 24px; width: 380px; height: 54px; transform: translateX(-50%); border-radius: 50%; background: var(--tc); filter: blur(30px); opacity: .32; transition: background .8s; }
+.fn-car-ring { position: absolute; left: 50%; bottom: 150px; width: 520px; height: 328px; margin-left: -260px; perspective: 1500px; transform-style: preserve-3d; }
+.fn-car-it { position: absolute; inset: 0; transform-style: preserve-3d; cursor: pointer; transition: transform .85s cubic-bezier(.2,.8,.2,1), filter .85s; filter: brightness(var(--dim, 1)) saturate(calc(.4 + var(--dim, 1) * .6)); }
+.fn-car-it.front { cursor: default; }
+.fn-car-float { transition: transform .85s cubic-bezier(.2,.8,.2,1); }
+.fn-car-it.front .fn-car-float { animation: fnHover 5s ease-in-out infinite; }
+@keyframes fnHover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.fn-car-it .fc-card { filter: drop-shadow(0 30px 30px rgba(0,0,0,.6)); }
+.fn-car-it.front .fc-face::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.22) 48%, transparent 60%); background-size: 260% 100%; animation: fnSweep 1.2s .25s cubic-bezier(.3,.7,.3,1) both; mix-blend-mode: overlay; }
+@keyframes fnSweep { from { background-position: 120% 0; } to { background-position: -40% 0; } }
+.fn-car-refl { position: absolute; left: 8%; right: 8%; bottom: -14px; height: 18px; border-radius: 50%; background: rgba(0,0,0,.75); filter: blur(10px); }
+.fn-car-it.mine::before { content: 'YOUR CARD'; position: absolute; left: 50%; top: -38px; transform: translateX(-50%); font-size: 13px; letter-spacing: .2em; color: var(--tc); white-space: nowrap; }
+.fn-car-nav { position: absolute; top: 42%; width: 64px; height: 64px; border-radius: 32px; display: grid; place-items: center; background: rgba(255,255,255,.06); color: #fff; z-index: 20; backdrop-filter: blur(10px); }
+.fn-car-nav.l { left: 26px; } .fn-car-nav.r { right: 26px; }
+.fn-car-dots { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 10px; z-index: 20; }
+.fn-car-dots button { width: 10px; height: 10px; border-radius: 5px; background: rgba(255,255,255,.22); transition: width .3s, background .3s; }
+.fn-car-dots button.on { width: 34px; background: #fff; }
+.fn-car-info { flex: none; display: grid; grid-template-columns: 1.1fr 1fr auto; gap: 34px; align-items: center; padding: 22px 30px; border-radius: 30px; background: #08080a; border: 1px solid rgba(255,255,255,.05); }
+.fn-ci-l small { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--tc); }
+.fn-ci-l h2 { margin: 4px 0; font-size: 42px; font-weight: 500; line-height: 1.05; }
+.fn-ci-l p { margin: 0; font-size: 16px; color: var(--text2); line-height: 1.35; }
+.fn-ci-perks { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.fn-ci-perks li { padding: 8px 14px; border-radius: 18px; background: rgba(255,255,255,.05); font-size: 14px; color: var(--text2); }
+.fn-ci-perks li.ex { color: #fff; background: color-mix(in srgb, var(--tc) 18%, transparent); }
+.fn-ci-r { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.fn-ci-r small { font-size: 13px; color: var(--text3); }
+.fn-state.big { height: 56px; padding: 0 24px; font-size: 18px; border-radius: 28px; }
