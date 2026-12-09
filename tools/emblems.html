@@ -1,6 +1,9 @@
 <!doctype html><meta charset="utf-8"><title>Rank emblems</title>
-<style>body{margin:0;background:#07080a;display:grid;grid-template-columns:repeat(4,320px);gap:0;}canvas{width:320px;height:320px;display:block}</style>
+<style>body{margin:0;background:#07080a;display:grid;grid-template-columns:repeat(4,320px);gap:0;font:12px system-ui;color:#9aa}canvas{width:320px;height:320px;display:block}</style>
+<!-- Dev preview of the eight rank emblems. Each shows its accumulated insignia; the XP tick ring is drawn at a
+     sample progress (?p=0..1, default 0.4). -->
 <script type="module">
 import { RankEmblem } from '../src/gfx/rankEmblem.js';
-for (let i = 0; i < 8; i++) { const c = document.createElement('canvas'); document.body.append(c); new RankEmblem(c, { tier: i, animate: false, interactive: false, time: 3 + i }); }
+const p = +(new URLSearchParams(location.search).get('p') ?? 0.4);
+for (let i = 0; i < 8; i++) { const c = document.createElement('canvas'); document.body.append(c); new RankEmblem(c, { tier: i, progress: p, animate: false, interactive: false, time: 3 + i }); }
 </script>

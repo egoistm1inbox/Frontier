@@ -74,7 +74,7 @@ export default class FinanceApp extends App {
     const F = this.F, id = this.preview || F.card, t = TIER[id], mine = id === F.card;
     this.card.setTier(id);
     this.root.style.setProperty('--tg', t.glow); this.root.style.setProperty('--tc', t.color);
-    clear(this.stageTag).append(h('span', { class: 'fn-chip' }, h('i'), mine ? 'My card' : 'Preview'), h('span', { class: 'fn-chip dim' }, `${t.kicker} tier`));
+    clear(this.stageTag).append(h('span', { class: 'fn-chip' }, h('i'), mine ? 'My card' : 'Preview'), h('span', { class: 'fn-chip dim' }, `Tier ${t.rank + 1} of 4`));
     const cost = F.upgradeCost(id);
     const actions = mine
       ? [F.tier.rank < 3 ? btn(`Upgrade to ${TIERS[F.tier.rank + 1].name} · ${usd(F.upgradeCost(TIERS[F.tier.rank + 1].id))}`, 'white', () => this.upgrade(TIERS[F.tier.rank + 1].id), 'arrowUpRight') : h('span', { class: 'fn-top' }, icon('starFill', 20), 'Highest card'),
@@ -83,8 +83,8 @@ export default class FinanceApp extends App {
         btn('Back to my card', 'soft', () => this.setPreview(null), 'back')];
     clear(this.cinfo).append(
       h('div', { class: 'fn-ci-t' },
-        h('div', null, h('small', null, mine ? (F.tier.rank ? `Lifetime card · bought ${new Date(F.cardSince).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Free card · every driver has one') : `Lifetime card · ${t.price ? usd(t.price) : 'Free'}`),
-          h('h2', null, `${t.name}`, h('em', null, t.kicker)), h('p', null, t.blurb)),
+        h('div', null, h('small', null, mine ? (F.tier.rank ? `Lifetime card · bought ${new Date(F.cardSince).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Starter card · every driver has one') : `Lifetime card · ${t.price ? usd(t.price) : 'Free'}`),
+          h('h2', null, `${t.name}`), h('p', null, t.blurb)),
         h('div', { class: 'fn-ci-a' }, ...actions)));
   }
 
@@ -121,7 +121,7 @@ export default class FinanceApp extends App {
         return h('div', { class: `fn-tier ${mine ? 'mine' : ''} ${sel ? 'sel' : ''}`, onClick: () => this.setPreview(t.id) },
           mini,
           h('div', { class: 'fn-tier-t' },
-            h('div', { class: 'fn-tier-h' }, h('b', null, t.name), h('em', null, t.kicker), h('span', null, t.price ? `${usd(t.price)} once` : 'Free')),
+            h('div', { class: 'fn-tier-h' }, h('b', null, t.name), h('span', null, t.price ? `${usd(t.price)} once` : 'Included')),
             h('ul', null, ...t.perks.map((p) => h('li', null, p)), ...ul.map((u) => h('li', { class: 'ex' }, `${u.kind}: ${u.name}`)))),
           act);
       }));

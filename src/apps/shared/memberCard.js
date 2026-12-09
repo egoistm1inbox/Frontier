@@ -28,7 +28,7 @@ export function memberCard(tierId, { width = 560, holder = 'Driver', last4 = '00
   el.setTier = (id) => {
     const t = TIER[id] || TIER.carbon;
     for (const k of Object.keys(TIER)) el.classList.toggle('t-' + k, k === t.id);
-    name.textContent = t.name.toUpperCase(); kick.textContent = t.rank ? 'Frontier Card' : 'Frontier Card · Free';
+    name.textContent = t.name.toUpperCase(); kick.textContent = 'Frontier Card';
     el.dataset.tier = t.id;
   };
   el.setHolder = (n) => { el.querySelector('.fc-holder b').textContent = n.toUpperCase().slice(0, 22); };

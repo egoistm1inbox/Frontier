@@ -21,17 +21,17 @@ export const CR_PER_USD = 1000;
  * `rank` orders them. `mult` scales daily rewards, `bonus` is extra currency on conversions.
  */
 export const TIERS = [
-  { id: 'carbon', rank: 0, name: 'Carbon', kicker: 'Free', price: 0, sku: null, mult: 1, bonus: 0,
+  { id: 'carbon', rank: 0, name: 'Carbon', price: 0, sku: null, mult: 1, bonus: 0,
     color: '#8b9099', glow: '#5d6470', blurb: 'Every driver starts here. No purchase needed.',
     perks: ['Convert funds to in-game currency', 'Standard cars and levels', 'Upgrade any time, pay only the difference'] },
-  { id: 'titanium', rank: 1, name: 'Titanium', kicker: 'Standard', price: 50, sku: 'card_titanium', mult: 1.5, bonus: 0.05,
+  { id: 'titanium', rank: 1, name: 'Titanium', price: 50, sku: 'card_titanium', mult: 1.5, bonus: 0.05,
     color: '#a9b4c2', glow: '#6f86a6', blurb: 'Brushed titanium. Your first exclusive car and level.',
     perks: ['+5% bonus currency on conversions', 'Member-only lobbies'] },
-  { id: 'aurum', rank: 2, name: 'Aurum', kicker: 'Gold', price: 100, sku: 'card_aurum', mult: 2, bonus: 0.10,
+  { id: 'aurum', rank: 2, name: 'Aurum', price: 100, sku: 'card_aurum', mult: 2, bonus: 0.10,
     color: '#e7b84a', glow: '#d08a1c', blurb: 'Solid gold finish. Unlocks Magazines in Marketplace.',
     perks: ['Magazines in Marketplace', '+10% bonus currency on conversions'] },
-  { id: 'iridium', rank: 3, name: 'Iridium', kicker: 'Platinum', price: 500, sku: 'card_iridium', mult: 3, bonus: 0.20,
-    color: '#b9a8ff', glow: '#6d7dff', blurb: 'Rarer than platinum. Early access to new levels and the biggest bonus.',
+  { id: 'iridium', rank: 3, name: 'Iridium', price: 500, sku: 'card_iridium', mult: 3, bonus: 0.20,
+    color: '#b9a8ff', glow: '#6d7dff', blurb: 'The rarest card. Early access to new levels and the biggest bonus.',
     perks: ['Early access to new levels', '+20% bonus currency on conversions', 'Priority matchmaking'] },
 ];
 export const TIER = Object.fromEntries(TIERS.map((t) => [t.id, t]));

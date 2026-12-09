@@ -632,7 +632,7 @@ export default class OnlineApp extends App {
   pg_profile() {
     const O = this.O, A = this.A, s = A.session, st = A.stats({ scope: 'online' }), R = st.rank, me = O.me();
     const em = h('canvas', { class: 'pf-emblem' }), xp = h('canvas', { class: 'pf-xp' });
-    requestAnimationFrame(() => { if (!em.isConnected) return; this.gfx.push(new RankEmblem(em, { tier: R.tier })); this.gfx.push(new XpMeter(xp, { tier: R.tier, progress: R.progress, interactive: false })); });
+    requestAnimationFrame(() => { if (!em.isConnected) return; this.gfx.push(new RankEmblem(em, { tier: R.tier, progress: R.progress })); this.gfx.push(new XpMeter(xp, { tier: R.tier, progress: R.progress, interactive: false })); });
     const kv = (label, v) => h('div', { class: 'pf-kv' }, h('b', null, v), h('span', null, label));
     const mine = O.myPosts;
     return { title: me.name, small: true, desc: `${s?.epicId ? 'Epic Games' : s?.linked?.[0] || O.info.name} · ${me.country} · on ${O.info.name}. ${R.name}, SR ${st.rating}.`,

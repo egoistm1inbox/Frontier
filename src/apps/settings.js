@@ -248,7 +248,7 @@ export default class SettingsApp extends App {
   _copy(text, what) { navigator.clipboard?.writeText(text).catch(() => {}); OS.ui.toast(`${what} copied`); }
   _miniBadge(rank, size = 120) {
     const c = h('canvas', { class: 'acc-minibadge', style: { width: size + 'px', height: size + 'px' } });
-    requestAnimationFrame(() => { c._b = new RankEmblem(c, { tier: rank.tier, interactive: false, animate: false }); });
+    requestAnimationFrame(() => { c._b = new RankEmblem(c, { tier: rank.tier, progress: rank.progress ?? null, interactive: false, animate: false }); });
     return c;
   }
   p_profile(S) {
@@ -370,7 +370,7 @@ export default class SettingsApp extends App {
     const bar = h('i'), strip = h('div', { class: 'sd-tiers' });
     const show = (tier) => {
       const t = tier ?? R.tier;
-      this._badge?.set({ tier: t });
+      this._badge?.set({ tier: t, progress: tier == null ? R.progress : t < R.tier ? 1 : t === R.tier ? R.progress : 0 });
       this._xpm?.set({ tier: t, progress: tier == null ? R.progress : 0 });
       rname.textContent = RANKS[t].name; ename.textContent = `${EMBLEMS[t].name} emblem${tier == null ? '' : ' · preview'}`; eblurb.textContent = EMBLEMS[t].blurb;
       xpt.textContent = tier == null ? (R.next ? `${f(st.xp - RANKS[R.tier].xp)} / ${f(R.next.xp - RANKS[R.tier].xp)} XP` : `${f(st.xp)} XP`) : `From ${f(RANKS[t].xp)} XP`;
@@ -380,10 +380,10 @@ export default class SettingsApp extends App {
     };
     strip.append(...RANKS.map((r, i) => {
       const c = h('canvas', { class: 'sd-tier-em' });
-      requestAnimationFrame(() => { if (c.isConnected) new RankEmblem(c, { tier: i, interactive: false, animate: false, time: 3 + i }); });
+      requestAnimationFrame(() => { if (c.isConnected) new RankEmblem(c, { tier: i, progress: i < R.tier ? 1 : i === R.tier ? R.progress : 0, interactive: false, animate: false, time: 3 + i }); });
       return h('button', { title: r.name, onClick: () => show(i === R.tier ? null : i) }, c, h('b', null, r.name), h('span', null, i <= R.tier ? 'Unlocked' : `${(r.xp / 1000).toFixed(r.xp % 1000 ? 1 : 0)}k XP`));
     }));
-    requestAnimationFrame(() => { this._badge?.destroy(); this._xpm?.destroy(); this._badge = new RankEmblem(canvas, { tier: R.tier }); this._xpm = new XpMeter(xpc, { tier: R.tier, progress: R.progress, interactive: false }); show(null); });
+    requestAnimationFrame(() => { this._badge?.destroy(); this._xpm?.destroy(); this._badge = new RankEmblem(canvas, { tier: R.tier, progress: R.progress }); this._xpm = new XpMeter(xpc, { tier: R.tier, progress: R.progress, interactive: false }); show(null); });
     const rank = card('sd-rank',
       h('div', { class: 'sd-badge-wrap' }, canvas, h('div', { class: 'sd-hint' }, 'Drag to rotate · double-click to reset')),
       h('div', { class: 'sd-rank-info' },
