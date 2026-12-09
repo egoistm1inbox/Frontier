@@ -51,7 +51,7 @@
   --chip1: #b9c0c9; --chip2: #f1f3f6; --chip3: #8f97a1; --emb: 0 -.03em 0 rgba(0,0,0,.45), 0 .03em 0 rgba(255,255,255,.12);
   --mat: repeating-linear-gradient(0deg, rgba(255,255,255,.045) 0 1px, transparent 1px 3px), repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0 1px, transparent 1px 5px),
     linear-gradient(118deg, #2b3139 0%, #56606c 28%, #7b8693 42%, #4b545f 58%, #333a43 78%, #5a6470 100%); }
-/* Plutonium (id aurum): purplish black alloy with a faint violet glow from inside */
+/* Obsidian (id aurum): volcanic black glass with a violet sheen glowing from inside */
 .fc-card.t-aurum { --ink: #e7ddff; --markc: #b48cff; --paym: #e7ddff; --base: #0c0712; --grain: .22; --edge: .24; --sheen: .2; --band: .12;
   --chip1: #a99cc4; --chip2: #ece6fa; --chip3: #6f6488; --emb: 0 .04em 0 rgba(0,0,0,.7);
   --mat: radial-gradient(70% 90% at 88% 105%, rgba(122,60,255,.42), transparent 62%), radial-gradient(60% 70% at 8% -10%, rgba(170,120,255,.16), transparent 60%),
@@ -471,7 +471,7 @@
 
 .fn-home { position: relative; display: flex; align-items: center; justify-content: center; padding: 0 32px 20px; overflow: hidden; }
 .fn-home-glow { position: absolute; left: 50%; top: 46%; width: 900px; height: 420px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--tg); opacity: .14; filter: blur(120px); pointer-events: none; }
-.fn-home-col { position: relative; display: flex; flex-direction: column; gap: 22px; width: 820px; }
+.fn-home-col { position: relative; display: flex; flex-direction: column; gap: 22px; width: 920px; }
 .fn-home-h b { display: block; font-size: 38px; font-weight: 400; letter-spacing: -.01em; line-height: 1.1; }
 .fn-home-h span { font-size: 17px; color: rgba(255,255,255,.45); }
 .fn-home .fc-card { filter: drop-shadow(0 40px 50px rgba(0,0,0,.7)); }
@@ -554,3 +554,19 @@
 .fn-det-a { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .fn-det-a .fn-btn, .fn-det-a .fn-state { align-self: stretch; justify-content: center; }
 .fn-det-a small { font-size: 13px; color: var(--text3); text-align: center; }
+
+/* actions printed on the Wallet card: frosted glass chips in the card's ink, right of the balance (card em units) */
+.fc-extra { position: absolute; inset: 0; pointer-events: none; }
+.fc-extra > * { pointer-events: auto; }
+.fc-acts { position: absolute; right: 1.5em; top: 8.75em; display: flex; gap: .45em; }
+.fc-act { position: relative; overflow: hidden; display: flex; align-items: center; gap: .4em; height: 2.2em; padding: 0 .95em 0 .35em; border-radius: 1.1em;
+  font-size: .7em; font-weight: 500; letter-spacing: .04em; color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 9%, transparent); backdrop-filter: blur(10px) saturate(1.3); -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  box-shadow: inset 0 0 0 .06em color-mix(in srgb, var(--ink) 22%, transparent), inset 0 .08em 0 color-mix(in srgb, #fff 18%, transparent), 0 .4em 1em -.4em rgba(0,0,0,.6);
+  transition: transform .18s, background .25s, box-shadow .25s; }
+.fc-act-ic { width: 1.55em; height: 1.55em; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.fc-act-ic .ic, .fc-act-ic svg { width: 1.05em !important; height: 1.05em !important; }
+.fc-act::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.28) 50%, transparent 70%); transform: translateX(-120%); transition: transform .6s; pointer-events: none; }
+.fc-act:hover { background: color-mix(in srgb, var(--ink) 15%, transparent); transform: translateY(-.08em); box-shadow: inset 0 0 0 .06em color-mix(in srgb, var(--ink) 35%, transparent), inset 0 .08em 0 rgba(255,255,255,.25), 0 .5em 1.2em -.4em color-mix(in srgb, var(--tc, #fff) 60%, transparent); }
+.fc-act:hover::after { transform: translateX(120%); }
+.fc-act:active { transform: scale(.95); }

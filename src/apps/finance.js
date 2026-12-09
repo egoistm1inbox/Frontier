@@ -4,7 +4,7 @@
 //   · Card: the membership card standing straight on a lit pedestal + the card list, one card per player
 //   · Funds in USD: Add funds → Xsolla Pay Station (simulated until the SDK is configured)
 //   · Convert funds → Credits / Epiccoin / Pigment / Voltcoin, with the card's bonus
-//   · Cards: Carbon (free) · Titanium · Plutonium · Iridium — bought once, upgraded by paying the difference
+//   · Cards: Carbon (free) · Titanium · Obsidian · Iridium — bought once, upgraded by paying the difference
 //   · History of top-ups, card purchases and conversions
 // C++ port: FinanceActivity — Nav(Funds, Card, History) → FundsPage | ConvertPage | CardPage(CardStage + CardList) | HistoryPage.
 import { OS } from '../os/system.js';
@@ -87,17 +87,16 @@ export default class FinanceApp extends App {
   /* ================================================================ FUNDS */
   pageFunds() {
     const F = this.F, t = F.tier, name = holderName();
-    // just you, your card and the balance printed on it; actions sit underneath the card
-    const bal = h('div', { class: 'fc-bal' }, money(F.funds), h('small', null, 'Total balance'));
-    const card = memberCard(F.card, { width: 820, holder: name, last4: F.last4, since: F.cardSince, tilt: true, extra: bal });
+    // just the card: the balance and the two actions are printed onto its face as glass buttons
+    const act = (ic, label, fn) => h('button', { class: 'fc-act', onClick: (e) => { e.stopPropagation(); fn(); } }, h('span', { class: 'fc-act-ic' }, icon(ic, 20)), h('span', null, label));
+    const extra = h('div', { class: 'fc-extra' },
+      h('div', { class: 'fc-bal' }, money(F.funds), h('small', null, 'Total balance')),
+      h('div', { class: 'fc-acts' }, act('plus', 'Add funds', () => this.addFunds()), act('swapH', 'Convert', () => this.openConvert())));
+    const card = memberCard(F.card, { width: 920, holder: name, last4: F.last4, since: F.cardSince, tilt: true, extra });
     if (this._flip === F.card) { card.classList.add('fn-new-card'); this._flip = null; }
     return h('div', { class: 'fn-home', style: { '--tc': t.color, '--tg': t.glow } },
       h('i', { class: 'fn-home-glow' }),
-      h('div', { class: 'fn-home-col' },
-        card,
-        h('div', { class: 'fn-home-a' },
-          h('button', { class: 'fn-bigbtn', onClick: () => this.addFunds() }, icon('plus', 24), h('span', null, 'Add funds')),
-          h('button', { class: 'fn-bigbtn', onClick: () => this.openConvert() }, icon('swapH', 24), h('span', null, 'Convert')))));
+      h('div', { class: 'fn-home-col' }, card));
   }
 
   /* ================================================================ CONVERT (full screen) */
