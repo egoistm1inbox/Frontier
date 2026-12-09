@@ -1,4 +1,4 @@
-// Frontier Card — the membership card artwork (Carbon · Titanium · Aurum · Iridium), pure DOM + CSS.
+// Frontier Card — the membership card artwork (Carbon · Titanium · Bullion · Iridium), pure DOM + CSS.
 // Layers: material (carbon weave / brushed titanium / grained gold / gloss black with iridescence),
 // grain, pointer-following sheen, bevelled edge, then the print: chevron mark, tier wordmark, EMV chip,
 // contactless, holder, number tail and the Frontier Pay mark. Styles live in css/apps/finance.css (.fc-*).

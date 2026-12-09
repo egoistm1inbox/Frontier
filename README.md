@@ -169,20 +169,20 @@ The real-money wallet, kept separate from Exchange (Exchange only trades in-game
 
 - **Funds (USD).** Tap *Add funds* and choose a pack ($1–$50) or another amount. Payment goes through **Xsolla Pay Station**. The SDK is not configured yet, so checkout opens a simulated sandbox Pay Station (test card, PayPal, Google/Apple Pay, EFT); nothing is charged. To go live, see the header of `src/services/xsolla.js`: a backend creates the tokens and confirms orders, then call `OS.services.xsolla.configure({...})`.
 - **Convert.** Funds go one way into Credits, Epiccoin, Pigment or Voltcoin. The rate is $1 = 1,000 CR, plus the card bonus.
-- **One membership card per player.** Each card is a one-time lifetime purchase. Upgrading charges only the difference (Aurum $1 → Iridium $5 = **$4**). Cards never downgrade, and you keep every lower card's unlocks.
+- **One membership card per player.** Each card is a one-time lifetime purchase. Upgrading charges only the difference (Bullion $1 → Iridium $5 = **$4**). Cards never downgrade, and you keep every lower card's unlocks.
 
 | Card | Price | Conversion bonus | Unlocks |
 |---|---|---|---|
 | **Carbon** (carbon-fibre weave) | $0 | — | Funds, conversions, standard cars and levels |
 | **Titanium** (brushed titanium) | $0.50 | +5% | Car *Vanta GT·Ti*, level *Granite Pass*, member-only lobbies |
-| **Aurum** (grained gold) | $1.00 | +10% | **Magazines in Marketplace**, car *Sovereign V12 Aurum*, level *Gilded Canyon* |
+| **Bullion** (grained gold; id `aurum`) | $1.00 | +10% | **Magazines in Marketplace**, car *Sovereign V12 Bullion*, level *Gilded Canyon* |
 | **Iridium** (gloss black, iridescent) | $5.00 | +20% | Early access (*Inverted Reef*), car *Hyperion IR*, level *Aurora Ring*, priority matchmaking |
 
 - **Prices and gates.** Edit them in `TIERS` and `GATES`.
-- **Content locks.** Marketplace locks magazines below Aurum, showing a banner and a "card needed" dialog that opens Wallet. `market.buy` enforces it as well.
+- **Content locks.** Marketplace locks magazines below Bullion, showing a banner and a "card needed" dialog that opens Wallet. `market.buy` enforces it as well.
 - **Entitlements.** The game reads them from `finance.entitlements()`, or the `finance:card` event (car, level and feature IDs).
 - **The app.** Three pages on a black background, switched at the top: **Wallet**, **Cards** and **History**.
-  - **Wallet:** a single widget showing your name, *<card> card · ending 1234*, the *Add funds* and *Convert* buttons, and your current card drawn large with the **total balance printed on it**. The balance goes in through `memberCard(..., { extra })`.
+  - **Wallet:** just your name, *<card> card · ending 1234* and your current card drawn large, with the **total balance printed on it** (passed in through `memberCard(..., { extra })`). Two buttons, *Add funds* and *Convert*, sit under the card. There is no frame around it, only a soft glow in the card's colour.
   - **Convert:** opens as its own full-screen page (Back returns to Funds), with its own controls rather than a dialog:
     - *From* (USD amount, with 10% / 25% / 50% / Max and a usage bar), a swap marker, and *To* (the coin you receive, with your balance before → after);
     - a breakdown of rate, card bonus, funds after and total;
@@ -190,7 +190,8 @@ The real-money wallet, kept separate from Exchange (Exchange only trades in-game
     - the applied card shown on its own, with a link to the next card's bonus.
 
     Intents: `OS.launch('finance', { view: 'convert', coin: 'EPC' })`.
-  - **Cards:** an animated carousel. All four cards stand on a dark pedestal; the selected card is in front, gently hovering, with a light sweep, and the others stack behind to the sides, dimmed. Swipe, use the arrows or dots, or tap a card behind to bring it forward. Below the carousel are the card's name, perks and unlocks, and *Get / Upgrade · $x* (or *Your card* / *Included*).
+  - **Cards:** an animated carousel. All four cards stand on a dark pedestal; the selected card is in front, gently hovering, with a light sweep, and the others stack behind to the sides, dimmed. Swipe, use the arrows or dots, or tap a card behind to bring it forward. Only the card's name shows under the carousel.
+    - **Tap the front card to isolate it:** the other cards slide away, the card and pedestal move left and grow, and a details panel slides in on the right. It shows the name, blurb, price, conversion bonus, perks, unlocked car/level/features and *Get / Upgrade · $x* (or *This is your card* / *Included*). Close it with ×, Back, or by tapping outside.
   - **History:** totals (added, converted, spent on cards), filters (All, Top-ups, Conversions, Cards) and the full list.
 
   Daily rewards and sneak peeks are still in `services/finance.js`, but the app doesn't show them.

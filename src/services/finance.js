@@ -3,9 +3,9 @@
 //   · Convert — funds are exchanged one way into in-game currency (Credits, Epiccoin, Pigment…). Card
 //               holders get bonus currency on every conversion.
 //   · Card    — one membership card per player, bought once (lifetime, no subscription):
-//                 Carbon (free) → Titanium → Aurum → Iridium
-//               Upgrading costs only the difference to what was already paid (Aurum $1 → Iridium $5 = $4).
-//               Cards never downgrade. Each card unlocks content (magazines from Aurum), exclusive cars
+//                 Carbon (free) → Titanium → Bullion → Iridium
+//               Upgrading costs only the difference to what was already paid (Bullion $1 → Iridium $5 = $4).
+//               Cards never downgrade. Each card unlocks content (magazines from Bullion), exclusive cars
 //               and levels, and conversion bonuses.
 //   · (Daily rewards and sneak peeks are kept in the service but not shown in the app.)
 // Money is stored in cents. Events on OS.bus: finance:changed {what}
@@ -27,7 +27,8 @@ export const TIERS = [
   { id: 'titanium', rank: 1, name: 'Titanium', price: 50, sku: 'card_titanium', mult: 1.5, bonus: 0.05,
     color: '#a9b4c2', glow: '#6f86a6', blurb: 'Brushed titanium. Your first exclusive car and level.',
     perks: ['+5% bonus currency on conversions', 'Member-only lobbies'] },
-  { id: 'aurum', rank: 2, name: 'Aurum', price: 100, sku: 'card_aurum', mult: 2, bonus: 0.10,
+  { id: 'aurum', rank: 2, name: 'Bullion',   // id kept as 'aurum' (saved cards, SKU card_aurum); shown as Bullion
+    price: 100, sku: 'card_aurum', mult: 2, bonus: 0.10,
     color: '#e7b84a', glow: '#d08a1c', blurb: 'Solid gold finish. Unlocks Magazines in Marketplace.',
     perks: ['Magazines in Marketplace', '+10% bonus currency on conversions'] },
   { id: 'iridium', rank: 3, name: 'Iridium', price: 500, sku: 'card_iridium', mult: 3, bonus: 0.20,
@@ -43,7 +44,7 @@ export const GATES = { magazines: 'aurum', sneakpeeks: 'iridium', earlyAccess: '
 export const UNLOCKS = [
   { id: 'car-vanta-ti', tier: 'titanium', kind: 'Car', name: 'Vanta GT·Ti', desc: 'Lightweight coupé with a bare brushed-titanium body and blue-anodised wheels.', art: img('01') },
   { id: 'lvl-granite-pass', tier: 'titanium', kind: 'Level', name: 'Granite Pass', desc: 'Alpine hill climb: 14 hairpins up a granite face at blue hour.', art: img('t01') },
-  { id: 'car-sovereign', tier: 'aurum', kind: 'Car', name: 'Sovereign V12 Aurum', desc: 'Grand tourer with a gold-leaf livery and a V12 soundtrack. Aurum members only.', art: img('03') },
+  { id: 'car-sovereign', tier: 'aurum', kind: 'Car', name: 'Sovereign V12 Bullion', desc: 'Grand tourer with a gold-leaf livery and a V12 soundtrack. Bullion members only.', art: img('03') },
   { id: 'lvl-gilded-canyon', tier: 'aurum', kind: 'Level', name: 'Gilded Canyon', desc: 'Sunset run through a slot canyon with the walls lit gold.', art: img('t03') },
   { id: 'car-hyperion', tier: 'iridium', kind: 'Car', name: 'Hyperion IR', desc: 'Hypercar with iridescent paint that shifts from violet to teal.', art: img('05') },
   { id: 'lvl-aurora-ring', tier: 'iridium', kind: 'Level', name: 'Aurora Ring', desc: 'Night circuit on a frozen lake under the northern lights.', art: img('06') },

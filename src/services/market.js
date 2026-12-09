@@ -93,7 +93,7 @@ export class MarketService {
     if (kind === 'magazine' && !OS.packages.isInstalled('newsstand')) OS.packages.install('newsstand');
     return true;
   }
-  /** Wallet membership gate: magazines need an Aurum card or higher (services/finance.js GATES). */
+  /** Wallet membership gate: magazines need an Bullion card or higher (services/finance.js GATES). */
   cardAllows(id) { const F = OS.services.finance; return !F || this.kind(id) !== 'magazine' || F.allows('magazines'); }
   /** Credits sent to another driver (Messages). */
   transfer(amount, label) {
