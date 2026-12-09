@@ -169,20 +169,20 @@ The real-money wallet, kept separate from Exchange (Exchange only trades in-game
 
 - **Funds (USD).** Tap *Add funds* and choose a pack ($1–$50) or another amount. Payment goes through **Xsolla Pay Station**. The SDK is not configured yet, so checkout opens a simulated sandbox Pay Station (test card, PayPal, Google/Apple Pay, EFT); nothing is charged. To go live, see the header of `src/services/xsolla.js`: a backend creates the tokens and confirms orders, then call `OS.services.xsolla.configure({...})`.
 - **Convert.** Funds go one way into Credits, Epiccoin, Pigment or Voltcoin. The rate is $1 = 1,000 CR, plus the card bonus.
-- **One membership card per player.** Each card is a one-time lifetime purchase. Upgrading charges only the difference (Bullion $1 → Iridium $5 = **$4**). Cards never downgrade, and you keep every lower card's unlocks.
+- **One membership card per player.** Each card is a one-time lifetime purchase. Upgrading charges only the difference (Plutonium $1 → Iridium $5 = **$4**). Cards never downgrade, and you keep every lower card's unlocks.
 
 | Card | Price | Conversion bonus | Unlocks |
 |---|---|---|---|
 | **Carbon** (carbon-fibre weave) | $0 | — | Funds, conversions, standard cars and levels |
 | **Titanium** (brushed titanium) | $0.50 | +5% | Car *Vanta GT·Ti*, level *Granite Pass*, member-only lobbies |
-| **Bullion** (grained gold; id `aurum`) | $1.00 | +10% | **Magazines in Marketplace**, car *Sovereign V12 Bullion*, level *Gilded Canyon* |
+| **Plutonium** (purple-black alloy; id `aurum`) | $1.00 | +10% | **Magazines in Marketplace**, car *Sovereign V12 Plutonium*, level *Gilded Canyon* |
 | **Iridium** (gloss black, iridescent) | $5.00 | +20% | Early access (*Inverted Reef*), car *Hyperion IR*, level *Aurora Ring*, priority matchmaking |
 
 - **Prices and gates.** Edit them in `TIERS` and `GATES`.
-- **Content locks.** Marketplace locks magazines below Bullion, showing a banner and a "card needed" dialog that opens Wallet. `market.buy` enforces it as well.
+- **Content locks.** Marketplace locks magazines below Plutonium, showing a banner and a "card needed" dialog that opens Wallet. `market.buy` enforces it as well.
 - **Entitlements.** The game reads them from `finance.entitlements()`, or the `finance:card` event (car, level and feature IDs).
 - **The app.** Three pages on a black background, switched at the top: **Wallet**, **Cards** and **History**.
-  - **Wallet:** just your name, *<card> card · ending 1234* and your current card drawn large, with the **total balance printed on it** (passed in through `memberCard(..., { extra })`). Two buttons, *Add funds* and *Convert*, sit under the card. There is no frame around it, only a soft glow in the card's colour.
+  - **Wallet:** just your current card drawn large (your name is on the card), with the **total balance printed on it** (passed in through `memberCard(..., { extra })`). Two buttons, *Add funds* and *Convert*, sit under the card. There is no frame around it, only a soft glow in the card's colour.
   - **Convert:** opens as its own full-screen page (Back returns to Funds), with its own controls rather than a dialog:
     - *From* (USD amount, with 10% / 25% / 50% / Max and a usage bar), a swap marker, and *To* (the coin you receive, with your balance before → after);
     - a breakdown of rate, card bonus, funds after and total;

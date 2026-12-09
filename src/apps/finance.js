@@ -4,7 +4,7 @@
 //   · Card: the membership card standing straight on a lit pedestal + the card list, one card per player
 //   · Funds in USD: Add funds → Xsolla Pay Station (simulated until the SDK is configured)
 //   · Convert funds → Credits / Epiccoin / Pigment / Voltcoin, with the card's bonus
-//   · Cards: Carbon (free) · Titanium · Bullion · Iridium — bought once, upgraded by paying the difference
+//   · Cards: Carbon (free) · Titanium · Plutonium · Iridium — bought once, upgraded by paying the difference
 //   · History of top-ups, card purchases and conversions
 // C++ port: FinanceActivity — Nav(Funds, Card, History) → FundsPage | ConvertPage | CardPage(CardStage + CardList) | HistoryPage.
 import { OS } from '../os/system.js';
@@ -94,7 +94,6 @@ export default class FinanceApp extends App {
     return h('div', { class: 'fn-home', style: { '--tc': t.color, '--tg': t.glow } },
       h('i', { class: 'fn-home-glow' }),
       h('div', { class: 'fn-home-col' },
-        h('div', { class: 'fn-home-h' }, h('b', null, name), h('span', null, `${t.name} card · ending ${F.last4}`)),
         card,
         h('div', { class: 'fn-home-a' },
           h('button', { class: 'fn-bigbtn', onClick: () => this.addFunds() }, icon('plus', 24), h('span', null, 'Add funds')),
