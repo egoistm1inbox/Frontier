@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>Level-100 crests</title>
+<!-- Dev preview: the gold crest a badge gains at level 100, in each available style (RankEmblem.crest),
+     shown on Beginner, Semi-Pro and Master. Set the default at the bottom of src/gfx/rankEmblem.js. -->
+<style>
+  body{margin:0;background:#07080a;color:#cfd6df;font:14px system-ui,sans-serif;padding:24px}
+  h1{font-size:20px;margin:0 0 4px} p{margin:0 0 18px;color:#8a94a1}
+  .row{display:grid;grid-template-columns:140px repeat(3,300px);align-items:center;border-top:1px solid #1a1d22}
+  .row b{font-size:17px;color:#fff} .row small{display:block;color:#8a94a1;margin-top:4px;font-size:12px;line-height:1.35}
+  canvas{width:300px;height:300px;display:block}
+</style>
+<h1>Level-100 crests</h1><p>The gold piece that replaces the laurel, as combinations of blades, banner, stars and tread. Shown on Beginner, Semi-Pro and Master at level 100.</p>
+<script type="module">
+import { RankEmblem } from '../src/gfx/rankEmblem.js';
+const S = [['tread+stars', 'Tyre-tread arc with three gold stars below'],
+           ['banner+blades', 'Chequered ribbon at the bottom, blades sweeping up the sides'],
+           ['blades+stars', 'Blades up both sides, three stars at the bottom'],
+           ['tread+blades', 'Short tread arc with a chevron, blades continuing up the sides'],
+           ['banner+stars', 'Chequered ribbon with three stars beneath it'],
+           ['banner+tread', 'Tread arc with a chequered ribbon wrapped over its centre']];
+const anim = !new URLSearchParams(location.search).has('static');
+for (const [st, d] of S) {
+  const r = document.createElement('div'); r.className = 'row'; r.innerHTML = `<div><b>${st.split('+').map((w) => w[0].toUpperCase() + w.slice(1)).join(' + ')}</b><small>${d}</small></div>`; document.body.append(r);
+  for (const tier of [0, 4, 7]) { const c = document.createElement('canvas'); r.append(c); new RankEmblem(c, { tier, progress: 1, animate: anim, interactive: anim, intro: false, time: 3, crest: st }); }
+}
+setTimeout(() => window.__schem = 1, 800);
+</script>

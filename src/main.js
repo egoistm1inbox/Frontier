@@ -29,6 +29,7 @@ import { setRendererPreference, getGPU, gpuInfo } from './gfx/gpu.js';
 import { AccountService } from './services/account.js';
 import { EnergyService } from './services/energy.js';
 import { OnlineService } from './services/online.js';
+import { installScreensaver } from './os/screensaver.js';
 
 const $ = (id) => document.getElementById(id);
 const bootBar = document.querySelector('#boot .boot-bar i');
@@ -93,7 +94,7 @@ async function boot() {
   OS.wallpaper = wp;
   // Vehicle wallpaper: the car in 3D behind the home clock (created on demand, paused under apps / lock).
   let vstage = null;
-  const homeVisible = () => !OS.launcher.behind && !document.body.classList.contains('locked');
+  const homeVisible = () => !OS.launcher.behind && !document.body.classList.contains('locked') && !document.body.classList.contains('saver');
   const syncStage = () => { if (!vstage) return; homeVisible() ? vstage.start() : vstage.stop(); };
   OS.homeStage = () => vstage;
   const applyWall = () => {
@@ -134,7 +135,8 @@ async function boot() {
   OS.bus.on('settings', (k) => { if (!k || 'wallpaper' in k || 'homeWall' in k || 'wallpaperPhoto' in k || 'wallpaperDim' in k || 'theme' in k || 'accent' in k || Object.keys(k).length > 3) applyWall(); }); applyWall();
   OS.bus.on('gallery:changed', applyWall);
   OS.bus.on('launcher:visible', (v) => (!wp.plain && (v || OS.wm.mode === 'overview') ? wp.start() : wp.stop()));
-  OS.bus.on('launcher:visible', syncStage); OS.bus.on('lock:changed', syncStage);
+  OS.bus.on('launcher:visible', syncStage); OS.bus.on('lock:changed', syncStage); OS.bus.on('saver:changed', syncStage);
+  OS.bus.on('saver:changed', (on) => (on ? wp.stop() : !wp.plain && !OS.launcher.behind && wp.start()));
   if (!wp.plain) wp.start();
 
   installRipple(OS.stage);
@@ -150,6 +152,7 @@ async function boot() {
   setTimeout(() => $('boot').classList.add('gone'), 250);
   setTimeout(() => $('boot').remove(), 1000);
   OS.lock = showLock;
+  installScreensaver();
   if (OS.settings.get('lockScreen') && !params.has('nolock')) showLock();
   else welcome();
   console.info(`[Frontier] ${OS.version} (${OS.build}) booted · renderer ${gpuInfo.backend}`);

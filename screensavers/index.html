@@ -24,7 +24,7 @@
       vignette, slight chromatic aberration and film grain.
 
   Keys: 1–8 or ←/→ switch scene · Space pauses · C toggles the clock · H hides the overlay · F toggles fullscreen.
-  URL:  ?scene=1..8  ?q=low|med|high  ?cycle=seconds (0 = off)  ?clock=0  ?ui=0  ?t=seconds (start time)
+  URL:  ?scene=1..8  ?q=low|med|high  ?cycle=seconds (0 = off)  ?clock=0  ?ui=0 (no overlay) | ?ui=clock (clock only)  ?t=seconds (start time)
 -->
 <style>
   @font-face { font-family: 'Outfit'; font-weight: 100 900; font-display: swap; src: url('../src/fonts/outfit-latin-wght-normal.woff2') format('woff2-variations'); }
@@ -36,6 +36,7 @@
   .fade { transition: opacity .8s ease; }
   body.idle .fade, body.noui .fade { opacity: 0; }
   body.noui .clock { opacity: 0; }
+  body.uiclock .fade { opacity: 0; }
   .brand { position: absolute; left: 4.2vh; top: 3.6vh; display: flex; align-items: center; gap: 1.2vh; font-size: 1.6vh; letter-spacing: .32em; font-weight: 600; opacity: .8; }
   .brand svg { width: 2.6vh; height: 2.6vh; }
   .keys { position: absolute; right: 4.2vh; top: 3.6vh; font-size: 1.35vh; letter-spacing: .06em; opacity: .55; text-align: right; line-height: 1.7; }
@@ -1233,6 +1234,7 @@ function tick() { const d = new Date(); $('ck').textContent = d.toLocaleTimeStri
 tick(); setInterval(tick, 1000);
 if (Q.get('clock') === '0') $('clock').style.display = 'none';
 if (Q.get('ui') === '0') document.body.classList.add('noui');
+if (Q.get('ui') === 'clock') document.body.classList.add('uiclock');   // embedded in Frontier OS: no overlay, clock only
 
 let idleT; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 3500); };
 ['pointermove', 'pointerdown', 'keydown'].forEach((e) => addEventListener(e, wake)); wake();

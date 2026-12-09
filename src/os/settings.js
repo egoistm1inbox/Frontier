@@ -58,6 +58,7 @@ const DEFAULTS = {
   highContrast: false, largeTouch: false, reduceTransparency: false,
   renderer: 'auto', showFps: false, layoutBounds: false, developer: false, showTouches: false,
   driverName: 'Nomad', lockScreen: true, ui: 5,
+  screensaver: 5, screensaverScene: 'cycle', screensaverClock: true, // minutes idle before the particle screensaver (0 = off)
 };
 
 export class Settings {

@@ -8,7 +8,7 @@
 //   1 Rookie    · Chevron   — teal bracket arcs, dashed halo, stacked chevrons
 //   2 Amateur   · Grid      — green perspective grid plate, translucent band, wired tags, chromatic arcs
 //   3 Club Racer· Vector    — diamond frame with corner nodes, white diagonal strokes, side rails, glowing arrow
-//   4 Semi-Pro  · Shield    — rank-insignia shield: three stars, lightning bolt, chevrons that fill with the level
+//   4 Semi-Pro  · Rotor     — a lime brake disc: drilled holes, lug nuts, a glowing caliper over the top
 //   5 Pro       · Circuit   — nested bevelled diamonds, LED corners, traces, star blades, red diamond core
 //   6 Elite     · Glyph     — segmented white arcs, triangle ring, glyph code on the axes, big winged violet crest
 //   7 Master    · Phoenix   — a flat geometric flame crest in a gold chevron shield, embers and light rays
@@ -17,7 +17,7 @@
 // ring accumulates one more symbol group per rank. Inside the rank the level runs 0–100 (progress 0..1): the centre
 // number shows it, a symmetrical progress ring (a different style per rank) fills up both sides, and the whole
 // badge shifts from near-white to the full rank colour. Every 20 levels the badge also gains elements (layers with
-// { lv: k } appear at level 20·k) and level 100 adds a gold laurel, so a badge starts simple and fills in.
+// { lv: k } appear at level 20·k) and level 100 adds a gold crest (RankEmblem.crest), so a badge starts simple and fills in.
 
 const TAU = Math.PI * 2;
 const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
@@ -38,7 +38,7 @@ export const EMBLEMS = [
   { name: 'Chevron', col: '#45d6c8', acc: '#a8fff4', blurb: 'Teal brackets and stacked chevrons: you are moving up.' },
   { name: 'Grid', col: '#3ee08f', acc: '#d2ffe6', blurb: 'A perspective grid wired to the core. You know the tracks.' },
   { name: 'Vector', col: '#3ccfff', acc: '#ffffff', blurb: 'A diamond frame, side rails and a glowing arrow. Club-level pace.' },
-  { name: 'Shield', col: '#c8ff3a', acc: '#ffffff', blurb: 'A chevron shield with three stars and a lightning bolt. The chevrons fill as you level.' },
+  { name: 'Rotor', col: '#c8ff3a', acc: '#ffffff', blurb: 'A racing brake disc. Drilled holes, lug nuts and a glowing caliper arrive as you level.' },
   { name: 'Circuit', col: '#2ee88a', acc: '#ff3b5c', blurb: 'Nested circuit diamonds round a red core. Blades and LEDs arrive as you level.' },
   { name: 'Glyph', col: '#b06bff', acc: '#ffffff', blurb: 'Segmented arcs, glyph code and a winged crest.' },
   { name: 'Phoenix', col: '#ff2d55', acc: '#ffc24a', blurb: 'A flame crest inside every ring you have earned. The top of the grid.' },
@@ -46,7 +46,8 @@ export const EMBLEMS = [
 
 export class RankEmblem {
   /** @param {HTMLCanvasElement} canvas */
-  constructor(canvas, { tier = 0, progress = null, interactive = true, animate = true, yaw = 0, pitch = 0, intro = true, time = 2.4 } = {}) {
+  constructor(canvas, { tier = 0, progress = null, interactive = true, animate = true, yaw = 0, pitch = 0, intro = true, time = 2.4, crest = null } = {}) {
+    this.crest = crest;
     this.canvas = canvas; this.ctx = canvas.getContext('2d');
     this.tier = tier; this.progress = progress; this.animate = animate;
     this.rest = { yaw, pitch }; this.cam = { yaw, pitch }; this.camT = { yaw, pitch };
@@ -199,7 +200,7 @@ export class RankEmblem {
     { const r = this.W * 0.42, gr = g.createRadialGradient(this.cx, this.cy, 0, this.cx, this.cy, r); gr.addColorStop(0, rgba(E.col, 0.10 + this.tier * 0.012)); gr.addColorStop(1, rgba(E.col, 0)); g.fillStyle = gr; g.fillRect(this.cx - r, this.cy - r, r * 2, r * 2); }
     this['_t' + Math.max(0, Math.min(7, this.tier))](E, this.time);
     this._levelRing(E, this.time);
-    this._laurel(E, this.time);
+    this._crest(E, this.time);
     this._insignia(E, this.time);
     g.shadowBlur = 0; g.filter = 'none'; g.globalCompositeOperation = 'source-over';
   }
@@ -252,7 +253,7 @@ export class RankEmblem {
       for (let i = 0; i < 4; i++) { const [a, b] = [d[i], d[(i + 1) % 4]], q = (k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; this.line([q(0.1), q(0.9)], W, 1.1, 0.4); this.line([q(0.35), q(0.65)], C, 3, 0.75, 8); }
       d.forEach(([x, y]) => this.fill(chamfer(x - 0.025, y - 0.025, x + 0.025, y + 0.025, 0), W, 0.9, 6));
     });
-    this._layer(0, () => { for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { this.line([[sx * 0.46, sy * 0.62], [sx * 0.62, sy * 0.46]], W, 5, 0.9, 10); this.line([[sx * 0.66, sy * 0.66], [sx * 0.9, sy * 0.9]], W, 1, 0.3); } }, { lv: 2 });
+    this._layer(0, () => { for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; this.ring(0.77, W, 5, 0.9, 10, a - 0.2, a + 0.2); this.ring(0.9, W, 1, 0.3, 0, a - 0.12, a + 0.12); } }, { lv: 2 });
     this._layer(0.04, () => {
       for (const s of [-1, 1]) {
         const x = s * 0.36; this.line([[x, -0.46], [x, 0.46]], s < 0 ? C : W, 1.2, s < 0 ? 0.8 : 0.4); this.dot(x, 0.5, 2.4, W, 0.9); this.dot(x, -0.5, 2.4, W, 0.9);
@@ -281,8 +282,8 @@ export class RankEmblem {
     if (T >= 2) this._layer(-0.02, () => { for (let k = 0; k < 4; k++) { const a = UP + k * Math.PI / 2; this.ring(1.38, W, 1.2, 0.4, 0, a + 0.1, a + Math.PI / 2 - 0.1); } });
     if (T >= 3) this._layer(0.03, () => { for (const a of [0, Math.PI]) { this.ring(1.45, C, 2.4, 0.85, 8, a - 0.2, a + 0.2); for (const e of [-0.2, 0.2]) this.line([P(1.42, a + e), P(1.48, a + e)], C, 2.4, 0.85, 6); this.dot(...P(1.45, a), 2.4, W, 0.9, 6); } });
     if (T >= 4) this._layer(0.04, () => { const d = (x, y, s) => [[x, y + s], [x + s, y], [x, y - s], [x - s, y]]; this.fill(d(0, -1.47, 0.05), C, 0.9, 10); this.fill(d(-0.13, -1.44, 0.024), W, 0.75, 4); this.fill(d(0.13, -1.44, 0.024), W, 0.75, 4); });
-    if (T >= 5) this._layer(0.03, () => { for (const a of [Math.PI / 4, Math.PI * 3 / 4]) for (let j = -1; j <= 1; j++) { const b = a + j * 0.034, on = 0.55 + 0.45 * Math.sin(t * 2.2 + j * 1.7 + a * 3); this.line([P(1.39, b), P(j ? 1.47 : 1.51, b)], j ? W : C, 2.2, 0.5 + 0.4 * on, j ? 0 : 6); } });
-    if (T >= 6) this._layer(0.05, () => { for (const s of [-1, 1]) for (let j = 0; j < 2; j++) { const o = j * 0.08; this.line([[s * (0.94 + o), -1.03 + o * 0.4], [s * (1.25 + o), -0.63 + o * 0.4]], j ? W : C, j ? 2 : 4, j ? 0.6 : 0.9, j ? 0 : 10); } });
+    if (T >= 5) this._layer(0.03, () => { for (const a of [Math.PI / 4, Math.PI * 3 / 4]) for (let j = -1; j <= 1; j++) { const on = 0.55 + 0.45 * Math.sin(t * 2.2 + j * 1.7 + a * 3); this.dot(...P(1.45, a + j * 0.07), j ? 1.8 : 2.8, j ? W : C, 0.5 + 0.45 * on, j ? 0 : 8); } });
+    if (T >= 6) this._layer(0.05, () => { for (const a of [-Math.PI / 4, -Math.PI * 3 / 4]) { this.ring(1.45, C, 4, 0.9, 10, a - 0.17, a + 0.17); this.ring(1.52, W, 1.6, 0.6, 0, a - 0.11, a + 0.11); } });
     if (T >= 7) this._layer(0.06, () => { const f = 0.85 + 0.15 * Math.sin(t * 3); this.fill([[-0.055, 1.35], [0, 1.35 + 0.2 * f], [0.055, 1.35]], A, 0.95, 16); for (const s of [-1, 1]) this.fill([[s * 0.09, 1.33], [s * 0.15, 1.33 + 0.12 * f], [s * 0.19, 1.31]], A, 0.8, 10); });
   }
 
@@ -306,7 +307,7 @@ export class RankEmblem {
       else if (S === 1) { for (let i = 0; i < n; i++) { if (i / n >= f) break; for (const s of [1, -1]) { const a = BOT + s * (i + 0.15) / n * Math.PI, b = BOT + s * (i + 0.85) / n * Math.PI; this.band(R0 + 0.01, R1 - 0.01, Math.min(a, b), Math.max(a, b), C, 0.9 * pulse, 6); } } }
       else if (S === 2) { for (const s of [1, -1]) { this.ring(R0, C, 1.8, 0.9, 6, BOT, BOT + s * f * Math.PI); this.ring(R1, C, 1.8, 0.9, 6, BOT, BOT + s * f * Math.PI); for (let i = 1; i <= Math.floor(f * 20); i++) { const a = BOT + s * i / 20 * Math.PI; this.line([P(R0, a), P(R1, a)], C, 1.4, 0.7); } } }
       else if (S === 3) { for (const s of [1, -1]) { const m = Math.max(3, Math.ceil(f * 40)), o = [], q = []; for (let i = 0; i <= m; i++) { const k = i / m * f, a = BOT + s * k * Math.PI, w = 0.008 + 0.04 * (k / Math.max(f, 1e-3)); o.push(P(Rm + w, a)); q.push(P(Rm - w, a)); } this.fill(o.concat(q.reverse()), C, 0.85 * pulse, 10); } }
-      else if (S === 4) { const m = 16; for (let i = 0; i < m; i++) { if (i / m >= f) break; for (const s of [1, -1]) { const a = BOT + s * (i + 0.5) / m * Math.PI, d = s * 0.05, [x0, y0] = P(R0, a - d), [x1, y1] = P(Rm, a + d * 0.2), [x2, y2] = P(R1, a - d); this.line([[x0, y0], [x1, y1], [x2, y2]], C, 2.6, 0.95 * pulse, 6); } } }
+      else if (S === 4) { const m = 12; for (let i = 0; i < m; i++) { if (i / m >= f) break; for (const s of [1, -1]) { const a = BOT + s * (i + 0.1) / m * Math.PI, b = BOT + s * (i + 0.9) / m * Math.PI; this.band(R0 + 0.012, R1 - 0.012, Math.min(a, b), Math.max(a, b), C, 0.85 * pulse, 6); if (i % 3 === 2) this.dot(...P(Rm, BOT + s * (i + 0.5) / m * Math.PI), 1.2, '#0a0c06', 0.9); } } }
       else if (S === 5) { for (const s of [1, -1]) { this.ring(Rm, C, 1.6, 0.85, 4, BOT, BOT + s * f * Math.PI); for (let i = 0; i <= 10; i++) { if (i / 10 > f + 1e-6) break; const [x, y] = P(Rm, BOT + s * i / 10 * Math.PI); this.fill(chamfer(x - 0.022, y - 0.022, x + 0.022, y + 0.022, 0), i % 5 ? C : '#ffffff', 0.95 * pulse, 8); } } }
       else if (S === 6) { const m = 10; for (let i = 0; i < m; i++) { const k0 = i / m, k1 = Math.min(f, (i + 0.78) / m); if (k0 >= f) break; for (const s of [1, -1]) { const a = BOT + s * k0 * Math.PI, b = BOT + s * k1 * Math.PI; this.band(R0 - 0.01, R1 + 0.01, Math.min(a, b), Math.max(a, b), C, 0.9 * pulse, 10); } } }
       else { for (const s of [1, -1]) { const m = Math.max(3, Math.ceil(f * 48)); for (let i = 0; i < m; i++) { const k0 = i / m * f, k1 = (i + 1) / m * f, a = BOT + s * k0 * Math.PI, b = BOT + s * k1 * Math.PI; this.band(R0 - 0.005, R1 + 0.005, Math.min(a, b), Math.max(a, b), mix(E.acc, C, k1), 0.9 * pulse, 12); } } for (let i = 0; i < 10; i++) { const [a] = side(f), s = i % 2 ? 1 : -1, ang = BOT + s * f * Math.PI + s * 0.02 * Math.sin(t * 5 + i), r = Rm + 0.04 + ((t * 0.6 + hash(i)) % 1) * 0.16; this.dot(...P(r, ang), 1.4, E.acc, 0.8 * (1 - ((t * 0.6 + hash(i)) % 1)), 6); } }
@@ -316,45 +317,84 @@ export class RankEmblem {
     }, { delay: 0.05 });
   }
 
-  // ---------------------------------------------------------------- laurel: level 100 in any rank
-  _laurel(E, t) {
-    const Gd = '#ffc94a', BOT = -Math.PI / 2, P = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
-    this._layer(0.07, () => {
-      for (const s of [1, -1]) {
-        const n = 6, a0 = BOT + s * 0.13, a1 = BOT + s * 0.95;
-        this.ring(1.29, Gd, 2.2, 0.85, 6, Math.min(a0, a1), Math.max(a0, a1));
-        for (let i = 0; i < n; i++) {
-          const a = a0 + (a1 - a0) * (i + 0.5) / n, p = P(1.29, a), d = [-Math.sin(a) * s, Math.cos(a) * s];
-          for (const side of [1, -1]) {
-            // an almond leaf leaning forward along the branch, alternately outward and inward
-            const nr = [Math.cos(a) * side, Math.sin(a) * side], L = (side > 0 ? 0.11 : 0.085) * (1 - i * 0.045), ax = [d[0] * 0.62 + nr[0] * 0.78, d[1] * 0.62 + nr[1] * 0.78], q = [-ax[1], ax[0]];
-            const leaf = []; for (let j = 0; j <= 8; j++) { const u = j / 8, w = Math.sin(Math.PI * u) ** 0.8 * 0.3 * L; leaf.push([p[0] + ax[0] * L * u + q[0] * w, p[1] + ax[1] * L * u + q[1] * w]); }
-            for (let j = 7; j > 0; j--) { const u = j / 8, w = Math.sin(Math.PI * u) ** 0.8 * 0.3 * L; leaf.push([p[0] + ax[0] * L * u - q[0] * w, p[1] + ax[1] * L * u - q[1] * w]); }
-            this.fill(leaf, Gd, side > 0 ? 0.9 : 0.62, 8); this.line([p, [p[0] + ax[0] * L * 0.8, p[1] + ax[1] * L * 0.8]], '#7a5410', 1, 0.5);
-          }
-        }
-        this.fill([P(1.29, a1), P(1.25, a1 + s * 0.08), P(1.33, a1 + s * 0.08)].map(([x, y]) => [x, y]), Gd, 0.9, 8);
+  // ---------------------------------------------------------------- crest: level 100 in any rank
+  // A gold finishing piece below the badge (it replaced the laurel). It is built from parts, and a style is a
+  // '+'-joined list of them (RankEmblem.crest, or the per-badge `crest` option), e.g. 'tread+stars':
+  //   blades · angular gold blades sweeping up both sides   banner · chequered-flag ribbon
+  //   stars  · gold stars along the bottom                  tread  · gold tyre-tread arc
+  // The layout of each part adapts to what it is combined with; a centre piece (diamond / star / chevron) is added.
+  _crest(E, t) {
+    const Gd = '#ffc94a', Gl = '#fff1c4', BOT = -Math.PI / 2, P = (r, a) => [Math.cos(a) * r, Math.sin(a) * r];
+    const k = 0.85 + 0.15 * Math.sin(t * 2.5);
+    const star = (x, y, r, rot = Math.PI / 2) => Array.from({ length: 10 }, (_, i) => { const a = rot + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; return [x + Math.cos(a) * rr, y + Math.sin(a) * rr]; });
+    const dia = (x, y, w, h) => [[x, y + h], [x + w, y], [x, y - h], [x - w, y]];
+    const has = new Set(String(this.crest || RankEmblem.crest).split('+'));
+    const blades = (b0, b1, n) => { for (const s of [1, -1]) {
+      for (let i = 0; i < n; i++) {
+        const a = BOT + s * (b0 + (b1 - b0) * i / Math.max(1, n - 1)), f = i / Math.max(1, n - 1), L = 0.2 - f * 0.08, wd = 0.05 - f * 0.014, r = 1.27;
+        const dir = [Math.cos(a + s * 0.55), Math.sin(a + s * 0.55)], q = [-dir[1], dir[0]], base = P(r, a), tip = [base[0] + dir[0] * L, base[1] + dir[1] * L];
+        this.fill([[base[0] + q[0] * wd, base[1] + q[1] * wd], tip, [base[0] - q[0] * wd * 0.4, base[1] - q[1] * wd * 0.4]], i === 0 ? Gl : Gd, 0.95 - f * 0.3, 10);
+        this.line([base, [base[0] + dir[0] * L * 0.75, base[1] + dir[1] * L * 0.75]], '#7a5410', 1, 0.5);
       }
-      const k = 0.85 + 0.15 * Math.sin(t * 2.5), st = (x, y, r) => Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; return [x + Math.cos(a) * rr, y + Math.sin(a) * rr]; });
-      this.fill(st(0, -1.31, 0.05), Gd, 0.95 * k, 14);
+      this.ring(1.27, Gd, 2, 0.85, 6, Math.min(BOT + s * (b0 - 0.08), BOT + s * (b1 + 0.06)), Math.max(BOT + s * (b0 - 0.08), BOT + s * (b1 + 0.06)));
+    } };
+    const banner = (A, r0 = 1.25, r1 = 1.4, cols = 16, tails = false) => {
+      if (tails) for (const s of [1, -1]) { const a = BOT + s * A, b = BOT + s * (A + 0.2); this.fill([P(r0 - 0.05, a - s * 0.04), P(r1 - 0.05, a - s * 0.04), P(r1 - 0.09, b), P(r0 - 0.03, b - s * 0.06), P(r0 - 0.09, b)], '#9a6a12', 0.85, 4); }
+      this.band(r0, r1, BOT - A, BOT + A, Gd, 0.22, 6);
+      for (let i = 0; i < cols; i++) for (let j = 0; j < 2; j++) { if ((i + j) % 2) continue; this.band(r0 + (r1 - r0) * j / 2, r0 + (r1 - r0) * (j + 1) / 2, BOT - A + 2 * A * i / cols, BOT - A + 2 * A * (i + 1) / cols, Gd, 0.92, 4); }
+      this.ring(r0, Gl, 1.6, 0.9, 6, BOT - A, BOT + A); this.ring(r1, Gl, 1.6, 0.9, 6, BOT - A, BOT + A);
+    };
+    const stars = (list, r, line = 0) => {
+      if (line) this.ring(r, Gd, 2, 0.7, 4, BOT - line, BOT + line);
+      list.forEach(([o, sz], i) => { const [x, y] = P(r + (o ? 0 : 0.03), BOT + o), tw = 0.85 + 0.15 * Math.sin(t * 2.6 + i * 1.3); this.fill(star(x, y, sz, Math.PI / 2 + o), o ? Gd : Gl, 0.95 * tw, o ? 10 : 16); this.fill(star(x, y, sz * 0.45, Math.PI / 2 + o), o ? Gl : Gd, 0.7); });
+    };
+    const tread = (A, n) => { const r0 = 1.27, r1 = 1.31;
+      this.band(r0, r1, BOT - A, BOT + A, Gd, 0.85, 6);
+      for (let i = 0; i < n; i++) { const a = BOT - A + 2 * A * (i + 0.5) / n, s = a < BOT ? -1 : 1, w = 0.028; this.fill([P(r1 + 0.005, a - w), P(r1 + 0.005, a + w), P(r1 + 0.07, a + w), P(r1 + 0.07, a - w)], Gd, i % 2 ? 0.75 : 0.95, 6); }
+      for (const s of [1, -1]) this.fill([P(r0 - 0.01, BOT + s * A), P(r1 + 0.09, BOT + s * (A + 0.02)), P(r0 - 0.01, BOT + s * (A + 0.07))], Gd, 0.9, 6);
+    };
+    const chevron = (y) => { this.fill([[-0.13, y + 0.05], [0, y - 0.05], [0.13, y + 0.05], [0.13, y], [0, y - 0.1], [-0.13, y]], Gl, 0.95 * k, 14); this.fill([[-0.09, y + 0.12], [0, y + 0.04], [0.09, y + 0.12], [0.09, y + 0.085], [0, y + 0.005], [-0.09, y + 0.085]], Gd, 0.85, 8); };
+    const diamond = (y) => { this.fill(dia(0, y, 0.075, 0.1), Gd, 0.95 * k, 14); this.fill(dia(0, y, 0.035, 0.05), Gl, 0.95, 6); };
+    const B = has.has('blades'), N = has.has('banner'), S = has.has('stars'), T = has.has('tread');
+    this._layer(0.07, () => {
+      if (T && S) { tread(0.66, 11); stars([[0, 0.1], [0.19, 0.07], [-0.19, 0.07]], 1.47); }
+      else if (N && B) { banner(0.46, 1.25, 1.4, 12); blades(0.78, 1.12, 4); this.fill(star(0, -1.48, 0.06), Gd, 0.95 * k, 14); }
+      else if (B && S) { blades(0.42, 0.98, 5); stars([[0, 0.1], [0.2, 0.072], [-0.2, 0.072]], 1.31); }
+      else if (T && B) { tread(0.42, 7); blades(0.62, 1.08, 4); chevron(-1.43); }
+      else if (N && S) { banner(0.6); stars([[0, 0.085], [0.15, 0.06], [-0.15, 0.06]], 1.5); }
+      else if (N && T) { tread(0.8, 15); banner(0.36, 1.42, 1.54, 10, false); for (const s of [1, -1]) this.fill(dia(...P(1.48, BOT + s * 0.42), 0.03, 0.03), Gl, 0.9, 6); }
+      else if (N) { banner(0.62); this.fill(star(0, -1.47, 0.055), Gd, 0.95 * k, 14); }
+      else if (S) { stars([[0, 0.12], [0.3, 0.09], [-0.3, 0.09], [0.56, 0.068], [-0.56, 0.068]], 1.3, 0.72); }
+      else if (T) { tread(0.78, 13); chevron(-1.42); }
+      else { blades(0.2, 0.84, 5); diamond(-1.31); }
     }, { lv: 5 });
   }
 
-  // 4 · Shield — a chevron shield (rank-insignia style) with three stars, a lightning bolt and side wings
+  // 4 · Rotor — a lime racing brake disc. Level adds: drilled holes (20) → lug nuts (40) → glowing caliper (60)
+  //            → outer tab ring and halo dots (80) → crest (100). No slanted strokes: everything is rings, arcs and dots.
   _t4(E, t) {
-    const C = E.col, W = '#ffffff', p = this.progress;
-    const shield = (k) => [[-0.5 * k, 0.62 * k], [0.5 * k, 0.62 * k], [0.5 * k, -0.18 * k], [0, -0.68 * k], [-0.5 * k, -0.18 * k]];
-    const chev = (y, w, h, th) => [[-w, y], [0, y - h], [w, y], [w, y - th], [0, y - h - th], [-w, y - th]];
-    this._layer(-0.3, () => { for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + Math.PI / 6; this.line([[Math.cos(a) * 0.95, Math.sin(a) * 0.95], [Math.cos(a + TAU / 6) * 0.95, Math.sin(a + TAU / 6) * 0.95]], C, 1, 0.18); } this.ring(0.86, C, 1, 0.14); }, { dof: 4, lv: 4 });
-    this._layer(-0.08, () => { for (const s of [-1, 1]) { this.line([[s * 0.62, 0.66], [s * 0.82, 0.46], [s * 0.82, -0.22], [s * 0.6, -0.5]], W, 1.4, 0.45); this.line([[s * 0.68, 0.3], [s * 0.9, 0.08]], C, 4, 0.8, 8); this.line([[s * 0.68, 0.14], [s * 0.9, -0.08]], C, 4, 0.55, 6); } }, { lv: 3 });
-    this._layer(0, () => { this.fill(shield(1), C, 0.1); this.line(shield(1), C, 3, 0.95, 12, true); this.line(shield(0.88), W, 1, 0.4, 0, true); });
-    this._layer(0.05, () => {
-      const lit = p == null ? 3 : p * 3;
-      for (let i = 0; i < 3; i++) { const y = -0.02 - i * 0.17, k = Math.max(0, Math.min(1, lit - i)); this.fill(chev(y, 0.36, 0.16, 0.08), C, 0.14 + 0.76 * k, 14 * k); }
+    const C = E.col, W = '#ffffff', P = (r, a) => [Math.cos(a) * r, Math.sin(a) * r], spin = t * 0.35, UP = Math.PI / 2;
+    this._layer(-0.3, () => { this.ring(0.93, C, 1, 0.18); for (let i = 0; i < 36; i++) this.dot(...P(0.93, i / 36 * TAU + spin * 0.3), i % 3 ? 1 : 1.8, C, 0.45); }, { dof: 4, lv: 4 });
+    // disc face: a translucent annulus between two rings, plus thin vent arcs that turn with the disc
+    this._layer(-0.06, () => {
+      this.band(0.44, 0.74, 0, TAU, C, 0.12); this.ring(0.74, C, 3.2, 0.95, 14); this.ring(0.7, W, 1, 0.35); this.ring(0.44, W, 1.4, 0.6);
+      for (let i = 0; i < 6; i++) { const a = spin + i / 6 * TAU; this.ring(0.59, C, 2, 0.45, 4, a + 0.12, a + 0.82); }
+      for (let i = 0; i < 5; i++) { const a = spin + UP + i / 5 * TAU; this.band(0.31, 0.44, a - 0.2, a + 0.2, C, 0.55, 6); }
     });
-    this._layer(0.1, () => { const b = [[0.04, 0.5], [-0.09, 0.27], [0.0, 0.27], [-0.05, 0.08], [0.1, 0.33], [0.01, 0.33], [0.07, 0.5]], g = 0.75 + 0.25 * Math.sin(t * 2.6); this.fill(b, W, 0.9 * g, 16 * g); }, { lv: 1 });
-    this._layer(0.12, () => { const st = (x, y, r) => [[x, y + r], [x + r * 0.3, y + r * 0.3], [x + r, y], [x + r * 0.3, y - r * 0.3], [x, y - r], [x - r * 0.3, y - r * 0.3], [x - r, y], [x - r * 0.3, y + r * 0.3]]; (this._stage() >= 3 ? [-0.14, 0, 0.14] : [0]).forEach((x) => this.fill(st(x, 0.74, x === 0 ? 0.055 : 0.042), W, 0.95, 10)); }, { lv: 2 });
-    this._layer(0.18, () => { this.line(chamfer(-0.13, -0.92, 0.13, -0.76, 0.035), C, 1.8, 0.9, 8, true); this.num(0, -0.84, 0.11, W, 3.2, 14); });
+    // drilled holes in two staggered rows
+    this._layer(0, () => { for (let i = 0; i < 24; i++) { const a = spin + i / 24 * TAU, r = i % 2 ? 0.52 : 0.65; this.dot(...P(r, a), 2.7, W, 0.9, 4); } }, { lv: 1 });
+    // hub: dark centre, ring, number
+    this._layer(0.04, () => { this.fill(circ(0.31, 40), '#0a0c06', 0.85); this.ring(0.31, C, 2.6, 0.95, 10); this.ring(0.26, W, 1, 0.35); });
+    this._layer(0.06, () => { for (let i = 0; i < 5; i++) { const [x, y] = P(0.2, spin + UP + i / 5 * TAU); this.dot(x, y, 3, C, 0.95, 8); this.dot(x, y, 1.2, W, 0.9); } }, { lv: 2 });
+    // caliper: a thick glowing arc block over the top of the disc, with two pistons
+    this._layer(0.1, () => {
+      const a0 = UP - 0.5, a1 = UP + 0.5, g = 0.8 + 0.2 * Math.sin(t * 2.4);
+      this.band(0.64, 0.9, a0, a1, C, 0.88 * g, 16); this.band(0.84, 0.9, a0 + 0.03, a1 - 0.03, W, 0.55); this.ring(0.64, W, 1, 0.35, 0, a0 + 0.04, a1 - 0.04);
+      for (const s of [-1, 1]) { const [x, y] = P(0.76, UP + s * 0.27); this.dot(x, y, 4.2, '#0a0c06', 0.9); this.dot(x, y, 2, W, 0.95, 6); }
+    }, { lv: 3 });
+    // outer tab ring: square tabs on the horizontal and bottom axes only
+    this._layer(0.03, () => { this.ring(0.84, W, 1, 0.3, 0, UP + 0.62, UP + TAU - 0.62); for (const a of [0, Math.PI, -UP]) { const [x, y] = P(0.84, a); this.fill(chamfer(x - 0.03, y - 0.03, x + 0.03, y + 0.03, 0), C, 0.95, 8); } }, { lv: 4 });
+    this._layer(0.18, () => this.num(0, 0, 0.14, W, 3.6, 14));
     this._dust(C, 12, 40);
   }
   // 5 · Pro — nested circuit diamonds around a red core. Level adds: inner frame + LEDs → stepped gold frame + traces
@@ -437,3 +477,5 @@ export class RankEmblem {
     this._dust(Gd, 12, 80);
   }
 }
+/** Style of the level-100 gold crest: one part or a '+'-joined pair of 'blades' | 'banner' | 'stars' | 'tread'. */
+RankEmblem.crest = 'banner+stars';

@@ -10,6 +10,7 @@ import { ACCENTS, FONTS, THEMES, WALLPAPERS, ICON_SHAPES } from '../os/settings.
 import { gpuInfo } from '../gfx/gpu.js';
 import { glyph } from '../os/glyphs.js';
 import { COINS, coinSvg } from '../services/wallet.js';
+import { SAVER_SCENES, SAVER_TIMES } from '../os/screensaver.js';
 
 const VEHICLE_PREVIEW = new URL('../../assets/wallpaper/vehicle.jpg', import.meta.url).href;
 
@@ -127,7 +128,21 @@ export default class SettingsApp extends App {
         this.sw('Night light', 'nightLight', 'Tint the screen amber to reduce glare at night', 'moon'),
         this.sw('Eco mode', 'ecoMode', 'Reduce animation and power usage', 'leaf')),
       section('Home screen',
-        h('div', { class: 'set-pad' }, liveSetting(slider({ label: 'Wallpaper brightness', min: 0.3, max: 1.4, step: 0.01, value: S.get('wallpaperDim'), fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => this.set('wallpaperDim', v) }), 'wallpaperDim'))));
+        h('div', { class: 'set-pad' }, liveSetting(slider({ label: 'Wallpaper brightness', min: 0.3, max: 1.4, step: 0.01, value: S.get('wallpaperDim'), fmt: (v) => Math.round(v * 100) + '%', onInput: (v) => this.set('wallpaperDim', v) }), 'wallpaperDim'))),
+      this._saverSection(S));
+  }
+  /** Screensaver: idle time, scene (or cycle through all), clock, preview. */
+  _saverSection(S) {
+    const cur = S.get('screensaverScene') || 'cycle';
+    const card = (id, name, desc) => h('button', { class: `saver-card sv-${id} ${cur === id ? 'on' : ''}`, onClick: () => { this.set('screensaverScene', id); this._refresh(); } },
+      h('i', { class: 'sv-sw' }), h('div', null, h('b', null, name), h('span', null, desc)));
+    const grid = h('div', { class: 'saver-grid' }, card('cycle', 'Cycle', 'A new scene every 40 s'), ...SAVER_SCENES.map((c) => card(c.id, c.name, c.desc)));
+    const times = segmented(SAVER_TIMES.map((m) => ({ value: m, label: m ? `${m} min` : 'Off' })), +S.get('screensaver') || 0, (v) => this.set('screensaver', v));
+    return section('Screensaver',
+      h('div', { class: 'set-pad' }, h('div', { class: 'sl-head' }, h('span', null, 'Start after no touch for')), liveSetting(times, 'screensaver')),
+      h('div', { class: 'set-pad' }, h('div', { class: 'set-sub' }, 'Particle scene'), grid),
+      this.sw('Show the clock', 'screensaverClock', 'Time and date over the scene', 'clock'),
+      row({ icon: 'play', title: 'Preview screensaver', subtitle: 'Touch the screen to wake', trailing: icon('forward', 22), onClick: () => OS.screensaver?.show(cur) }));
   }
   p_style(S) {
     const sw = h('div', { class: 'accent-grid' }, ...ACCENTS.map((a) => h('button', { class: `accent-sw ${S.get('accentId') === a.id ? 'on' : ''}`, title: a.name, onClick: () => { this.set({ accentId: a.id, accent: a.accent, accent2: a.accent2 }); this._refresh(); } },

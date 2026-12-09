@@ -78,7 +78,7 @@ The code for the retired apps (Feed, Navigation, Game Center, Vehicle Audio, Lap
   - the centre number is the level (for example *Beginner 20* or *Pro 100*). With no progress known it falls back to the rank number;
   - a symmetrical progress ring fills both sides from the bottom up and closes at the top at level 100. Each rank draws it differently: a smooth arc, dashed segments, a twin-rail ladder, a tapered blade, chevrons, an LED bus, thick segments, or a gradient with rising embers;
   - the badge colour shifts from near-white at level 0 to the full rank colour at 100.
-  - **elements are added as you level.** Every 20 levels the badge gains parts (they grow in over the five levels before), so level 0 is a bare frame and number. Level 100 adds a gold laurel to every rank. For example, Pro starts as a bevelled diamond with a red core, then gains a yellow inner diamond with LED corners (20), a stepped gold frame with traces (40), side blades (60), top/bottom blades and diagonal spurs (80) and a laurel (100). In code, a layer with `{ lv: k }` appears at level 20·k.
+  - **elements are added as you level.** Every 20 levels the badge gains parts (they grow in over the five levels before), so level 0 is a bare frame and number. Level 100 adds a gold crest to every rank: a chequered banner with three stars by default (`RankEmblem.crest`; other parts and pairs — blades, banner, stars, tread — are compared in `tools/crests.html`). The badges use no slanted strokes: accents are rings, arcs and dots. For example, Pro starts as a bevelled diamond with a red core, then gains a yellow inner diamond with LED corners (20), a stepped gold frame with traces (40), side blades (60), top/bottom blades and diagonal spurs (80) and the crest (100). In code, a layer with `{ lv: k }` appears at level 20·k.
 
   Preview all eight at `tools/emblems.html?p=0.4`. Use `?anim=1` to loop levels 0 to 100, or `?tier=5` to see one rank at levels 0, 20, 40, 60, 80 and 100. On the Stats page, *Simulate level-up* plays the rank shown from 0 to 100.
 
@@ -89,7 +89,7 @@ The code for the retired apps (Feed, Navigation, Game Center, Vehicle Audio, Lap
   | Rookie | *Chevron*: teal bracket arcs, dashed halo, stacked chevrons |
   | Amateur | *Grid*: green perspective grid, translucent band, wired tags, aberrated arcs |
   | Club Racer | *Vector*: diamond frame with corner nodes, white diagonal strokes, numbered side rails, a glowing arrow bar |
-  | Semi-Pro | *Shield*: lime chevron shield with three stars and a lightning bolt; its three chevrons light up with the level |
+  | Semi-Pro | *Rotor*: lime racing brake disc; drilled holes (20), lug nuts (40), a glowing caliper over the top (60), an outer tab ring (80) |
   | Pro | *Circuit*: nested bevelled green diamonds round a red diamond core, yellow LED corners, gold stepped frame, circuit traces, four-point star blades |
   | Elite | *Glyph*: segmented white arcs, inward triangle ring, glyph code on the axes, a large winged violet crest |
   | Master | *Phoenix*: a simplified flat flame crest in a gold chevron shield, rising embers, light rays |
@@ -98,6 +98,8 @@ The code for the retired apps (Feed, Navigation, Game Center, Vehicle Audio, Lap
 ## Screensavers — particle prototypes (`screensavers/index.html`)
 
 This is a standalone page with eight animated particle screensavers in the style of X-Particles renders. It uses raw WebGL2 with no libraries or assets: every particle is generated in the vertex shader from `gl_VertexID`. Open it at `/screensavers/`.
+
+**In Frontier OS** (`src/os/screensaver.js`): after a set time with no touch or key (Settings › Display › Screensaver: Off, 1, 2, 5 or 10 min; default 5) the OS fades a scene in full screen over everything, in an iframe created on demand and removed on wake. Pick one of the eight scenes or *Cycle* (a random start, then a new scene every 40 s), and turn the clock on or off; *Preview screensaver* starts it straight away. Any touch or key wakes the OS. The home wallpaper and 3D car pause while it runs, and Eco mode runs it at low quality. The page takes `?ui=clock` for this: no overlay, clock only.
 
 | # | Scene | What moves |
 |---|---|---|

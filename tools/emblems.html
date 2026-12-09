@@ -3,10 +3,12 @@
 <!-- Dev preview of the eight rank emblems.
      ?p=0..1   level inside the rank (default 0.4 → level 40)
      ?anim=1   simulate XP: every badge levels 0 → 100 in a loop (colour, progress ring and number change)
-     ?tier=n   show one rank at levels 0, 20, 40, 60, 80, 100 -->
+     ?tier=n   show one rank at levels 0, 20, 40, 60, 80, 100
+     ?crest=blades|banner|stars|tread   style of the level-100 gold crest -->
 <script type="module">
 import { RankEmblem } from '../src/gfx/rankEmblem.js';
 const Q = new URLSearchParams(location.search), p = +(Q.get('p') ?? 0.4), anim = Q.get('anim') === '1', one = Q.get('tier');
+if (Q.get('crest')) RankEmblem.crest = Q.get('crest');
 const list = one != null ? [0, 0.2, 0.4, 0.6, 0.8, 1].map((q) => [+one, q]) : [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i, p]);
 const ems = list.map(([tier, q], i) => { const c = document.createElement('canvas'); document.body.append(c); return new RankEmblem(c, { tier, progress: q, animate: anim, interactive: anim, time: 3 + i }); });
 if (anim) { const t0 = performance.now(); setInterval(() => { const k = ((performance.now() - t0) / 8000) % 1.15; ems.forEach((e) => e.set({ progress: Math.min(1, k) })); }, 50); }
