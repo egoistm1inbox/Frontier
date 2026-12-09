@@ -160,8 +160,8 @@
   <div class="title-wrap">
     <div class="dot"></div>
     <div>
-      <div class="main-title">3D RUINED CITY STREET GENERATOR — 15 UNIQUE ARCHITECTURAL FACADES (UNTEXTURED)</div>
-      <div class="sub-title">Radial Spiderweb Glass Fracture · Blast-Radius Window Shatter · Protruding Bent Rebar · Noisy-Sphere Boolean · Voronoi Rubble Physics</div>
+      <div class="main-title">3D RUINED CITY GENERATOR — ROAD GRID, PAVING &amp; 24 UNIQUE FACADES</div>
+      <div class="sub-title">Quad Road Intersections · Block-Specific Paving · Accessible Ramps · Directional Line Cracks · No Textures or Road Markings</div>
     </div>
   </div>
   <div class="toolbar">
@@ -232,7 +232,8 @@
   <div class="sec">
     <div class="sec-title">Camera Presets</div>
     <div class="grid-2" id="camButtons">
-      <button class="btn active" data-cam="street">Street Corridor</button>
+      <button class="btn" data-cam="street">Street Corridor</button>
+      <button class="btn active" data-cam="network">Road Network</button>
       <button class="btn" data-cam="aerial">Aerial Overview</button>
       <button class="btn" data-cam="glass_rebar">Rebar &amp; Glass Shatter</button>
       <button class="btn" data-cam="cavity">Boolean Cavity</button>
@@ -244,7 +245,11 @@
   <div class="sec">
     <div class="sec-title">Destruction Telemetry</div>
     <div class="stats">
-      <span class="k">Active Buildings</span><span class="v" id="stBldgs">5 (No Roads)</span>
+      <span class="k">Active Buildings</span><span class="v" id="stBldgs">5</span>
+      <span class="k">4-Way Intersections</span><span class="v" id="stIntersections">0</span>
+      <span class="k">Alleys / Connectors</span><span class="v" id="stAlleys">0</span>
+      <span class="k">Road Quad Cells</span><span class="v" id="stRoadQuads">0</span>
+      <span class="k">Paved City Blocks</span><span class="v" id="stPavingBlocks">0</span>
       <span class="k">Noisy Boolean Spheres</span><span class="v" id="stSpheres">0</span>
       <span class="k">Blast-Damaged Windows</span><span class="v" id="stWindows">0 panes</span>
       <span class="k">Protruding Rebar Bars</span><span class="v" id="stRebar">0 bars</span>
@@ -2023,38 +2028,160 @@ function selectActiveFacadeSpecs(presetMode, seed) {
     chosenDefs = FACADE_REGISTRY.slice(); // Grand showcase: all 24 unique buildings!
   }
 
-  if (chosenDefs.length === 5) {
-    const slots = [
-      { cx: -25.0, cz: -14.0, streetDirZ: +1 },
-      { cx:   0.0, cz: -14.5, streetDirZ: +1 },
-      { cx:  25.0, cz: -14.0, streetDirZ: +1 },
-      { cx: -13.0, cz:  14.5, streetDirZ: -1 },
-      { cx:  14.5, cz:  14.5, streetDirZ: -1 }
-    ];
-    return chosenDefs.map((def, idx) => ({
-      ...def,
-      id: idx,
-      cx: slots[idx].cx,
-      cz: slots[idx].cz,
-      streetDirZ: slots[idx].streetDirZ
-    }));
+  return chosenDefs.map((def, idx) => ({ ...def, id: idx }));
+}
+
+function planCityRoadNetwork(specs, seed) {
+  const mainHalfWidth = 6.0;
+  const crossHalfWidth = 4.0;
+  const sideHalfWidth = 4.0;
+  const curbWidth = 0.26;
+  const sidewalkWidth = 3.2;
+  const alleyWidth = 2.35;
+  const frontageDepth = mainHalfWidth + curbWidth + sidewalkWidth;
+  const maximumDepth = Math.max(...specs.map((building) => building.D));
+  const blockCount = Math.max(1, Math.ceil(specs.length / 6));
+  const blockGap = crossHalfWidth * 2.0;
+  const blockPlans = [];
+  const blockWidths = [];
+
+  for (let blockIndex = 0; blockIndex < blockCount; blockIndex++) {
+    const north = specs.slice(blockIndex * 6, blockIndex * 6 + 3);
+    const south = specs.slice(blockIndex * 6 + 3, blockIndex * 6 + 6);
+    const frontageSpan = (row) => row.reduce((width, building) => width + building.W, 0) +
+      Math.max(0, row.length - 1) * alleyWidth + 7.0;
+    const width = Math.max(30.0, frontageSpan(north), frontageSpan(south));
+    blockWidths.push(width);
+    blockPlans.push({ blockIndex, north, south, width, x0: 0, x1: 0 });
   }
 
-  // Multi-building showcase promenade (half north side, half south side, no roads!)
-  const perRow = Math.ceil(chosenDefs.length / 2);
-  const rowGap = 19.5;
-  return chosenDefs.map((def, idx) => {
-    const northRow = idx < perRow;
-    const rowIdx = northRow ? idx : idx - perRow;
-    const cx = (rowIdx - (perRow - 1) / 2) * rowGap;
-    const cz = northRow ? -15.0 : 15.0;
-    return { ...def, id: idx, cx, cz, streetDirZ: northRow ? +1 : -1 };
-  });
+  const totalWidth = blockWidths.reduce((sum, width) => sum + width, 0) + blockGap * (blockCount - 1);
+  let cursorX = -totalWidth * 0.5;
+  const crossStreetX = [cursorX - crossHalfWidth];
+  for (const block of blockPlans) {
+    block.x0 = cursorX;
+    block.x1 = cursorX + block.width;
+    for (const [row, streetDirZ] of [[block.north, 1], [block.south, -1]]) {
+      const rowWidth = row.reduce((width, building) => width + building.W, 0) +
+        Math.max(0, row.length - 1) * alleyWidth;
+      let buildingX = (block.x0 + block.x1 - rowWidth) * 0.5;
+      for (const building of row) {
+        const depth = building.D;
+        building.cx = buildingX + building.W * 0.5;
+        building.cz = streetDirZ > 0 ? -frontageDepth - depth * 0.5 : frontageDepth + depth * 0.5;
+        building.streetDirZ = streetDirZ;
+        building.blockIndex = block.blockIndex;
+        building.lotX0 = buildingX - 0.20;
+        building.lotX1 = buildingX + building.W + 0.20;
+        buildingX += building.W + alleyWidth;
+      }
+    }
+    cursorX = block.x1;
+    if (block.blockIndex < blockCount - 1) {
+      crossStreetX.push(cursorX + crossHalfWidth);
+      cursorX += blockGap;
+    }
+  }
+  crossStreetX.push(cursorX + crossHalfWidth);
+
+  const rearAlleyCenter = frontageDepth + maximumDepth + alleyWidth * 0.5;
+  const outerStreetCenter = rearAlleyCenter + alleyWidth * 0.5 + sideHalfWidth + curbWidth + sidewalkWidth;
+  const roadRectangles = [
+    { x0: crossStreetX[0] - crossHalfWidth, x1: crossStreetX.at(-1) + crossHalfWidth, z0: -mainHalfWidth, z1: mainHalfWidth, kind: "avenue" },
+    { x0: crossStreetX[0] - crossHalfWidth, x1: crossStreetX.at(-1) + crossHalfWidth, z0: -outerStreetCenter - sideHalfWidth, z1: -outerStreetCenter + sideHalfWidth, kind: "street" },
+    { x0: crossStreetX[0] - crossHalfWidth, x1: crossStreetX.at(-1) + crossHalfWidth, z0: outerStreetCenter - sideHalfWidth, z1: outerStreetCenter + sideHalfWidth, kind: "street" }
+  ];
+  for (const x of crossStreetX) {
+    roadRectangles.push({ x0: x - crossHalfWidth, x1: x + crossHalfWidth, z0: -outerStreetCenter - sideHalfWidth, z1: outerStreetCenter + sideHalfWidth, kind: "street" });
+  }
+
+  const alleyRectangles = [];
+  for (const block of blockPlans) {
+    for (const [row, direction] of [[block.north, -1], [block.south, 1]]) {
+      const sorted = row.slice().sort((a, b) => a.cx - b.cx);
+      for (let index = 0; index <= sorted.length; index++) {
+        const left = index === 0 ? block.x0 + 0.5 : sorted[index - 1].cx + sorted[index - 1].W * 0.5 + 0.10;
+        const right = index === sorted.length ? block.x1 - 0.5 : sorted[index].cx - sorted[index].W * 0.5 - 0.10;
+        if (right - left < 1.15) continue;
+        const centerX = (left + right) * 0.5;
+        const halfWidth = Math.min((right - left) * 0.5, alleyWidth * 0.5);
+        alleyRectangles.push({
+          x0: centerX - halfWidth,
+          x1: centerX + halfWidth,
+          z0: direction < 0 ? -(frontageDepth + maximumDepth) : mainHalfWidth + curbWidth,
+          z1: direction < 0 ? -mainHalfWidth - curbWidth : frontageDepth + maximumDepth,
+          kind: "alley",
+          blockIndex: block.blockIndex
+        });
+      }
+      alleyRectangles.push({
+        x0: block.x0,
+        x1: block.x1,
+        z0: direction < 0 ? -rearAlleyCenter - alleyWidth * 0.5 : rearAlleyCenter - alleyWidth * 0.5,
+        z1: direction < 0 ? -rearAlleyCenter + alleyWidth * 0.5 : rearAlleyCenter + alleyWidth * 0.5,
+        kind: "alley",
+        blockIndex: block.blockIndex
+      });
+    }
+  }
+  roadRectangles.push(...alleyRectangles);
+
+  const sidewalkRectangles = [];
+  for (const block of blockPlans) {
+    for (const direction of [-1, 1]) {
+      sidewalkRectangles.push({
+        x0: block.x0, x1: block.x1,
+        z0: direction < 0 ? -frontageDepth : mainHalfWidth + curbWidth,
+        z1: direction < 0 ? -mainHalfWidth - curbWidth : frontageDepth,
+        blockIndex: block.blockIndex,
+        direction
+      });
+    }
+  }
+  for (const block of blockPlans) {
+    for (const streetCenter of [-outerStreetCenter, outerStreetCenter]) {
+      for (const edgeSide of [-1, 1]) {
+        const near = streetCenter + edgeSide * (sideHalfWidth + curbWidth);
+        const far = near + edgeSide * sidewalkWidth;
+        sidewalkRectangles.push({
+          x0: block.x0, x1: block.x1,
+          z0: Math.min(near, far), z1: Math.max(near, far),
+          blockIndex: block.blockIndex,
+          direction: edgeSide,
+          kind: "rear-sidewalk"
+        });
+      }
+    }
+  }
+  const lotRects = specs.map((building) => ({
+    x0: building.lotX0,
+    x1: building.lotX1,
+    z0: building.streetDirZ > 0 ? -(frontageDepth + building.D) : mainHalfWidth + curbWidth,
+    z1: building.streetDirZ > 0 ? -mainHalfWidth - curbWidth : frontageDepth + building.D,
+    buildingId: building.id,
+    blockIndex: building.blockIndex
+  }));
+
+  const footprints = specs.map((building) => [
+    [building.cx - building.W * 0.5, building.cz - building.D * 0.5],
+    [building.cx + building.W * 0.5, building.cz - building.D * 0.5],
+    [building.cx + building.W * 0.5, building.cz + building.D * 0.5],
+    [building.cx - building.W * 0.5, building.cz + building.D * 0.5]
+  ]);
+  return {
+    blockPlans, crossStreetX, roadRectangles, alleyRectangles, sidewalkRectangles, lotRects, footprints,
+    mainHalfWidth, crossHalfWidth, sideHalfWidth, curbWidth, sidewalkWidth,
+    frontageDepth, alleyWidth, rearAlleyCenter, outerStreetCenter,
+    intersectionCount: crossStreetX.length * 3,
+    alleyCount: alleyRectangles.length
+  };
 }
 
 function constructStreetBuildings(presetMode, seed) {
   const solids = [];
   const specs = selectActiveFacadeSpecs(presetMode, seed);
+  const network = planCityRoadNetwork(specs, seed);
+  const groundNetwork = constructCityGroundNetwork(network, seed);
   const metaOut = [];
 
   for (const b of specs) {
@@ -2128,7 +2255,361 @@ function constructStreetBuildings(presetMode, seed) {
     metaOut.push({ ...b, totalH: curY + slabT });
   }
 
-  return { solids, buildingMeta: metaOut };
+  return { solids, buildingMeta: metaOut, network, groundNetwork };
+}
+
+function subtractConvexGroundFootprint(subject, footprint) {
+  let remainder = subject.map((point) => [point[0], point[1]]);
+  const exteriorPieces = [];
+  for (let index = 0; index < footprint.length; index++) {
+    const a = footprint[index];
+    const b = footprint[(index + 1) % footprint.length];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const signedSide = (point) => dx * (point[1] - a[1]) - dz * (point[0] - a[0]);
+    const splitHalfPlane = (polygon, keepInside) => {
+      const clipped = [];
+      for (let vertex = 0; vertex < polygon.length; vertex++) {
+        const first = polygon[vertex];
+        const second = polygon[(vertex + 1) % polygon.length];
+        const firstSide = signedSide(first);
+        const secondSide = signedSide(second);
+        const firstKept = keepInside ? firstSide >= -1e-7 : firstSide <= 1e-7;
+        const secondKept = keepInside ? secondSide >= -1e-7 : secondSide <= 1e-7;
+        if (firstKept) clipped.push(first);
+        if (firstKept !== secondKept) {
+          const amount = firstSide / (firstSide - secondSide);
+          clipped.push([
+            first[0] + (second[0] - first[0]) * amount,
+            first[1] + (second[1] - first[1]) * amount
+          ]);
+        }
+      }
+      return clipped;
+    };
+    const outside = splitHalfPlane(remainder, false);
+    if (outside.length >= 3) exteriorPieces.push(outside);
+    remainder = splitHalfPlane(remainder, true);
+    if (remainder.length < 3) break;
+  }
+  return exteriorPieces;
+}
+
+function subtractGroundFootprint(subject, footprint) {
+  if (footprint.length < 3) return [subject];
+  let normalizedFootprint = footprint.map((point) => [point[0], point[1]]);
+  let signedArea = 0;
+  let convexTurn = 0;
+  let convexEnabled = true;
+  for (let index = 0; index < normalizedFootprint.length; index++) {
+    const first = normalizedFootprint[index];
+    const second = normalizedFootprint[(index + 1) % normalizedFootprint.length];
+    const third = normalizedFootprint[(index + 2) % normalizedFootprint.length];
+    signedArea += first[0] * second[1] - second[0] * first[1];
+    const turn = (second[0] - first[0]) * (third[1] - second[1]) - (second[1] - first[1]) * (third[0] - second[0]);
+    if (Math.abs(turn) > 1e-7) {
+      if (convexTurn && Math.sign(turn) !== convexTurn) convexEnabled = false;
+      convexTurn = Math.sign(turn);
+    }
+  }
+  if (Math.abs(signedArea) < 1e-7) return [subject];
+  if (signedArea < 0) normalizedFootprint.reverse();
+  if (convexEnabled) return subtractConvexGroundFootprint(subject, normalizedFootprint);
+  const contour = normalizedFootprint.map((point) => new THREE.Vector2(point[0], point[1]));
+  const triangleIndices = THREE.ShapeUtils.triangulateShape(contour, []);
+  let pieces = [subject];
+  for (const triangle of triangleIndices) {
+    let triangleFootprint = triangle.map((index) => normalizedFootprint[index]);
+    let triangleArea = 0;
+    for (let index = 0; index < triangleFootprint.length; index++) {
+      const first = triangleFootprint[index];
+      const second = triangleFootprint[(index + 1) % triangleFootprint.length];
+      triangleArea += first[0] * second[1] - second[0] * first[1];
+    }
+    if (triangleArea < 0) triangleFootprint.reverse();
+    pieces = pieces.flatMap((piece) => subtractConvexGroundFootprint(piece, triangleFootprint));
+  }
+  return pieces;
+}
+
+function constructIndexedQuadGround(rectangles, height, material, subdivisions = 8.0) {
+  const xCoordinates = new Set();
+  const zCoordinates = new Set();
+  for (const rect of rectangles) {
+    xCoordinates.add(rect.x0);
+    xCoordinates.add(rect.x1);
+    zCoordinates.add(rect.z0);
+    zCoordinates.add(rect.z1);
+    for (let x = rect.x0 + subdivisions; x < rect.x1 - 1e-5; x += subdivisions) xCoordinates.add(x);
+    for (let z = rect.z0 + subdivisions; z < rect.z1 - 1e-5; z += subdivisions) zCoordinates.add(z);
+  }
+  const xs = [...xCoordinates].sort((a, b) => a - b);
+  const zs = [...zCoordinates].sort((a, b) => a - b);
+  const coordinateIndex = new Map();
+  const positions = [];
+  const indices = [];
+  const vertexAt = (xIndex, zIndex) => {
+    const key = `${xIndex}:${zIndex}`;
+    if (coordinateIndex.has(key)) return coordinateIndex.get(key);
+    const index = positions.length / 3;
+    positions.push(xs[xIndex], height, zs[zIndex]);
+    coordinateIndex.set(key, index);
+    return index;
+  };
+  for (let xIndex = 0; xIndex < xs.length - 1; xIndex++) {
+    const middleX = (xs[xIndex] + xs[xIndex + 1]) * 0.5;
+    for (let zIndex = 0; zIndex < zs.length - 1; zIndex++) {
+      const middleZ = (zs[zIndex] + zs[zIndex + 1]) * 0.5;
+      if (!rectangles.some((rect) => middleX > rect.x0 && middleX < rect.x1 && middleZ > rect.z0 && middleZ < rect.z1)) continue;
+      const lowerLeft = vertexAt(xIndex, zIndex);
+      const lowerRight = vertexAt(xIndex + 1, zIndex);
+      const upperRight = vertexAt(xIndex + 1, zIndex + 1);
+      const upperLeft = vertexAt(xIndex, zIndex + 1);
+      indices.push(lowerLeft, upperLeft, upperRight, lowerLeft, upperRight, lowerRight);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const surface = new THREE.Mesh(geometry, material);
+  surface.receiveShadow = true;
+  surface.castShadow = false;
+  return surface;
+}
+
+function constructGroundPolygonMesh(polygons, height, material) {
+  const positions = [];
+  const indices = [];
+  for (const polygon of polygons) {
+    if (polygon.length < 3) continue;
+    const base = positions.length / 3;
+    for (const point of polygon) positions.push(point[0], height, point[1]);
+    for (let index = 1; index < polygon.length - 1; index++) {
+      indices.push(base, base + index + 1, base + index);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const surface = new THREE.Mesh(geometry, material);
+  surface.receiveShadow = true;
+  return surface;
+}
+
+function appendGroundCrack(positions, startX, startZ, endX, endZ, width, height) {
+  const deltaX = endX - startX;
+  const deltaZ = endZ - startZ;
+  const length = Math.hypot(deltaX, deltaZ);
+  if (length < 0.025) return;
+  const offsetX = -deltaZ / length * width * 0.5;
+  const offsetZ = deltaX / length * width * 0.5;
+  const first = [startX + offsetX, height, startZ + offsetZ];
+  const second = [endX + offsetX, height, endZ + offsetZ];
+  const third = [endX - offsetX, height, endZ - offsetZ];
+  const fourth = [startX - offsetX, height, startZ - offsetZ];
+  positions.push(...first, ...second, ...third, ...first, ...third, ...fourth);
+}
+
+function constructGroundCrackMesh(rectangles, seed, height, width, material, holes = []) {
+  const rng = createRng(seed);
+  const positions = [];
+  for (const rect of rectangles) {
+    const area = (rect.x1 - rect.x0) * (rect.z1 - rect.z0);
+    const crackCount = Math.max(1, Math.min(10, Math.floor(area / 95)));
+    for (let crack = 0; crack < crackCount; crack++) {
+      let x = rect.x0 + 0.35 + rng() * Math.max(0.2, rect.x1 - rect.x0 - 0.7);
+      let z = rect.z0 + 0.35 + rng() * Math.max(0.2, rect.z1 - rect.z0 - 0.7);
+      let angle = rng() * Math.PI * 2.0;
+      for (let segment = 0; segment < 4; segment++) {
+        const nextX = THREE.MathUtils.clamp(x + Math.cos(angle) * (1.2 + rng() * 3.0), rect.x0 + 0.05, rect.x1 - 0.05);
+        const nextZ = THREE.MathUtils.clamp(z + Math.sin(angle) * (1.2 + rng() * 3.0), rect.z0 + 0.05, rect.z1 - 0.05);
+        const midpointX = (x + nextX) * 0.5;
+        const midpointZ = (z + nextZ) * 0.5;
+        const insideHole = holes.some((hole) => midpointX > hole.x0 && midpointX < hole.x1 && midpointZ > hole.z0 && midpointZ < hole.z1);
+        if (!insideHole) appendGroundCrack(positions, x, z, nextX, nextZ, width * (0.72 + rng() * 0.56), height);
+        x = nextX;
+        z = nextZ;
+        angle += (rng() - 0.5) * 1.25;
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.computeVertexNormals();
+  return new THREE.Mesh(geometry, material);
+}
+
+function constructCurbSegment(group, axis, fixed, start, end, material) {
+  if (end - start < 0.15) return;
+  const length = end - start;
+  const curb = new THREE.Mesh(
+    new THREE.BoxGeometry(axis === "x" ? length : 0.26, 0.25, axis === "x" ? 0.26 : length),
+    material
+  );
+  curb.position.set(axis === "x" ? (start + end) * 0.5 : fixed, 0.17, axis === "x" ? fixed : (start + end) * 0.5);
+  curb.receiveShadow = true;
+  curb.castShadow = true;
+  group.add(curb);
+}
+
+function constructAccessibleRamp(group, axis, edge, outward, center, width, material) {
+  const lowY = 0.045;
+  const highY = 0.155;
+  const run = 1.35;
+  const points = axis === "z"
+    ? [
+        [center - width * 0.5, lowY, edge], [center + width * 0.5, lowY, edge],
+        [center + width * 0.5, highY, edge + outward * run], [center - width * 0.5, highY, edge + outward * run]
+      ]
+    : [
+        [edge, lowY, center - width * 0.5], [edge, lowY, center + width * 0.5],
+        [edge + outward * run, highY, center + width * 0.5], [edge + outward * run, highY, center - width * 0.5]
+      ];
+  const ramp = new THREE.BufferGeometry();
+  ramp.setAttribute("position", new THREE.Float32BufferAttribute(points.flat(), 3));
+  ramp.setIndex([0, 1, 2, 0, 2, 3]);
+  ramp.computeVertexNormals();
+  const rampSurface = new THREE.Mesh(ramp, material);
+  rampSurface.receiveShadow = true;
+  group.add(rampSurface);
+}
+
+function constructCityGroundNetwork(network, seed) {
+  const group = new THREE.Group();
+  group.name = "RoadAndPavingNetwork";
+  const asphaltMaterial = new THREE.MeshStandardMaterial({ color: 0x45484b, roughness: 0.96, metalness: 0.0 });
+  const fractureMaterial = new THREE.MeshStandardMaterial({ color: 0x25282a, roughness: 1.0, side: THREE.DoubleSide });
+  const curbMaterial = new THREE.MeshStandardMaterial({ color: 0x888b8b, roughness: 0.92, metalness: 0.0 });
+  const rampMaterial = new THREE.MeshStandardMaterial({ color: 0xc1beb6, roughness: 0.94, side: THREE.DoubleSide });
+  const roadSurface = constructIndexedQuadGround(network.roadRectangles, 0.055, asphaltMaterial, 7.0);
+  roadSurface.name = "ContinuousQuadRoadGrid";
+  group.add(roadSurface);
+
+  const pavementRects = [];
+  const palette = [0xbab7af, 0xc6c1b5, 0xb2b5b2, 0xc4b8a8, 0xb8bec0, 0xc8c2b6, 0xaaaead, 0xc2b5a4];
+  for (const rect of network.sidewalkRectangles) {
+    pavementRects.push({ ...rect, x0: Math.min(rect.x0, rect.x1), x1: Math.max(rect.x0, rect.x1), z0: Math.min(rect.z0, rect.z1), z1: Math.max(rect.z0, rect.z1), tint: palette[rect.blockIndex % palette.length] });
+  }
+  for (const lot of network.lotRects) {
+    const footprint = network.footprints[lot.buildingId];
+    const parcel = [
+      [lot.x0, lot.z0], [lot.x1, lot.z0], [lot.x1, lot.z1], [lot.x0, lot.z1]
+    ];
+    let clippedParcels = subtractGroundFootprint(parcel, footprint);
+    for (const alley of network.alleyRectangles) {
+      if (alley.x0 >= lot.x1 || alley.x1 <= lot.x0 || alley.z0 >= lot.z1 || alley.z1 <= lot.z0) continue;
+      const alleyZ0 = Math.min(alley.z0, alley.z1);
+      const alleyZ1 = Math.max(alley.z0, alley.z1);
+      if (alley.x0 >= lot.x1 || alley.x1 <= lot.x0 || alleyZ0 >= lot.z1 || alleyZ1 <= lot.z0) continue;
+      const alleyFootprint = [[alley.x0, alleyZ0], [alley.x1, alleyZ0], [alley.x1, alleyZ1], [alley.x0, alleyZ1]];
+      clippedParcels = clippedParcels.flatMap((piece) => subtractGroundFootprint(piece, alleyFootprint));
+    }
+    const material = new THREE.MeshStandardMaterial({
+      color: palette[(lot.blockIndex + lot.buildingId * 3) % palette.length],
+      roughness: 0.94,
+      metalness: 0.0,
+      side: THREE.DoubleSide
+    });
+    group.add(constructGroundPolygonMesh(clippedParcels, 0.145, material));
+  }
+  for (const rect of pavementRects) {
+    const blockMaterial = new THREE.MeshStandardMaterial({ color: rect.tint, roughness: 0.94, side: THREE.DoubleSide });
+    const boundary = [[rect.x0, rect.z0], [rect.x1, rect.z0], [rect.x1, rect.z1], [rect.x0, rect.z1]];
+    let pavedPieces = [boundary];
+    for (const alley of network.alleyRectangles) {
+      const alleyZ0 = Math.min(alley.z0, alley.z1);
+      const alleyZ1 = Math.max(alley.z0, alley.z1);
+      if (alley.x0 >= rect.x1 || alley.x1 <= rect.x0 || alleyZ0 >= rect.z1 || alleyZ1 <= rect.z0) continue;
+      const alleyFootprint = [[alley.x0, alleyZ0], [alley.x1, alleyZ0], [alley.x1, alleyZ1], [alley.x0, alleyZ1]];
+      pavedPieces = pavedPieces.flatMap((piece) => subtractGroundFootprint(piece, alleyFootprint));
+    }
+    group.add(constructGroundPolygonMesh(pavedPieces, 0.138, blockMaterial));
+  }
+
+  const curbGaps = network.crossStreetX.map((x) => [x - network.crossHalfWidth, x + network.crossHalfWidth]);
+  const alleyGaps = network.alleyRectangles
+    .filter((rect) => Math.abs(rect.z1 - rect.z0) > 5.0)
+    .map((rect) => [(rect.x0 + rect.x1) * 0.5 - 1.05, (rect.x0 + rect.x1) * 0.5 + 1.05]);
+  const intersectionRampGaps = network.crossStreetX.flatMap((x) => [-1, 1].map((side) => {
+    const rampCenter = x + side * (network.crossHalfWidth + 1.15);
+    return [rampCenter - 1.0, rampCenter + 1.0];
+  }));
+  const allCurbGaps = curbGaps.concat(alleyGaps, intersectionRampGaps);
+  const avenueStart = network.crossStreetX[0] - network.crossHalfWidth;
+  const avenueEnd = network.crossStreetX.at(-1) + network.crossHalfWidth;
+  for (const side of [-1, 1]) {
+    const edge = side * network.mainHalfWidth;
+    const sortedGaps = allCurbGaps.map(([start, end]) => [Math.max(avenueStart, start), Math.min(avenueEnd, end)]).sort((a, b) => a[0] - b[0]);
+    let cursor = avenueStart;
+    for (const [start, end] of sortedGaps) {
+      if (start > cursor) constructCurbSegment(group, "x", edge, cursor, start, curbMaterial);
+      cursor = Math.max(cursor, end);
+    }
+    if (cursor < avenueEnd) constructCurbSegment(group, "x", edge, cursor, avenueEnd, curbMaterial);
+    for (const streetCenter of [-network.outerStreetCenter, network.outerStreetCenter]) {
+      const sideStreetEdge = streetCenter + side * network.sideHalfWidth;
+      const sideStreetGaps = curbGaps.map(([start, end]) => [Math.max(avenueStart, start), Math.min(avenueEnd, end)]).sort((a, b) => a[0] - b[0]);
+      let sideStreetCursor = avenueStart;
+      for (const [start, end] of sideStreetGaps) {
+        if (start > sideStreetCursor) constructCurbSegment(group, "x", sideStreetEdge, sideStreetCursor, start, curbMaterial);
+        sideStreetCursor = Math.max(sideStreetCursor, end);
+      }
+      if (sideStreetCursor < avenueEnd) constructCurbSegment(group, "x", sideStreetEdge, sideStreetCursor, avenueEnd, curbMaterial);
+    }
+  }
+  for (const x of network.crossStreetX) {
+    const centerIntervals = [
+      [-network.mainHalfWidth, network.mainHalfWidth],
+      [-network.outerStreetCenter - network.sideHalfWidth, -network.outerStreetCenter + network.sideHalfWidth],
+      [network.outerStreetCenter - network.sideHalfWidth, network.outerStreetCenter + network.sideHalfWidth],
+      [-network.rearAlleyCenter - network.alleyWidth * 0.5, -network.rearAlleyCenter + network.alleyWidth * 0.5],
+      [network.rearAlleyCenter - network.alleyWidth * 0.5, network.rearAlleyCenter + network.alleyWidth * 0.5]
+    ].sort((a, b) => a[0] - b[0]);
+    for (const side of [-1, 1]) {
+      const curbX = x + side * (network.crossHalfWidth - 0.13);
+      let cursor = -network.outerStreetCenter - network.sideHalfWidth;
+      for (const [start, end] of centerIntervals) {
+        if (start > cursor) constructCurbSegment(group, "z", curbX, cursor, start, curbMaterial);
+        cursor = Math.max(cursor, end);
+      }
+      const curbEnd = network.outerStreetCenter + network.sideHalfWidth;
+      if (cursor < curbEnd) constructCurbSegment(group, "z", curbX, cursor, curbEnd, curbMaterial);
+    }
+    for (const side of [-1, 1]) {
+      for (const streetCenter of [0, -network.outerStreetCenter, network.outerStreetCenter]) {
+        const half = streetCenter === 0 ? network.mainHalfWidth : network.sideHalfWidth;
+        for (const edgeSide of [-1, 1]) {
+          const edge = streetCenter + edgeSide * half;
+          constructAccessibleRamp(group, "z", edge, edgeSide, x + side * (network.crossHalfWidth + 1.15), 2.0, rampMaterial);
+        }
+      }
+    }
+  }
+  for (const alley of network.alleyRectangles.filter((rect) => Math.abs(rect.z1 - rect.z0) > 5.0)) {
+    const centerX = (alley.x0 + alley.x1) * 0.5;
+    for (const side of [-1, 1]) {
+      constructAccessibleRamp(group, "z", side * network.mainHalfWidth, side, centerX, Math.min(1.8, alley.x1 - alley.x0), rampMaterial);
+    }
+  }
+
+  const roadCracks = network.roadRectangles.filter((rect) => rect.kind === "avenue");
+  group.add(constructGroundCrackMesh(roadCracks, seed + 6301, 0.061, 0.055, fractureMaterial));
+  group.add(constructGroundCrackMesh(network.alleyRectangles, seed + 6317, 0.062, 0.045, fractureMaterial));
+  const pavementCracks = network.sidewalkRectangles.map((rect) => ({
+    x0: Math.min(rect.x0, rect.x1), x1: Math.max(rect.x0, rect.x1),
+    z0: Math.min(rect.z0, rect.z1), z1: Math.max(rect.z0, rect.z1)
+  }));
+  group.add(constructGroundCrackMesh(pavementCracks, seed + 6331, 0.15, 0.032, fractureMaterial, network.alleyRectangles));
+
+  group.userData.networkSummary = {
+    intersectionCount: network.intersectionCount,
+    alleyCount: network.alleyCount,
+    roadQuadCount: roadSurface.geometry.index.count / 6,
+    pavingBlockCount: network.blockPlans.length
+  };
+  return group;
 }
 
 /* ========================================================================== */
@@ -2666,12 +3147,12 @@ scene.background = new THREE.Color(0xd7e1ec);
 scene.fog = new THREE.FogExp2(0xd7e1ec, 0.0046);
 
 const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.25, 420);
-camera.position.set(-45, 16.5, 2.0);
+camera.position.set(-58, 58, 66);
 
 const orbit = new OrbitControls(camera, canvas);
 orbit.enableDamping = true;
 orbit.dampingFactor = 0.07;
-orbit.target.set(4, 10.5, 0);
+orbit.target.set(0, 0, 0);
 orbit.maxPolarAngle = Math.PI * 0.494;
 orbit.minDistance = 1.8;
 orbit.maxDistance = 240;
@@ -2718,13 +3199,14 @@ const glassMat = new THREE.MeshPhysicalMaterial({
 const previewCutMat = new THREE.MeshStandardMaterial({ color: 0xf08a4b, roughness: 0.65, metalness: 0.10 });
 
 const sceneLayers = {
+  groundNetwork: new THREE.Group(),
   intact: new THREE.Group(),
   standingRuin: new THREE.Group(),
   booleanPreview: new THREE.Group(),
   cutters: new THREE.Group(),
   dynamicRubble: new THREE.Group()
 };
-scene.add(sceneLayers.intact, sceneLayers.standingRuin, sceneLayers.booleanPreview, sceneLayers.cutters, sceneLayers.dynamicRubble);
+scene.add(sceneLayers.groundNetwork, sceneLayers.intact, sceneLayers.standingRuin, sceneLayers.booleanPreview, sceneLayers.cutters, sceneLayers.dynamicRubble);
 
 let physWorld = null;
 let dynamicBodies = [];
@@ -2793,7 +3275,19 @@ function updateActiveRosterBox(meta) {
     const tag = b.isNew ? "NEW" : "ORIG";
     return `<div><strong>B${i + 1} [#${b.num} ${tag}]:</strong> ${b.title} (${b.floors}F + ${b.lobbyH.toFixed(1)}m Lobby)</div>`;
   }).join("");
-  document.getElementById("stBldgs").textContent = `${meta.length} (No Roads)`;
+  document.getElementById("stBldgs").textContent = `${meta.length}`;
+}
+
+function disposeGroundNetwork(group) {
+  const materials = new Set();
+  group.traverse((object) => {
+    if (object.material) {
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) materials.add(material);
+    }
+    if (object.geometry) object.geometry.dispose();
+  });
+  for (const material of materials) material.dispose();
+  group.clear();
 }
 
 function rebuildRuinedStreet({ resetBuildingsAndCutters = true, warmupSteps = 75 } = {}) {
@@ -2807,6 +3301,13 @@ function rebuildRuinedStreet({ resetBuildingsAndCutters = true, warmupSteps = 75
 
   if (!builtStreet || resetBuildingsAndCutters) {
     builtStreet = constructStreetBuildings(presetMode, currentSeed);
+    disposeGroundNetwork(sceneLayers.groundNetwork);
+    sceneLayers.groundNetwork.add(builtStreet.groundNetwork);
+    const networkSummary = sceneLayers.groundNetwork.children[0].userData.networkSummary;
+    document.getElementById("stIntersections").textContent = `${networkSummary.intersectionCount}`;
+    document.getElementById("stAlleys").textContent = `${networkSummary.alleyCount}`;
+    document.getElementById("stRoadQuads").textContent = `${networkSummary.roadQuadCount}`;
+    document.getElementById("stPavingBlocks").textContent = `${networkSummary.pavingBlockCount}`;
     updateActiveRosterBox(builtStreet.buildingMeta);
     clearThreeGroup(sceneLayers.intact);
     const intactBuilt = buildMergedBufferGeometry(builtStreet.solids, 0, rng);
@@ -3133,14 +3634,14 @@ function runWithBusyBanner(task) {
 document.getElementById("facadePresetSelect").addEventListener("change", () => {
   const mode = document.getElementById("facadePresetSelect").value;
   if (mode === "all_15") {
-    camera.position.set(-96, 32, 4.0);
-    orbit.target.set(-5, 12, 0);
+    camera.position.set(-190, 132, 158);
+    orbit.target.set(0, 0, 0);
   } else if (mode === "all_24") {
-    camera.position.set(-132, 48, 34.0);
-    orbit.target.set(-4, 12, 0);
+    camera.position.set(-230, 178, 215);
+    orbit.target.set(0, 0, 0);
   } else {
-    camera.position.set(-45, 16.5, 2.0);
-    orbit.target.set(4, 10.5, 0);
+    camera.position.set(-58, 58, 66);
+    orbit.target.set(0, 0, 0);
   }
   orbit.update();
   runWithBusyBanner(() => rebuildRuinedStreet({ resetBuildingsAndCutters: true, warmupSteps: 50 }));
@@ -3262,6 +3763,7 @@ document.getElementById("camButtons").addEventListener("click", (e) => {
   const p = btn.dataset.cam;
   const c0 = activeCutters[0]?.center || new THREE.Vector3(-20, 18, -10);
   if (p === "street")      { camera.position.set(-45, 16.5, 2.0); orbit.target.set(4, 10.5, 0); }
+  if (p === "network")     { camera.position.set(-58, 58, 66); orbit.target.set(0, 0, 0); }
   if (p === "aerial")      { camera.position.set(-40, 52, 50);    orbit.target.set(0, 10, 0); }
   if (p === "lobby1")      { camera.position.set(-25, 3.4, -0.5); orbit.target.set(-25, 3.6, -14.0); }
   if (p === "cavity")      { camera.position.set(c0.x + 13, c0.y + 3, c0.z + 15); orbit.target.copy(c0); }
@@ -3299,6 +3801,7 @@ document.getElementById("btnExportObj").addEventListener("click", () => {
       vOffset += pos.count;
     });
   };
+  appendGrp(sceneLayers.groundNetwork, "RoadPavingNetwork");
   appendGrp(sceneLayers.standingRuin, "HollowedBuildingsAndRebar");
   appendGrp(sceneLayers.dynamicRubble, "SettledVoronoiAndGlassRubble");
   const blob = new Blob(chunks, { type: "text/plain" });
