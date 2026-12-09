@@ -1,10 +1,12 @@
-// Wallet (Frontier Pay) — the real-money side of the game, separate from Exchange:
-//   · the membership card standing straight on a lit pedestal, one card per player
+// Wallet (Frontier Pay) — the real-money side of the game, separate from Exchange. Three pages (Funds · Card · History)
+// plus a full-screen Convert page opened from Funds:
+//   · Funds: balance, Add funds, Convert, quick top-ups, in-game currency tiles, a small card summary, recent activity
+//   · Card: the membership card standing straight on a lit pedestal + the card list, one card per player
 //   · Funds in USD: Add funds → Xsolla Pay Station (simulated until the SDK is configured)
 //   · Convert funds → Credits / Epiccoin / Pigment / Voltcoin, with the card's bonus
 //   · Cards: Carbon (free) · Titanium · Aurum · Iridium — bought once, upgraded by paying the difference
 //   · History of top-ups, card purchases and conversions
-// C++ port: FinanceActivity — CardStage + FundsPanel + Tabs(Cards, History).
+// C++ port: FinanceActivity — Nav(Funds, Card, History) → FundsPage | ConvertPage | CardPage(CardStage + CardList) | HistoryPage.
 import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, clear, segmented, timeAgo } from '../os/ui.js';
@@ -12,42 +14,36 @@ import { TIERS, TIER, UNLOCKS, PACKS, CR_PER_USD, usd } from '../services/financ
 import { COIN, coinSvg, fmtSmart } from '../services/wallet.js';
 import { memberCard, MARK } from './shared/memberCard.js';
 
-const TABS = [{ value: 'cards', label: 'Cards' }, { value: 'activity', label: 'History' }];
+const VIEWS = [{ value: 'funds', label: 'Funds', icon: 'wallet' }, { value: 'card', label: 'Card', icon: 'starFill' }, { value: 'history', label: 'History', icon: 'list' }];
+const LEGACY = { cards: 'card', activity: 'history' };
+const FILTERS = [{ value: 'all', label: 'All' }, { value: 'topup', label: 'Top-ups' }, { value: 'convert', label: 'Conversions' }, { value: 'card', label: 'Cards' }];
 const CONVERT_TO = ['CR', 'EPC', 'PGM', 'VLT'];
+const ACT_IC = { topup: 'plus', card: 'starFill', convert: 'swapH', reward: 'sparkle' };
 const btn = (label, cls, onClick, ic) => h('button', { class: `fn-btn ${cls || ''}`, onClick }, ic ? icon(ic, 22) : null, h('span', null, label));
 const holderName = () => OS.services.account?.session?.displayName || OS.settings.get('driverName') || 'Driver';
-const money = (c) => { const s = usd(c), i = s.lastIndexOf('.'); return h('span', { class: 'fn-money' }, s.slice(0, i), h('em', null, s.slice(i))); };
+const money = (c, cls = '') => { const s = usd(c), i = s.lastIndexOf('.'); return h('span', { class: `fn-money ${cls}` }, s.slice(0, i), h('em', null, s.slice(i))); };
+const perUsd = (coin, bonus) => (CR_PER_USD * (1 + bonus)) / OS.services.wallet.price(coin);
 
 export default class FinanceApp extends App {
   onCreate(intent) {
     useCss('finance');
     this.F = OS.services.finance; this.X = OS.services.xsolla; this.W = OS.services.wallet;
-    this.tab = TABS.some((t) => t.value === intent?.tab) ? intent.tab : 'cards';
-    this.preview = null;
+    this.view = 'funds'; this.preview = null; this.filter = 'all';
+    this.cv = { amt: 500, coin: 'CR' };                       // convert screen state (cents, coin)
 
     this.xs = h('button', { class: 'fn-xs', onClick: () => this.xsollaInfo() });
-    this.bar = appBar({ title: 'Wallet', subtitle: 'Frontier Pay · funds and card', onBack: () => OS.wm.back(), actions: [this.xs] });
+    this.bar = appBar({ title: 'Wallet', subtitle: 'Frontier Pay · funds and card', onBack: () => this.back(), actions: [this.xs] });
+    this.nav = segmented(VIEWS, this.view, (v) => this.go(v), 'fn-nav');
+    this.navRow = h('div', { class: 'fn-navrow' }, this.nav);
 
-    // ---- card stage
-    this.stage = h('div', { class: 'fn-stage' });
+    // the card page keeps one persistent card element so purchases can play the flip animation on it
     this.card = memberCard(this.F.card, { width: 560, holder: holderName(), last4: this.F.last4, since: this.F.cardSince, tilt: false });
-    this.stageTag = h('div', { class: 'fn-stag' });
-    this.stage.append(h('i', { class: 'fn-rings' }), h('i', { class: 'fn-glow' }), this.stageTag,
-      h('div', { class: 'fn-float' }, this.card),
-      h('div', { class: 'fn-ped' }, h('i', { class: 'fn-ped-body' }), h('i', { class: 'fn-ped-top' }), h('i', { class: 'fn-ped-light' })));
-    this.cinfo = h('div', { class: 'fn-cinfo' });
-    const left = h('section', { class: 'fn-left' }, this.stage, this.cinfo);
+    this.page = h('div', { class: 'fn-page' });
 
-    // ---- funds + tabs
-    this.funds = h('section', { class: 'fn-funds' });
-    this.tabs = segmented(TABS, this.tab, (v) => { this.tab = v; this.renderPane(); }, 'fn-tabs');
-    this.pane = h('div', { class: 'fn-pane' });
-    const right = h('aside', { class: 'fn-right' }, this.funds, this.tabs, this.pane);
-
-    this.root.append(this.bar, h('div', { class: 'fn-body' }, left, right));
+    this.root.append(this.bar, this.navRow, this.page);
     this.listen('finance:changed', () => this.render());
-    this.listen('wallet:changed', () => this.renderFunds());
-    this.listen('market:changed', () => this.renderFunds());
+    this.listen('wallet:changed', () => this.render());
+    this.listen('market:changed', () => this.render());
     this.listen('xsolla:config', () => this.renderXs());
     this.listen('settings:driverName', () => this.card.setHolder(holderName()));
     this.render();
@@ -55,30 +51,167 @@ export default class FinanceApp extends App {
   }
   onIntent(it) {
     if (!it) return;
-    if (it.tab && TABS.some((t) => t.value === it.tab)) { this.tab = it.tab; this.tabs.set(it.tab); this.renderPane(); }
-    if (it.upgrade && TIER[it.upgrade]) { this.setPreview(it.upgrade); setTimeout(() => this.upgrade(it.upgrade), 250); }
+    const v = LEGACY[it.tab] || it.tab || it.view;
+    if (v === 'convert') this.openConvert(it.coin);
+    else if (VIEWS.some((x) => x.value === v)) this.go(v);
+    if (it.upgrade && TIER[it.upgrade]) { this.go('card'); this.setPreview(it.upgrade); setTimeout(() => this.upgrade(it.upgrade), 250); }
     if (it.action === 'funds') setTimeout(() => this.addFunds(), 250);
+    if (it.action === 'convert') this.openConvert(it.coin);
   }
-  onBack() { if (this.preview) { this.setPreview(null); return true; } return false; }
+  back() { if (!this.onBack()) OS.wm.back(); }
+  onBack() {
+    if (this.view === 'convert') { this.go('funds'); return true; }
+    if (this.preview) { this.setPreview(null); return true; }
+    return false;
+  }
+  go(v) {
+    if (v !== 'card') this.preview = null;
+    this.view = v; if (v !== 'convert') this.nav.set(v);
+    this.render(true);
+  }
 
-  render() { this.renderXs(); this.renderStage(); this.renderFunds(); this.renderPane(); }
+  render(fresh = false) {
+    this.renderXs();
+    this.navRow.classList.toggle('hide', this.view === 'convert');
+    if (this.view === 'convert') this.bar.setTitle('Convert funds', 'Wallet · USD funds into in-game currency · one way'); else this.bar.setTitle('Wallet', 'Frontier Pay · funds and card');
+    this.root.dataset.view = this.view;
+    if (this.view === 'card') { this.renderCardPage(fresh); return; }
+    const sc = fresh ? 0 : this.page.scrollTop;
+    clear(this.page).append(this.view === 'convert' ? this.pageConvert() : this.view === 'history' ? this.pageHistory() : this.pageFunds());
+    this.page.scrollTop = sc;
+  }
   renderXs() {
     const m = this.X.mode;
     this.xs.className = `fn-xs ${m}`;
     clear(this.xs).append(h('i'), h('span', null, m === 'simulated' ? 'Xsolla · not configured' : m === 'sandbox' ? 'Xsolla · sandbox' : 'Xsolla · live'));
   }
 
-  /* ---------------------------------------------------------------- stage */
-  setPreview(id) { this.preview = id && id !== this.F.card ? id : null; this.renderStage(); if (this.tab === 'cards') this.renderPane(); }
+  /* ================================================================ FUNDS */
+  pageFunds() {
+    const F = this.F, W = this.W, t = F.tier;
+    const quick = PACKS.filter((p) => [500, 1000, 2000, 5000].includes(p.amount)).map((p) => h('button', { class: 'fn-qa', onClick: () => this.addFunds(p.amount) }, `+${usd(p.amount, false)}`));
+    const hero = h('section', { class: 'fn-hero' },
+      h('div', { class: 'fn-f-head' }, h('div', null, h('b', null, 'Funds'), h('span', null, 'USD · paid through Xsolla')), h('span', { class: 'fn-f-mark', html: MARK })),
+      h('div', { class: 'fn-f-big' }, money(F.funds, 'xl')),
+      h('div', { class: 'fn-f-sub' }, `$1 = ${(CR_PER_USD * (1 + t.bonus)).toLocaleString('en-US')} CR with your ${t.name} card${t.bonus ? ` (+${Math.round(t.bonus * 100)}% bonus)` : ''}`),
+      h('div', { class: 'fn-f-act' }, btn('Add funds', 'white', () => this.addFunds(), 'plus'), btn('Convert', 'accent', () => this.openConvert(), 'swapH')),
+      h('div', { class: 'fn-qrow' }, h('span', null, 'Quick add'), ...quick));
+    const coins = h('section', { class: 'fn-coinsec' },
+      h('div', { class: 'fn-sec-h' }, h('b', null, 'In-game currency'), h('span', null, 'Converted from funds · spend in Marketplace, Paint and Exchange')),
+      h('div', { class: 'fn-ctiles' }, ...CONVERT_TO.map((c) => h('div', { class: 'fn-ctile', style: { '--cc': COIN[c].color } },
+        h('div', { class: 'fn-ct-top' }, h('span', { html: coinSvg(c, 44) }), h('div', null, h('b', null, COIN[c].name), h('small', null, COIN[c].use))),
+        h('div', { class: 'fn-ct-bal' }, fmtSmart(W.balance(c), c), h('em', null, ` ${c}`)),
+        h('div', { class: 'fn-ct-rate' }, `$1 → ${fmtSmart(perUsd(c, t.bonus), c)} ${c}`),
+        h('div', { class: 'fn-ct-act' }, btn('Convert', 'soft sm', () => this.openConvert(c), 'swapH'), h('button', { class: 'fn-ct-ex', title: 'Open in Exchange', onClick: () => OS.launch('exchange', { coin: c }) }, icon('arrowUpRight', 20)))))));
+    // the card lives on its own page — here only a small summary that links to it
+    const cardBox = h('button', { class: 'fn-mycard', onClick: () => this.go('card') },
+      h('div', { class: 'fn-sec-h' }, h('b', null, 'Your card'), h('span', { class: 'fn-link' }, 'Open card', icon('chevRight', 18))),
+      memberCard(F.card, { width: 420, holder: holderName(), last4: F.last4, since: F.cardSince, cls: 'mini' }),
+      h('div', { class: 'fn-mc-t' }, h('b', null, t.name), h('span', null, t.bonus ? `+${Math.round(t.bonus * 100)}% bonus on every conversion` : 'No conversion bonus · Titanium adds +5%')));
+    const recent = F.activity.slice(0, 4);
+    const act = h('section', { class: 'fn-recent' },
+      h('div', { class: 'fn-sec-h' }, h('b', null, 'Recent activity'), recent.length ? h('button', { class: 'fn-link', onClick: () => this.go('history') }, 'See all', icon('chevRight', 18)) : null),
+      recent.length ? h('div', { class: 'fn-acts' }, ...recent.map((a) => this.actRow(a))) : h('div', { class: 'fn-empty sm' }, h('span', null, 'Funds you add and conversions show up here.')));
+    return h('div', { class: 'fn-fgrid' }, h('div', { class: 'fn-col' }, hero, coins), h('div', { class: 'fn-col' }, cardBox, act));
+  }
+
+  /* ================================================================ CONVERT (full screen) */
+  openConvert(coin) {
+    const F = this.F;
+    if (coin && CONVERT_TO.includes(coin)) this.cv.coin = coin;
+    this.cv.amt = Math.max(0, Math.min(F.funds, this.cv.amt || 500)) || Math.min(F.funds, 500);
+    this.go('convert');
+  }
+  pageConvert() {
+    const F = this.F, W = this.W, t = F.tier, cv = this.cv, none = F.funds <= 0;
+    const fixAmt = () => { cv.amt = Math.max(0, Math.min(F.funds, Math.round(cv.amt))); };
+    fixAmt();
+    // ---- refs updated live while typing (no full re-render so the input keeps focus)
+    const inp = h('input', { class: 'fn-cv-in', type: 'number', min: '0', step: '0.01', disabled: none, value: (cv.amt / 100).toFixed(2),
+      oninput: () => { cv.amt = Math.round(parseFloat(inp.value || '0') * 100); fixAmt(); sync(); },
+      onblur: () => { inp.value = (cv.amt / 100).toFixed(2); } });
+    const pills = [0.1, 0.25, 0.5, 1].map((f) => h('button', { class: 'fn-pill', disabled: none, onClick: () => { cv.amt = f === 1 ? F.funds : Math.max(1, Math.floor(F.funds * f)); inp.value = (cv.amt / 100).toFixed(2); sync(); } }, f === 1 ? 'Max' : `${f * 100}%`));
+    const bar = h('i'), meter = h('div', { class: 'fn-cv-meter' }, bar);
+    const recvIc = h('span', { class: 'fn-cv-ric' }), recv = h('b', { class: 'fn-cv-recv' }), recvSub = h('small'), toName = h('span');
+    const rows = h('div', { class: 'fn-cv-rows' }), go = h('button', { class: 'fn-btn white fn-cv-go', onClick: () => this.doConvert() });
+    const picks = CONVERT_TO.map((c) => h('button', { class: 'fn-cv-pick', style: { '--cc': COIN[c].color }, onClick: () => { cv.coin = c; sync(); } },
+      h('span', { html: coinSvg(c, 46) }),
+      h('div', null, h('b', null, COIN[c].name), h('small', null, COIN[c].use)),
+      h('div', { class: 'fn-cv-pr' }, h('b', null, `${fmtSmart(perUsd(c, t.bonus), c)}`), h('small', null, `${c} per $1`)),
+      h('i', { class: 'fn-cv-tick' }, icon('check', 18))));
+    const sync = () => {
+      const q = F.quote(cv.amt, cv.coin), c = cv.coin, ok = q.ok && q.receive > 0;
+      picks.forEach((b, i) => b.classList.toggle('on', CONVERT_TO[i] === c));
+      bar.style.width = `${F.funds ? Math.min(100, cv.amt / F.funds * 100) : 0}%`;
+      recvIc.innerHTML = coinSvg(c, 56); toName.textContent = COIN[c].name;
+      recv.textContent = `${fmtSmart(ok ? q.receive : 0, c)}`; recv.dataset.c = c;
+      recvSub.textContent = `Balance ${fmtSmart(W.balance(c), c)} → ${fmtSmart(W.balance(c) + (ok ? q.receive : 0), c)} ${c}`;
+      const row = (k, v, cls = '') => h('div', { class: cls }, h('span', null, k), h('b', null, v));
+      clear(rows).append(
+        row('Rate', `$1 = ${fmtSmart(CR_PER_USD / W.price(c), c)} ${c}`),
+        row(`${t.name} card bonus`, t.bonus ? `+${Math.round(t.bonus * 100)}% · +${fmtSmart(ok ? q.bonusCoin : 0, c)} ${c}` : 'None', t.bonus ? 'bonus' : 'dim'),
+        row('Funds after', usd(F.funds - (ok ? cv.amt : 0))),
+        row('You receive', `${fmtSmart(ok ? q.receive : 0, c)} ${c}`, 'tot'));
+      go.disabled = !ok;
+      clear(go).append(icon('swapH', 22), h('span', null, ok ? `Convert ${usd(cv.amt)} to ${fmtSmart(q.receive, c)} ${c}` : none ? 'Add funds to convert' : 'Enter an amount'));
+    };
+    sync();
+
+    const from = h('div', { class: 'fn-cv-box' },
+      h('div', { class: 'fn-cv-lbl' }, h('span', null, 'From · Funds (USD)'), h('span', null, `Available ${usd(F.funds)}`)),
+      none ? h('div', { class: 'fn-cv-none' }, h('b', null, 'No funds yet'), h('span', null, 'Add funds through Xsolla first, then convert them here.'), btn('Add funds', 'white sm', () => this.addFunds(), 'plus'))
+        : h('div', { class: 'fn-cv-amt' }, h('span', { class: 'fn-cv-cur' }, '$'), inp),
+      none ? null : meter, none ? null : h('div', { class: 'fn-cv-pills' }, ...pills));
+    const to = h('div', { class: 'fn-cv-box to' },
+      h('div', { class: 'fn-cv-lbl' }, h('span', null, 'To · ', toName), h('span', null, 'In-game wallet')),
+      h('div', { class: 'fn-cv-out' }, recvIc, recv), recvSub);
+    const swap = h('div', { class: 'fn-cv-swap' }, h('span', null, icon('swapV', 26)));
+    // the card is shown on its own beside the converter: it decides the bonus
+    const nxt = TIERS[t.rank + 1];
+    const cardSide = h('div', { class: 'fn-cv-card' },
+      memberCard(F.card, { width: 230, holder: holderName(), last4: F.last4, since: F.cardSince, cls: 'mini' }),
+      h('div', null, h('small', null, 'Applied card'), h('b', null, `${t.name} card`), h('span', null, t.bonus ? `+${Math.round(t.bonus * 100)}% bonus currency on every conversion` : 'No bonus on conversions'),
+        nxt ? h('button', { class: 'fn-link', onClick: () => { this.go('card'); this.setPreview(nxt.id); } }, `${nxt.name} gives +${Math.round(nxt.bonus * 100)}%`, icon('chevRight', 18)) : null));
+    return h('div', { class: 'fn-cv' },
+      h('div', { class: 'fn-cv-grid' },
+        h('section', { class: 'fn-cv-main' }, from, swap, to, rows, go),
+        h('aside', { class: 'fn-cv-side' }, h('div', { class: 'fn-sec-h' }, h('b', null, 'Convert to'), h('span', null, 'Rates include your card bonus')), h('div', { class: 'fn-cv-picks' }, ...picks), cardSide)));
+  }
+  doConvert() {
+    const F = this.F, { amt, coin } = this.cv;
+    const q = F.convert(amt, coin);
+    if (!q) return;
+    OS.audio?.uiSound?.('unlock'); OS.ui.toast(`+${fmtSmart(q.receive, coin)} ${coin} added · ${usd(amt)} converted`);
+    this.cv.amt = Math.min(F.funds, amt);
+    this.render();
+    this.page.querySelector('.fn-cv-out')?.classList.add('flash');
+  }
+
+  /* ================================================================ CARD (own page) */
+  renderCardPage(fresh) {
+    if (fresh || !this.cardPage?.isConnected) {
+      this.stage = h('div', { class: 'fn-stage' });
+      this.stageTag = h('div', { class: 'fn-stag' });
+      this.stage.append(h('i', { class: 'fn-rings' }), h('i', { class: 'fn-glow' }), this.stageTag,
+        h('div', { class: 'fn-float' }, this.card),
+        h('div', { class: 'fn-ped' }, h('i', { class: 'fn-ped-body' }), h('i', { class: 'fn-ped-top' }), h('i', { class: 'fn-ped-light' })));
+      this.cinfo = h('div', { class: 'fn-cinfo' });
+      this.pane = h('div', { class: 'fn-pane' });
+      this.cardPage = h('div', { class: 'fn-body' }, h('section', { class: 'fn-left' }, this.stage, this.cinfo), h('aside', { class: 'fn-right' }, this.pane));
+      clear(this.page).append(this.cardPage);
+    }
+    this.renderStage(); this.renderPane();
+  }
+  setPreview(id) { this.preview = id && id !== this.F.card ? id : null; if (this.view === 'card') { this.renderStage(); this.renderPane(); } }
   renderStage() {
     const F = this.F, id = this.preview || F.card, t = TIER[id], mine = id === F.card;
     this.card.setTier(id);
     this.root.style.setProperty('--tg', t.glow); this.root.style.setProperty('--tc', t.color);
-    clear(this.stageTag).append(h('span', { class: 'fn-chip' }, h('i'), mine ? 'My card' : 'Preview'), h('span', { class: 'fn-chip dim' }, `Tier ${t.rank + 1} of 4`));
+    clear(this.stageTag).append(h('span', { class: 'fn-chip' }, h('i'), mine ? 'My card' : 'Preview'), t.bonus ? h('span', { class: 'fn-chip dim' }, `+${Math.round(t.bonus * 100)}% conversion bonus`) : null);
     const cost = F.upgradeCost(id);
     const actions = mine
       ? [F.tier.rank < 3 ? btn(`Upgrade to ${TIERS[F.tier.rank + 1].name} · ${usd(F.upgradeCost(TIERS[F.tier.rank + 1].id))}`, 'white', () => this.upgrade(TIERS[F.tier.rank + 1].id), 'arrowUpRight') : h('span', { class: 'fn-top' }, icon('starFill', 20), 'Highest card'),
-        btn('History', 'soft', () => { this.tab = 'activity'; this.tabs.set('activity'); this.renderPane(); }, 'list')]
+        btn('Card history', 'soft', () => { this.filter = 'card'; this.go('history'); }, 'list')]
       : [cost != null ? btn(`${F.tier.rank ? 'Upgrade' : 'Get'} ${t.name} · ${usd(cost)}`, 'white', () => this.upgrade(id), 'arrowUpRight') : h('span', { class: 'fn-top' }, icon('check', 20), `Your ${F.tier.name} card already includes this`),
         btn('Back to my card', 'soft', () => this.setPreview(null), 'back')];
     clear(this.cinfo).append(
@@ -87,24 +220,9 @@ export default class FinanceApp extends App {
           h('h2', null, `${t.name}`), h('p', null, t.blurb)),
         h('div', { class: 'fn-ci-a' }, ...actions)));
   }
-
-  /* ---------------------------------------------------------------- funds */
-  renderFunds() {
-    const F = this.F, W = this.W, t = F.tier;
-    const crRate = CR_PER_USD * (1 + t.bonus);
-    clear(this.funds).append(
-      h('div', { class: 'fn-f-head' }, h('div', null, h('b', null, 'Funds'), h('span', null, 'USD · paid through Xsolla')), h('span', { class: 'fn-f-mark', html: MARK })),
-      h('div', { class: 'fn-f-big' }, money(F.funds)),
-      h('div', { class: 'fn-f-sub' }, `$1 = ${crRate.toLocaleString('en-US')} CR on your ${t.name} card${t.bonus ? ` (+${Math.round(t.bonus * 100)}% bonus)` : ''}`),
-      h('div', { class: 'fn-f-act' }, btn('Add funds', 'white', () => this.addFunds(), 'plus'), btn('Convert', 'soft', () => this.convert(), 'swapH')),
-      h('div', { class: 'fn-coins' }, ...CONVERT_TO.map((c) => h('button', { class: 'fn-coin', onClick: () => OS.launch('exchange', { coin: c }) },
-        h('span', { html: coinSvg(c, 30) }), h('div', null, h('b', null, fmtSmart(W.balance(c), c)), h('small', null, COIN[c].name))))));
-  }
-
-  /* ---------------------------------------------------------------- panes */
   renderPane() {
     const sc = this.pane.scrollTop;
-    clear(this.pane).append(this.tab === 'activity' ? this.paneActivity() : this.paneCards());
+    clear(this.pane).append(this.paneCards());
     this.pane.scrollTop = sc;
   }
   paneCards() {
@@ -127,14 +245,22 @@ export default class FinanceApp extends App {
       }));
   }
 
-  paneActivity() {
-    const A = this.F.activity;
-    if (!A.length) return h('div', { class: 'fn-empty' }, icon('wallet', 48), h('b', null, 'No activity yet'), h('span', null, 'Funds you add, cards you buy and conversions show up here.'));
-    const ic = { topup: 'plus', card: 'starFill', convert: 'swapH', reward: 'sparkle' };
-    return h('div', { class: 'fn-acts' }, ...A.map((a) => h('div', { class: `fn-act ${a.type}` },
-      h('span', { class: 'fn-act-ic' }, icon(ic[a.type] || 'wallet', 22)),
+  /* ================================================================ HISTORY */
+  actRow(a) {
+    return h('div', { class: `fn-act ${a.type}` },
+      h('span', { class: 'fn-act-ic' }, icon(ACT_IC[a.type] || 'wallet', 22)),
       h('div', null, h('b', null, a.title), h('span', null, `${a.sub || a.via || ''}${a.sub || a.via ? ' · ' : ''}${timeAgo(a.ts)}`)),
-      a.amount ? h('em', { class: a.amount > 0 ? 'pos' : '' }, `${a.amount > 0 ? '+' : '−'}${usd(Math.abs(a.amount))}`) : h('em', null, 'Free'))));
+      a.amount ? h('em', { class: a.amount > 0 ? 'pos' : '' }, `${a.amount > 0 ? '+' : '−'}${usd(Math.abs(a.amount))}`) : h('em', null, 'Free'));
+  }
+  pageHistory() {
+    const A = this.F.activity, list = A.filter((a) => this.filter === 'all' || a.type === this.filter);
+    const sum = (ty) => A.filter((a) => a.type === ty).reduce((s, a) => s + Math.abs(a.amount || 0), 0);
+    const stats = h('div', { class: 'fn-hstats' },
+      ...[['Added', sum('topup'), 'plus'], ['Converted', sum('convert'), 'swapH'], ['Spent on cards', sum('card'), 'starFill']].map(([k, v, ic]) => h('div', null, icon(ic, 22), h('small', null, k), h('b', null, usd(v)))));
+    const seg = segmented(FILTERS, this.filter, (v) => { this.filter = v; this.render(); }, 'fn-hfilter');
+    return h('div', { class: 'fn-hist' }, stats, seg,
+      list.length ? h('div', { class: 'fn-acts' }, ...list.map((a) => this.actRow(a)))
+        : h('div', { class: 'fn-empty' }, icon('wallet', 48), h('b', null, 'Nothing here yet'), h('span', null, 'Funds you add, cards you buy and conversions show up here.')));
   }
 
   /* ---------------------------------------------------------------- flows */
@@ -172,33 +298,7 @@ export default class FinanceApp extends App {
     OS.audio?.uiSound?.('unlock'); OS.ui.toast(`${usd(r)} added to your funds`);
   }
 
-  async convert() {
-    const F = this.F;
-    if (F.funds <= 0) { const v = await OS.ui.dialog({ title: 'No funds yet', message: 'Add funds first, then convert them into Credits, Epiccoin and other in-game currency.', actions: [{ label: 'Cancel', value: 0 }, { label: 'Add funds', value: 1, variant: 'filled' }] }); if (v) this.addFunds(); return; }
-    let amt = Math.min(F.funds, 500), coin = 'CR';
-    const r = await this.modal((close) => {
-      const inp = h('input', { class: 'fn-in', type: 'number', min: '0.01', step: '0.01', value: (amt / 100).toFixed(2), oninput: () => { amt = Math.max(0, Math.min(F.funds, Math.round(parseFloat(inp.value || '0') * 100))); sync(false); } });
-      const fr = [0.25, 0.5, 1].map((f) => h('button', { class: 'fn-pill', onClick: () => { amt = Math.max(1, Math.floor(F.funds * f)); inp.value = (amt / 100).toFixed(2); sync(); } }, f === 1 ? 'Max' : `${f * 100}%`));
-      const coins = CONVERT_TO.map((c) => h('button', { class: 'fn-cpick', onClick: () => { coin = c; sync(); } }, h('span', { html: coinSvg(c, 34) }), h('b', null, COIN[c].name), h('small', null, COIN[c].use)));
-      const out = h('div', { class: 'fn-quote' }), go = h('button', { class: 'btn btn-filled', onClick: () => close({ amt, coin }) }, 'Convert');
-      const sync = () => {
-        coins.forEach((b, i) => b.classList.toggle('on', CONVERT_TO[i] === coin));
-        const q = F.quote(amt, coin); go.disabled = !q.ok || !(q.receive > 0);
-        clear(out).append(h('span', { html: coinSvg(coin, 44) }), h('div', null, h('small', null, 'You receive'), h('b', null, `${fmtSmart(q.receive, coin)} ${coin}`),
-          h('span', null, q.bonusCoin ? `includes ${fmtSmart(q.bonusCoin, coin)} ${coin} ${F.tier.name} bonus (+${Math.round(F.tier.bonus * 100)}%)` : 'Titanium and higher cards add bonus currency')));
-      };
-      sync();
-      return h('div', null,
-        h('h2', { class: 'dlg-title' }, 'Convert funds'),
-        h('p', { class: 'dlg-msg' }, `Available ${usd(F.funds)} · conversions are one way, funds become in-game currency.`),
-        h('div', { class: 'fn-crow' }, h('span', { class: 'fn-cur' }, '$'), inp, ...fr),
-        h('div', { class: 'fn-cpicks' }, ...coins), out,
-        h('div', { class: 'dlg-actions' }, h('button', { class: 'btn btn-text', onClick: () => close(null) }, 'Cancel'), go));
-    });
-    if (!r) return;
-    const q = F.convert(r.amt, r.coin);
-    if (q) { OS.audio?.uiSound?.('unlock'); OS.ui.toast(`+${fmtSmart(q.receive, r.coin)} ${r.coin} added · ${usd(r.amt)} converted`); }
-  }
+  convert(coin) { this.openConvert(coin); }
 
   async upgrade(id) {
     const F = this.F, t = TIER[id], cost = F.upgradeCost(id);

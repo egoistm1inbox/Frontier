@@ -181,7 +181,19 @@ The real-money wallet, kept separate from Exchange (Exchange only trades in-game
 - **Prices and gates.** Edit them in `TIERS` and `GATES`.
 - **Content locks.** Marketplace locks magazines below Aurum, showing a banner and a "card needed" dialog that opens Wallet. `market.buy` enforces it as well.
 - **Entitlements.** The game reads them from `finance.entitlements()`, or the `finance:card` event (car, level and feature IDs).
-- **The app.** It is kept simple. The card stands straight on a lit pedestal; tap a card in the list to preview it there. The Funds panel has *Add funds*, *Convert* and your coin balances. There are two tabs: **Cards** (compare and upgrade) and **History** (top-ups, card purchases, conversions). Daily rewards and sneak peeks are still in `services/finance.js`, but the app doesn't show them.
+- **The app.** Three pages, switched at the top: **Funds**, **Card** and **History**.
+  - **Funds:** a big balance with *Add funds*, *Convert* and quick top-ups (+$5 to +$50). Below it are tiles for Credits, Epiccoin, Pigment and Voltcoin, each with its balance, rate and a *Convert* button. On the right are a small summary of your card (tap to open the Card page) and recent activity.
+  - **Convert:** opens as its own full-screen page (Back returns to Funds), with its own controls rather than a dialog:
+    - *From* (USD amount, with 10% / 25% / 50% / Max and a usage bar), a swap marker, and *To* (the coin you receive, with your balance before → after);
+    - a breakdown of rate, card bonus, funds after and total;
+    - a coin picker with per-$1 rates;
+    - the applied card shown on its own, with a link to the next card's bonus.
+
+    Intents: `OS.launch('finance', { view: 'convert', coin: 'EPC' })`.
+  - **Card:** the card stands straight on a lit pedestal next to the card list. Tap a card to preview it, then upgrade.
+  - **History:** totals (added, converted, spent on cards), filters (All, Top-ups, Conversions, Cards) and the full list.
+
+  Daily rewards and sneak peeks are still in `services/finance.js`, but the app doesn't show them.
 
 ## Energy — fuel type, fuel & charge (`src/apps/energy.js`, `src/services/energy.js`)
 
