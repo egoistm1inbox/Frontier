@@ -270,4 +270,14 @@ verify(encoder.resolveTouch(1000.0 / 1280.0, 260.0 / 720.0).command === HmiComma
 verify(encoder.resolveTouch(1000.0 / 1280.0, 616.0 / 720.0).command === HmiCommand.ThemeCycleDashWidgets,
     'dash pill must cycle widget layouts');
 
+// 17. Messages thread contracts.
+encoder.hitRegions.length = 0;
+encoder.encodeMessagesThreadPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.MessagingChatApp });
+verify(encoder.resolveTouch(279.0 / 1280.0, 360.0 / 720.0).command === HmiCommand.MessengerThreadScrollbarScrub,
+    'thread scrubber (279,360) must drag the list');
+verify(encoder.resolveTouch(150.0 / 1280.0, 616.0 / 720.0).command === HmiCommand.MessengerSendQuickMessage,
+    'quick send FAB (150,616) must send');
+verify(encoder.resolveTouch(1048.0 / 1280.0, 234.0 / 720.0).command === HmiCommand.MessengerToggleVoiceCall,
+    'voice button must toggle the call');
+
 console.log(`[PASS] WebGL2 HMI encoder: ${HmiPageId.Count} pages, ${Object.keys(HmiCommand).length} commands, C++ parity verified`);

@@ -1657,6 +1657,257 @@ export class CenterConsoleHmiEncoder
         }
     }
 
+    encodeMessagesThreadPage(buf, typeface, theme, reading, config)
+    {
+        const lightMode = config.messengerLightTheme;
+        const accent = GraphicalInterfaceWidgets.queryAmbientAccentTint(config.messengerAccentTintIndex);
+
+        const pageFill   = lightMode ? [0.945, 0.950, 0.960, 1.0] : [0.052, 0.055, 0.066, 1.0];
+        const panelFill  = lightMode ? [1.000, 1.000, 1.000, 0.98] : [0.075, 0.080, 0.096, 0.98];
+        const rowFill    = lightMode ? [0.925, 0.930, 0.945, 1.0] : [0.105, 0.112, 0.132, 1.0];
+        const inkPrimary = lightMode ? [0.09, 0.10, 0.13, 1.0] : [0.95, 0.96, 0.99, 1.0];
+        const inkMuted   = lightMode ? [0.44, 0.47, 0.54, 1.0] : [0.58, 0.61, 0.68, 1.0];
+
+        appendLocalPanel(buf, 640.0, 378.0, 1280.0, 684.0, 0.0, pageFill, pageFill, 0.0);
+
+        const selectedThread = Math.min(config.messengerSelectedThread ?? 0, 11);
+
+        // Window header with back navigation
+        GraphicalInterfaceWidgets.appendWindowHeader(
+            buf, this.hitRegions, typeface, theme, 1280.0,
+            kMessengerThreads[selectedThread].name, "4 members  |  encrypted simplex", false);
+
+        // ---------------- LEFT: thread list (x 14..286, y 132..588) ----------------
+        appendLocalPanel(buf, 150.0, 360.0, 272.0, 456.0, 20.0, panelFill, theme.borderHairline);
+
+        const threadViewTop    = 132.0;
+        const threadViewBottom = 588.0;
+        const threadRowStride  = 50.0;
+        const threadRowLead    = 158.0;
+        const threadScroll = Math.max(0.0, config.messengerThreadScrollPx ?? 0.0);
+        config.messengerThreadMaxScrollPx = Math.max(0.0, (threadRowLead + threadRowStride * 11.0) - threadViewBottom - 6.0);
+
+        const kThreadRings = [
+            [0.24, 0.86, 0.52, 1.0], [0.24, 0.57, 1.00, 1.0], [1.00, 0.82, 0.25, 1.0],
+            [0.55, 0.36, 0.93, 1.0], [0.18, 0.82, 0.98, 1.0], [1.00, 0.45, 0.30, 1.0],
+            [0.24, 0.57, 1.00, 1.0], [0.24, 0.86, 0.52, 1.0], [1.00, 0.82, 0.25, 1.0],
+            [0.94, 0.28, 0.78, 1.0], [0.55, 0.36, 0.93, 1.0], [0.18, 0.82, 0.98, 1.0],
+        ];
+
+        for (let thread = 0; thread < kMessengerThreads.length; ++thread)
+        {
+            const rowCy = threadRowLead + thread * threadRowStride - threadScroll;
+            if (rowCy < threadViewTop + 18.0 || rowCy > threadViewBottom - 18.0)
+            {
+                continue;
+            }
+            const active = (thread === selectedThread);
+            if (active)
+            {
+                appendLocalPanel(buf, 150.0, rowCy, 252.0, 46.0, 13.0, rowFill, accent);
+            }
+            GraphicalInterfaceWidgets.registerInteractiveZone(
+                this.hitRegions, HmiCommand.MessengerSelectThread0 + thread,
+                144.0, rowCy, 252.0, 48.0);
+            appendMessengerAvatarDisc(buf, 52.0, rowCy, 15.0, kThreadRings[thread], rowFill);
+            appendLocalText(buf, typeface, 78.0, rowCy - 8.0, 11.5, kMessengerThreads[thread].name,
+                inkPrimary, "left", 0.03);
+            appendLocalText(buf, typeface, 78.0, rowCy + 10.0, 9.0, kMessengerThreads[thread].preview,
+                inkMuted, "left", 0.02);
+            appendLocalText(buf, typeface, 272.0, rowCy - 8.0, 8.6, kMessengerThreads[thread].timeTag,
+                inkMuted, "right", 0.03);
+        }
+
+        // Thread scrollbar + list scroll zones (x = 279)
+        appendLocalPanel(buf, 279.0, 360.0, 6.0, 456.0, 3.0,
+            lightMode ? [0.85, 0.86, 0.89, 1.0] : [0.16, 0.17, 0.20, 1.0],
+            lightMode ? [0.85, 0.86, 0.89, 1.0] : [0.16, 0.17, 0.20, 1.0], 0.0);
+        const threadThumbFrac = Math.max(0.0, Math.min(1.0, threadScroll / Math.max(1.0, config.messengerThreadMaxScrollPx)));
+        appendLocalPanel(buf, 279.0, 160.0 + threadThumbFrac * 400.0, 6.0, 74.0, 3.0, accent, accent, 0.0);
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.MessengerThreadScrollbarScrub, 279.0, 360.0, 18.0, 456.0);
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.MessengerScrollThreadsUp, 279.0, 152.0, 18.0, 40.0);
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.MessengerScrollThreadsDown, 279.0, 572.0, 18.0, 40.0);
+
+        // ---------------- CENTER: conversation canvas (x 286..964, y 132..596) ----------------
+        appendLocalPanel(buf, 625.0, 364.0, 678.0, 464.0, 20.0, panelFill, theme.borderHairline);
+
+        const chatViewTop    = 132.0;
+        const chatViewBottom = 596.0;
+        const chatScroll = Math.max(0.0, config.messengerChatScrollPx ?? 0.0);
+        config.messengerChatMaxScrollPx = 360.0;
+
+        const kChatSeed = [
+            { outgoing: false, sender: "Mara",     text: "Suspension map uploaded - check damping" },
+            { outgoing: true,  sender: "You",      text: "Copy, reviewing the heave curve now" },
+            { outgoing: false, sender: "Mara",     text: "Bounce demo enabled on the bench" },
+            { outgoing: true,  sender: "You",      text: "Slammed to -45 mm, looks planted" },
+            { outgoing: false, sender: "Pit Wall", text: "Box call in 3 laps, fuel verified" },
+            { outgoing: true,  sender: "You",      text: "Understood, pushing on this stint" },
+        ];
+
+        let bubbleCy = 176.0 - chatScroll;
+        for (const line of kChatSeed)
+        {
+            const bubbleCx = line.outgoing ? 790.0 : 440.0;
+            const textWidth = line.text.length * 6.4 + 36.0;
+            const bubbleW = Math.max(190.0, textWidth);
+            if (bubbleCy > chatViewTop - 40.0 && bubbleCy < chatViewBottom + 40.0)
+            {
+                appendLocalPanel(
+                    buf, bubbleCx, bubbleCy, bubbleW, 54.0, 16.0,
+                    line.outgoing
+                        ? [accent[0] * 0.35, accent[1] * 0.35, accent[2] * 0.40, 0.96]
+                        : rowFill,
+                    line.outgoing ? accent : theme.borderHairline);
+                appendLocalText(buf, typeface, bubbleCx - bubbleW * 0.5 + 16.0, bubbleCy - 14.0, 9.4, line.sender,
+                    line.outgoing ? accent : inkMuted, "left", 0.06);
+                appendLocalText(buf, typeface, bubbleCx - bubbleW * 0.5 + 16.0, bubbleCy + 8.0, 11.0, line.text,
+                    inkPrimary, "left", 0.02);
+            }
+            bubbleCy += 66.0;
+        }
+
+        // Live outgoing messages appended by MessengerSendQuickMessage
+        const extraLines = config.messengerExtraMessages?.[selectedThread] ?? [];
+        for (const extra of extraLines)
+        {
+            const bubbleCx = 790.0;
+            const bubbleW = Math.max(190.0, extra.length * 6.4 + 36.0);
+            if (bubbleCy > chatViewTop - 40.0 && bubbleCy < chatViewBottom + 40.0)
+            {
+                appendLocalPanel(
+                    buf, bubbleCx, bubbleCy, bubbleW, 54.0, 16.0,
+                    [accent[0] * 0.35, accent[1] * 0.35, accent[2] * 0.40, 0.96], accent);
+                appendLocalText(buf, typeface, bubbleCx - bubbleW * 0.5 + 16.0, bubbleCy - 14.0, 9.4, "You",
+                    accent, "left", 0.06);
+                appendLocalText(buf, typeface, bubbleCx - bubbleW * 0.5 + 16.0, bubbleCy + 8.0, 11.0, extra,
+                    inkPrimary, "left", 0.02);
+            }
+            bubbleCy += 66.0;
+        }
+
+        // Chat scroll zones + scrollbar
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.MessengerScrollChatUp, 625.0, 152.0, 660.0, 40.0);
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.MessengerScrollChatDown, 625.0, 576.0, 660.0, 40.0);
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.MessengerChatScrollbarScrub, 952.0, 364.0, 16.0, 456.0);
+        appendLocalPanel(buf, 952.0, 364.0, 6.0, 456.0, 3.0,
+            lightMode ? [0.85, 0.86, 0.89, 1.0] : [0.16, 0.17, 0.20, 1.0],
+            lightMode ? [0.85, 0.86, 0.89, 1.0] : [0.16, 0.17, 0.20, 1.0], 0.0);
+        const chatThumbFrac = Math.max(0.0, Math.min(1.0, chatScroll / Math.max(1.0, config.messengerChatMaxScrollPx)));
+        appendLocalPanel(buf, 952.0, 168.0 + chatThumbFrac * 380.0, 6.0, 84.0, 3.0, accent, accent, 0.0);
+
+        // Quick reply chips along the conversation floor
+        const kQuickCx = [386.0, 634.0, 880.0];
+        const kQuickW = [150.0, 340.0, 150.0];
+        for (let quick = 0; quick < 3; ++quick)
+        {
+            GraphicalInterfaceWidgets.registerInteractiveZone(
+                this.hitRegions, HmiCommand.MessengerSendQuickMessage, kQuickCx[quick], 629.0, kQuickW[quick], 34.0);
+            appendLocalPanel(
+                buf, kQuickCx[quick], 629.0, kQuickW[quick], 34.0, 17.0,
+                lightMode ? [0.92, 0.93, 0.95, 1.0] : [0.115, 0.122, 0.145, 1.0],
+                theme.borderHairline);
+            appendLocalText(buf, typeface, kQuickCx[quick], 629.0, 10.0, kQuickReplyLines[quick],
+                inkPrimary, "center", 0.03);
+        }
+
+        // ---------------- RIGHT: call & media rail (x 964..1266) ----------------
+        appendLocalPanel(buf, 1115.0, 360.0, 302.0, 456.0, 20.0, panelFill, theme.borderHairline);
+
+        appendMessengerAvatarDisc(buf, 1115.0, 156.0, 30.0, accent, rowFill);
+        appendLocalText(buf, typeface, 1115.0, 208.0, 13.0, kMessengerThreads[selectedThread].name,
+            inkPrimary, "center", 0.04);
+
+        // Voice + video call buttons (voice zone pinned at 1048,234)
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.MessengerToggleVoiceCall, 1048.0, 234.0, 124.0, 32.0);
+        appendLocalPanel(buf, 1048.0, 234.0, 124.0, 32.0, 16.0,
+            config.messengerVoiceCallActive ? theme.positiveTint : rowFill,
+            config.messengerVoiceCallActive ? theme.positiveTint : theme.borderHairline);
+        appendLocalText(buf, typeface, 1048.0, 234.0, 10.5,
+            config.messengerVoiceCallActive ? "Voice LIVE" : "Voice",
+            config.messengerVoiceCallActive ? [0.03, 0.12, 0.07, 1.0] : inkPrimary,
+            "center", 0.05);
+
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.MessengerToggleVideoCall, 1182.0, 234.0, 124.0, 32.0);
+        appendLocalPanel(buf, 1182.0, 234.0, 124.0, 32.0, 16.0,
+            config.messengerVideoCallActive ? theme.accentPrimary : rowFill,
+            config.messengerVideoCallActive ? theme.accentPrimary : theme.borderHairline);
+        appendLocalText(buf, typeface, 1182.0, 234.0, 10.5,
+            config.messengerVideoCallActive ? "Video LIVE" : "Video",
+            config.messengerVideoCallActive ? [0.95, 0.98, 1.0, 1.0] : inkPrimary,
+            "center", 0.05);
+
+        // Live call timer
+        if (config.messengerVoiceCallActive || config.messengerVideoCallActive)
+        {
+            const callTimerSec = Math.max(0, Math.round(config.messengerCallTimerSec ?? 0));
+            const callTimer =
+                `Call  ${String(Math.floor(callTimerSec / 60)).padStart(2, "0")}:${String(callTimerSec % 60).padStart(2, "0")}`;
+            appendLocalText(buf, typeface, 1115.0, 276.0, 12.0, callTimer, theme.positiveTint, "center", 0.06);
+        }
+
+        // Accent tint strip (zone pinned at 1115,320)
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.MessengerCycleAccentTint, 1115.0, 320.0, 264.0, 34.0);
+        appendLocalPanel(buf, 1115.0, 320.0, 264.0, 34.0, 12.0, rowFill, theme.borderHairline);
+        for (let swatch = 0; swatch < 6; ++swatch)
+        {
+            const swatchCx = 1030.0 + swatch * 34.0;
+            const accentTint = GraphicalInterfaceWidgets.queryAmbientAccentTint(swatch);
+            appendSurfaceDisc(buf, swatchCx, 320.0, 10.0, accentTint);
+            if (config.messengerAccentTintIndex === swatch)
+            {
+                appendRingStroke(buf, swatchCx, 320.0, 15.0, 1.8, inkPrimary);
+            }
+        }
+
+        // Emoji row (zone pinned at 1115,356)
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.MessengerCycleEmojiSymbol, 1115.0, 356.0, 264.0, 34.0);
+        appendLocalPanel(buf, 1115.0, 356.0, 264.0, 34.0, 12.0, rowFill, theme.borderHairline);
+        const kEmojiRow = ["+1", "APX", "GG", "o7", "<3", "EZ"];
+        for (let emoji = 0; emoji < kEmojiRow.length; ++emoji)
+        {
+            appendLocalText(buf, typeface, 1030.0 + emoji * 34.0, 356.0, 9.4, kEmojiRow[emoji],
+                inkPrimary, "center", 0.02);
+        }
+
+        // Shared gallery grid + photo cycle
+        const kSharedPhotos = ["Touge", "Rim", "Cabin", "Sunset"];
+        for (let photo = 0; photo < 4; ++photo)
+        {
+            const tileCx = 1055.0 + (photo % 2) * 120.0;
+            const tileCy = 452.0 + Math.floor(photo / 2) * 96.0;
+            GaugeComponents.appendRoundedPanel(buf, {
+                centerX: tileCx, centerY: tileCy,
+                widthPx: 108.0, heightPx: 86.0, cornerRadiusPx: 12.0,
+                borderThicknessPx: 1.0, gradientMode: 1.0,
+                primaryColor: [0.16, 0.20, 0.32, 1.0],
+                secondaryColor: [0.34, 0.26, 0.48, 1.0],
+            });
+            appendLocalText(buf, typeface, tileCx, tileCy, 10.0, kSharedPhotos[photo],
+                [0.95, 0.96, 0.99, 0.95], "center", 0.06);
+        }
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.MessengerCyclePhotoOffset, 1115.0, 582.0, 110.0, 24.0);
+        appendLocalPanel(buf, 1115.0, 582.0, 110.0, 24.0, 12.0, rowFill, theme.borderHairline);
+        appendLocalText(buf, typeface, 1115.0, 582.0, 9.6, "Next photos", inkPrimary, "center", 0.05);
+
+        // ---------------- FLOOR: light-mode toggle + quick send FAB ----------------
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.MessengerToggleLightTheme, 58.0, 622.0, 86.0, 52.0);
+        appendLocalPanel(buf, 58.0, 622.0, 86.0, 52.0, 18.0,
+            lightMode ? [0.97, 0.97, 0.98, 1.0] : rowFill,
+            lightMode ? [0.80, 0.82, 0.86, 1.0] : theme.borderHairline);
+        appendLocalText(buf, typeface, 58.0, 622.0, 11.5, lightMode ? "Dark" : "Light",
+            lightMode ? [0.10, 0.11, 0.14, 1.0] : inkPrimary, "center", 0.06);
+
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.MessengerSendQuickMessage, 150.0, 616.0, 52.0, 52.0);
+        appendRingStroke(buf, 150.0, 616.0, 26.0, 2.5, accent);
+        appendSurfaceDisc(buf, 150.0, 616.0, 22.0, accent);
+        GaugeComponents.appendOrientedBar(buf, 150.0, 608.0, 150.0, 624.0, 3.0, [0.98, 0.99, 1.0, 1.0], 1.5);
+        GaugeComponents.appendOrientedBar(buf, 142.0, 616.0, 158.0, 616.0, 3.0, [0.98, 0.99, 1.0, 1.0], 1.5);
+
+        // Unread counter chip on the active thread rail
+        appendSurfaceDisc(buf, 268.0, 148.0, 8.0, theme.criticalTint);
+    }
+
     encodeEnergyPowertrainPage(buf, typeface, theme, reading, config)
     {
         GraphicalInterfaceWidgets.appendWindowHeader(
