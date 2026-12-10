@@ -222,13 +222,34 @@ export const GraphicalInterfaceWidgets = {
         });
     },
 
-    appendCommandCapsule(buf, hitRegions, typeface, command, desc)
+    appendCommandCapsule(buf, hitRegions, typeface, command, desc, theme = null)
     {
         this.registerInteractiveZone(hitRegions, command, desc.centerX, desc.centerY, desc.widthPx, desc.heightPx);
         const hoverLift = desc.hoveredFocus ? 0.035 : 0.0;
         let fillTop, fillBot, textCol, borderPx = 1.0;
+        let borderColor = null;
 
-        if (desc.filledPrimary)
+        if (theme && desc.visualStyle === "contrast")
+        {
+            fillTop  = theme.contrastFill;
+            fillBot  = theme.contrastFill;
+            textCol  = theme.contrastInk;
+        }
+        else if (theme && desc.visualStyle === "accent")
+        {
+            const at = desc.accentTint ?? [0.24, 0.57, 1.0, 1.0];
+            fillTop  = [at[0], at[1], at[2], 0.18];
+            fillBot  = [at[0], at[1], at[2], 0.55];
+            borderPx = 1.1;
+            textCol  = theme.lightAppearance ? at : [0.56, 0.76, 1.0, 1.0];
+        }
+        else if (theme && desc.visualStyle === "outline")
+        {
+            fillTop  = [theme.surfacePrimary[0], theme.surfacePrimary[1], theme.surfacePrimary[2], 0.45];
+            fillBot  = theme.borderHairline;
+            textCol  = theme.textSecondary;
+        }
+        else if (desc.filledPrimary)
         {
             // Clean monochrome active pill (#24262A) with bright crisp text — matches reference top pill nav
             fillTop  = [0.155 + hoverLift, 0.162 + hoverLift, 0.175 + hoverLift, 1.0];
@@ -243,9 +264,24 @@ export const GraphicalInterfaceWidgets = {
         }
         else
         {
-            fillTop  = [0.095 + hoverLift, 0.099 + hoverLift, 0.108 + hoverLift, 0.96];
-            fillBot  = [1.0, 1.0, 1.0, desc.hoveredFocus ? 0.14 : 0.055];
-            textCol  = [0.76, 0.78, 0.82, 0.95];
+            if (theme)
+            {
+                fillTop  = desc.hoveredFocus ? theme.surfaceSubtle : theme.surfaceElevated;
+                fillBot  = theme.borderHairline;
+                textCol  = theme.textPrimary;
+            }
+            else
+            {
+                fillTop  = [0.095 + hoverLift, 0.099 + hoverLift, 0.108 + hoverLift, 0.96];
+                fillBot  = [1.0, 1.0, 1.0, desc.hoveredFocus ? 0.14 : 0.055];
+                textCol  = [0.76, 0.78, 0.82, 0.95];
+            }
+        }
+
+        if (theme && desc.hoveredFocus && desc.visualStyle !== "accent")
+        {
+            borderPx   = 1.2;
+            borderColor = theme.accentPrimary;
         }
 
         GaugeComponents.appendRoundedPanel(buf, {
@@ -253,7 +289,7 @@ export const GraphicalInterfaceWidgets = {
             widthPx: desc.widthPx, heightPx: desc.heightPx,
             cornerRadiusPx: 0.5 * desc.heightPx,
             borderThicknessPx: borderPx,
-            gradientMode: 0.0, primaryColor: fillTop, secondaryColor: fillBot,
+            gradientMode: 0.0, primaryColor: fillTop, secondaryColor: borderColor ?? fillBot,
         });
 
         if (desc.labelText)

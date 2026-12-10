@@ -366,6 +366,19 @@ export class CenterConsoleHmiEncoder
         if (config.vehicleStudioYawRad === undefined)        config.vehicleStudioYawRad = 0.0;
         if (config.vehicleStudioPitchRad === undefined)      config.vehicleStudioPitchRad = 0.0;
 
+        if (config.frontierThemeMode === undefined)          config.frontierThemeMode = 0;       // [0=Graphite, 1=Black OLED, 2=Light Day]
+        if (config.controlShadeVisible === undefined)        config.controlShadeVisible = false; // Pull-down full-screen Control Centre
+        if (config.lockOverlayEngaged === undefined)         config.lockOverlayEngaged = false;  // FrontierOS Lock Screen overlay
+        if (config.welcomeBannerVisible === undefined)       config.welcomeBannerVisible = true; // Top heads-up notification banner
+        if (config.nightAmberTintActive === undefined)       config.nightAmberTintActive = false;// Warm night glare reduction
+        if (config.ecoPowerModeActive === undefined)         config.ecoPowerModeActive = false;  // Reduced background power mode
+        if (config.carHomeWallpaperActive === undefined)     config.carHomeWallpaperActive = false; // 3D ControlVehicle behind Home clock
+        if (config.cloudSyncEnabled === undefined)           config.cloudSyncEnabled = true;     // Cloud profile sync enabled
+        if (config.doNotDisturbActive === undefined)         config.doNotDisturbActive = false;  // Silences heads-up notifications
+        if (config.pushToTalkTransmitting === undefined)     config.pushToTalkTransmitting = false; // Live Team Radio transmit active
+        if (config.masterVolumePercent === undefined)        config.masterVolumePercent = 70;    // [0..100] NavBar right volume readout
+        if (config.screenBrightnessPercent === undefined)    config.screenBrightnessPercent = 100; // [30..100] Display backlight percent
+
         if (config.customizerSection === undefined)          config.customizerSection = 0; // 0=Lights, 1=Suspension, 2=Seating
         if (config.headlampMode === undefined)               config.headlampMode = 2;      // 0=Off, 1=Low, 2=Matrix, 3=Laser
         if (config.daytimeSignatureAmber === undefined)      config.daytimeSignatureAmber = false;
@@ -1147,11 +1160,11 @@ export class CenterConsoleHmiEncoder
             case HmiCommand.SelectHeadlampLow:          config.headlampMode = 1; break;
             case HmiCommand.SelectHeadlampMatrix:       config.headlampMode = 2; break;
             case HmiCommand.SelectHeadlampLaser:        config.headlampMode = 3; break;
-            case HmiCommand.ToggleDaytimeSignature:     config.daytimeSignatureAmber    = !config.daytimeSignatureAmber; break;
-            case HmiCommand.ToggleWelcomeCarpet:        config.welcomeLightCarpetActive = !config.welcomeLightCarpetActive; break;
-            case HmiCommand.SelectAmbientSwatch0:       config.cabinAmbientColorIndex = 0; break;
-            case HmiCommand.SelectAmbientSwatch1:       config.cabinAmbientColorIndex = 1; break;
-            case HmiCommand.SelectAmbientSwatch2:       config.cabinAmbientColorIndex = 2; break;
+            case HmiCommand.ToggleDaytimeSignature:     config.daytimeSignatureAmber    = !config.daytimeSignatureAmber; config.nightAmberTintActive = config.daytimeSignatureAmber; break;
+            case HmiCommand.ToggleWelcomeCarpet:        config.welcomeLightCarpetActive = !config.welcomeLightCarpetActive; config.carHomeWallpaperActive = config.welcomeLightCarpetActive; break;
+            case HmiCommand.SelectAmbientSwatch0:       config.cabinAmbientColorIndex = 0; config.frontierThemeMode = 0; break; // dual-purpose: swatches 0/1/2 also drive the Settings theme selector
+            case HmiCommand.SelectAmbientSwatch1:       config.cabinAmbientColorIndex = 1; config.frontierThemeMode = 1; break; // dual-purpose: swatches 0/1/2 also drive the Settings theme selector
+            case HmiCommand.SelectAmbientSwatch2:       config.cabinAmbientColorIndex = 2; config.frontierThemeMode = 2; break; // dual-purpose: swatches 0/1/2 also drive the Settings theme selector
             case HmiCommand.SelectAmbientSwatch3:       config.cabinAmbientColorIndex = 3; break;
             case HmiCommand.SelectAmbientSwatch4:       config.cabinAmbientColorIndex = 4; break;
 
@@ -1560,8 +1573,184 @@ export class CenterConsoleHmiEncoder
             case HmiCommand.MessengerCyclePhotoOffset:
                 config.messengerPhotoPageOffset = ((config.messengerPhotoPageOffset ?? 0) + 1) % 3;
                 break;
+            case HmiCommand.ToggleControlShade:
+                config.controlShadeVisible = !config.controlShadeVisible;
+                break;
+            case HmiCommand.EngageLockScreen:
+                config.lockOverlayEngaged = true;
+                break;
+            case HmiCommand.DismissLockScreen:
+                config.lockOverlayEngaged = false;
+                break;
+            case HmiCommand.DismissHeadsUpBanner:
+            case HmiCommand.ClearNotificationList:
+                config.welcomeBannerVisible = false;
+                break;
+            case HmiCommand.StepVolumeDown:
+                config.masterVolumePercent = Math.max(0, config.masterVolumePercent - 5);
+                break;
+            case HmiCommand.StepVolumeUp:
+                config.masterVolumePercent = Math.min(100, config.masterVolumePercent + 5);
+                break;
+            case HmiCommand.TogglePushToTalk:
+                // Dual-purpose: dock/shade PTT opens Team Radio when not already on it
+                if (!config.pushToTalkTransmitting)
+                {
+                    config.pushToTalkTransmitting = true;
+                    if (config.activePage !== HmiPageId.MediaAcoustics)
+                    {
+                        navigateToPage(config, HmiPageId.MediaAcoustics);
+                    }
+                }
+                else
+                {
+                    config.pushToTalkTransmitting = false;
+                }
+                break;
+            case HmiCommand.LaunchCockpitClusterApp:
+                navigateToPage(config, HmiPageId.CockpitClusterApp);
+                break;
+            case HmiCommand.LaunchEnergyPowertrainApp:
+                navigateToPage(config, HmiPageId.EnergyPowertrainApp);
+                break;
+            case HmiCommand.LaunchWalletFinanceApp:
+                navigateToPage(config, HmiPageId.WalletFinanceApp);
+                break;
             default: break;
         }
+    }
+
+    encodeControlShadeOverlay(buf, typeface, theme, reading, config)
+    {
+        const accent = GraphicalInterfaceWidgets.queryAmbientAccentTint(config.cabinAmbientColorIndex);
+
+        // Full-surface dismiss layer (registered first so every panel control wins the reverse scan)
+        GraphicalInterfaceWidgets.registerInteractiveZone(
+            this.hitRegions, HmiCommand.ToggleControlShade, 640.0, 360.0, 1280.0, 720.0);
+        appendLocalPanel(buf, 640.0, 360.0, 1280.0, 720.0, 0.0, [0.0, 0.0, 0.0, 0.55], [0.0, 0.0, 0.0, 0.0], 0.0);
+
+        appendLocalPanel(
+            buf, 640.0, 300.0, 1160.0, 470.0, 34.0,
+            theme.lightAppearance ? [0.97, 0.975, 0.985, 0.985] : [0.075, 0.080, 0.095, 0.985],
+            theme.borderHairline);
+
+        appendLocalText(buf, typeface, 100.0, 108.0, 17.0, "Control Centre", theme.textPrimary, "left", 0.08);
+        appendLocalText(buf, typeface, 100.0, 134.0, 10.0, "Graphite 3.7.2  |  Live vehicle link", theme.textMuted, "left", 0.04);
+
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.ToggleControlShade, {
+                centerX: 1120.0, centerY: 114.0, widthPx: 120.0, heightPx: 36.0,
+                labelText: "Close", visualStyle: "outline",
+                hoveredFocus: config.hoveredCommand === HmiCommand.ToggleControlShade,
+            }, theme);
+
+        const kShadeToggles = [
+            { cx: 240.0,  cy: 196.0, title: "Night Amber",    detail: "Glare reduction", command: HmiCommand.ToggleDaytimeSignature, engaged: config.nightAmberTintActive },
+            { cx: 520.0,  cy: 196.0, title: "Windshield HUD", detail: "Speed projected", command: HmiCommand.ToggleWindshieldHud,     engaged: config.windshieldHudEnabled },
+            { cx: 800.0,  cy: 196.0, title: "Media Mute",     detail: "All outputs",     command: HmiCommand.ToggleMediaMute,         engaged: config.mediaMuted },
+            { cx: 1080.0, cy: 196.0, title: "Shuffle",        detail: "Queue order",     command: HmiCommand.ToggleMediaShuffle,      engaged: config.mediaShuffleEnabled },
+            { cx: 240.0,  cy: 272.0, title: "Repeat",         detail: "Loop current",    command: HmiCommand.ToggleMediaRepeat,       engaged: config.mediaRepeatEnabled },
+            { cx: 520.0,  cy: 272.0, title: "Welcome Carpet", detail: "Arrival glow",    command: HmiCommand.ToggleWelcomeCarpet,     engaged: config.welcomeLightCarpetActive },
+            { cx: 800.0,  cy: 272.0, title: "Seat Heat L",    detail: "Level cycle",     command: HmiCommand.ToggleSeatHeatLeft,      engaged: config.driverSeatHeatLevel > 0 },
+            { cx: 1080.0, cy: 272.0, title: "Seat Heat R",    detail: "Level cycle",     command: HmiCommand.ToggleSeatHeatRight,     engaged: config.passengerSeatHeatLevel > 0 },
+        ];
+        for (const toggle of kShadeToggles)
+        {
+            appendLocalSettingRow(
+                buf, this.hitRegions, typeface, theme,
+                toggle.cx, toggle.cy, 260.0,
+                toggle.title, toggle.detail, toggle.command,
+                toggle.engaged, true, toggle.command, accent);
+        }
+
+        // Theme quick picker: Graphite / Black OLED / Light Day
+        appendLocalText(buf, typeface, 100.0, 336.0, 11.0, "Theme", theme.textSecondary, "left", 0.08);
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 400.0, 336.0, 520.0, 32.0,
+            [
+                { labelText: "Graphite", command: HmiCommand.SelectAmbientSwatch0 },
+                { labelText: "Black",    command: HmiCommand.SelectAmbientSwatch1 },
+                { labelText: "Light",    command: HmiCommand.SelectAmbientSwatch2 },
+            ],
+            Math.min(config.frontierThemeMode, 2), config.hoveredCommand);
+
+        // Ambient accent swatch row (5 tint presets)
+        appendLocalText(buf, typeface, 716.0, 336.0, 11.0, "Ambient", theme.textSecondary, "left", 0.08);
+        for (let swatch = 0; swatch < 5; ++swatch)
+        {
+            const swatchCx = 830.0 + swatch * 58.0;
+            const swatchCommand = HmiCommand.SelectAmbientSwatch0 + swatch;
+            GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, swatchCommand, swatchCx, 336.0, 52.0, 52.0);
+            const accentTint = GraphicalInterfaceWidgets.queryAmbientAccentTint(swatch);
+            appendSurfaceDisc(buf, swatchCx, 336.0, 15.0, accentTint);
+            if (config.cabinAmbientColorIndex === swatch)
+            {
+                appendRingStroke(buf, swatchCx, 336.0, 21.0, 2.0, theme.textPrimary);
+            }
+        }
+
+        // Master volume slider
+        appendLocalText(buf, typeface, 100.0, 406.0, 11.0, "Master Volume", theme.textSecondary, "left", 0.08);
+        GraphicalInterfaceWidgets.appendLabeledSlider(
+            buf, this.hitRegions, typeface, theme,
+            HmiCommand.StepVolumeDown, HmiCommand.StepVolumeUp,
+            100.0, 436.0, 640.0, `${config.masterVolumePercent}`, "%",
+            config.masterVolumePercent / 100.0, accent);
+
+        // Screen brightness readout (visual only, no step commands in the router)
+        appendLocalText(buf, typeface, 800.0, 406.0, 11.0, "Screen Brightness", theme.textSecondary, "left", 0.08);
+        GraphicalInterfaceWidgets.appendLabeledSlider(
+            buf, null, typeface, theme,
+            HmiCommand.None, HmiCommand.None,
+            800.0, 436.0, 380.0, `${config.screenBrightnessPercent} %`, "",
+            config.screenBrightnessPercent / 100.0, theme.textPrimary);
+
+        // Bottom row: lock, clear notifications, push-to-talk
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.EngageLockScreen, {
+                centerX: 240.0, centerY: 500.0, widthPx: 220.0, heightPx: 44.0,
+                labelText: "Lock Screen",
+            }, theme);
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.ClearNotificationList, {
+                centerX: 520.0, centerY: 500.0, widthPx: 280.0, heightPx: 44.0,
+                labelText: "Clear Notifications",
+            }, theme);
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.TogglePushToTalk, {
+                centerX: 860.0, centerY: 500.0, widthPx: 240.0, heightPx: 44.0,
+                labelText: config.pushToTalkTransmitting ? "Transmitting..." : "Push To Talk",
+                visualStyle: config.pushToTalkTransmitting ? "accent" : null,
+                accentTint: theme.positiveTint,
+            }, theme);
+
+        appendLocalText(
+            buf, typeface, 640.0, 545.0, 9.6,
+            "Tap the dimmed surface or Close to dismiss", theme.textMuted, "center", 0.04);
+    }
+
+    encodeLockScreenOverlay(buf, typeface, theme, reading, config)
+    {
+        GraphicalInterfaceWidgets.registerInteractiveZone(
+            this.hitRegions, HmiCommand.DismissLockScreen, 640.0, 360.0, 1280.0, 720.0);
+        appendLocalPanel(buf, 640.0, 360.0, 1280.0, 720.0, 0.0, [0.012, 0.013, 0.017, 0.985], [0.0, 0.0, 0.0, 0.0], 0.0);
+
+        appendLocalText(buf, typeface, 640.0, 240.0, 96.0, "10:24", [0.97, 0.98, 1.00, 1.0], "center", 0.02);
+        appendLocalText(buf, typeface, 640.0, 320.0, 16.0, "Monday, November 30", [0.78, 0.81, 0.87, 0.95], "center", 0.10);
+
+        const lockTelemetry =
+            `Range ${Math.round(reading.estimatedRangeKm ?? 0)} km  |  Cabin ${(config.driverCabinCelsius ?? 20.5).toFixed(1)} C  |  Parked lock armed`;
+        appendLocalText(buf, typeface, 640.0, 366.0, 11.0, lockTelemetry, [0.55, 0.58, 0.65, 0.90], "center", 0.04);
+
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.DismissLockScreen, {
+                centerX: 640.0, centerY: 470.0, widthPx: 240.0, heightPx: 48.0,
+                labelText: "Unlock", visualStyle: "contrast",
+            }, theme);
+
+        appendLocalText(
+            buf, typeface, 640.0, 540.0, 10.5, "Tap anywhere to unlock",
+            [0.52, 0.55, 0.62, 0.85], "center", 0.08);
     }
 
     encodeSurface(buf, typeface, reading, config)

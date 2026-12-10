@@ -116,4 +116,40 @@ GraphicalInterfaceWidgets.appendHeadsUpBanner(
     'Night amber tint and new launcher applied', HmiCommand.DismissHeadsUpBanner);
 verify(buffer.count > beforeIcons, 'circular icons / heads-up banner produced zero primitives');
 
+// 8. Overlay encoders render and the overlay touch vocabulary mutates configuration.
+const themeDark = queryThemeScheme(0, false);
+const overlayCfg = { activePage: HmiPageId.AppLauncherHome };
+const beforeOverlays = buffer.count;
+encoder.encodeControlShadeOverlay(buffer, typeface, themeDark, reading, overlayCfg);
+encoder.encodeLockScreenOverlay(buffer, typeface, themeDark, reading, overlayCfg);
+verify(buffer.count > beforeOverlays, 'overlay encoders produced zero primitives');
+
+const shadeCfg = { activePage: HmiPageId.AppLauncherHome };
+CenterConsoleHmiEncoder.applyTouchResult(HmiCommand.ToggleControlShade, shadeCfg);
+verify(shadeCfg.controlShadeVisible === true, 'ToggleControlShade must raise the shade');
+CenterConsoleHmiEncoder.applyTouchResult(HmiCommand.ToggleControlShade, shadeCfg);
+verify(shadeCfg.controlShadeVisible === false, 'ToggleControlShade must lower the shade');
+CenterConsoleHmiEncoder.applyTouchResult(HmiCommand.StepVolumeUp, shadeCfg);
+verify(shadeCfg.masterVolumePercent === 75, 'StepVolumeUp must add 5 percent');
+CenterConsoleHmiEncoder.applyTouchResult(HmiCommand.StepVolumeDown, shadeCfg);
+CenterConsoleHmiEncoder.applyTouchResult(HmiCommand.StepVolumeDown, shadeCfg);
+verify(shadeCfg.masterVolumePercent === 65, 'StepVolumeDown must subtract 5 percent');
+CenterConsoleHmiEncoder.applyTouchResult(HmiCommand.SelectAmbientSwatch2, shadeCfg);
+verify(shadeCfg.frontierThemeMode === 2 && shadeCfg.cabinAmbientColorIndex === 2,
+    'swatch 2 must drive theme mode + ambient index');
+CenterConsoleHmiEncoder.applyTouchResult(HmiCommand.ToggleDaytimeSignature, shadeCfg);
+verify(shadeCfg.nightAmberTintActive === shadeCfg.daytimeSignatureAmber,
+    'daytime signature must mirror into night amber tint');
+CenterConsoleHmiEncoder.applyTouchResult(HmiCommand.LaunchCockpitClusterApp, shadeCfg);
+verify(shadeCfg.activePage === HmiPageId.CockpitClusterApp, 'cockpit launch must switch page');
+CenterConsoleHmiEncoder.applyTouchResult(HmiCommand.TogglePushToTalk, shadeCfg);
+verify(shadeCfg.pushToTalkTransmitting === true && shadeCfg.activePage === HmiPageId.MediaAcoustics,
+    'PTT must transmit and open Team Radio');
+CenterConsoleHmiEncoder.applyTouchResult(HmiCommand.EngageLockScreen, shadeCfg);
+verify(shadeCfg.lockOverlayEngaged === true, 'EngageLockScreen must lock');
+CenterConsoleHmiEncoder.applyTouchResult(HmiCommand.DismissLockScreen, shadeCfg);
+verify(shadeCfg.lockOverlayEngaged === false, 'DismissLockScreen must unlock');
+CenterConsoleHmiEncoder.applyTouchResult(HmiCommand.DismissHeadsUpBanner, shadeCfg);
+verify(shadeCfg.welcomeBannerVisible === false, 'banner dismissal must hide the banner');
+
 console.log(`[PASS] WebGL2 HMI encoder: ${HmiPageId.Count} pages, ${Object.keys(HmiCommand).length} commands, C++ parity verified`);
