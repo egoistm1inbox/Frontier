@@ -387,6 +387,14 @@ export class CenterConsoleHmiEncoder
         if (config.lightingZoneEnableMask === undefined)     config.lightingZoneEnableMask = 0x47; // 4 of 7 zones active by default
         if (config.lightingSceneIndex === undefined)         config.lightingSceneIndex = 0;     // [0=Night drive..5=Welcome]
         if (config.lightingColorKelvin === undefined)        config.lightingColorKelvin = 5600; // [3000..7500 K]
+        if (config.vehicleCameraAnglePreset === undefined)   config.vehicleCameraAnglePreset = 0; // [0=3/4, 1=Side, 2=Front, 3=Rear, 4=Top]
+        if (config.paintSkinIndex === undefined)             config.paintSkinIndex = 6;      // [0=Mirage..6=Glacier]
+        if (config.paintZoneIndex === undefined)             config.paintZoneIndex = 0;     // [0=Body, 1=Roof, 2=Aero, 3=Rims, 4=Calipers, 5=Tint]
+        if (config.paintSwatchIndex === undefined)           config.paintSwatchIndex = 0;   // [0..9] Active swatch circle
+        if (config.paintNightPreviewActive === undefined)    config.paintNightPreviewActive = false; // Composite vs Night backdrop in Paint
+        if (config.paintBodyRed === undefined)               config.paintBodyRed = 0.847;   // [#D8DDE3 Glacier default]
+        if (config.paintBodyGreen === undefined)             config.paintBodyGreen = 0.867;
+        if (config.paintBodyBlue === undefined)              config.paintBodyBlue = 0.890;
 
         if (config.customizerSection === undefined)          config.customizerSection = 0; // 0=Lights, 1=Suspension, 2=Seating
         if (config.headlampMode === undefined)               config.headlampMode = 2;      // 0=Off, 1=Low, 2=Matrix, 3=Laser
@@ -1631,6 +1639,217 @@ export class CenterConsoleHmiEncoder
                 break;
             default: break;
         }
+    }
+
+    encodePaintBenchPage(buf, typeface, theme, reading, config)
+    {
+        GraphicalInterfaceWidgets.appendWindowHeader(
+            buf, this.hitRegions, typeface, theme, 1280.0, "Paint v2.3.0", "Skin library  |  8 zones  |  live turntable", false);
+
+        GaugeComponents.appendStudioMeshViewport(buf, 560.0, 330.0, 760.0, 380.0, 24.0, false, 0.35);
+
+        // Skin library column
+        appendLocalText(buf, typeface, 60.0, 130.0, 12.0, "Skin Library", theme.textPrimary, "left", 0.08);
+        const kSkinNames = ["Mirage", "Aurora", "Volcanic", "Midnight", "Verdant", "Solar", "Glacier"];
+        const kSkinCommands = [
+            HmiCommand.SelectPaintSkin0, HmiCommand.SelectPaintSkin1, HmiCommand.SelectPaintSkin2,
+            HmiCommand.SelectPaintSkin3, HmiCommand.SelectPaintSkin4, HmiCommand.SelectPaintSkin5,
+            HmiCommand.SelectPaintSkin6,
+        ];
+        for (let skin = 0; skin < kSkinNames.length; ++skin)
+        {
+            const rowCy = 168.0 + skin * 52.0;
+            const active = (config.paintSkinIndex === skin);
+            appendLocalPanel(
+                buf, 165.0, rowCy, 210.0, 44.0, 12.0,
+                active ? [0.195, 0.205, 0.235, 1.0]
+                       : (theme.lightAppearance ? [0.96, 0.965, 0.975, 1.0] : [0.085, 0.090, 0.105, 1.0]),
+                active ? theme.accentPrimary : theme.borderHairline);
+            GraphicalInterfaceWidgets.registerInteractiveZone(
+                this.hitRegions, kSkinCommands[skin], 165.0, rowCy, 210.0, 48.0);
+            appendLocalText(
+                buf, typeface, 165.0, rowCy, 11.5, kSkinNames[skin],
+                active ? theme.textPrimary : theme.textSecondary, "center", 0.06);
+        }
+
+        // Night preview + camera presets
+        appendLocalText(buf, typeface, 1000.0, 130.0, 12.0, "Studio View", theme.textPrimary, "left", 0.08);
+        GraphicalInterfaceWidgets.appendSwitchControl(
+            buf, this.hitRegions, theme, HmiCommand.TogglePaintNightPreview, 1180.0, 158.0,
+            config.paintNightPreviewActive, config.hoveredCommand === HmiCommand.TogglePaintNightPreview);
+        appendLocalText(buf, typeface, 1000.0, 158.0, 11.0, "Night Preview", theme.textSecondary, "left", 0.04);
+
+        const kCameraOptions = [
+            { labelText: "3/4",   command: HmiCommand.SelectCameraPreset0 },
+            { labelText: "Side",  command: HmiCommand.SelectCameraPreset1 },
+            { labelText: "Front", command: HmiCommand.SelectCameraPreset2 },
+            { labelText: "Rear",  command: HmiCommand.SelectCameraPreset3 },
+            { labelText: "Top",   command: HmiCommand.SelectCameraPreset4 },
+        ];
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 1105.0, 200.0, 290.0, 30.0,
+            kCameraOptions, Math.min(config.vehicleCameraAnglePreset, 4), config.hoveredCommand);
+
+        // Zone chips + swatch wheel
+        appendLocalText(buf, typeface, 60.0, 540.0, 12.0, "Zone", theme.textPrimary, "left", 0.08);
+        const kZoneOptions = [
+            { labelText: "Body",     command: HmiCommand.SelectPaintZone0 },
+            { labelText: "Roof",     command: HmiCommand.SelectPaintZone1 },
+            { labelText: "Aero",     command: HmiCommand.SelectPaintZone2 },
+            { labelText: "Rims",     command: HmiCommand.SelectPaintZone3 },
+            { labelText: "Calipers", command: HmiCommand.SelectPaintZone4 },
+            { labelText: "Tint",     command: HmiCommand.SelectPaintZone5 },
+        ];
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 385.0, 540.0, 560.0, 32.0,
+            kZoneOptions, Math.min(config.paintZoneIndex, 5), config.hoveredCommand);
+
+        appendLocalText(buf, typeface, 60.0, 616.0, 12.0, "Swatches", theme.textPrimary, "left", 0.08);
+        const kPaintSwatches = [
+            [0.847, 0.867, 0.890, 1.0], // 0  Glacier White
+            [0.106, 0.114, 0.129, 1.0], // 1  Obsidian
+            [0.243, 0.569, 1.000, 1.0], // 2  Cobalt
+            [0.239, 0.863, 0.518, 1.0], // 3  Emerald
+            [1.000, 0.824, 0.247, 1.0], // 4  Solar Amber
+            [1.000, 0.231, 0.306, 1.0], // 5  Crimson
+            [0.612, 0.361, 0.925, 1.0], // 6  Ultraviolet
+            [0.055, 0.651, 0.910, 1.0], // 7  Electric Cyan
+            [0.549, 0.361, 0.220, 1.0], // 8  Bronze Spice
+            [0.557, 0.576, 0.604, 1.0], // 9  Titanium
+        ];
+        for (let swatch = 0; swatch < kPaintSwatches.length; ++swatch)
+        {
+            const swatchCx = 240.0 + swatch * 54.0;
+            const swatchCommand = HmiCommand.SelectPaintSwatch0 + swatch;
+            GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, swatchCommand, swatchCx, 616.0, 50.0, 50.0);
+            appendSurfaceDisc(buf, swatchCx, 616.0, 16.0, kPaintSwatches[swatch]);
+            if (config.paintSwatchIndex === swatch)
+            {
+                appendRingStroke(buf, swatchCx, 616.0, 22.0, 2.2, theme.textPrimary);
+            }
+        }
+
+        // Live body color readout + apply
+        const toHex2 = v => Math.round(Math.max(0, Math.min(1, v)) * 255.0).toString(16).padStart(2, "0").toUpperCase();
+        const swatchReadout =
+            `Body #${toHex2(config.paintBodyRed)}${toHex2(config.paintBodyGreen)}${toHex2(config.paintBodyBlue)}`;
+        appendLocalText(buf, typeface, 830.0, 616.0, 11.0, swatchReadout, theme.textSecondary, "left", 0.04);
+
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.ApplyPaintConfiguration, {
+                centerX: 1150.0, centerY: 616.0, widthPx: 200.0, heightPx: 44.0,
+                labelText: "Apply Paint", visualStyle: "contrast",
+            }, theme);
+    }
+
+    encodeTelemetryDashboardPage(buf, typeface, theme, reading, config)
+    {
+        GraphicalInterfaceWidgets.appendWindowHeader(
+            buf, this.hitRegions, typeface, theme, 1280.0, "Telemetry v2.0.4", "4-corner PSI  |  G-force  |  inclinometer", false);
+
+        const kCameraOptions = [
+            { labelText: "3/4",   command: HmiCommand.SelectCameraPreset0 },
+            { labelText: "Side",  command: HmiCommand.SelectCameraPreset1 },
+            { labelText: "Front", command: HmiCommand.SelectCameraPreset2 },
+            { labelText: "Rear",  command: HmiCommand.SelectCameraPreset3 },
+            { labelText: "Top",   command: HmiCommand.SelectCameraPreset4 },
+        ];
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 640.0, 122.0, 560.0, 32.0,
+            kCameraOptions, Math.min(config.vehicleCameraAnglePreset, 4), config.hoveredCommand);
+
+        GaugeComponents.appendStudioMeshViewport(buf, 500.0, 350.0, 520.0, 340.0, 24.0, false, 0.30);
+
+        // 4-corner tyre pressure & thermal cards
+        const kCornerReadouts = [
+            { centerX: 130.0, centerY: 200.0, label: "FL", cornerIndex: 0 },
+            { centerX: 870.0, centerY: 200.0, label: "FR", cornerIndex: 1 },
+            { centerX: 130.0, centerY: 500.0, label: "RL", cornerIndex: 2 },
+            { centerX: 870.0, centerY: 500.0, label: "RR", cornerIndex: 3 },
+        ];
+        for (const readout of kCornerReadouts)
+        {
+            const corner = reading.corners?.[readout.cornerIndex] ?? {};
+            appendLocalPanel(
+                buf, readout.centerX, readout.centerY, 220.0, 130.0, 16.0,
+                theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96],
+                theme.borderHairline);
+            appendLocalText(buf, typeface, readout.centerX - 96.0, readout.centerY - 44.0, 12.0, readout.label, theme.textPrimary, "left", 0.10);
+            appendLocalText(buf, typeface, readout.centerX, readout.centerY - 12.0, 17.0,
+                `${(corner.pressureBar ?? 2.35).toFixed(2)} bar`, theme.accentSecondary, "center", 0.03);
+            appendLocalText(buf, typeface, readout.centerX, readout.centerY + 18.0, 9.6,
+                `Tyre ${Math.round(corner.tyreSurfaceCelsius ?? 32)} C  |  Brake ${Math.round(corner.brakeRotorCelsius ?? 36)} C`,
+                theme.textMuted, "center", 0.03);
+
+            appendLocalPanel(buf, readout.centerX, readout.centerY + 44.0, 180.0, 10.0, 5.0, theme.surfaceSubtle, theme.surfaceSubtle, 0.0);
+            const slipFill = Math.max(0.04, Math.min(1.0, corner.slipRatio01 ?? 0.0));
+            appendLocalPanel(
+                buf, readout.centerX - 90.0 + 90.0 * slipFill, readout.centerY + 44.0, 180.0 * slipFill, 10.0, 5.0,
+                [theme.warningTint[0], theme.warningTint[1], theme.warningTint[2], 0.9],
+                [theme.warningTint[0], theme.warningTint[1], theme.warningTint[2], 0.9], 0.0);
+            appendLocalText(buf, typeface, readout.centerX, readout.centerY + 58.0, 8.8, "Combined slip", theme.textMuted, "center", 0.04);
+        }
+
+        // G-force collimated reticle
+        appendLocalPanel(
+            buf, 1120.0, 260.0, 300.0, 240.0, 16.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96],
+            theme.borderHairline);
+        appendLocalText(buf, typeface, 1120.0, 158.0, 12.0, "Lateral Load", theme.textPrimary, "center", 0.08);
+        GaugeComponents.appendCollimatedReticle(
+            buf, 1120.0, 260.0, 78.0, 1.6,
+            Math.max(-1.6, Math.min(1.6, reading.lateralG ?? 0.0)) * 44.0,
+            -Math.max(-1.6, Math.min(1.6, reading.longitudinalG ?? 0.0)) * 44.0,
+            7.0, [0.35, 0.42, 0.55, 0.85], theme.accentPrimary);
+        appendLocalText(buf, typeface, 1120.0, 356.0, 10.5,
+            `Lat ${(reading.lateralG ?? 0.0).toFixed(2)} g  |  Long ${(reading.longitudinalG ?? 0.0).toFixed(2)} g`,
+            theme.textSecondary, "center", 0.03);
+        appendLocalText(buf, typeface, 1120.0, 380.0, 9.6,
+            `Peak combined ${(Math.abs(reading.lateralG ?? 0.0) + Math.abs(reading.longitudinalG ?? 0.0)).toFixed(2)} g`,
+            theme.textMuted, "center", 0.03);
+
+        // Attitude inclinometer + speed arc
+        appendLocalPanel(
+            buf, 1120.0, 520.0, 300.0, 240.0, 16.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96],
+            theme.borderHairline);
+        appendLocalText(buf, typeface, 1120.0, 438.0, 12.0, "Attitude", theme.textPrimary, "center", 0.08);
+
+        GaugeComponents.appendCircularArc(buf, {
+            centerX: 1120.0, centerY: 540.0,
+            innerRadiusPx: 52.0, outerRadiusPx: 72.0,
+            startAngleRad: Math.PI * 0.75,
+            sweepAngleRad: Math.PI * 1.5 * Math.max(0.02, Math.min(1.0, (reading.speedKph ?? 0.0) / 260.0)),
+            roundCaps: false,
+            startColor: theme.accentPrimary,
+            endColor: theme.warningTint,
+        });
+
+        appendLocalText(buf, typeface, 1120.0, 534.0, 30.0, `${Math.round(reading.speedKph ?? 0.0)}`, theme.textPrimary, "center", 0.02);
+        appendLocalText(buf, typeface, 1120.0, 566.0, 10.0, "km/h", theme.textMuted, "center", 0.10);
+
+        const attitudeReadout =
+            `Pitch ${(reading.chassisPitchDegrees ?? 0.0) >= 0 ? "+" : ""}${(reading.chassisPitchDegrees ?? 0.0).toFixed(1)}  ` +
+            `Roll ${(reading.chassisRollDegrees ?? 0.0) >= 0 ? "+" : ""}${(reading.chassisRollDegrees ?? 0.0).toFixed(1)}  ` +
+            `HDG ${Math.round(reading.headingDegrees ?? 0.0)}`;
+        appendLocalText(buf, typeface, 1120.0, 630.0, 10.5, attitudeReadout, theme.textSecondary, "center", 0.03);
+
+        // Ultrasonic proximity strip along the bottom of the viewport
+        appendLocalText(buf, typeface, 500.0, 556.0, 11.0, "Ultrasonic Proximity", theme.textSecondary, "center", 0.08);
+        for (let sensor = 0; sensor < 8; ++sensor)
+        {
+            const sensorCx = 320.0 + sensor * 52.0;
+            const heat = Math.max(0.0, Math.min(1.0, 0.15 + (sensor % 3) * 0.30));
+            appendSurfaceDisc(
+                buf, sensorCx, 590.0, 14.0,
+                [theme.criticalTint[0] * heat + 0.10,
+                 theme.criticalTint[1] * (1.0 - heat) + 0.35,
+                 theme.criticalTint[2] * (1.0 - heat) + 0.30, 0.92]);
+            appendLocalText(buf, typeface, sensorCx, 618.0, 8.6, "S", theme.textMuted, "center", 0.04);
+        }
+        appendLocalText(
+            buf, typeface, 500.0, 648.0, 9.6, "Front array active  |  Rear array standby",
+            theme.textMuted, "center", 0.04);
     }
 
     encodeTuneBenchPage(buf, typeface, theme, reading, config)

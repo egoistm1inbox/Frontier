@@ -222,6 +222,8 @@ export class VehicleDynamicsSimulator
             lateralG: 0.0,
             longitudinalG: 0.0,
             chassisRollDegrees: 0.0,
+            chassisPitchDegrees: 0.0,
+            headingDegrees: 0.0,
             aeroDownforceNewtons: 0.0,
             odometerKm: 1284.4,
             estimatedRangeKm: 342.0,

@@ -197,4 +197,17 @@ verify(encoder.resolveTouch(138.0 / 1280.0, 240.0 / 720.0).command === HmiComman
 verify(encoder.resolveTouch(140.0 / 1280.0, 400.0 / 720.0).command === HmiCommand.ToggleSeatHeatLeft,
     'driver heat pill must cycle seat heating');
 
+// 12. Paint + Telemetry bench contracts.
+encoder.hitRegions.length = 0;
+encoder.encodePaintBenchPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.VehicleCustomizerApp });
+verify(encoder.resolveTouch(165.0 / 1280.0, 168.0 / 720.0).command === HmiCommand.SelectPaintSkin0,
+    'first skin row (165,168) must select Mirage');
+verify(encoder.resolveTouch(1150.0 / 1280.0, 616.0 / 720.0).command === HmiCommand.ApplyPaintConfiguration,
+    'apply pill (1150,616) must commit the paint setup');
+
+encoder.hitRegions.length = 0;
+encoder.encodeTelemetryDashboardPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.CameraTelemetry });
+verify(encoder.resolveTouch(416.0 / 1280.0, 122.0 / 720.0).command === HmiCommand.SelectCameraPreset0,
+    'camera track first segment must pick the 3/4 preset');
+
 console.log(`[PASS] WebGL2 HMI encoder: ${HmiPageId.Count} pages, ${Object.keys(HmiCommand).length} commands, C++ parity verified`);
