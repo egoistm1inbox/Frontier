@@ -26,6 +26,9 @@ const PAIRS = [
     ["HmiAppMarketStoreRender.png",   "AppMarketStore.png"],
     ["HmiArcadeGameCenterRender.png", "ArcadeGameCenter.png"],
     ["HmiMessengerAppRender.png",     "MessengerApp.png"],
+    ["HmiCockpitClusterRender.png",   "CockpitCluster.png"],
+    ["HmiEnergyPowertrainRender.png", "EnergyPowertrain.png"],
+    ["HmiWalletFinanceRender.png",    "WalletFinance.png"],
 ];
 
 // Mean absolute luma difference in [0, 255]; 0 = identical. Threshold accounts for the

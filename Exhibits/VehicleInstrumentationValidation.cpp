@@ -971,6 +971,51 @@ int main()
             return 1;
         }
 
+        // Phase-5 proof renders: the three new C++ pages the PNG suite never covered
+        // (Cockpit 14 / Energy 15 / Wallet 16) so JS parity has C++ references for them.
+        {
+            HmiInteractiveConfiguration NewPageCfg = AppCfg;
+            NewPageCfg.ActivePage = HmiPageCategory::CockpitClusterApp;
+            for (int Warm = 0; Warm < 8; ++Warm)
+            {
+                AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, NewPageCfg);
+            }
+            RasterizePrimitiveStreamReference(
+                HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
+                { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut);
+            if (!WriteUncompressedRgbaPng(OutDir / "HmiCockpitClusterRender.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
+            {
+                return 1;
+            }
+
+            NewPageCfg.ActivePage = HmiPageCategory::EnergyPowertrainApp;
+            for (int Warm = 0; Warm < 8; ++Warm)
+            {
+                AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, NewPageCfg);
+            }
+            RasterizePrimitiveStreamReference(
+                HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
+                { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut);
+            if (!WriteUncompressedRgbaPng(OutDir / "HmiEnergyPowertrainRender.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
+            {
+                return 1;
+            }
+
+            NewPageCfg.ActivePage = HmiPageCategory::WalletFinanceApp;
+            for (int Warm = 0; Warm < 8; ++Warm)
+            {
+                AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, NewPageCfg);
+            }
+            RasterizePrimitiveStreamReference(
+                HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
+                { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut);
+            if (!WriteUncompressedRgbaPng(OutDir / "HmiWalletFinanceRender.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
+            {
+                return 1;
+            }
+            std::cout << "[PASS] Cockpit/Energy/Wallet C++ page renders emitted (HmiCockpitCluster/HmiEnergyPowertrain/HmiWalletFinance).\n";
+        }
+
         std::cout << "[PASS] Android 14 Material You Tablet Suite verified (3D Android Home -> Clean 12-App Drawer -> Messenger Chat App -> 3D Car Settings -> Discover -> Play Store -> 3D Apex GT Rush -> Recents).\n";
     }
 
