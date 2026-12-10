@@ -1,0 +1,75 @@
+/*============================================================================================================================================
+                                    CENTERCONSOLEHMICODERJSVALIDATION.MJS
+============================================================================================================================================*/
+// 🧩 Headless Phase-4 WebGL2 validation for Workbench/Units/CenterConsoleHmiEncoder.js:
+//    enum parity with Engine/Components/Instrumentation/VehicleInstrumentReading.h, consumer
+//    command coverage, and 17-page primitive/zone emission (no DOM, no GPU).
+//
+//    Run: node Exhibits/CenterConsoleHmiEncoderJsValidation.mjs
+
+import { CenterConsoleHmiEncoder, HmiCommand, HmiPageId } from '../Workbench/Units/CenterConsoleHmiEncoder.js';
+import { InstrumentPrimitiveBuffer, ProceduralTypefaceSheet } from '../Workbench/Runtime/ProceduralTypefaceBuilder.js';
+
+function verify(condition, message)
+{
+    if (!condition)
+    {
+        console.error(`[FAIL] ${message}`);
+        process.exit(1);
+    }
+}
+
+// 1. Commands the WebGL2 runtime references by name must exist after every enum sync.
+const ConsumerCommandNames = [
+    'CameraSourceBirdsEye', 'CameraSourceFront', 'CameraSourceRear',
+    'MediaNextTrack', 'MediaPlayPause', 'MediaPrevTrack',
+    'NavigationZoomIn', 'NavigationZoomOut',
+    'SliderDamperScrub', 'SliderMediaProgressScrub', 'SliderRideHeightScrub',
+    'SliderSeatReclineScrub', 'SliderSeatSlideScrub', 'SoundstagePadTouch',
+    'MessengerChatScrollbarScrub', 'MessengerThreadScrollbarScrub',
+    'OpenAllAppsDrawer', 'OpenRecentAppsOverview', 'LaunchMessagingApp',
+    'ArcadePlayAgain', 'ArcadeTriggerBoost', 'ToggleControlShade',
+];
+for (const name of ConsumerCommandNames)
+    verify(HmiCommand[name] !== undefined, `consumer command ${name} missing from HmiCommand`);
+
+// 2. C++ uint8 parity for boundary-critical values.
+const ParityExpectations = {
+    ToggleControlShade: 148, DismissLockScreen: 149, EngageLockScreen: 150,
+    DismissHeadsUpBanner: 151, LaunchCockpitClusterApp: 156,
+    LaunchEnergyPowertrainApp: 157, LaunchWalletFinanceApp: 158,
+    SelectAmbientSwatch0: 41, SelectAmbientSwatch4: 45, SelectRideHeightLow: 46,
+    ExchangeDigit1: 251, ExchangeExecuteSwap: 255,
+};
+for (const [name, value] of Object.entries(ParityExpectations))
+    verify(HmiCommand[name] === value, `parity: ${name} expected ${value}, got ${HmiCommand[name]}`);
+
+// 3. JS-local extension stays beyond the C++ uint8 range.
+for (const name of ['SliderDamperScrub', 'SliderRideHeightScrub', 'SoundstagePadTouch'])
+    verify(HmiCommand[name] >= 256, `JS-local command ${name} must live at >= 256`);
+
+// 4. Page identities 0..16 + Count.
+verify(HmiPageId.Count === 17, `HmiPageId.Count expected 17, got ${HmiPageId.Count}`);
+verify(HmiPageId.CockpitClusterApp === 14, 'CockpitClusterApp page id');
+verify(HmiPageId.EnergyPowertrainApp === 15, 'EnergyPowertrainApp page id');
+verify(HmiPageId.WalletFinanceApp === 16, 'WalletFinanceApp page id');
+
+// 5. Every page encodes headless with primitives and registered touch zones.
+const encoder = new CenterConsoleHmiEncoder();
+const buffer = new InstrumentPrimitiveBuffer(8192);
+buffer.configureSurface(1280, 720);
+const typeface = new ProceduralTypefaceSheet();
+typeface.initialize();
+const reading = {
+    deltaSeconds: 1.0 / 60.0, speedKph: 118.0, activeGear: 4,
+    elapsedSeconds: 84.0, engineRpm: 3200.0,
+};
+
+for (let page = 0; page < HmiPageId.Count; ++page)
+{
+    encoder.encodeSurface(buffer, typeface, reading, { activePage: page });
+    verify(buffer.count > 0, `page ${page} produced zero primitives`);
+    verify(encoder.hitRegions.length > 0, `page ${page} registered zero touch zones`);
+}
+
+console.log(`[PASS] WebGL2 HMI encoder: ${HmiPageId.Count} pages, ${Object.keys(HmiCommand).length} commands, C++ parity verified`);
