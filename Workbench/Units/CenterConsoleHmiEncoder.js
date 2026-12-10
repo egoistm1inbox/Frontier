@@ -399,6 +399,7 @@ export class CenterConsoleHmiEncoder
         if (config.exchangeSellCoinIndex === undefined)       config.exchangeSellCoinIndex = 0; // [0=EPC, 1=PGM, 2=PXL, 3=GRD, 4=VLT]
         if (config.exchangeBuyCoinIndex === undefined)        config.exchangeBuyCoinIndex = 1;  // [1=PGM]
         if (config.exchangeInputQuantity === undefined)       config.exchangeInputQuantity = 0.0;
+        if (config.settingsPageIndex === undefined)           config.settingsPageIndex = 1;    // [0=Connection, 1=Display, 2=Wallpaper..]
 
         if (config.customizerSection === undefined)          config.customizerSection = 0; // 0=Lights, 1=Suspension, 2=Seating
         if (config.headlampMode === undefined)               config.headlampMode = 2;      // 0=Off, 1=Low, 2=Matrix, 3=Laser
@@ -1643,6 +1644,171 @@ export class CenterConsoleHmiEncoder
                 break;
             default: break;
         }
+    }
+
+    encodeSettingsPreferencesPage(buf, typeface, theme, reading, config)
+    {
+        const accent = GraphicalInterfaceWidgets.queryAmbientAccentTint(config.cabinAmbientColorIndex);
+
+        GraphicalInterfaceWidgets.appendWindowHeader(
+            buf, this.hitRegions, typeface, theme, 1280.0, "Settings v3.7.2", "Graphite shell preferences  |  11 pages", false);
+
+        // Left navigation rail (visual only, mirrors settingsPageIndex)
+        appendLocalPanel(
+            buf, 200.0, 400.0, 280.0, 480.0, 18.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96],
+            theme.borderHairline);
+        const kSettingsPages = ["Connection", "Display", "Wallpaper", "Sound", "Vehicle", "About"];
+        for (let page = 0; page < kSettingsPages.length; ++page)
+        {
+            const rowCy = 176.0 + page * 62.0;
+            const active = (page === Math.min(config.settingsPageIndex, 5));
+            if (active)
+            {
+                appendLocalPanel(buf, 200.0, rowCy, 250.0, 48.0, 12.0, theme.surfaceElevated, theme.accentPrimary);
+            }
+            appendLocalText(
+                buf, typeface, 200.0, rowCy, 13.0, kSettingsPages[page],
+                active ? theme.textPrimary : theme.textSecondary, "center", 0.05);
+        }
+
+        // Theme selection cards: Graphite / Black OLED / Light Day
+        appendLocalText(buf, typeface, 420.0, 166.0, 12.5, "System Theme", theme.textPrimary, "left", 0.08);
+        const kThemeSwatches = [
+            { centerX: 600.0,  name: "Graphite",   detail: "Soft dark shell",   command: HmiCommand.SelectAmbientSwatch0, accentTint: [0.055, 0.055, 0.065, 1.0] },
+            { centerX: 900.0,  name: "Black OLED", detail: "True black canvas", command: HmiCommand.SelectAmbientSwatch1, accentTint: [0.000, 0.000, 0.000, 1.0] },
+            { centerX: 1200.0, name: "Light Day",  detail: "High-key daylight", command: HmiCommand.SelectAmbientSwatch2, accentTint: [0.933, 0.933, 0.945, 1.0] },
+        ];
+        for (const readout of kThemeSwatches)
+        {
+            const active = (config.frontierThemeMode === (readout.command - HmiCommand.SelectAmbientSwatch0));
+            appendLocalPanel(
+                buf, readout.centerX, 240.0, 260.0, 110.0, 16.0,
+                theme.lightAppearance ? [1.0, 1.0, 1.0, 0.97] : [0.088, 0.093, 0.108, 0.97],
+                active ? theme.accentPrimary : theme.borderHairline);
+            GraphicalInterfaceWidgets.registerInteractiveZone(
+                this.hitRegions, readout.command, readout.centerX, 240.0, 260.0, 110.0);
+            appendSurfaceDisc(buf, readout.centerX - 92.0, 240.0, 26.0, readout.accentTint);
+            appendRingStroke(buf, readout.centerX - 92.0, 240.0, 30.0, 1.6, theme.borderHairline);
+            appendLocalText(buf, typeface, readout.centerX + 20.0, 230.0, 14.0, readout.name, theme.textPrimary, "left", 0.05);
+            appendLocalText(buf, typeface, readout.centerX + 20.0, 254.0, 9.6, readout.detail, theme.textMuted, "left", 0.04);
+            if (active)
+            {
+                appendLocalText(buf, typeface, readout.centerX + 108.0, 286.0, 9.4, "Active", theme.accentSecondary, "left", 0.08);
+            }
+        }
+
+        // Ambient accent swatches
+        appendLocalText(buf, typeface, 420.0, 346.0, 12.5, "Ambient Accent", theme.textPrimary, "left", 0.08);
+        for (let swatch = 0; swatch < 5; ++swatch)
+        {
+            const swatchCx = 470.0 + swatch * 78.0;
+            const swatchCommand = HmiCommand.SelectAmbientSwatch0 + swatch;
+            GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, swatchCommand, swatchCx, 386.0, 66.0, 66.0);
+            appendSurfaceDisc(buf, swatchCx, 386.0, 20.0, GraphicalInterfaceWidgets.queryAmbientAccentTint(swatch));
+            if (config.cabinAmbientColorIndex === swatch)
+            {
+                appendRingStroke(buf, swatchCx, 386.0, 27.0, 2.2, theme.textPrimary);
+            }
+        }
+
+        // Preference switches
+        const kPreferences = [
+            { centerX: 640.0,  centerY: 470.0, title: "Welcome Carpet", command: HmiCommand.ToggleWelcomeCarpet,    engaged: config.welcomeLightCarpetActive },
+            { centerX: 1040.0, centerY: 470.0, title: "Night Amber",    command: HmiCommand.ToggleDaytimeSignature, engaged: config.nightAmberTintActive },
+            { centerX: 640.0,  centerY: 534.0, title: "Windshield HUD", command: HmiCommand.ToggleWindshieldHud,    engaged: config.windshieldHudEnabled },
+            { centerX: 1040.0, centerY: 534.0, title: "Media Shuffle",  command: HmiCommand.ToggleMediaShuffle,     engaged: config.mediaShuffleEnabled },
+        ];
+        for (const pref of kPreferences)
+        {
+            appendLocalPanel(
+                buf, pref.centerX, pref.centerY, 360.0, 52.0, 14.0,
+                theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.10, 0.105, 0.122, 0.96],
+                theme.borderHairline);
+            appendLocalText(buf, typeface, pref.centerX - 160.0, pref.centerY, 12.0, pref.title, theme.textPrimary, "left", 0.04);
+            GraphicalInterfaceWidgets.appendSwitchControl(
+                buf, this.hitRegions, theme, pref.command, pref.centerX + 140.0, pref.centerY, pref.engaged,
+                config.hoveredCommand === pref.command);
+        }
+
+        // Master volume slider + factory reset plate
+        appendLocalText(buf, typeface, 420.0, 592.0, 11.5, "Master Volume", theme.textSecondary, "left", 0.08);
+        GraphicalInterfaceWidgets.appendLabeledSlider(
+            buf, this.hitRegions, typeface, theme,
+            HmiCommand.StepVolumeDown, HmiCommand.StepVolumeUp,
+            420.0, 626.0, 520.0, `${config.masterVolumePercent}`, "%",
+            config.masterVolumePercent / 100.0, accent);
+
+        appendLocalPanel(buf, 1120.0, 626.0, 240.0, 42.0, 14.0, theme.surfaceSubtle, theme.borderHairline);
+        appendLocalText(buf, typeface, 1120.0, 620.0, 10.5, "FrontierOS 3.7.2", theme.textSecondary, "center", 0.06);
+        appendLocalText(buf, typeface, 1120.0, 640.0, 8.8, "Build 2026.11.30-graphite", theme.textMuted, "center", 0.04);
+    }
+
+    encodeGalleryViewerPage(buf, typeface, theme, reading, config)
+    {
+        GraphicalInterfaceWidgets.appendWindowHeader(
+            buf, this.hitRegions, typeface, theme, 1280.0, "Gallery v1.0.0", "Studio captures  |  vehicle photography", false);
+
+        const kTiles = [
+            { centerX: 240.0,  centerY: 220.0, caption: "Apex GT studio",   tintA: [0.14, 0.18, 0.30, 1.0], tintB: [0.30, 0.24, 0.48, 1.0] },
+            { centerX: 560.0,  centerY: 220.0, caption: "Touge night run",   tintA: [0.10, 0.22, 0.26, 1.0], tintB: [0.16, 0.42, 0.48, 1.0] },
+            { centerX: 880.0,  centerY: 220.0, caption: "Rim macro",         tintA: [0.24, 0.20, 0.14, 1.0], tintB: [0.52, 0.40, 0.22, 1.0] },
+            { centerX: 1200.0, centerY: 220.0, caption: "Cabin ambient",     tintA: [0.26, 0.14, 0.24, 1.0], tintB: [0.52, 0.26, 0.44, 1.0] },
+            { centerX: 240.0,  centerY: 440.0, caption: "Sunset silhouette", tintA: [0.32, 0.18, 0.12, 1.0], tintB: [0.72, 0.42, 0.20, 1.0] },
+            { centerX: 560.0,  centerY: 440.0, caption: "Rain slick tarmac", tintA: [0.12, 0.14, 0.20, 1.0], tintB: [0.26, 0.32, 0.44, 1.0] },
+            { centerX: 880.0,  centerY: 440.0, caption: "Brake glow",        tintA: [0.30, 0.10, 0.10, 1.0], tintB: [0.70, 0.26, 0.18, 1.0] },
+            { centerX: 1200.0, centerY: 440.0, caption: "Welcome carpet",    tintA: [0.16, 0.12, 0.30, 1.0], tintB: [0.36, 0.26, 0.58, 1.0] },
+        ];
+
+        for (let tile = 0; tile < kTiles.length; ++tile)
+        {
+            const selectable = (tile < 5);
+            const active = selectable && (config.storageSelectedIndex === tile);
+            GaugeComponents.appendRoundedPanel(buf, {
+                centerX: kTiles[tile].centerX,
+                centerY: kTiles[tile].centerY,
+                widthPx: 288.0, heightPx: 176.0, cornerRadiusPx: 18.0,
+                borderThicknessPx: active ? 2.0 : 1.0, gradientMode: 1.0,
+                primaryColor: kTiles[tile].tintA,
+                secondaryColor: kTiles[tile].tintB,
+            });
+
+            if (selectable)
+            {
+                GraphicalInterfaceWidgets.registerInteractiveZone(
+                    this.hitRegions, HmiCommand.StorageSelectSlot0 + tile,
+                    kTiles[tile].centerX, kTiles[tile].centerY, 288.0, 176.0);
+            }
+            if (active)
+            {
+                appendRingStroke(buf, kTiles[tile].centerX, kTiles[tile].centerY, 96.0, 3.0, theme.accentPrimary);
+            }
+
+            // Backdrop edge + subject silhouette so each tile reads as a photograph
+            GaugeComponents.appendOrientedBar(
+                buf,
+                kTiles[tile].centerX - 130.0, kTiles[tile].centerY + 18.0,
+                kTiles[tile].centerX + 130.0, kTiles[tile].centerY + 18.0,
+                1.4, [1.0, 1.0, 1.0, 0.28], 0.7);
+            appendSurfaceDisc(buf, kTiles[tile].centerX + 84.0, kTiles[tile].centerY - 44.0, 16.0, [1.0, 0.92, 0.72, 0.85]);
+            appendLocalText(
+                buf, typeface, kTiles[tile].centerX, kTiles[tile].centerY + 58.0, 11.5, kTiles[tile].caption,
+                [0.95, 0.96, 0.99, 0.96], "center", 0.05);
+            appendLocalText(
+                buf, typeface, kTiles[tile].centerX, kTiles[tile].centerY + 78.0, 9.2, "10:24  |  48 MP",
+                [0.72, 0.76, 0.86, 0.85], "center", 0.06);
+        }
+
+        // Set-as-wallpaper command + count
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.ToggleWelcomeCarpet, {
+                centerX: 400.0, centerY: 606.0, widthPx: 460.0, heightPx: 48.0,
+                labelText: config.carHomeWallpaperActive ? "Home Wallpaper Assigned" : "Set Selected As Home Wallpaper",
+                visualStyle: config.carHomeWallpaperActive ? "accent" : "contrast",
+            }, theme);
+
+        appendLocalText(buf, typeface, 900.0, 606.0, 12.0, "8 captures  |  synced to cloud", theme.textSecondary, "left", 0.05);
+        appendLocalText(buf, typeface, 900.0, 632.0, 9.8, "Studio renders refresh after every Paint apply", theme.textMuted, "left", 0.04);
     }
 
     encodeExchangeConverterPage(buf, typeface, theme, reading, config)

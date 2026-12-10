@@ -225,4 +225,19 @@ verify(encoder.resolveTouch(640.0 / 1280.0, 212.0 / 720.0).command === HmiComman
 verify(encoder.resolveTouch(240.0 / 1280.0, 330.0 / 720.0).command === HmiCommand.MarketTriggerSlot1,
     'first grid card (240,330) must trigger slot 1');
 
+// 14. Settings + Gallery contracts.
+encoder.hitRegions.length = 0;
+encoder.encodeSettingsPreferencesPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.AppearanceThemeApp });
+verify(encoder.resolveTouch(600.0 / 1280.0, 240.0 / 720.0).command === HmiCommand.SelectAmbientSwatch0,
+    'theme card (600,240) must select Graphite');
+verify(encoder.resolveTouch(470.0 / 1280.0, 386.0 / 720.0).command === HmiCommand.SelectAmbientSwatch0,
+    'first ambient swatch must select swatch 0');
+
+encoder.hitRegions.length = 0;
+encoder.encodeGalleryViewerPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.TelemetryStorageApp });
+verify(encoder.resolveTouch(240.0 / 1280.0, 220.0 / 720.0).command === HmiCommand.StorageSelectSlot0,
+    'first gallery tile must select storage slot 0');
+verify(encoder.resolveTouch(400.0 / 1280.0, 606.0 / 720.0).command === HmiCommand.ToggleWelcomeCarpet,
+    'wallpaper pill must toggle the home wallpaper');
+
 console.log(`[PASS] WebGL2 HMI encoder: ${HmiPageId.Count} pages, ${Object.keys(HmiCommand).length} commands, C++ parity verified`);
