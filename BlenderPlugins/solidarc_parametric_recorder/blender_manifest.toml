@@ -1,0 +1,23 @@
+schema_version = "1.0.0"
+
+id = "solidarc_parametric_recorder"
+version = "1.0.0"
+name = "SolidArc Parametric CAD Recorder"
+tagline = "Record modeling steps into parametric .solidarc CAD files"
+maintainer = "Frontier / SolidArc"
+type = "add-on"
+
+blender_version_min = "4.2.0"
+
+license = [
+  "SPDX:GPL-3.0-or-later",
+]
+
+tags = [
+  "Modeling",
+  "Import-Export",
+  "3D View",
+]
+
+[permissions]
+files = "Save .solidarc and modeling logs next to the .blend file"
