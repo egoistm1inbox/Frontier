@@ -495,6 +495,22 @@ int main()
         return 1;
     }
 
+    // FrontierOS system font (Experimental/FrontierOS os.css @font-face Outfit) drives every HMI render.
+    ProceduralTypefaceSheet OutfitSheet {};
+    if (!OutfitSheet.LoadTrueTypeFile("Workbench/Fonts/Outfit-Regular.ttf", false))
+    {
+        std::cerr << "[FAIL] Could not load Workbench/Fonts/Outfit-Regular.ttf for FrontierOS HMI renders!\n";
+        return 1;
+    }
+    if (!OutfitSheet.QueryCustomTypefaceActive() ||
+        OutfitSheet.QueryActiveSheetWidthPx() != 1024u ||
+        OutfitSheet.QueryCharacterMetric('W').AdvanceRatio <= 0.55f ||
+        !OutfitSheet.QueryCharacterMetric('^').Populated)
+    {
+        std::cerr << "[FAIL] Outfit-Regular.ttf SDF sheet metrics failed verification!\n";
+        return 1;
+    }
+
     // Render 9..9I + Android 14 Material You App Suite & 3D ControlVehicle Studio Verification
     {
         VehicleStudioAssets StudioAssets {};
@@ -512,10 +528,10 @@ int main()
         constexpr uint32_t StudioH = 540u;
         std::vector<uint8_t> StudioRgba {};
 
-        HmiEncoder.EncodeSurface(HmiBuffer, AndroidTypeface, Reading, Config);
+        HmiEncoder.EncodeSurface(HmiBuffer, OutfitSheet, Reading, Config);
         RenderControlVehicleStudioRgba8(StudioAssets, Reading, Config, StudioW, StudioH, StudioRgba);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, HmiEncoder.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, HmiEncoder.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.022f, 0.026f, 1.0f }, RgbaOut, StudioRgba, StudioW, StudioH);
         if (!WriteUncompressedRgbaPng(OutDir / "CenterConsoleHmiPagesRender.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -525,10 +541,10 @@ int main()
         // Also render Sensors & Ultrasonic Proximity Radar page (Ref 5 + Ref 0bab2767)
         HmiInteractiveConfiguration SensorCfg = Config;
         SensorCfg.ActivePage = HmiPageCategory::CameraTelemetry;
-        HmiEncoder.EncodeSurface(HmiBuffer, AndroidTypeface, Reading, SensorCfg);
+        HmiEncoder.EncodeSurface(HmiBuffer, OutfitSheet, Reading, SensorCfg);
         RenderControlVehicleStudioRgba8(StudioAssets, Reading, SensorCfg, StudioW, StudioH, StudioRgba);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, HmiEncoder.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, HmiEncoder.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.022f, 0.026f, 1.0f }, RgbaOut, StudioRgba, StudioW, StudioH);
         if (!WriteUncompressedRgbaPng(OutDir / "HmiSensorsRadarRender.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -547,11 +563,11 @@ int main()
         // Screen 1: Spacious Android Home Screen with 3D ControlVehicle centerpiece + Favorites Dock
         for (int Warm = 0; Warm < 18; ++Warm)
         {
-            AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+            AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         }
         RenderControlVehicleStudioRgba8(StudioAssets, AppRead, AppCfg, StudioW, StudioH, StudioRgba);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut, StudioRgba, StudioW, StudioH);
         if (!WriteUncompressedRgbaPng(OutDir / "HmiAndroidHomeRender.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -568,10 +584,10 @@ int main()
         }
         for (int Warm = 0; Warm < 8; ++Warm)
         {
-            AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+            AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         }
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut);
         if (!WriteUncompressedRgbaPng(OutDir / "HmiAppLauncherGridRender.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -593,11 +609,11 @@ int main()
         AppCfg.CabinAmbientColorIndex = 0u;
         for (int Warm = 0; Warm < 14; ++Warm)
         {
-            AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+            AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         }
         RenderControlVehicleStudioRgba8(StudioAssets, AppRead, AppCfg, StudioW, StudioH, StudioRgba);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut, StudioRgba, StudioW, StudioH);
         if (!WriteUncompressedRgbaPng(OutDir / "HmiCarConfigLightingRender.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -614,10 +630,10 @@ int main()
             CenterConsoleHmiEncoder::AdvanceApplicationTimeline(0.05f, AppCfg);
         }
         const float SlammedHeaveM = AppCfg.SuspensionHeaveMeters;
-        AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+        AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         RenderControlVehicleStudioRgba8(StudioAssets, AppRead, AppCfg, StudioW, StudioH, StudioRgba);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut, StudioRgba, StudioW, StudioH);
         if (!WriteUncompressedRgbaPng("/tmp/suspension_slammed.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -637,10 +653,10 @@ int main()
             std::cerr << "[FAIL] Air suspension 3D vertical travel too small (" << (LiftedHeaveM - SlammedHeaveM) << " m)!\n";
             return 1;
         }
-        AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+        AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         RenderControlVehicleStudioRgba8(StudioAssets, AppRead, AppCfg, StudioW, StudioH, StudioRgba);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut, StudioRgba, StudioW, StudioH);
         if (!WriteUncompressedRgbaPng(OutDir / "HmiCarConfigSuspensionRender.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -667,10 +683,10 @@ int main()
         // Car Settings Tab 3: Seats & cabin (3D ControlVehicle X-ray cutaway + articulating 3D Lounge seats + Lumbar Wave)
         CenterConsoleHmiEncoder::ApplyTouchCommand(HmiTouchCommand::SelectCustomizerSeating, AppCfg);
         CenterConsoleHmiEncoder::ApplyTouchCommand(HmiTouchCommand::SelectSeatingLounge, AppCfg);
-        AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+        AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         RenderControlVehicleStudioRgba8(StudioAssets, AppRead, AppCfg, StudioW, StudioH, StudioRgba);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut, StudioRgba, StudioW, StudioH);
         if (!WriteUncompressedRgbaPng(OutDir / "HmiCarConfigSeatingRender.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -684,9 +700,9 @@ int main()
         CenterConsoleHmiEncoder::ApplyTouchCommand(HmiTouchCommand::FeedToggleLike, AppCfg);
         for (int Warm = 0; Warm < 14; ++Warm)
         {
-            AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+            AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         }
-        RasterizePrimitiveStreamReference(HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(), { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut);
+        RasterizePrimitiveStreamReference(HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(), { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut);
         if (!WriteUncompressedRgbaPng(OutDir / "HmiFeedMagazineRender.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
             return 1;
@@ -698,9 +714,9 @@ int main()
         for (int Step = 0; Step < 14; ++Step)
         {
             CenterConsoleHmiEncoder::AdvanceApplicationTimeline(0.05f, AppCfg);
-            AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+            AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         }
-        RasterizePrimitiveStreamReference(HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(), { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut);
+        RasterizePrimitiveStreamReference(HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(), { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut);
         if (!WriteUncompressedRgbaPng(OutDir / "HmiAppMarketStoreRender.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
             return 1;
@@ -723,11 +739,11 @@ int main()
         for (int Step = 0; Step < 28; ++Step)
         {
             CenterConsoleHmiEncoder::AdvanceApplicationTimeline(0.05f, AppCfg);
-            AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+            AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         }
         RenderControlVehicleStudioRgba8(StudioAssets, AppRead, AppCfg, StudioW, StudioH, StudioRgba);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut, StudioRgba, StudioW, StudioH);
         if (!WriteUncompressedRgbaPng(OutDir / "HmiArcadeGameCenterRender.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -740,7 +756,7 @@ int main()
         for (int Step = 0; Step < 32; ++Step)
         {
             CenterConsoleHmiEncoder::AdvanceApplicationTimeline(0.05f, AppCfg);
-            AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+            AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         }
         if (AppCfg.ArcadeDriftSlipDeg < 15.0f || AppCfg.ArcadeScorePoints == 0u)
         {
@@ -749,7 +765,7 @@ int main()
         }
         RenderControlVehicleStudioRgba8(StudioAssets, AppRead, AppCfg, StudioW, StudioH, StudioRgba);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut, StudioRgba, StudioW, StudioH);
         if (!WriteUncompressedRgbaPng("/tmp/arcade_drift.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -761,11 +777,11 @@ int main()
         for (int Step = 0; Step < 26; ++Step)
         {
             CenterConsoleHmiEncoder::AdvanceApplicationTimeline(0.05f, AppCfg);
-            AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+            AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         }
         RenderControlVehicleStudioRgba8(StudioAssets, AppRead, AppCfg, StudioW, StudioH, StudioRgba);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut, StudioRgba, StudioW, StudioH);
         if (!WriteUncompressedRgbaPng("/tmp/arcade_slalom.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -787,7 +803,7 @@ int main()
         for (int Step = 0; Step < 3; ++Step)
         {
             CenterConsoleHmiEncoder::AdvanceApplicationTimeline(0.03f, AppCfg);
-            AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+            AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         }
         if (AppCfg.ArcadeLuminaScrollX <= 3.0f || AppCfg.ArcadeScorePoints == 0u)
         {
@@ -796,7 +812,7 @@ int main()
         }
         RenderControlVehicleStudioRgba8(StudioAssets, AppRead, AppCfg, StudioW, StudioH, StudioRgba);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut, StudioRgba, StudioW, StudioH);
         if (!WriteUncompressedRgbaPng("/tmp/arcade_lumina.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -808,7 +824,7 @@ int main()
         for (int Step = 0; Step < 22; ++Step)
         {
             CenterConsoleHmiEncoder::AdvanceApplicationTimeline(0.03f, AppCfg);
-            AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+            AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         }
         if (AppCfg.ArcadeWarpDepth <= 5.0f)
         {
@@ -817,7 +833,7 @@ int main()
         }
         RenderControlVehicleStudioRgba8(StudioAssets, AppRead, AppCfg, StudioW, StudioH, StudioRgba);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut, StudioRgba, StudioW, StudioH);
         if (!WriteUncompressedRgbaPng("/tmp/arcade_warp.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -829,11 +845,11 @@ int main()
         for (int Step = 0; Step < 24; ++Step)
         {
             CenterConsoleHmiEncoder::AdvanceApplicationTimeline(0.03f, AppCfg);
-            AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+            AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         }
         RenderControlVehicleStudioRgba8(StudioAssets, AppRead, AppCfg, StudioW, StudioH, StudioRgba);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut, StudioRgba, StudioW, StudioH);
         if (!WriteUncompressedRgbaPng("/tmp/arcade_prism.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -845,10 +861,10 @@ int main()
         AppCfg.DriverTempCelsius    = 18.0f;
         AppCfg.PassengerTempCelsius = 25.5f;
         AppCfg.RightSeatHeatLevel   = 2u;
-        AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+        AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         RenderControlVehicleStudioRgba8(StudioAssets, AppRead, AppCfg, StudioW, StudioH, StudioRgba);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut, StudioRgba, StudioW, StudioH);
         if (!WriteUncompressedRgbaPng("/tmp/hmi_climate.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -890,7 +906,7 @@ int main()
         }
 
         // Verify Messenger App launch directly from Android Favorites Dock (662, 602), 3-column layout, Dark/Light mode, Call & Quick Send!
-        AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+        AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         const HmiTouchCommand DockMsgCmd = AppHmi.ResolveTouchCommand(662.0f / 1280.0f, 602.0f / 720.0f);
         if (DockMsgCmd != HmiTouchCommand::LaunchMessagingApp)
         {
@@ -903,14 +919,14 @@ int main()
             std::cerr << "[FAIL] LaunchMessagingApp did not open MessagingChatApp on default thread 3 (Alamos Apartment)!\n";
             return 1;
         }
-        AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+        AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         if (HmiBuffer.QueryInstanceCount() < 220u)
         {
             std::cerr << "[FAIL] MessagingChatApp produced fewer than expected SDF primitives!\n";
             return 1;
         }
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut);
         if (!WriteUncompressedRgbaPng(OutDir / "HmiMessengerAppRender.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -940,9 +956,9 @@ int main()
             std::cerr << "[FAIL] Messenger interactive Light Mode / Accent / Voice Call / Quick Send state transitions failed!\n";
             return 1;
         }
-        AppHmi.EncodeSurface(HmiBuffer, AndroidTypeface, AppRead, AppCfg);
+        AppHmi.EncodeSurface(HmiBuffer, OutfitSheet, AppRead, AppCfg);
         RasterizePrimitiveStreamReference(
-            HmiBuffer, AndroidTypeface, AppHmi.InspectWaveformTexelsRgba8(),
+            HmiBuffer, OutfitSheet, AppHmi.InspectWaveformTexelsRgba8(),
             { 0.02f, 0.025f, 0.03f, 1.0f }, RgbaOut);
         if (!WriteUncompressedRgbaPng("/tmp/messenger_light_interactive.png", HmiBuffer.QueryWidthPx(), HmiBuffer.QueryHeightPx(), RgbaOut))
         {
@@ -1188,8 +1204,9 @@ int main()
             return 1;
         }
         std::cout << "[PASS] Modular ReusableClusterWidgets & Custom TrueType (.ttf) SDF Font Loader verified ("
-                  << MichromaSheet.InspectActiveTypefaceLabel() << " & "
-                  << PoppinsSheet.InspectActiveTypefaceLabel() << ", 1024x1024 SDF).\n";
+                  << MichromaSheet.InspectActiveTypefaceLabel() << ", "
+                  << PoppinsSheet.InspectActiveTypefaceLabel() << " & "
+                  << OutfitSheet.InspectActiveTypefaceLabel() << ", 1024x1024 SDF).\n";
 
         // 5. Verify 5 Bespoke Pure-Black OS Startup Screens (0.00..2.35 s) -> Unobstructed Cluster Load-In & Calibration (2.35..4.00 s)
         const ClusterDesignTheme AllThemes[5] = {

@@ -1,7 +1,7 @@
 /*============================================================================================================================================
                                                  GRAPHICALINTERFACEWIDGETS.CPP
 ============================================================================================================================================*/
-// 🧩 Domain-agnostic C++20 FrontierOS Graphite interface components, status ribbon, navigation dock, switches, sliders, circular icons
+// 🧩 Category-agnostic C++20 FrontierOS Graphite interface components, status ribbon, navigation dock, switches, sliders, circular icons
 
 //------------------------------------------------------------------------------------------------------------------------
 //                                                        INCLUDES
@@ -673,15 +673,15 @@ void GraphicalInterfaceWidgets::AppendCircularAppIcon(
             {
                 const float Sy  = Cy + (Row == 0 ? -9.0f : 9.0f) * S;
                 const bool  Top = (Row == 0);
-                PanelBoxParameters Pill {};
-                Pill.CenterX        = Cx;
-                Pill.CenterY        = Sy;
-                Pill.WidthPx        = 34.0f * S;
-                Pill.HeightPx       = 13.0f * S;
-                Pill.CornerRadiusPx = 6.5f * S;
-                Pill.PrimaryColor   = Top ? RgbaColor{ 0.96f, 0.97f, 0.99f, 1.0f } : RgbaColor{ 0.72f, 0.75f, 0.80f, 0.75f };
-                Pill.SecondaryColor = Pill.PrimaryColor;
-                ModularGaugeComponents::AppendRoundedPanel(OutBuffer, Pill);
+                PanelBoxParameters Capsule {};
+                Capsule.CenterX        = Cx;
+                Capsule.CenterY        = Sy;
+                Capsule.WidthPx        = 34.0f * S;
+                Capsule.HeightPx       = 13.0f * S;
+                Capsule.CornerRadiusPx = 6.5f * S;
+                Capsule.PrimaryColor   = Top ? RgbaColor{ 0.96f, 0.97f, 0.99f, 1.0f } : RgbaColor{ 0.72f, 0.75f, 0.80f, 0.75f };
+                Capsule.SecondaryColor = Capsule.PrimaryColor;
+                ModularGaugeComponents::AppendRoundedPanel(OutBuffer, Capsule);
                 AppendCircleFill(
                     OutBuffer,
                     Cx + (Top ? 9.5f : -9.5f) * S,
@@ -906,16 +906,16 @@ void GraphicalInterfaceWidgets::AppendStatusRibbon(
 
     if (!ActivityCapsuleText.empty())
     {
-        PanelBoxParameters Pill {};
-        Pill.CenterX           = SurfaceWidthPx * 0.5f;
-        Pill.CenterY           = 18.0f;
-        Pill.WidthPx           = 210.0f;
-        Pill.HeightPx          = 22.0f;
-        Pill.CornerRadiusPx    = 11.0f;
-        Pill.BorderThicknessPx = 1.0f;
-        Pill.PrimaryColor      = Theme.SurfaceElevated;
-        Pill.SecondaryColor    = Theme.BorderHairline;
-        ModularGaugeComponents::AppendRoundedPanel(OutBuffer, Pill);
+        PanelBoxParameters Capsule {};
+        Capsule.CenterX           = SurfaceWidthPx * 0.5f;
+        Capsule.CenterY           = 18.0f;
+        Capsule.WidthPx           = 210.0f;
+        Capsule.HeightPx          = 22.0f;
+        Capsule.CornerRadiusPx    = 11.0f;
+        Capsule.BorderThicknessPx = 1.0f;
+        Capsule.PrimaryColor      = Theme.SurfaceElevated;
+        Capsule.SecondaryColor    = Theme.BorderHairline;
+        ModularGaugeComponents::AppendRoundedPanel(OutBuffer, Capsule);
         AppendCircleFill(OutBuffer, SurfaceWidthPx * 0.5f - 88.0f, 18.0f, 3.5f, Theme.PositiveTint);
         ModularGaugeComponents::AppendCharacterRun(
             OutBuffer, Typeface, ActivityCapsuleText, SurfaceWidthPx * 0.5f + 6.0f, 18.0f, 9.5f, Theme.TextPrimary, TextHorizontalAlign::Center, 0.5f);

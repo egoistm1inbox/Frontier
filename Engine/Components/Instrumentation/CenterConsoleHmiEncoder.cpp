@@ -99,7 +99,7 @@ struct DrawerApplicationEntry
     HmiTouchCommand      LaunchCommand;
 };
 
-// 7×2 All-Apps grid — row-major: index 0 = Paint (col 0, row 0), index 7 = Lighting (col 0, row 1) per launcher contract.
+// 7×2 All-Apps grid — row-major: index 0 = Paint (col 0, row 0), index 7 = Lighting (col 0, row 1) per launcher row layout.
 constexpr std::array<DrawerApplicationEntry, 14u> kDrawerApplications {{
     { "Paint",      FrontierAppIconKind::Paint,      HmiTouchCommand::LaunchCarCustomizerApp },
     { "Tune",       FrontierAppIconKind::Tune,       HmiTouchCommand::SelectPageDynamics },
@@ -839,7 +839,7 @@ void AppendLocalSettingRow(
 } // namespace
 
 //------------------------------------------------------------------------------------------------------------------------
-//                                            SURFACE SHELL & PAGE DISPATCH
+//                                            SURFACE CANVAS & PAGE DISPATCH
 //------------------------------------------------------------------------------------------------------------------------
 
 void CenterConsoleHmiEncoder::EncodeSurface(
@@ -864,7 +864,7 @@ void CenterConsoleHmiEncoder::EncodeSurface(
     const FrontierThemeScheme Theme = GraphicalInterfaceWidgets::QueryThemeScheme(
         Configuration.FrontierThemeMode, Configuration.NightAmberTintActive);
 
-    // Full-bleed stage backdrop
+    // Full-bleed backdrop plate
     AppendLocalPanel(OutBuffer, WidthPx * 0.5f, HeightPx * 0.5f, WidthPx, HeightPx, 0.0f, Theme.BackdropTint, Theme.BackdropTint, 0.0f);
 
     switch (Configuration.ActivePage)
@@ -925,7 +925,7 @@ void CenterConsoleHmiEncoder::EncodeSurface(
             break;
     }
 
-    // Floating heads-up notification banner (dismissed through its own zone)
+    // Heads-up notification banner (dismissed through its own zone)
     if (Configuration.WelcomeBannerVisible && !Configuration.LockOverlayEngaged && !Configuration.DoNotDisturbActive)
     {
         GraphicalInterfaceWidgets::AppendHeadsUpBanner(
@@ -962,7 +962,7 @@ void CenterConsoleHmiEncoder::EncodeSurface(
 }
 
 //------------------------------------------------------------------------------------------------------------------------
-//                              1. ANDROID HOME + ALL-APPS DRAWER (FAVORITES CONTRACT)
+//                              1. ANDROID HOME + ALL-APPS DRAWER (FAVORITES ROW)
 //------------------------------------------------------------------------------------------------------------------------
 
 void CenterConsoleHmiEncoder::EncodeHomeLauncherPage(
@@ -1044,7 +1044,7 @@ void CenterConsoleHmiEncoder::EncodeHomeLauncherPage(
         OutBuffer, Typeface, 48.0f, 104.0f, 10.2f, "Mon, Nov 30  |  97.5 kPa  |  36.4 M",
         { 0.58f, 0.60f, 0.66f, 0.90f }, TextHorizontalAlign::Left, 0.04f);
 
-    // Top-right 2x2 Tyre TPMS & thermal telemetry card (tap -> Tune bench)
+    // Top-right 2x2 Tyre TPMS & thermal telemetry plate (tap -> Tune bench)
     GraphicalInterfaceWidgets::RegisterInteractiveZone(&HitRegions_, HmiTouchCommand::SelectPageDynamics, 1114.0f, 146.0f, 282.0f, 180.0f);
     AppendLocalPanel(
         OutBuffer, 1114.0f, 146.0f, 282.0f, 180.0f, 18.0f,
@@ -1135,7 +1135,7 @@ void CenterConsoleHmiEncoder::EncodeHomeLauncherPage(
     AppendLocalPanel(OutBuffer, 628.0f, 538.0f, 22.0f, 6.0f, 3.0f, { 0.94f, 0.97f, 1.00f, 0.96f }, { 0.94f, 0.97f, 1.00f, 0.96f });
     AppendLocalPanel(OutBuffer, 652.0f, 538.0f, 7.0f, 7.0f, 3.5f, { 0.52f, 0.62f, 0.78f, 0.72f }, { 0.52f, 0.62f, 0.78f, 0.72f });
 
-    // Floating frosted favorites tray (5 favorite apps + 9-dot All-Apps launcher button)
+    // Frosted favorites tray (5 favorite apps + 9-dot All-Apps launcher button)
     PanelBoxParameters DockTray {};
     DockTray.CenterX        = 640.0f;
     DockTray.CenterY        = 602.0f;
@@ -1155,7 +1155,7 @@ void CenterConsoleHmiEncoder::EncodeHomeLauncherPage(
         float               CenterX;
         bool                Notify;
     };
-    static constexpr std::array<DockEntry, 6u> kDockItems {{
+    static constexpr std::array<DockEntry, 6u> kDockEntries {{
         { FrontierAppIconKind::Connect,     HmiTouchCommand::SelectPageNavigation,    392.0f, false },
         { FrontierAppIconKind::Tune,        HmiTouchCommand::SelectPageDynamics,      482.0f, false },
         { FrontierAppIconKind::Paint,       HmiTouchCommand::LaunchCarCustomizerApp,  572.0f, false },
@@ -1168,17 +1168,17 @@ void CenterConsoleHmiEncoder::EncodeHomeLauncherPage(
     ModularGaugeComponents::AppendOrientedBar(
         OutBuffer, 816.0f, 578.0f, 816.0f, 626.0f, 1.0f, { 0.42f, 0.52f, 0.68f, 0.36f }, 0.0f);
 
-    for (const DockEntry& Item : kDockItems)
+    for (const DockEntry& Entry : kDockEntries)
     {
         CircularIconDescriptor DockIcon {};
-        DockIcon.CenterX       = Item.CenterX;
+        DockIcon.CenterX       = Entry.CenterX;
         DockIcon.CenterY       = 602.0f;
         DockIcon.DiameterPx    = 58.0f;
-        DockIcon.IconKind      = Item.IconKind;
-        DockIcon.HoveredFocus  = (Configuration.HoveredCommand == Item.Command);
-        DockIcon.UpdateDotActive = Item.Notify;
+        DockIcon.IconKind      = Entry.IconKind;
+        DockIcon.HoveredFocus  = (Configuration.HoveredCommand == Entry.Command);
+        DockIcon.UpdateDotActive = Entry.Notify;
         GraphicalInterfaceWidgets::AppendCircularAppIcon(
-            OutBuffer, &HitRegions_, Typeface, Theme, Item.Command, DockIcon);
+            OutBuffer, &HitRegions_, Typeface, Theme, Entry.Command, DockIcon);
     }
 }
 
@@ -1267,8 +1267,8 @@ void CenterConsoleHmiEncoder::EncodeControlShadeOverlay(
         const HmiTouchCommand SwatchCommand = static_cast<HmiTouchCommand>(
             static_cast<uint32_t>(HmiTouchCommand::SelectAmbientSwatch0) + Swatch);
         GraphicalInterfaceWidgets::RegisterInteractiveZone(&HitRegions_, SwatchCommand, SwatchCx, 336.0f, 52.0f, 52.0f);
-        const RgbaColor SwatchTint = GraphicalInterfaceWidgets::QueryAmbientAccentTint(Swatch);
-        AppendFilledDisc(OutBuffer, SwatchCx, 336.0f, 15.0f, SwatchTint);
+        const RgbaColor AccentTint = GraphicalInterfaceWidgets::QueryAmbientAccentTint(Swatch);
+        AppendFilledDisc(OutBuffer, SwatchCx, 336.0f, 15.0f, AccentTint);
         if (Configuration.CabinAmbientColorIndex == static_cast<uint8_t>(Swatch))
         {
             AppendRingStroke(OutBuffer, SwatchCx, 336.0f, 21.0f, 2.0f, Theme.TextPrimary);
@@ -1799,46 +1799,46 @@ void CenterConsoleHmiEncoder::EncodeTelemetryDashboardPage(
         OutBuffer, 500.0f, 350.0f, 520.0f, 340.0f, 24.0f, false, 0.30f);
 
     // 4-corner tyre pressure & thermal cards
-    struct CornerCard
+    struct CornerReadout
     {
         float          CenterX;
         float          CenterY;
         const char*    Label;
         std::size_t    CornerIndex;
     };
-    static constexpr std::array<CornerCard, 4u> kCornerCards {{
+    static constexpr std::array<CornerReadout, 4u> kCornerReadouts {{
         { 130.0f, 200.0f, "FL", 0u },
         { 870.0f, 200.0f, "FR", 1u },
         { 130.0f, 500.0f, "RL", 2u },
         { 870.0f, 500.0f, "RR", 3u },
     }};
-    for (const CornerCard& Card : kCornerCards)
+    for (const CornerReadout& Readout : kCornerReadouts)
     {
         AppendLocalPanel(
-            OutBuffer, Card.CenterX, Card.CenterY, 220.0f, 130.0f, 16.0f,
+            OutBuffer, Readout.CenterX, Readout.CenterY, 220.0f, 130.0f, 16.0f,
             Theme.LightAppearance ? RgbaColor{ 1.0f, 1.0f, 1.0f, 0.96f } : RgbaColor{ 0.085f, 0.090f, 0.105f, 0.96f },
             Theme.BorderHairline);
-        AppendLocalText(OutBuffer, Typeface, Card.CenterX - 96.0f, Card.CenterY - 44.0f, 12.0f, Card.Label, Theme.TextPrimary, TextHorizontalAlign::Left, 0.10f);
+        AppendLocalText(OutBuffer, Typeface, Readout.CenterX - 96.0f, Readout.CenterY - 44.0f, 12.0f, Readout.Label, Theme.TextPrimary, TextHorizontalAlign::Left, 0.10f);
 
         char PressureReadout[40] {};
         std::snprintf(
-            PressureReadout, sizeof(PressureReadout), "%.2f bar", Reading.Corners[Card.CornerIndex].PressureBar);
-        AppendLocalText(OutBuffer, Typeface, Card.CenterX, Card.CenterY - 12.0f, 17.0f, PressureReadout, Theme.AccentSecondary, TextHorizontalAlign::Center, 0.03f);
+            PressureReadout, sizeof(PressureReadout), "%.2f bar", Reading.Corners[Readout.CornerIndex].PressureBar);
+        AppendLocalText(OutBuffer, Typeface, Readout.CenterX, Readout.CenterY - 12.0f, 17.0f, PressureReadout, Theme.AccentSecondary, TextHorizontalAlign::Center, 0.03f);
 
         char ThermalReadout[48] {};
         std::snprintf(
             ThermalReadout, sizeof(ThermalReadout), "Tyre %.0f C  |  Brake %.0f C",
-            Reading.Corners[Card.CornerIndex].TreadTemperatureCelsius,
-            Reading.Corners[Card.CornerIndex].BrakeTemperatureCelsius);
-        AppendLocalText(OutBuffer, Typeface, Card.CenterX, Card.CenterY + 18.0f, 9.6f, ThermalReadout, Theme.TextMuted, TextHorizontalAlign::Center, 0.03f);
+            Reading.Corners[Readout.CornerIndex].TreadTemperatureCelsius,
+            Reading.Corners[Readout.CornerIndex].BrakeTemperatureCelsius);
+        AppendLocalText(OutBuffer, Typeface, Readout.CenterX, Readout.CenterY + 18.0f, 9.6f, ThermalReadout, Theme.TextMuted, TextHorizontalAlign::Center, 0.03f);
 
-        AppendLocalPanel(OutBuffer, Card.CenterX, Card.CenterY + 44.0f, 180.0f, 10.0f, 5.0f, Theme.SurfaceSubtle, Theme.SurfaceSubtle, 0.0f);
-        const float SlipFill = std::clamp(Reading.Corners[Card.CornerIndex].CombinedSlipRatio, 0.04f, 1.0f);
+        AppendLocalPanel(OutBuffer, Readout.CenterX, Readout.CenterY + 44.0f, 180.0f, 10.0f, 5.0f, Theme.SurfaceSubtle, Theme.SurfaceSubtle, 0.0f);
+        const float SlipFill = std::clamp(Reading.Corners[Readout.CornerIndex].CombinedSlipRatio, 0.04f, 1.0f);
         AppendLocalPanel(
-            OutBuffer, Card.CenterX - 90.0f + 90.0f * SlipFill, Card.CenterY + 44.0f, 180.0f * SlipFill, 10.0f, 5.0f,
+            OutBuffer, Readout.CenterX - 90.0f + 90.0f * SlipFill, Readout.CenterY + 44.0f, 180.0f * SlipFill, 10.0f, 5.0f,
             { Theme.WarningTint.Red, Theme.WarningTint.Green, Theme.WarningTint.Blue, 0.9f },
             { Theme.WarningTint.Red, Theme.WarningTint.Green, Theme.WarningTint.Blue, 0.9f }, 0.0f);
-        AppendLocalText(OutBuffer, Typeface, Card.CenterX, Card.CenterY + 58.0f, 8.8f, "Combined slip", Theme.TextMuted, TextHorizontalAlign::Center, 0.04f);
+        AppendLocalText(OutBuffer, Typeface, Readout.CenterX, Readout.CenterY + 58.0f, 8.8f, "Combined slip", Theme.TextMuted, TextHorizontalAlign::Center, 0.04f);
     }
 
     // G-force collimated reticle
@@ -1940,12 +1940,12 @@ void CenterConsoleHmiEncoder::EncodeTeamRadioPage(
         { "Rae",      "Tyres  |  idle",          { 1.00f, 0.82f, 0.25f, 1.0f } },
         { "Pit Wall", "Station 4  |  listening", { 0.55f, 0.58f, 0.62f, 1.0f } },
     }};
-    for (std::size_t Member = 0u; Member < kRoster.size(); ++Member)
+    for (std::size_t RosterIndex = 0u; RosterIndex < kRoster.size(); ++RosterIndex)
     {
-        const float RowCy = 230.0f + static_cast<float>(Member) * 74.0f;
-        AppendMessengerAvatarDisc(OutBuffer, 120.0f, RowCy, 20.0f, kRoster[Member].RingTint, Theme.SurfaceElevated);
-        AppendLocalText(OutBuffer, Typeface, 158.0f, RowCy - 9.0f, 12.0f, kRoster[Member].Name, Theme.TextPrimary, TextHorizontalAlign::Left, 0.04f);
-        AppendLocalText(OutBuffer, Typeface, 158.0f, RowCy + 11.0f, 9.4f, kRoster[Member].Status, Theme.TextMuted, TextHorizontalAlign::Left, 0.04f);
+        const float RowCy = 230.0f + static_cast<float>(RosterIndex) * 74.0f;
+        AppendMessengerAvatarDisc(OutBuffer, 120.0f, RowCy, 20.0f, kRoster[RosterIndex].RingTint, Theme.SurfaceElevated);
+        AppendLocalText(OutBuffer, Typeface, 158.0f, RowCy - 9.0f, 12.0f, kRoster[RosterIndex].Name, Theme.TextPrimary, TextHorizontalAlign::Left, 0.04f);
+        AppendLocalText(OutBuffer, Typeface, 158.0f, RowCy + 11.0f, 9.4f, kRoster[RosterIndex].Status, Theme.TextMuted, TextHorizontalAlign::Left, 0.04f);
     }
 
     // Central push-to-talk platter
@@ -2184,7 +2184,7 @@ void CenterConsoleHmiEncoder::EncodeMarketplacePage(
         kFilterChips.data(), kFilterChips.size(),
         std::min<std::size_t>(Configuration.MarketCategoryIndex, 2u), Configuration.HoveredCommand);
 
-    // Featured hero card (slot 0)
+    // Featured hero plate (slot 0)
     PanelBoxParameters Hero {};
     Hero.CenterX        = 640.0f;
     Hero.CenterY        = 212.0f;
@@ -2301,35 +2301,35 @@ void CenterConsoleHmiEncoder::EncodeSettingsPreferencesPage(
 
     // Theme selection cards: Graphite / Black OLED / Light Day
     AppendLocalText(OutBuffer, Typeface, 420.0f, 166.0f, 12.5f, "System Theme", Theme.TextPrimary, TextHorizontalAlign::Left, 0.08f);
-    struct ThemeCard
+    struct ThemeSwatch
     {
         float           CenterX;
         const char*     Name;
         const char*     Detail;
         HmiTouchCommand Command;
-        RgbaColor       SwatchTint;
+        RgbaColor       AccentTint;
     };
-    static constexpr std::array<ThemeCard, 3u> kThemeCards {{
+    static constexpr std::array<ThemeSwatch, 3u> kThemeSwatches {{
         { 600.0f,  "Graphite",   "Soft dark shell",   HmiTouchCommand::SelectAmbientSwatch0, { 0.055f, 0.055f, 0.065f, 1.0f } },
         { 900.0f,  "Black OLED", "True black canvas", HmiTouchCommand::SelectAmbientSwatch1, { 0.000f, 0.000f, 0.000f, 1.0f } },
         { 1200.0f, "Light Day",  "High-key daylight", HmiTouchCommand::SelectAmbientSwatch2, { 0.933f, 0.933f, 0.945f, 1.0f } },
     }};
-    for (const ThemeCard& Card : kThemeCards)
+    for (const ThemeSwatch& Readout : kThemeSwatches)
     {
         const bool Active = (Configuration.FrontierThemeMode ==
-            static_cast<uint8_t>(static_cast<uint32_t>(Card.Command) - static_cast<uint32_t>(HmiTouchCommand::SelectAmbientSwatch0)));
+            static_cast<uint8_t>(static_cast<uint32_t>(Readout.Command) - static_cast<uint32_t>(HmiTouchCommand::SelectAmbientSwatch0)));
         AppendLocalPanel(
-            OutBuffer, Card.CenterX, 240.0f, 260.0f, 110.0f, 16.0f,
+            OutBuffer, Readout.CenterX, 240.0f, 260.0f, 110.0f, 16.0f,
             Theme.LightAppearance ? RgbaColor{ 1.0f, 1.0f, 1.0f, 0.97f } : RgbaColor{ 0.088f, 0.093f, 0.108f, 0.97f },
             Active ? Theme.AccentPrimary : Theme.BorderHairline);
-        GraphicalInterfaceWidgets::RegisterInteractiveZone(&HitRegions_, Card.Command, Card.CenterX, 240.0f, 260.0f, 110.0f);
-        AppendFilledDisc(OutBuffer, Card.CenterX - 92.0f, 240.0f, 26.0f, Card.SwatchTint);
-        AppendRingStroke(OutBuffer, Card.CenterX - 92.0f, 240.0f, 30.0f, 1.6f, Theme.BorderHairline);
-        AppendLocalText(OutBuffer, Typeface, Card.CenterX + 20.0f, 230.0f, 14.0f, Card.Name, Theme.TextPrimary, TextHorizontalAlign::Left, 0.05f);
-        AppendLocalText(OutBuffer, Typeface, Card.CenterX + 20.0f, 254.0f, 9.6f, Card.Detail, Theme.TextMuted, TextHorizontalAlign::Left, 0.04f);
+        GraphicalInterfaceWidgets::RegisterInteractiveZone(&HitRegions_, Readout.Command, Readout.CenterX, 240.0f, 260.0f, 110.0f);
+        AppendFilledDisc(OutBuffer, Readout.CenterX - 92.0f, 240.0f, 26.0f, Readout.AccentTint);
+        AppendRingStroke(OutBuffer, Readout.CenterX - 92.0f, 240.0f, 30.0f, 1.6f, Theme.BorderHairline);
+        AppendLocalText(OutBuffer, Typeface, Readout.CenterX + 20.0f, 230.0f, 14.0f, Readout.Name, Theme.TextPrimary, TextHorizontalAlign::Left, 0.05f);
+        AppendLocalText(OutBuffer, Typeface, Readout.CenterX + 20.0f, 254.0f, 9.6f, Readout.Detail, Theme.TextMuted, TextHorizontalAlign::Left, 0.04f);
         if (Active)
         {
-            AppendLocalText(OutBuffer, Typeface, Card.CenterX + 108.0f, 286.0f, 9.4f, "Active", Theme.AccentSecondary, TextHorizontalAlign::Left, 0.08f);
+            AppendLocalText(OutBuffer, Typeface, Readout.CenterX + 108.0f, 286.0f, 9.4f, "Active", Theme.AccentSecondary, TextHorizontalAlign::Left, 0.08f);
         }
     }
 
@@ -2470,7 +2470,7 @@ void CenterConsoleHmiEncoder::EncodeConnectPortalPage(
     struct ConnectStat
     {
         float       CenterX;
-        const char* Value;
+        const char* Readout;
         const char* Label;
     };
     static constexpr std::array<ConnectStat, 5u> kConnectStats {{
@@ -2482,7 +2482,7 @@ void CenterConsoleHmiEncoder::EncodeConnectPortalPage(
     }};
     for (const ConnectStat& Stat : kConnectStats)
     {
-        AppendLocalText(OutBuffer, Typeface, Stat.CenterX, 566.0f, 16.0f, Stat.Value, Theme.AccentSecondary, TextHorizontalAlign::Center, 0.04f);
+        AppendLocalText(OutBuffer, Typeface, Stat.CenterX, 566.0f, 16.0f, Stat.Readout, Theme.AccentSecondary, TextHorizontalAlign::Center, 0.04f);
         AppendLocalText(OutBuffer, Typeface, Stat.CenterX, 594.0f, 9.6f, Stat.Label, Theme.TextMuted, TextHorizontalAlign::Center, 0.08f);
     }
 }
@@ -2513,7 +2513,7 @@ void CenterConsoleHmiEncoder::EncodeWalletFinancePage(
 
     static constexpr std::array<const char*, 4u> kTierNames {{ "Carbon", "Titanium", "Aurum", "Iridium" }};
 
-    // Frontier Pay card visual
+    // Frontier Pay plate visual
     PanelBoxParameters PayCard {};
     PayCard.CenterX        = 400.0f;
     PayCard.CenterY        = 290.0f;
@@ -2638,7 +2638,7 @@ void CenterConsoleHmiEncoder::EncodeEnergyPowertrainPage(
     struct EnergyGauge
     {
         float       CenterX;
-        const char* Value;
+        const char* Readout;
         const char* Label;
         float       Fill01;
         RgbaColor   Tint;
@@ -2941,7 +2941,7 @@ void CenterConsoleHmiEncoder::EncodeGalleryViewerPage(
             AppendRingStroke(OutBuffer, kTiles[Tile].CenterX, kTiles[Tile].CenterY, 96.0f, 3.0f, Theme.AccentPrimary);
         }
 
-        // Horizon + subject silhouette so each tile reads as a photograph
+        // Backdrop edge + subject silhouette so each tile reads as a photograph
         ModularGaugeComponents::AppendOrientedBar(
             OutBuffer,
             kTiles[Tile].CenterX - 130.0f, kTiles[Tile].CenterY + 18.0f,
@@ -2956,7 +2956,7 @@ void CenterConsoleHmiEncoder::EncodeGalleryViewerPage(
             { 0.72f, 0.76f, 0.86f, 0.85f }, TextHorizontalAlign::Center, 0.06f);
     }
 
-    // Set-as-wallpaper action + count
+    // Set-as-wallpaper command + count
     CapsuleButtonDescriptor WallpaperPill {};
     WallpaperPill.CenterX      = 400.0f;
     WallpaperPill.CenterY      = 606.0f;
@@ -3266,8 +3266,8 @@ void CenterConsoleHmiEncoder::EncodeMessagesThreadPage(
     for (uint32_t Swatch = 0u; Swatch < 6u; ++Swatch)
     {
         const float SwatchCx = 1030.0f + static_cast<float>(Swatch) * 34.0f;
-        const RgbaColor SwatchTint = GraphicalInterfaceWidgets::QueryAmbientAccentTint(Swatch);
-        AppendFilledDisc(OutBuffer, SwatchCx, 320.0f, 10.0f, SwatchTint);
+        const RgbaColor AccentTint = GraphicalInterfaceWidgets::QueryAmbientAccentTint(Swatch);
+        AppendFilledDisc(OutBuffer, SwatchCx, 320.0f, 10.0f, AccentTint);
         if (Configuration.MessengerAccentTintIndex == static_cast<uint8_t>(Swatch))
         {
             AppendRingStroke(OutBuffer, SwatchCx, 320.0f, 15.0f, 1.8f, InkPrimary);
@@ -3336,11 +3336,11 @@ void CenterConsoleHmiEncoder::EncodeArcadeRacerPage(
     const VehicleInstrumentReading&    /*Reading*/,
     const HmiInteractiveConfiguration& Configuration)
 {
-    // Full-screen 3D ControlVehicle motorsport viewport (studio composite lands here)
+    // Full-screen 3D ControlVehicle motorsport viewport (3D composite lands here)
     ModularGaugeComponents::AppendStudioMeshViewport(
         OutBuffer, 640.0f, 348.0f, 1232.0f, 608.0f, 22.0f, false, 0.08f);
 
-    // Direct touch zones on the 3 stage columns for instant lane selection
+    // Direct touch zones on the 3 lane columns for instant lane selection
     if (!Configuration.ArcadeRoundOver)
     {
         GraphicalInterfaceWidgets::RegisterInteractiveZone(&HitRegions_, HmiTouchCommand::ArcadeSelectLane0, 360.0f, 396.0f, 250.0f, 320.0f);
@@ -3348,7 +3348,7 @@ void CenterConsoleHmiEncoder::EncodeArcadeRacerPage(
         GraphicalInterfaceWidgets::RegisterInteractiveZone(&HitRegions_, HmiTouchCommand::ArcadeSelectLane2, 920.0f, 396.0f, 250.0f, 320.0f);
     }
 
-    // Floating game-center header bar (y = 54..106)
+    // Game-center header bar (y = 54..106)
     AppendLocalPanel(
         OutBuffer, 640.0f, 80.0f, 1196.0f, 54.0f, 27.0f,
         { 0.055f, 0.060f, 0.075f, 0.92f }, { 0.24f, 0.28f, 0.38f, 0.45f });
@@ -3401,7 +3401,7 @@ void CenterConsoleHmiEncoder::EncodeArcadeRacerPage(
                         TextHorizontalAlign::Center, 0.03f);
     }
 
-    // Neon horizon grid so the canvas reads as a live 3D road even without the studio
+    // Neon road grid so the canvas reads as a live 3D road even without the composite
     ModularGaugeComponents::AppendOrientedBar(OutBuffer, 60.0f, 470.0f, 1220.0f, 470.0f, 1.6f, { 0.30f, 0.85f, 0.95f, 0.55f }, 0.8f);
     for (int Lane = -3; Lane <= 3; ++Lane)
     {
@@ -4211,7 +4211,7 @@ void CenterConsoleHmiEncoder::ApplyTouchCommand(
 
 
         //------------------------------------------------------------------------------------------
-        //                     FRONTIEROS v3.7.2 SHELL COMMANDS (148u .. 255u)
+        //                     FRONTIEROS v3.7.2 COMMAND SET (148u .. 255u)
         //------------------------------------------------------------------------------------------
 
         case HmiTouchCommand::ToggleControlShade:

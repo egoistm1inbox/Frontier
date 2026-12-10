@@ -1024,7 +1024,7 @@ void RenderControlVehicleStudioRgba8(
     }
     else if (Config.ActivePage == HmiPageCategory::VehicleCustomizerApp)
     {
-        // FrontierOS Paint v2.3.0: Live Body/Finish turntable in Studio or Night preview
+        // FrontierOS Paint v2.3.0: Live Body/Finish turntable in lit or Night preview
         FloorMode  = Config.PaintNightPreviewActive ? 15 : 14;
         HeadPower  = Config.PaintNightPreviewActive ? 0.95f : 0.15f;
         Yaw        = PresetYaws[CamPreset] + Config.VehicleStudioYawRad;
@@ -1050,7 +1050,7 @@ void RenderControlVehicleStudioRgba8(
     }
     else if (Config.ActivePage == HmiPageCategory::CameraTelemetry)
     {
-        // FrontierOS Telemetry v2.0.4: Top-down chassis silhouette for 4-corner tyre thermal & pressure card
+        // FrontierOS Telemetry v2.0.4: Top-down chassis silhouette for 4-corner tyre thermal & pressure plate
         FloorMode      = 14;
         GhostWireframe = false;
         HeadPower      = 0.25f;

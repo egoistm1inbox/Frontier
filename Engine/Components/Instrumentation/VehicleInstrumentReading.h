@@ -40,12 +40,12 @@ enum class HmiPageCategory : uint8_t
     ApplicationMarketApp  = 8u,  // FrontierOS Marketplace v41.2.0 (Neon Drift featured hero + 6 automotive magazines)
     ArcadeRacerApp        = 9u,  // FrontierOS Neon Drift / Playable 3D ControlVehicle Arcade Suite
     AppearanceThemeApp    = 10u, // FrontierOS Settings v3.7.2 (Graphite / Black / Light theme + 11 preference pages)
-    TelemetryStorageApp   = 11u, // FrontierOS Gallery v1.0.0 (Studio captures, vehicle photography, wallpaper assignment)
+    TelemetryStorageApp   = 11u, // FrontierOS Gallery v1.0.0 (Photo captures, vehicle photography, wallpaper assignment)
     RecentAppsOverview    = 12u, // FrontierOS Overview Multitasking Switcher
     MessagingChatApp      = 13u, // FrontierOS Messages v3.0.0 (Crew & driver threads, credit transfers, quick replies)
     CockpitClusterApp     = 14u, // FrontierOS Cockpit v1.0.0 (Live 5-cluster GPU selector & display controls)
     EnergyPowertrainApp   = 15u, // FrontierOS Energy v1.0.0 (Gas/Diesel/Hybrid/Electric + 7 digital gauges + Voltcoin fill)
-    WalletFinanceApp      = 16u, // FrontierOS Wallet v1.0.0 (Carbon/Titanium/Aurum/Iridium Frontier Pay card + funds)
+    WalletFinanceApp      = 16u, // FrontierOS Wallet v1.0.0 (Carbon/Titanium/Aurum/Iridium Frontier Pay tiers + funds)
     Count                 = 17u,
 };
 
@@ -286,7 +286,7 @@ enum class HmiTouchCommand : uint8_t
     ArcadeSelectGamePrism         = 146u,
     ArcadeSecondaryAction         = 147u,
 
-    // FrontierOS v3.7.2 Graphite Shell & 14-Application Commands
+    // FrontierOS v3.7.2 Graphite Surface & 14-Application Commands
     ToggleControlShade            = 148u,
     DismissLockScreen             = 149u,
     EngageLockScreen              = 150u,
@@ -608,7 +608,7 @@ struct HmiInteractiveConfiguration
     uint8_t                    FrontierThemeMode            = 0u;    // [0=Graphite, 1=Black OLED, 2=Light Day]
     bool                       ControlShadeVisible          = false; // Pull-down full-screen Control Centre
     bool                       LockOverlayEngaged           = false; // FrontierOS Lock Screen overlay
-    bool                       WelcomeBannerVisible         = true;  // Top floating heads-up notification banner
+    bool                       WelcomeBannerVisible         = true;  // Top heads-up notification banner
     bool                       NightAmberTintActive         = false; // Warm night glare reduction
     bool                       EcoPowerModeActive           = false; // Reduced background power mode
     bool                       CarHomeWallpaperActive       = false; // 3D ControlVehicle behind Home clock
@@ -625,7 +625,7 @@ struct HmiInteractiveConfiguration
     uint8_t                    PaintSkinIndex               = 6u;    // [0=Mirage..6=Glacier]
     uint8_t                    PaintZoneIndex               = 0u;    // [0=Body, 1=Roof, 2=Aero, 3=Rims, 4=Calipers, 5=Tint]
     uint8_t                    PaintSwatchIndex             = 0u;    // [0..17] Active swatch circle
-    bool                       PaintNightPreviewActive      = false; // Studio vs Night stage in Paint
+    bool                       PaintNightPreviewActive      = false; // Composite vs Night backdrop in Paint
     float                      PaintBodyRed                 = 0.847f;// [#D8DDE3 Glacier default]
     float                      PaintBodyGreen               = 0.867f;
     float                      PaintBodyBlue                = 0.890f;

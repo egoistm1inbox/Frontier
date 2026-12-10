@@ -1,7 +1,7 @@
 /*============================================================================================================================================
                                                   GRAPHICALINTERFACEWIDGETS.H
 ============================================================================================================================================*/
-// 🧩 Domain-agnostic C++20 FrontierOS Graphite interface components, status ribbon, navigation dock, switches, sliders, circular icons
+// 🧩 Category-agnostic C++20 FrontierOS Graphite interface components, status ribbon, navigation dock, switches, sliders, circular icons
 
 #pragma once
 
@@ -58,7 +58,7 @@ enum class CapsuleVisualStyle : uint8_t
 
 struct FrontierThemeScheme
 {
-    RgbaColor BackdropTint      {}; // [-] - Stage backdrop color (#0d0d0f Graphite / #000000 Black / #eeeef1 Light)
+    RgbaColor BackdropTint      {}; // [-] - Backdrop color (#0d0d0f Graphite / #000000 Black / #eeeef1 Light)
     RgbaColor SurfacePrimary    {}; // [-] - Primary panel interior fill
     RgbaColor SurfaceElevated   {}; // [-] - Elevated control or nested tile fill
     RgbaColor SurfaceSubtle     {}; // [-] - Recessed track or input well fill
