@@ -255,4 +255,19 @@ verify(encoder.resolveTouch(400.0 / 1280.0, 506.0 / 720.0).command === HmiComman
 verify(encoder.resolveTouch(460.0 / 1280.0, 122.0 / 720.0).command === HmiCommand.SelectWalletSection0,
     'first wallet section segment must select the Wallet tab');
 
+// 16. Energy + Cockpit contracts.
+encoder.hitRegions.length = 0;
+encoder.encodeEnergyPowertrainPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.EnergyPowertrainApp });
+verify(encoder.resolveTouch(1080.0 / 1280.0, 516.0 / 720.0).command === HmiCommand.TriggerChargingSession,
+    'session pill (1080,516) must toggle charging');
+verify(encoder.resolveTouch(385.0 / 1280.0, 122.0 / 720.0).command === HmiCommand.SelectPowertrainGas,
+    'first powertrain segment must select Gas');
+
+encoder.hitRegions.length = 0;
+encoder.encodeCockpitClusterPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.CockpitClusterApp });
+verify(encoder.resolveTouch(1000.0 / 1280.0, 260.0 / 720.0).command === HmiCommand.ThemeSelectCluster0,
+    'first cluster theme row must select Sport Chrono');
+verify(encoder.resolveTouch(1000.0 / 1280.0, 616.0 / 720.0).command === HmiCommand.ThemeCycleDashWidgets,
+    'dash pill must cycle widget layouts');
+
 console.log(`[PASS] WebGL2 HMI encoder: ${HmiPageId.Count} pages, ${Object.keys(HmiCommand).length} commands, C++ parity verified`);

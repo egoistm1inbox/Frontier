@@ -406,6 +406,11 @@ export class CenterConsoleHmiEncoder
         if (config.walletEpicCoinBalance === undefined)       config.walletEpicCoinBalance = 40000;
         if (config.walletPigmentBalance === undefined)        config.walletPigmentBalance = 1250;
         if (config.walletVoltCoinBalance === undefined)       config.walletVoltCoinBalance = 860.0;
+        if (config.cockpitPreviewMode === undefined)          config.cockpitPreviewMode = 1;    // [0=Live, 1=Sweep, 2=Idle]
+        if (config.energyPowertrainMode === undefined)        config.energyPowertrainMode = 3;  // [0=Gas, 1=Diesel, 2=Hybrid, 3=Electric]
+        if (config.energyChargerSelection === undefined)      config.energyChargerSelection = 2;// [0=Home, 1=Public AC, 2=DC fast 150kW, 3=Ultra 800V]
+        if (config.energyTargetChargePct === undefined)       config.energyTargetChargePct = 90;// [50..100 %]
+        if (config.energyChargingSessionActive === undefined) config.energyChargingSessionActive = false;
 
         if (config.customizerSection === undefined)          config.customizerSection = 0; // 0=Lights, 1=Suspension, 2=Seating
         if (config.headlampMode === undefined)               config.headlampMode = 2;      // 0=Off, 1=Low, 2=Matrix, 3=Laser
@@ -1650,6 +1655,204 @@ export class CenterConsoleHmiEncoder
                 break;
             default: break;
         }
+    }
+
+    encodeEnergyPowertrainPage(buf, typeface, theme, reading, config)
+    {
+        GraphicalInterfaceWidgets.appendWindowHeader(
+            buf, this.hitRegions, typeface, theme, 1280.0, "Energy v1.0.0", "Powertrain  |  charging  |  Voltcoin fill", false);
+
+        const kPowertrainOptions = [
+            { labelText: "Gas",      command: HmiCommand.SelectPowertrainGas },
+            { labelText: "Diesel",   command: HmiCommand.SelectPowertrainDiesel },
+            { labelText: "Hybrid",   command: HmiCommand.SelectPowertrainHybrid },
+            { labelText: "Electric", command: HmiCommand.SelectPowertrainElectric },
+        ];
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 640.0, 122.0, 680.0, 34.0,
+            kPowertrainOptions, Math.min(config.energyPowertrainMode, 3), config.hoveredCommand);
+
+        // Seven digital gauges
+        const batteryReadout = `${Math.round((reading.fuelLevel01 ?? 0.0) * 100.0)} %`;
+        const rangeReadout = `${Math.round(reading.estimatedRangeKm ?? 0.0)} km`;
+        const motorReadout = `${Math.round(reading.oilCelsius ?? 0.0)} C`;
+        const targetReadout = `${config.energyTargetChargePct} %`;
+        const kGauges = [
+            { centerX: 130.0,  label: "State of charge", fill01: 0.78, tint: [0.24, 0.86, 0.52, 1.0] },
+            { centerX: 310.0,  label: "Range",           fill01: 0.68, tint: [0.24, 0.57, 1.00, 1.0] },
+            { centerX: 490.0,  label: "Consumption",     fill01: 0.42, tint: [1.00, 0.82, 0.25, 1.0] },
+            { centerX: 670.0,  label: "Motor temp",      fill01: 0.55, tint: [1.00, 0.45, 0.30, 1.0] },
+            { centerX: 850.0,  label: "Regen flow",      fill01: 0.33, tint: [0.24, 0.86, 0.52, 1.0] },
+            { centerX: 1030.0, label: "Inverter",        fill01: 0.48, tint: [0.55, 0.36, 0.93, 1.0] },
+            { centerX: 1210.0, label: "Target",          fill01: 0.90, tint: [0.24, 0.57, 1.00, 1.0] },
+        ];
+        for (let gauge = 0; gauge < kGauges.length; ++gauge)
+        {
+            const gaugeCx = kGauges[gauge].centerX;
+            appendLocalPanel(
+                buf, gaugeCx, 250.0, 164.0, 150.0, 16.0,
+                theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96],
+                theme.borderHairline);
+
+            let valueText;
+            if (gauge === 0)      valueText = batteryReadout;
+            else if (gauge === 1) valueText = rangeReadout;
+            else if (gauge === 3) valueText = motorReadout;
+            else if (gauge === 6) valueText = targetReadout;
+            else if (gauge === 2) valueText = "17.4";
+            else if (gauge === 4) valueText = "42 kW";
+            else                  valueText = "61 C";
+
+            appendLocalText(buf, typeface, gaugeCx, 222.0, 19.0, valueText, theme.textPrimary, "center", 0.03);
+            appendLocalText(buf, typeface, gaugeCx, 252.0, 9.6, kGauges[gauge].label, theme.textMuted, "center", 0.05);
+            appendLocalPanel(buf, gaugeCx, 296.0, 128.0, 10.0, 5.0, theme.surfaceSubtle, theme.surfaceSubtle, 0.0);
+            appendLocalPanel(
+                buf, gaugeCx - 64.0 + 64.0 * kGauges[gauge].fill01, 296.0, 128.0 * kGauges[gauge].fill01, 10.0, 5.0,
+                kGauges[gauge].tint, kGauges[gauge].tint, 0.0);
+            appendRingStroke(buf, gaugeCx, 352.0, 26.0, 5.0, kGauges[gauge].tint);
+            appendSurfaceDisc(buf, gaugeCx, 352.0, 16.0, theme.surfaceElevated);
+        }
+
+        // Charger selector + charge limit
+        const kChargerOptions = [
+            { labelText: "Home",        command: HmiCommand.SelectChargerOption0 },
+            { labelText: "Public AC",   command: HmiCommand.SelectChargerOption1 },
+            { labelText: "DC 150 kW",   command: HmiCommand.SelectChargerOption2 },
+            { labelText: "Ultra 800V",  command: HmiCommand.SelectChargerOption3 },
+        ];
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 400.0, 440.0, 620.0, 34.0,
+            kChargerOptions, Math.min(config.energyChargerSelection, 3), config.hoveredCommand);
+
+        GraphicalInterfaceWidgets.appendLabeledSlider(
+            buf, this.hitRegions, typeface, theme,
+            HmiCommand.StepChargeLimitDown, HmiCommand.StepChargeLimitUp,
+            90.0, 516.0, 620.0, `${config.energyTargetChargePct}`, "%",
+            ((config.energyTargetChargePct ?? 90) - 50.0) / 50.0, theme.positiveTint);
+        appendLocalText(buf, typeface, 400.0, 486.0, 10.5, "Charge Limit", theme.textSecondary, "center", 0.08);
+
+        // Charging session control
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.TriggerChargingSession, {
+                centerX: 1080.0, centerY: 516.0, widthPx: 360.0, heightPx: 54.0,
+                labelText: config.energyChargingSessionActive ? "Stop Charging Session" : "Start Charging Session",
+                visualStyle: config.energyChargingSessionActive ? "accent" : "contrast",
+                accentTint: theme.positiveTint,
+            }, theme);
+
+        // Voltcoin fill + live session line
+        appendLocalPanel(
+            buf, 640.0, 610.0, 1160.0, 74.0, 16.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.078, 0.083, 0.098, 0.96],
+            theme.borderHairline);
+        const sessionLine = config.energyChargingSessionActive
+            ? `Charging at 148 kW  |  ${(42.0).toFixed(1)} minutes to ${config.energyTargetChargePct} %  |  session live`
+            : `Idle  |  target ${config.energyTargetChargePct} %  |  connector locked at bay 3`;
+        appendLocalText(
+            buf, typeface, 640.0, 610.0, 12.0, sessionLine,
+            config.energyChargingSessionActive ? theme.positiveTint : theme.textSecondary,
+            "center", 0.04);
+    }
+
+    encodeCockpitClusterPage(buf, typeface, theme, reading, config)
+    {
+        GraphicalInterfaceWidgets.appendWindowHeader(
+            buf, this.hitRegions, typeface, theme, 1280.0, "Cockpit v1.0.0", "Live 5-cluster GPU selector  |  display controls", false);
+
+        const kModes = [
+            { labelText: "Live",  command: HmiCommand.SelectCockpitModeLive },
+            { labelText: "Sweep", command: HmiCommand.SelectCockpitModeSweep },
+            { labelText: "Idle",  command: HmiCommand.SelectCockpitModeIdle },
+        ];
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 640.0, 122.0, 540.0, 34.0,
+            kModes, Math.min(config.cockpitPreviewMode, 2), config.hoveredCommand);
+
+        // Concentric sport dial preview
+        appendLocalPanel(
+            buf, 400.0, 400.0, 660.0, 460.0, 20.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.070, 0.075, 0.090, 0.97],
+            theme.borderHairline);
+
+        GaugeComponents.appendCircularArc(buf, {
+            centerX: 400.0, centerY: 400.0,
+            innerRadiusPx: 128.0, outerRadiusPx: 152.0,
+            startAngleRad: Math.PI * 0.75,
+            sweepAngleRad: Math.PI * 1.5,
+            roundCaps: false,
+            startColor: [0.16, 0.17, 0.20, 1.0],
+            endColor: [0.16, 0.17, 0.20, 1.0],
+        });
+
+        const rpm01 = Math.max(0.01, Math.min(1.0, (reading.engineRpm ?? 0.0) / Math.max(1.0, reading.redlineRpm ?? 7500.0)));
+        GaugeComponents.appendCircularArc(buf, {
+            centerX: 400.0, centerY: 400.0,
+            innerRadiusPx: 128.0, outerRadiusPx: 152.0,
+            startAngleRad: Math.PI * 0.75,
+            sweepAngleRad: Math.PI * 1.5 * rpm01,
+            roundCaps: false,
+            startColor: theme.accentPrimary,
+            endColor: theme.criticalTint,
+        });
+
+        for (let tick = 0; tick <= 20; ++tick)
+        {
+            const angle = Math.PI * 0.75 + Math.PI * 1.5 * (tick / 20.0);
+            const cosA = Math.cos(angle);
+            const sinA = Math.sin(angle);
+            GaugeComponents.appendOrientedBar(
+                buf,
+                400.0 + cosA * 116.0, 400.0 + sinA * 116.0,
+                400.0 + cosA * 124.0, 400.0 + sinA * 124.0,
+                (tick % 5 === 0) ? 3.0 : 1.6, theme.textSecondary, 1.0);
+        }
+
+        appendLocalText(buf, typeface, 400.0, 388.0, 54.0, `${Math.round(reading.speedKph ?? 0.0)}`, theme.textPrimary, "center", 0.02);
+        appendLocalText(buf, typeface, 400.0, 434.0, 12.0, "km/h", theme.textMuted, "center", 0.14);
+        const gear = reading.activeGear ?? 0;
+        const dialGear = gear < 0 ? "R" : (gear === 0 ? "N" : `GEAR ${gear}`);
+        appendLocalText(buf, typeface, 400.0, 508.0, 14.0, dialGear, theme.accentSecondary, "center", 0.12);
+        appendLocalText(buf, typeface, 400.0, 548.0, 11.0,
+            `${Math.round(reading.engineRpm ?? 0.0)} rpm  |  redline ${Math.round(reading.redlineRpm ?? 7500.0)}`,
+            theme.textMuted, "center", 0.04);
+
+        let modeLabel = "Live rendering";
+        if (config.cockpitPreviewMode === 1) modeLabel = "Calibration sweep";
+        else if (config.cockpitPreviewMode === 2) modeLabel = "Idle standby";
+        appendLocalText(buf, typeface, 400.0, 620.0, 11.5, modeLabel, theme.textSecondary, "center", 0.08);
+
+        // Cluster theme selector rail
+        appendLocalPanel(
+            buf, 1000.0, 400.0, 520.0, 460.0, 20.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96],
+            theme.borderHairline);
+        appendLocalText(buf, typeface, 770.0, 200.0, 13.0, "Cluster Themes", theme.textPrimary, "left", 0.08);
+
+        const kClusterThemes = [
+            "Sport Chrono G-Force", "Apex Hockey Ribbon", "Luxury Filigree", "Cobalt Dual Dial", "Grand Tourer Quad",
+        ];
+        for (let cluster = 0; cluster < kClusterThemes.length; ++cluster)
+        {
+            const rowCy = 260.0 + cluster * 66.0;
+            const active = (config.clusterTheme === cluster);
+            appendLocalPanel(
+                buf, 1000.0, rowCy, 470.0, 54.0, 13.0,
+                active ? [0.16, 0.20, 0.30, 1.0]
+                       : (theme.lightAppearance ? [0.96, 0.965, 0.975, 1.0] : [0.10, 0.105, 0.122, 1.0]),
+                active ? theme.accentPrimary : theme.borderHairline);
+            GraphicalInterfaceWidgets.registerInteractiveZone(
+                this.hitRegions, HmiCommand.ThemeSelectCluster0 + cluster, 1000.0, rowCy, 470.0, 54.0);
+            appendLocalText(
+                buf, typeface, 1000.0, rowCy, 12.5, kClusterThemes[cluster],
+                active ? theme.textPrimary : theme.textSecondary, "center", 0.05);
+        }
+
+        // Dashboard widget layout cycler
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.ThemeCycleDashWidgets, {
+                centerX: 1000.0, centerY: 616.0, widthPx: 470.0, heightPx: 46.0,
+                labelText: "Cycle Dashboard Widgets",
+            }, theme);
     }
 
     encodeRecentOverviewPage(buf, typeface, theme, reading, config)
