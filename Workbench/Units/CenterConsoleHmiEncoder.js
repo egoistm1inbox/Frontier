@@ -2636,7 +2636,7 @@ export class CenterConsoleHmiEncoder
         GaugeComponents.appendRoundedPanel(buf, {
             centerX: 940.0, centerY: 596.0,
             widthPx: 300.0, heightPx: 90.0, cornerRadiusPx: 14.0,
-            borderThicknessPx: 0.0, gradientMode: 4.0,
+            borderThicknessPx: 0.0, gradientMode: 5.0, // BoxGradientDirection::RainbowSpectrum
             primaryColor: [1.0, 1.0, 1.0, 0.92],
             secondaryColor: [1.0, 1.0, 1.0, 0.92],
         });

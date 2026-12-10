@@ -41,3 +41,6 @@ Experimental/FrontierEditor/dist/
 **/*.local.ini
 google_drive/
 
+
+# Phase-5 WebGL2 parity screenshots (regenerate: node Exhibits/CenterConsoleHmiJsScreenshot.mjs)
+Exhibits/Images/VehicleInstrumentationJs/

@@ -86,13 +86,21 @@ class TabletHmiStandaloneApp
             else
             {
                 const appNum = Number(rawApp);
-                if (!Number.isNaN(appNum) && appNum >= 0 && appNum <= 13)
+                if (!Number.isNaN(appNum) && appNum >= 0 && appNum <= 16)
                     this.config.activePage = appNum;
             }
         }
         if (params.get("drawer") === "1")
         {
             this.config.launcherAllAppsOpen = true;
+        }
+        if (params.get("shade") === "1")
+        {
+            this.config.controlShadeVisible = true;
+        }
+        if (params.get("lock") === "1")
+        {
+            this.config.lockOverlayEngaged = true;
         }
         if (params.has("sub"))
         {
