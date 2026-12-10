@@ -993,9 +993,14 @@ void RenderControlVehicleStudioRgba8(
     float FovDeg         = 25.0f;
     float ViewAspect     = static_cast<float>(OutW) / static_cast<float>(OutH);
 
+    static constexpr float PresetYaws[5]   = { 0.60f, 1.5708f, 0.0f, 3.14159f, 1.5708f };
+    static constexpr float PresetPitches[5]= { 0.23f, 0.11f,   0.15f, 0.17f,   1.42f   };
+    static constexpr float PresetDists[5]  = { 8.55f, 8.90f,   8.35f, 8.50f,   10.20f  };
+    const uint32_t CamPreset = std::min<uint32_t>(Config.VehicleCameraAnglePreset, 4u);
+
     if (Config.ActivePage == HmiPageCategory::AppLauncherHome)
     {
-        FloorMode  = 1; // Transparent alpha-composited stage over Android wallpaper!
+        FloorMode  = 1;
         Yaw        = 0.58f + Config.VehicleStudioYawRad;
         Pitch      = std::clamp(0.18f + Config.VehicleStudioPitchRad, 0.05f, 0.68f);
         Dist       = 8.65f;
@@ -1003,73 +1008,58 @@ void RenderControlVehicleStudioRgba8(
         FovDeg     = 25.0f;
         ViewAspect = 1060.0f / 424.0f;
     }
+    else if (Config.ActivePage == HmiPageCategory::VehicleDynamics)
+    {
+        // FrontierOS Tune v1.8.0: Solid or See-through X-ray Controlled Integrator on concentric Graphite turntable
+        FloorMode      = 14;
+        GhostWireframe = Config.TuneSeeThroughActive;
+        XrayCabin      = Config.TuneSeeThroughActive;
+        HeadPower      = 0.18f;
+        Yaw            = PresetYaws[CamPreset] + Config.VehicleStudioYawRad;
+        Pitch          = std::clamp(PresetPitches[CamPreset] + Config.VehicleStudioPitchRad, 0.06f, 1.48f);
+        Dist           = PresetDists[CamPreset];
+        Target         = { 0.04f, 0.0f, 0.64f };
+        FovDeg         = 23.5f;
+        ViewAspect     = 720.0f / 540.0f;
+    }
     else if (Config.ActivePage == HmiPageCategory::VehicleCustomizerApp)
     {
-        ViewAspect = 1232.0f / 388.0f;
-        if (Config.CustomizerSection == VehicleCustomizerSection::ExteriorCabinLighting)
-        {
-            FloorMode = 2;
-            Yaw       = 0.56f + Config.VehicleStudioYawRad;
-            Pitch     = std::clamp(0.34f + Config.VehicleStudioPitchRad, 0.08f, 0.82f);
-            Dist      = 9.60f;
-            Target    = { 0.95f, 0.0f, 0.62f };
-            FovDeg    = 22.0f;
-        }
-        else if (Config.CustomizerSection == VehicleCustomizerSection::AdaptiveAirSuspension)
-        {
-            FloorMode      = 3;
-            GhostWireframe = true;
-            Yaw            = 1.26f + Config.VehicleStudioYawRad;
-            Pitch          = std::clamp(0.16f + Config.VehicleStudioPitchRad, 0.05f, 0.62f);
-            Dist           = 7.85f;
-            Target         = { 0.04f, 0.0f, 0.74f };
-            FovDeg         = 21.5f;
-        }
-        else
-        {
-            FloorMode = 6;
-            XrayCabin = true;
-            Yaw       = 1.18f + Config.VehicleStudioYawRad;
-            Pitch     = std::clamp(0.31f + Config.VehicleStudioPitchRad, 0.10f, 0.85f);
-            Dist      = 7.45f;
-            Target    = { -0.08f, 0.0f, 0.82f };
-            FovDeg    = 22.5f;
-        }
+        // FrontierOS Paint v2.3.0: Live Body/Finish turntable in Studio or Night preview
+        FloorMode  = Config.PaintNightPreviewActive ? 15 : 14;
+        HeadPower  = Config.PaintNightPreviewActive ? 0.95f : 0.15f;
+        Yaw        = PresetYaws[CamPreset] + Config.VehicleStudioYawRad;
+        Pitch      = std::clamp(PresetPitches[CamPreset] + Config.VehicleStudioPitchRad, 0.06f, 1.48f);
+        Dist       = PresetDists[CamPreset] * 0.98f;
+        Target     = { 0.04f, 0.0f, 0.64f };
+        FovDeg     = 23.5f;
+        ViewAspect = 532.0f / 540.0f;
     }
     else if (Config.ActivePage == HmiPageCategory::CabinClimate)
     {
-        FloorMode      = 10;
-        XrayCabin      = true;
-        GhostWireframe = true;
-        Yaw            = 3.14159265f + Config.VehicleStudioYawRad;
-        Pitch          = std::clamp(1.28f + Config.VehicleStudioPitchRad, 0.25f, 1.48f);
-        Dist           = 11.4f;
-        Target         = { 0.0f, 0.0f, 0.55f };
-        FovDeg         = 25.0f;
-        ViewAspect     = 656.0f / 412.0f;
-    }
-    else if (Config.ActivePage == HmiPageCategory::VehicleDynamics)
-    {
-        FloorMode      = 9;
-        GhostWireframe = true;
-        Yaw            = 3.14159265f + Config.VehicleStudioYawRad;
-        Pitch          = std::clamp(1.24f + Config.VehicleStudioPitchRad, 0.25f, 1.48f);
-        Dist           = 15.6f;
-        Target         = { 0.0f, 0.0f, 0.45f };
-        FovDeg         = 28.0f;
-        ViewAspect     = 560.0f / 492.0f;
+        // FrontierOS Lighting v3.7.0: Deep Night Exterior headlamps + puddle projector OR Cutaway Interior glow
+        FloorMode      = 15;
+        XrayCabin      = Config.LightingInteriorTab;
+        GhostWireframe = Config.LightingInteriorTab;
+        HeadPower      = ((Config.LightingZoneEnableMask & 0x01u) != 0u) ? (0.45f + 0.75f * Config.HudBrightness01) : 0.0f;
+        Yaw            = PresetYaws[std::min<uint32_t>(CamPreset, 4u)] + Config.VehicleStudioYawRad;
+        Pitch          = std::clamp((Config.LightingInteriorTab ? 0.36f : PresetPitches[CamPreset]) + Config.VehicleStudioPitchRad, 0.08f, 1.46f);
+        Dist           = Config.LightingInteriorTab ? 7.65f : 8.75f;
+        Target         = { 0.05f, 0.0f, 0.62f };
+        FovDeg         = 23.5f;
+        ViewAspect     = 648.0f / 540.0f;
     }
     else if (Config.ActivePage == HmiPageCategory::CameraTelemetry)
     {
-        // ONE Unified Top-Down 3D Holographic Wireframe Vehicle + 100% 3D World-Floor Sensor & Steering Stage!
-        FloorMode      = 4;
-        GhostWireframe = true;
-        Yaw            = 3.14159265f + Config.VehicleStudioYawRad;
-        Pitch          = std::clamp(1.44f + Config.VehicleStudioPitchRad, 0.25f, 1.52f);
-        Dist           = 25.5f;
-        Target         = { 0.0f, 0.0f, 0.35f };
-        FovDeg         = 28.0f;
-        ViewAspect     = 900.0f / 536.0f;
+        // FrontierOS Telemetry v2.0.4: Top-down chassis silhouette for 4-corner tyre thermal & pressure card
+        FloorMode      = 14;
+        GhostWireframe = false;
+        HeadPower      = 0.25f;
+        Yaw            = 1.5707963f;
+        Pitch          = 1.48f;
+        Dist           = 11.2f;
+        Target         = { 0.0f, 0.0f, 0.45f };
+        FovDeg         = 24.0f;
+        ViewAspect     = 280.0f / 540.0f;
     }
     else if (Config.ActivePage == HmiPageCategory::ArcadeRacerApp)
     {
@@ -1191,6 +1181,18 @@ void RenderControlVehicleStudioRgba8(
                     BgG = 0.024f + 0.55f * Core;
                     BgB = 0.085f + 0.78f * Core;
                 }
+                else if (FloorMode == 14)
+                {
+                    BgR = 0.032f + 0.022f * SkyT;
+                    BgG = 0.036f + 0.026f * SkyT;
+                    BgB = 0.048f + 0.038f * SkyT;
+                }
+                else if (FloorMode == 15)
+                {
+                    BgR = 0.016f + 0.012f * SkyT;
+                    BgG = 0.018f + 0.014f * SkyT;
+                    BgB = 0.024f + 0.020f * SkyT;
+                }
                 else
                 {
                     BgR = 0.024f + 0.032f * SkyT;
@@ -1210,7 +1212,60 @@ void RenderControlVehicleStudioRgba8(
                     const float Wy = Eye.Y + RayDir.Y * HitT;
                     const float R  = std::hypot(Wx, Wy);
 
-                    if (FloorMode == 1)
+                    if (FloorMode == 14 || FloorMode == 15)
+                    {
+                        DepthSs[Idx] = HitT;
+                        const float Shadow  = std::exp(-std::pow(Wx / 2.65f, 2.0f) - std::pow(Wy / 1.15f, 2.0f));
+                        const float Falloff = std::clamp(1.0f - R / 9.5f, 0.0f, 1.0f);
+                        float Fr = ((FloorMode == 15) ? 0.018f : 0.036f + 0.024f * Falloff) * (1.0f - 0.78f * Shadow);
+                        float Fg = ((FloorMode == 15) ? 0.020f : 0.040f + 0.028f * Falloff) * (1.0f - 0.78f * Shadow);
+                        float Fb = ((FloorMode == 15) ? 0.026f : 0.052f + 0.036f * Falloff) * (1.0f - 0.78f * Shadow);
+
+                        const float RingOuter = std::clamp(1.0f - std::fabs(R - 3.24f) / 0.024f, 0.0f, 1.0f);
+                        const float RingInner = std::clamp(1.0f - std::fabs(R - 2.94f) / 0.020f, 0.0f, 1.0f);
+                        const float RingGlow  = (RingOuter * 0.18f + RingInner * 0.13f) * ((FloorMode == 15) ? 0.45f : 1.0f);
+                        Fr += RingGlow; Fg += RingGlow * 1.04f; Fb += RingGlow * 1.12f;
+
+                        if (FloorMode == 15)
+                        {
+                            if (HeadPower > 0.05f && Wx > 2.15f)
+                            {
+                                const float Dx     = Wx - 2.25f;
+                                const float Spread = 0.28f + Dx * 0.34f;
+                                const float Cone   = (std::exp(-std::pow((Wy - 0.78f) / Spread, 2.0f))
+                                                    + std::exp(-std::pow((Wy + 0.78f) / Spread, 2.0f)))
+                                                   * std::exp(-Dx * 0.22f) * HeadPower * 0.58f;
+                                Fr += 0.98f * Cone; Fg += 0.96f * Cone; Fb += 0.92f * Cone;
+                            }
+                            if ((Config.LightingZoneEnableMask & 0x04u) != 0u && Wx < -2.15f)
+                            {
+                                const float Dx   = -2.15f - Wx;
+                                const float Tail = std::exp(-std::pow(Wy / (0.65f + Dx * 0.35f), 2.0f)) * std::exp(-Dx * 0.48f) * 0.32f;
+                                Fr += 0.95f * Tail; Fg += 0.12f * Tail; Fb += 0.16f * Tail;
+                            }
+                            if ((Config.LightingZoneEnableMask & 0x20u) != 0u)
+                            {
+                                const float Under = std::exp(-std::pow(Wx / 1.95f, 2.0f) - std::pow(Wy / 1.05f, 2.0f)) * (1.0f - Shadow * 0.45f) * 0.42f;
+                                Fr += AmbientCol.X * Under; Fg += AmbientCol.Y * Under; Fb += AmbientCol.Z * Under;
+                            }
+                            if ((Config.LightingZoneEnableMask & 0x40u) != 0u)
+                            {
+                                const float Px   = Wx + 0.15f;
+                                const float Py   = std::fabs(Wy) - 1.72f;
+                                const float Pr   = std::hypot(Px, Py);
+                                const float Halo = std::exp(-Pr * Pr * 2.2f) * 0.36f;
+                                const float Circ = std::clamp(1.0f - std::fabs(Pr - 0.44f) / 0.026f, 0.0f, 1.0f) * 0.88f;
+                                const float Dia  = (std::fabs(Px * 0.85f + Py * 0.52f) < 0.16f && std::fabs(-Px * 0.52f + Py * 0.85f) < 0.16f) ? 0.85f : 0.0f;
+                                const float Pud  = Halo + Circ + Dia;
+                                Fr += 0.92f * Pud; Fg += 0.95f * Pud; Fb += 1.00f * Pud;
+                            }
+                        }
+                        BgR = std::min(1.0f, Fr);
+                        BgG = std::min(1.0f, Fg);
+                        BgB = std::min(1.0f, Fb);
+                        BgA = 1.0f;
+                    }
+                    else if (FloorMode == 1)
                     {
                         // Transparent Android Home plinth + soft ambient contact shadow + welcome carpet!
                         const float Shadow = std::exp(-std::pow(Wx / 2.75f, 2.0f) - std::pow(Wy / 1.18f, 2.0f));
@@ -2338,10 +2393,11 @@ void RenderControlVehicleStudioRgba8(
     }
     else
     {
-        const bool ShowStruts = (FloorMode == 3 || Config.ActivePage == HmiPageCategory::VehicleDynamics);
+        const bool ShowStruts = (FloorMode == 3 || (Config.ActivePage == HmiPageCategory::VehicleDynamics && Config.TuneSeeThroughActive));
+        const Vec3f BodyTint { Config.PaintBodyRed, Config.PaintBodyGreen, Config.PaintBodyBlue };
         DrawCompleteVehicle(
             { 0.0f, 0.0f, 0.0f }, 0.0f, RideHeightM, 0.0f,
-            {}, false, XrayCabin, Config.SuspensionPitchRad, ShowStruts, GhostWireframe);
+            BodyTint, true, XrayCabin, Config.SuspensionPitchRad, ShowStruts, GhostWireframe);
     }
 
     // 3. SSAA Box Downsample into OutRgba8 (OpenGL bottom-up row order)
@@ -2458,13 +2514,31 @@ void RasterizePrimitiveStreamReference(
                         GradT = std::clamp((Ly + Hy) / std::max(2.0f * Hy, 1.0f), 0.0f, 1.0f);
                     else if (E.ShapeParameters1[0] >= 1.5f && E.ShapeParameters1[0] < 2.5f)
                         GradT = std::clamp((Lx + Hx) / std::max(2.0f * Hx, 1.0f), 0.0f, 1.0f);
-                    else if (E.ShapeParameters1[0] >= 2.5f)
+                    else if (E.ShapeParameters1[0] >= 2.5f && E.ShapeParameters1[0] < 3.5f)
                         GradT = std::clamp(std::hypot(Lx / std::max(Hx, 1.0f), Ly / std::max(Hy, 1.0f)), 0.0f, 1.0f);
 
-                    float Ir = (E.ShapeParameters0[3] > 0.05f) ? E.PrimaryRgba[0] : (E.PrimaryRgba[0] + (E.SecondaryRgba[0] - E.PrimaryRgba[0]) * GradT);
-                    float Ig = (E.ShapeParameters0[3] > 0.05f) ? E.PrimaryRgba[1] : (E.PrimaryRgba[1] + (E.SecondaryRgba[1] - E.PrimaryRgba[1]) * GradT);
-                    float Ib = (E.ShapeParameters0[3] > 0.05f) ? E.PrimaryRgba[2] : (E.PrimaryRgba[2] + (E.SecondaryRgba[2] - E.PrimaryRgba[2]) * GradT);
-                    float Ia = (E.ShapeParameters0[3] > 0.05f) ? E.PrimaryRgba[3] : (E.PrimaryRgba[3] + (E.SecondaryRgba[3] - E.PrimaryRgba[3]) * GradT);
+                    float Ir = (E.ShapeParameters0[3] > 0.05f && E.ShapeParameters1[0] < 3.5f) ? E.PrimaryRgba[0] : (E.PrimaryRgba[0] + (E.SecondaryRgba[0] - E.PrimaryRgba[0]) * GradT);
+                    float Ig = (E.ShapeParameters0[3] > 0.05f && E.ShapeParameters1[0] < 3.5f) ? E.PrimaryRgba[1] : (E.PrimaryRgba[1] + (E.SecondaryRgba[1] - E.PrimaryRgba[1]) * GradT);
+                    float Ib = (E.ShapeParameters0[3] > 0.05f && E.ShapeParameters1[0] < 3.5f) ? E.PrimaryRgba[2] : (E.PrimaryRgba[2] + (E.SecondaryRgba[2] - E.PrimaryRgba[2]) * GradT);
+                    float Ia = (E.ShapeParameters0[3] > 0.05f && E.ShapeParameters1[0] < 3.5f) ? E.PrimaryRgba[3] : (E.PrimaryRgba[3] + (E.SecondaryRgba[3] - E.PrimaryRgba[3]) * GradT);
+
+                    if (E.ShapeParameters1[0] >= 3.5f && E.ShapeParameters1[0] < 4.5f)
+                    {
+                        const float SatU = std::clamp((Lx + Hx) / std::max(2.0f * Hx, 1.0f), 0.0f, 1.0f);
+                        const float ValV = 1.0f - std::clamp((Ly + Hy) / std::max(2.0f * Hy, 1.0f), 0.0f, 1.0f);
+                        Ir = (1.0f + (E.PrimaryRgba[0] - 1.0f) * SatU) * ValV;
+                        Ig = (1.0f + (E.PrimaryRgba[1] - 1.0f) * SatU) * ValV;
+                        Ib = (1.0f + (E.PrimaryRgba[2] - 1.0f) * SatU) * ValV;
+                        Ia = E.PrimaryRgba[3];
+                    }
+                    else if (E.ShapeParameters1[0] >= 4.5f)
+                    {
+                        const float HueU = std::clamp((Lx + Hx) / std::max(2.0f * Hx, 1.0f), 0.0f, 1.0f) * 6.0f;
+                        Ir = std::clamp(std::fabs(HueU - 3.0f) - 1.0f, 0.0f, 1.0f);
+                        Ig = std::clamp(2.0f - std::fabs(HueU - 2.0f), 0.0f, 1.0f);
+                        Ib = std::clamp(2.0f - std::fabs(HueU - 4.0f), 0.0f, 1.0f);
+                        Ia = E.PrimaryRgba[3];
+                    }
 
                     if (E.ShapeParameters1[2] > 1.25f)
                     {
@@ -2477,6 +2551,31 @@ void RasterizePrimitiveStreamReference(
                         Ig = (Ig * 0.14f) + (Ig - Ig * 0.14f) * Dm;
                         Ib = (Ib * 0.14f) + (Ib - Ib * 0.14f) * Dm;
                         Ia = (Ia * 0.92f) + (Ia - Ia * 0.92f) * Dm;
+                    }
+                    else if (E.ShapeParameters1[2] < -1.25f)
+                    {
+                        const float WeaveW = std::max(-E.ShapeParameters1[2], 2.0f);
+                        const float WeaveH = WeaveW * 0.56f;
+                        const float Lux    = Lx + Hx;
+                        const float Luy    = Ly + Hy;
+                        const float CellX  = std::floor(Lux / WeaveW);
+                        const float CellY  = std::floor(Luy / WeaveH);
+                        const float Parity = std::fmod(std::fabs(CellX + CellY), 2.0f);
+                        const float SubX   = (Lux / WeaveW) - CellX;
+                        const float SubY   = (Luy / WeaveH) - CellY;
+                        const float FibLit = (Parity < 1.0f)
+                            ? (0.72f + 0.48f * std::sin(SubX * 3.14159265f))
+                            : (0.46f + 0.30f * std::sin(SubY * 3.14159265f));
+                        const float EdgeM  = std::min(std::min(SubX, 1.0f - SubX), std::min(SubY, 1.0f - SubY));
+                        const float SeamT  = std::clamp(EdgeM / 0.14f, 0.0f, 1.0f);
+                        const float SeamSm = SeamT * SeamT * (3.0f - 2.0f * SeamT);
+                        const float Sx     = (Lx + Hx * 0.28f) / std::max(Hx * 1.45f, 1.0f);
+                        const float Sy     = (Ly + Hy * 0.32f) / std::max(Hy * 1.45f, 1.0f);
+                        const float Sheen  = 0.86f + 0.24f * std::clamp(1.0f - std::hypot(Sx, Sy), 0.0f, 1.0f);
+                        const float WeaveK = (0.52f + (FibLit - 0.52f) * SeamSm) * Sheen;
+                        Ir *= WeaveK;
+                        Ig *= WeaveK;
+                        Ib *= WeaveK;
                     }
 
                     float Fr = Ir, Fg = Ig, Fb = Ib, Fa = Ia;

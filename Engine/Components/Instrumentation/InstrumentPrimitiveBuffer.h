@@ -47,6 +47,8 @@ enum class BoxGradientDirection : uint8_t
     VerticalLinear   = 1u,
     HorizontalLinear = 2u,
     RadialCenter     = 3u,
+    HsvColorSquare   = 4u,
+    RainbowSpectrum  = 5u,
 };
 
 //------------------------------------------------------------------------------------------------------------------------

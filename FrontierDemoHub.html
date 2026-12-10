@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Frontier // All Interactive 3D Demos &amp; Render Showcase</title>
+  <style>
+    :root {
+      --bg: #07090e;
+      --card: rgba(16, 21, 31, 0.88);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --dim: #94a3b8;
+      --amber: #f59e0b;
+      --cyan: #38bdf8;
+      --yellow: #facc15;
+      --green: #34d399;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at top, #111927 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 28px 24px 64px;
+    }
+    .container { max-width: 1320px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 22px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      color: var(--green);
+    }
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-top: 6px;
+    }
+    .sub { color: var(--dim); font-size: 13.5px; margin-top: 4px; }
+    .hero-studios {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 34px;
+    }
+    .studio-banner {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(24, 33, 48, 0.92), rgba(11, 15, 23, 0.94));
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: var(--text);
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .studio-banner:hover {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+    .studio-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+    .studio-banner h2 { font-size: 18px; margin-top: 4px; }
+    .studio-banner p { color: var(--dim); font-size: 12.5px; line-height: 1.45; }
+    .launch-pill {
+      align-self: flex-start;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+    }
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 28px 0 12px;
+    }
+    .section-head h3 {
+      font-family: var(--mono);
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+    .section-head span {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      display: block;
+      padding: 14px 15px;
+      border-radius: 9px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+    .card:hover {
+      border-color: var(--yellow);
+      background: rgba(24, 32, 46, 0.95);
+      transform: translateY(-2px);
+    }
+    .card .code {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--yellow);
+    }
+    .card .title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 4px 0 5px;
+    }
+    .card .desc {
+      font-size: 11.5px;
+      color: var(--dim);
+      line-height: 1.4;
+    }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .shot-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .shot-card:hover { border-color: var(--cyan); }
+    .shot-card img {
+      width: 100%;
+      height: 168px;
+      object-fit: cover;
+      display: block;
+      background: #05070b;
+    }
+    .shot-meta {
+      padding: 8px 11px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--dim);
+    }
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(4, 6, 10, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img {
+      max-width: 95vw;
+      max-height: 92vh;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <span class="badge">● ALL WORKSPACE STUDIOS ONLINE · WEBGPU + 3D CSG</span>
+        <h1>Frontier // Interactive 3D Engineering Studios &amp; Demos</h1>
+        <p class="sub">Click any studio or individual 3D demo below to open it directly with WebGPU + Boolean CSG, live OLED HUDs, and `.GLB`/`.OBJ` export.</p>
+      </div>
+    </header>
+
+    <!-- Primary Studio Launchers -->
+    <div class="hero-studios">
+      <a class="studio-banner" href="./BlenderPlugins/solidarc_parametric_recorder_v1.0.0_blender53.zip?v=20261204_cad2" download="solidarc_parametric_recorder_v1.0.0_blender53.zip">
+        <div>
+          <div class="studio-tag" style="color:var(--green);">BLENDER 5.3 PLUGIN · SOLIDARC CAD</div>
+          <h2>SolidArc Parametric CAD Recorder (v1.0.0)</h2>
+          <p>Records every Blender 5.3 modeling operation (primitives, extrude, bevel/fillet/chamfer, inset, boolean, array, mirror, transforms) into an append-only log &amp; saves native <code>.solidarc</code> next to your <code>.blend</code> file.</p>
+        </div>
+        <span class="launch-pill">Download Blender 5.3 .ZIP →</span>
+      </a>
+
+      <a class="studio-banner" href="./CinemaStudio/index.html">
+        <div>
+          <div class="studio-tag" style="color:var(--yellow);">STUDIO 01 · CINE-OPTICS (5 CAMERAS)</div>
+          <h2>3D Cinema Camera &amp; Optics Studio</h2>
+          <p>5 cinema camera designs (65mm Digital Studio, 8KVV Anamorphic Cube, 35mm Celluloid Film, IMAX 15/70mm, and 4-Axis LiDAR Ring Gimbal) with 9-blade iris &amp; swing-away matte boxes.</p>
+        </div>
+        <span class="launch-pill">Open Cinema Studio →</span>
+      </a>
+
+      <a class="studio-banner" href="./OrdnanceStudio/index.html?domain=tanks&amp;tank=mbt_titan">
+        <div>
+          <div class="studio-tag" style="color:var(--cyan);">STUDIO 02 · ARMOR &amp; TREADS (3 TANKS + RIG)</div>
+          <h2>Modular Tanks &amp; Reusable Treads Studio</h2>
+          <p>Parameterized caterpillar track &amp; torsion-bar suspension engine powering the M1A5-X Titan MBT, CV90-X Striker IFV, SG-88 Hyperion Quad-Track Siege Tank, and Standalone Tread Rig.</p>
+        </div>
+        <span class="launch-pill">Open Tanks &amp; Treads →</span>
+      </a>
+
+      <a class="studio-banner" href="./OrdnanceStudio/index.html?domain=weapons&amp;weapon=minigun">
+        <div>
+          <div class="studio-tag" style="color:var(--amber);">STUDIO 03 · SCI-FI ORDNANCE (6 WEAPONS)</div>
+          <h2>3D Linked-Chain Sci-Fi Ordnance Studio</h2>
+          <p>6 CSG-machined weapons with continuous interlocking 3D bullet chains, tactile button boxes, live OLED HUDs, 14 MJ Railgun, Tri-Barrel Plasma Repeater, and 40mm Smart AGL.</p>
+        </div>
+        <span class="launch-pill">Open Weapons Studio →</span>
+      </a>
+
+      <a class="studio-banner" href="./OrdnanceStudio/index.html?domain=forts&amp;fort=flak_redoubt">
+        <div>
+          <div class="studio-tag" style="color:#4ade80;">STUDIO 04 · FORTIFICATIONS &amp; DEFENSE (12 PROPS)</div>
+          <h2>3D Fortifications, Bunkers, Trenches &amp; Citadel Turrets Studio</h2>
+          <p>12 CSG-machined defensive props: Hydra Flak Redoubt, Concord Sentry, Desert RWS, Blast Gate "01", "AP2-4" Watchtower, Serpentine Fortress Wall, Command Bunker, Steel Trench, R-002 MEGA Railgun, ACE Dual-AA, Overwatch Pillbox &amp; Ironclad Redoubt.</p>
+        </div>
+        <span class="launch-pill">Open Fortifications →</span>
+      </a>
+    </div>
+
+    <!-- 0. 12 Fortifications & Defense Props -->
+    <div class="section-head">
+      <h3>Fortifications &amp; Defense Props (12 Demos)</h3>
+      <span>./OrdnanceStudio/?domain=forts</span>
+    </div>
+    <div class="grid">
+      <a class="card" href="./OrdnanceStudio/index.html?domain=forts&amp;fort=flak_redoubt">
+        <div class="code">FRT-01 · AA CONCRETE GUN PIT &amp; SEARCHLIGHT</div>
+        <div class="title">Octagonal "Hydra" Quad-Flak Redoubt #22</div>
+        <div class="desc">8-sided ferro-concrete bastion with bolted iron ribs, rotating parabolic searchlight plinth, Aquila relief &amp; 4× 37mm flak guns.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=forts&amp;fort=concord_sentry">
+        <div class="code">FRT-02 · CONICAL PEDESTAL SENTRY</div>
+        <div class="title">Concord Armored Sentry Tower</div>
+        <div class="desc">Tapered olive/ochre conical tower with recessed divot armor, detachable front Concord badge shield &amp; side ammo cassette.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=forts&amp;fort=desert_rws_bunker">
+        <div class="code">FRT-03 · STEALTH ROOFTOP RWS PILLBOX</div>
+        <div class="title">Faceted Desert-Camo RWS Bunker</div>
+        <div class="desc">2-tone disruptive desert Chobham plates, tubular anti-RPG roll-cage, starboard FLIR box, smoke launchers &amp; 30mm slotted cannon.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=forts&amp;fort=blast_gate_01">
+        <div class="code">FRT-04 · MONUMENTAL PERIMETER PORTAL</div>
+        <div class="title">Sector Blast Gate "01" &amp; Curtain Wall</div>
+        <div class="desc">Motorized interlocking saw-tooth "0 | 1" blast doors, stepped pylons, overhead steel truss gantry &amp; overwatch sentry turret.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=forts&amp;fort=watchtower_ap2">
+        <div class="code">FRT-05 · HIGH-RISE SENSOR &amp; FLOODLIGHT BASTION</div>
+        <div class="title">Perimeter Watchtower "AP2-4" &amp; Wall</div>
+        <div class="desc">Brutalist ribbed perimeter wall, winged-chevron shields, 5.8m caged ladder shaft, cantilevered catwalk &amp; twin LED floodlight masts.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=forts&amp;fort=siege_trench_line">
+        <div class="code">FRT-06 · SERPENTINE BASTION WALL &amp; TRENCHES</div>
+        <div class="title">Serpentine Siege Fortress Wall &amp; Gatehouse</div>
+        <div class="desc">Continuous mitered concrete-glacis &amp; ashlar fortress wall, 4× tracked Basilisk SPGs, twin-pylon arched gatehouse &amp; forward trenches.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=forts&amp;fort=infantry_command_bunker">
+        <div class="code">FRT-07 · 28MM HEAVY COMMAND BASTION</div>
+        <div class="title">Infantry Command Bunker (Skull Buttresses)</div>
+        <div class="desc">Board-marked octagonal ferro-concrete bunker, 8× skull-medallion buttresses, 3× notched firing slits, ribbed roof &amp; cupola stubber.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=forts&amp;fort=steel_trench_pit">
+        <div class="code">FRT-08 · ARMORED TRENCH &amp; MORTAR PIT</div>
+        <div class="title">Aegis Cast-Steel Zig-Zag Trench &amp; Gun Pit</div>
+        <div class="desc">3-leg cast-steel sunken trench with duckboard grates, Aquila glacis reliefs, 3D razor wire &amp; sandbagged siege mortar revetment.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=forts&amp;fort=r002_mega_railgun">
+        <div class="code">FRT-09 · ORBITAL SPLIT-RAIL CITADEL</div>
+        <div class="title">R-002 "MEGA" Electromagnetic Railgun</div>
+        <div class="desc">Safety-orange trimmed R-002 octagonal citadel, twin canted trunnion towers, dynamic hydraulic rams &amp; "MEGA" split-rail cannon.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=forts&amp;fort=ace_aa_pedestal">
+        <div class="code">FRT-10 · AIR-DEFENSE PEDESTAL &amp; CART</div>
+        <div class="title">Aegis-AF Octagonal Dual-AA Sentry</div>
+        <div class="desc">Hazard-striped octagonal pedestal, gull-wing armor shields, twin 35mm AA autocannons, EO/IR mast &amp; 2-wheeled ammo trailer.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=forts&amp;fort=halcyon_command_pillbox">
+        <div class="code">FRT-11 · TWO-TIER PILLBOX &amp; GRATE CAUSEWAY</div>
+        <div class="title">Overwatch Command Pillbox &amp; Grate Deck</div>
+        <div class="desc">Two-tier brutalist concrete crown, walk-in interior with silver tech pipes &amp; black/yellow X-braced industrial grate deckway.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=forts&amp;fort=ironclad_barricade_redoubt">
+        <div class="code">FRT-12 · WEATHERED BARRICADE &amp; PILLBOX</div>
+        <div class="title">Ironclad L-Barricade &amp; Firing Redoubt</div>
+        <div class="desc">90° mitered rust-streaked iron defense wall, crater-scarred slit pillbox, twin heavy bolter, squad miniatures &amp; command banner.</div>
+      </a>
+    </div>
+
+    <!-- 1. 5 Cinema Camera Demos -->
+    <div class="section-head">
+      <h3>Cinema Camera Designs (5 Demos)</h3>
+      <span>./CinemaStudio/</span>
+    </div>
+    <div class="grid">
+      <a class="card" href="./CinemaStudio/index.html?camera=kronos_65lf">
+        <div class="code">CAM-01 · LARGE FORMAT DIGITAL</div>
+        <div class="title">KRONOS 65LF Studio</div>
+        <div class="desc">65mm Open-Gate CMOS, Master Prime 50mm T1.3, dual wireless FIZ motors, MVF-2 EVF &amp; 4×5.65" carbon matte box.</div>
+      </a>
+      <a class="card" href="./CinemaStudio/index.html?camera=vortex_8kvv">
+        <div class="code">CAM-02 · MODULAR CUBE + ANAMORPHIC</div>
+        <div class="title">VORTEX 8K-VV Brain</div>
+        <div class="desc">Compact stealth cube, twin crimson cooling turbines, rosewood grips, 7" director monitor &amp; 2× oval anamorphic lens.</div>
+      </a>
+      <a class="card" href="./CinemaStudio/index.html?camera=helios_35mm">
+        <div class="code">CAM-03 · 35MM CELLULOID FILM</div>
+        <div class="title">HELIOS 35MM Millennial</div>
+        <div class="desc">1000-ft coaxial 35mm magazine, spinning 180° butterfly mirror shutter, 24 Hz pull-down claw &amp; optical periscope.</div>
+      </a>
+      <a class="card" href="./CinemaStudio/index.html?camera=atlas_imax70">
+        <div class="code">CAM-04 · 15-PERF 65MM GIANT SCREEN</div>
+        <div class="title">ATLAS IMAX 15/70mm</div>
+        <div class="desc">Horizontal 15-perf 65mm rolling-loop gate, rear 1000-ft horizontal platter, System-65 50mm lens &amp; 6×6" matte box.</div>
+      </a>
+      <a class="card" href="./CinemaStudio/index.html?camera=aero_gimbal">
+        <div class="code">CAM-05 · 4-AXIS ACTIVE STABILIZER</div>
+        <div class="title">AERO-GIMBAL 4D + LiDAR</div>
+        <div class="desc">Carbon perimeter ring, 3-axis brushless motors + 4th-axis Z-arm horizon lock &amp; ToF LiDAR autofocus rangefinder.</div>
+      </a>
+    </div>
+
+    <!-- 2. 4 Modular Tank & Tread Demos -->
+    <div class="section-head">
+      <h3>Modular Tanks &amp; Reusable Treads (4 Demos)</h3>
+      <span>./OrdnanceStudio/?domain=tanks</span>
+    </div>
+    <div class="grid">
+      <a class="card" href="./OrdnanceStudio/index.html?domain=tanks&amp;tank=mbt_titan">
+        <div class="code">TNK-01 · HEAVY MAIN BATTLE TANK</div>
+        <div class="title">M1A5-X "TITAN" 130mm MBT</div>
+        <div class="desc">2× 6-wheel Rear-Drive Heavy ERA Modular Tracks, 130mm smoothbore recoil, bustle stub-hatch &amp; CITV + .50 RWS.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=tanks&amp;tank=ifv_striker">
+        <div class="code">TNK-02 · ASSAULT INFANTRY VEHICLE</div>
+        <div class="title">CV90-X "STRIKER" Twin-35mm</div>
+        <div class="desc">2× 6-wheel Front-Drive Modular Tracks, twin alternating 35mm autocannons with dual chains &amp; pop-up 4× ATGM pod.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=tanks&amp;tank=siege_hyperion">
+        <div class="code">TNK-03 · QUAD-BOGIE SIEGE TANK</div>
+        <div class="title">SG-88 "HYPERION" Quad-Track</div>
+        <div class="desc">4× articulated 4-wheel Modular Track Bogies, hydraulic ground anchor spades, radiator wings &amp; twin 90mm railguns.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=tanks&amp;tank=tread_rig">
+        <div class="code">TRD-00 · STANDALONE CHASSIS MODULE</div>
+        <div class="title">Reusable Modular Tread Rig</div>
+        <div class="desc">Isolated caterpillar track unit on test gantry showing toothed sprocket, inner V-guide horns &amp; coiled torsion shocks.</div>
+      </a>
+    </div>
+
+    <!-- 2B. 4 Parametric NACA Warbird Aircraft Demos -->
+    <div class="section-head">
+      <h3>Parametric NACA Warbird Aircraft (4 Demos)</h3>
+      <span>./OrdnanceStudio/?domain=planes</span>
+    </div>
+    <div class="grid">
+      <a class="card" href="./OrdnanceStudio/index.html?domain=planes&amp;plane=zero_a6m5&amp;theme=specops">
+        <div class="code">AIR-01 · MITSUBISHI A6M5 / A6M2</div>
+        <div class="title">A6M5 Zero "Reisen" (X-133 &amp; Ame-iro)</div>
+        <div class="desc">14-cyl Sakae radial, elliptical NACA 2315 wing, 14-pane birdcage canopy, 300L tank &amp; 4 historical liveries.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=planes&amp;plane=bf109_g6&amp;theme=specops">
+        <div class="code">AIR-02 · MESSERSCHMITT BF 109</div>
+        <div class="title">Bf 109 G-6 (RLM 70/71 Splinter)</div>
+        <div class="desc">Inverted V-12 DB 605, spiral spinner + hub cannon, 20mm wing gondolas, yellow tips/band &amp; outward-splayed gear.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=planes&amp;plane=p51d_mustang&amp;theme=specops">
+        <div class="code">AIR-03 · NORTH AMERICAN P-51D</div>
+        <div class="title">P-51D-25 Mustang (D-Day &amp; Red Tails)</div>
+        <div class="desc">Packard Merlin V-12, laminar airfoil, ventral Meredith radiator scoop, teardrop bubble canopy &amp; 6× .50 BMG guns.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=planes&amp;plane=f4u_corsair&amp;theme=specops">
+        <div class="code">AIR-04 · VOUGHT F4U-1D</div>
+        <div class="title">F4U-1D Corsair (Inverted Gull Wing)</div>
+        <div class="desc">18-cyl R-2800 Double Wasp radial, 13-ft 4-blade prop, cranked gull wing, 8× HVAR rockets &amp; rearward-folding gear.</div>
+      </a>
+    </div>
+
+    <!-- 3. 6 Sci-Fi Linked-Chain Ordnance Demos -->
+    <div class="section-head">
+      <h3>Sci-Fi Linked-Chain Ordnance (6 Demos)</h3>
+      <span>./OrdnanceStudio/?domain=weapons</span>
+    </div>
+    <div class="grid">
+      <a class="card" href="./OrdnanceStudio/index.html?domain=weapons&amp;weapon=minigun">
+        <div class="code">ORD-01 · 7.62MM CRYO ROTARY</div>
+        <div class="title">GAU-94X "VALKYRIE" Minigun</div>
+        <div class="desc">6-barrel rotary Gatling with hex-carbon shroud, unbroken 26-round linked chain, button panel &amp; live OLED HUD.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=weapons&amp;weapon=hmg50">
+        <div class="code">ORD-02 · .50 SMART HMG</div>
+        <div class="title">M2X-88 "HAMMERHEAD" .50</div>
+        <div class="desc">Short-recoil .50 BMG with continuous linked SLAP belt, laser rangefinder optic, split clamps &amp; ammo OLED counter.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=weapons&amp;weapon=cannon30">
+        <div class="code">ORD-03 · 30MM DUAL-CHAIN</div>
+        <div class="title">Mk48 "VIPER-X" 30mm Cannon</div>
+        <div class="desc">Twin continuous Sabot + HEI linked 30×173mm belts, inductive airburst muzzle coil &amp; hydro-pneumatic recoil.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=weapons&amp;weapon=railgun">
+        <div class="code">ORD-04 · 14 MJ EM RAILGUN</div>
+        <div class="title">EM-65 "LONGBOW" Railgun</div>
+        <div class="desc">Segmented Lorentz rail containment yokes, 8-cell supercapacitors, cryo conduits &amp; Mach 7.8 cyan shockwave plume.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=weapons&amp;weapon=plasma">
+        <div class="code">ORD-05 · TRI-BARREL PLASMA</div>
+        <div class="title">HLP-40 "HELIOS" Repeater</div>
+        <div class="desc">3 reciprocating magnetic solenoid barrels, deuterium fuel cells &amp; motorized glowing thermal radiator wings.</div>
+      </a>
+      <a class="card" href="./OrdnanceStudio/index.html?domain=weapons&amp;weapon=grenade40">
+        <div class="code">ORD-06 · 40MM SMART GRENADE</div>
+        <div class="title">MGL-60 "TEMPEST" 40mm AGL</div>
+        <div class="desc">Continuous linked chain of golden-domed 40×53mm HV grenades, side drum &amp; inductive airburst fuze collar.</div>
+      </a>
+    </div>
+
+    <!-- 4. Frontier Engine 5-Workspace Audit Gallery -->
+    <div class="section-head">
+      <h3>Frontier 5-Workspace GPU/CPU Audit Renders (16 Plates)</h3>
+      <span>./renders/</span>
+    </div>
+    <div class="gallery-grid" id="gallery">
+      <div class="shot-card" data-src="./renders/00_All_Workspaces_Overview.png"><img src="./renders/00_All_Workspaces_Overview.png" alt="Overview" /><div class="shot-meta">00 · All 5 Workspaces Overview</div></div>
+      <div class="shot-card" data-src="./renders/01_TexturePaint_Main.png"><img src="./renders/01_TexturePaint_Main.png" alt="Texture Paint" /><div class="shot-meta">01 · Texture Paint — Main Viewport</div></div>
+      <div class="shot-card" data-src="./renders/03_TexturePaint_Split3D_2DUV.png"><img src="./renders/03_TexturePaint_Split3D_2DUV.png" alt="Split 3D/2D" /><div class="shot-meta">03 · Texture Paint — Split 3D + 2D UV</div></div>
+      <div class="shot-card" data-src="./renders/05_Baking_Split3D_2DSDF.png"><img src="./renders/05_Baking_Split3D_2DSDF.png" alt="Baking" /><div class="shot-meta">05 · GPU Baking — Cage + 2D SDF</div></div>
+      <div class="shot-card" data-src="./renders/15_Baking_GPUMaps_ProofSheet.png"><img src="./renders/15_Baking_GPUMaps_ProofSheet.png" alt="GPU Maps" /><div class="shot-meta">15 · Baking — GPU Maps Proof Sheet</div></div>
+      <div class="shot-card" data-src="./renders/07_UV_Standalone_DualViewport.png"><img src="./renders/07_UV_Standalone_DualViewport.png" alt="UV Standalone" /><div class="shot-meta">07 · UV Standalone — Dual Viewport</div></div>
+      <div class="shot-card" data-src="./renders/10_Stamp_AlphaCutoutMain.png"><img src="./renders/10_Stamp_AlphaCutoutMain.png" alt="Stamp" /><div class="shot-meta">10 · Stamp — Alpha Cutout Studio</div></div>
+      <div class="shot-card" data-src="./renders/11_Pattern_Seamless2x2Main.png"><img src="./renders/11_Pattern_Seamless2x2Main.png" alt="Pattern" /><div class="shot-meta">11 · Pattern — Seamless 2×2 Studio</div></div>
+    </div>
+  </div>
+
+  <div id="lightbox" onclick="this.classList.remove('open')">
+    <img id="lightbox-img" src="" alt="Full Render" />
+  </div>
+
+  <script>
+    document.querySelectorAll('.shot-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        document.getElementById('lightbox-img').src = card.dataset.src;
+        document.getElementById('lightbox').classList.add('open');
+      });
+    });
+  </script>
+</body>
+</html>

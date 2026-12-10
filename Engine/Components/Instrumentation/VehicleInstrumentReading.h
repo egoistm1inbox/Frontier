@@ -29,21 +29,24 @@ enum class ClusterDesignTheme : uint8_t
 
 enum class HmiPageCategory : uint8_t
 {
-    RouteNavigation       = 0u,  // GPU vector road network, animated Bezier route, compass & turn maneuvers
-    VehicleDynamics       = 1u,  // Drive modes, suspension stiffness, ESC/TCS/ABS, 4-wheel thermal chassis & torque curve
-    CabinClimate          = 2u,  // Dual-zone cabin temperature, animated Bezier cabin air streams, seat heat & HUD setup
-    CameraTelemetry       = 3u,  // Zero-readback GPU camera viewport + Ackermann Bezier guidelines + 4-ch oscilloscope
-    MediaAcoustics        = 4u,  // Spinning vinyl LP, FM/DAB radio tuner, 24-band spectrum & 2D cabin soundstage
-    AppLauncherHome       = 5u,  // Full-bleed Android Material You tablet home screen, widgets & 12 squircle apps
-    VehicleCustomizerApp  = 6u,  // Interactive Android Car Settings: Lights, Air Suspension & Seating Arrangement
-    EditorialFeedApp      = 7u,  // Interactive Android Discover Magazine & Feed reader with direct story selection
-    ApplicationMarketApp  = 8u,  // Interactive Android Play Market with live animated download/install progress
-    ArcadeRacerApp        = 9u,  // Playable 60-FPS 3-lane Apex GT Rush game with direct lane & nitro touch controls
-    AppearanceThemeApp    = 10u, // Live Instrument Cluster, Cockpit Widget & Ambient Appearance Settings
-    TelemetryStorageApp   = 11u, // Android Files browser for Drive Recorder, ECU Dyno Logs & Lossless Media
-    RecentAppsOverview    = 12u, // Android Recents multitasking app switcher overview
-    MessagingChatApp      = 13u, // 3-Column Messenger Conversation, Group Call & Shared Gallery App
-    Count                 = 14u,
+    RouteNavigation       = 0u,  // FrontierOS Connect (EOS / Photon / GameLift / Dedicated servers + Multiplayer Lobby)
+    VehicleDynamics       = 1u,  // FrontierOS Tune v1.8.0 (831.4 hp dyno, Solid / See-through X-ray, 8 tuning benches)
+    CabinClimate          = 2u,  // FrontierOS Lighting v3.7.0 (Exterior / Interior 3D night preview + 7 light zones)
+    CameraTelemetry       = 3u,  // FrontierOS Telemetry v2.0.4 (4-corner PSI/thermal, HUD speed arc, G-force, inclinometer)
+    MediaAcoustics        = 4u,  // FrontierOS Team Radio v4.0.1 (Push-to-talk channels, squad roster, live comms waveform)
+    AppLauncherHome       = 5u,  // FrontierOS Home Screen + 7x2 App Grid + Control Centre + Lock Screen
+    VehicleCustomizerApp  = 6u,  // FrontierOS Paint v2.3.0 (Skin library, 3D turntable, 8 zones, 2D HSV picker + swatches)
+    EditorialFeedApp      = 7u,  // FrontierOS Exchange v1.0.0 (5-currency swap/buy/convert + live 3x4 keypad)
+    ApplicationMarketApp  = 8u,  // FrontierOS Marketplace v41.2.0 (Neon Drift featured hero + 6 automotive magazines)
+    ArcadeRacerApp        = 9u,  // FrontierOS Neon Drift / Playable 3D ControlVehicle Arcade Suite
+    AppearanceThemeApp    = 10u, // FrontierOS Settings v3.7.2 (Graphite / Black / Light theme + 11 preference pages)
+    TelemetryStorageApp   = 11u, // FrontierOS Gallery v1.0.0 (Studio captures, vehicle photography, wallpaper assignment)
+    RecentAppsOverview    = 12u, // FrontierOS Overview Multitasking Switcher
+    MessagingChatApp      = 13u, // FrontierOS Messages v3.0.0 (Crew & driver threads, credit transfers, quick replies)
+    CockpitClusterApp     = 14u, // FrontierOS Cockpit v1.0.0 (Live 5-cluster GPU selector & display controls)
+    EnergyPowertrainApp   = 15u, // FrontierOS Energy v1.0.0 (Gas/Diesel/Hybrid/Electric + 7 digital gauges + Voltcoin fill)
+    WalletFinanceApp      = 16u, // FrontierOS Wallet v1.0.0 (Carbon/Titanium/Aurum/Iridium Frontier Pay card + funds)
+    Count                 = 17u,
 };
 
 enum class VehicleCustomizerSection : uint8_t
@@ -282,6 +285,116 @@ enum class HmiTouchCommand : uint8_t
     ArcadeSelectGameWarp          = 145u,
     ArcadeSelectGamePrism         = 146u,
     ArcadeSecondaryAction         = 147u,
+
+    // FrontierOS v3.7.2 Graphite Shell & 14-Application Commands
+    ToggleControlShade            = 148u,
+    DismissLockScreen             = 149u,
+    EngageLockScreen              = 150u,
+    DismissHeadsUpBanner          = 151u,
+    StepVolumeDown                = 152u,
+    StepVolumeUp                  = 153u,
+    TogglePushToTalk              = 154u,
+    ClearNotificationList         = 155u,
+    LaunchCockpitClusterApp       = 156u,
+    LaunchEnergyPowertrainApp     = 157u,
+    LaunchWalletFinanceApp        = 158u,
+    ToggleTuneSeeThrough          = 159u,
+    SelectCameraPreset0           = 160u,
+    SelectCameraPreset1           = 161u,
+    SelectCameraPreset2           = 162u,
+    SelectCameraPreset3           = 163u,
+    SelectCameraPreset4           = 164u,
+    SelectTuneTab0                = 165u,
+    SelectTuneTab1                = 166u,
+    SelectTuneTab2                = 167u,
+    SelectTuneTab3                = 168u,
+    SelectTuneTab4                = 169u,
+    SelectTuneTab5                = 170u,
+    SelectTuneTab6                = 171u,
+    SelectTuneTab7                = 172u,
+    RevertTuneConfiguration       = 173u,
+    ApplyTuneConfiguration        = 174u,
+    TogglePaintNightPreview       = 175u,
+    SelectPaintSkin0              = 176u,
+    SelectPaintSkin1              = 177u,
+    SelectPaintSkin2              = 178u,
+    SelectPaintSkin3              = 179u,
+    SelectPaintSkin4              = 180u,
+    SelectPaintSkin5              = 181u,
+    SelectPaintSkin6              = 182u,
+    SelectPaintZone0              = 183u,
+    SelectPaintZone1              = 184u,
+    SelectPaintZone2              = 185u,
+    SelectPaintZone3              = 186u,
+    SelectPaintZone4              = 187u,
+    SelectPaintZone5              = 188u,
+    SelectPaintSwatch0            = 189u,
+    SelectPaintSwatch1            = 190u,
+    SelectPaintSwatch2            = 191u,
+    SelectPaintSwatch3            = 192u,
+    SelectPaintSwatch4            = 193u,
+    SelectPaintSwatch5            = 194u,
+    SelectPaintSwatch6            = 195u,
+    SelectPaintSwatch7            = 196u,
+    SelectPaintSwatch8            = 197u,
+    SelectPaintSwatch9            = 198u,
+    ApplyPaintConfiguration       = 199u,
+    ToggleLightingInteriorTab     = 200u,
+    SelectLightingZone0           = 201u,
+    SelectLightingZone1           = 202u,
+    SelectLightingZone2           = 203u,
+    SelectLightingZone3           = 204u,
+    SelectLightingZone4           = 205u,
+    SelectLightingZone5           = 206u,
+    SelectLightingZone6           = 207u,
+    SelectLightingScene0          = 208u,
+    SelectLightingScene1          = 209u,
+    SelectLightingScene2          = 210u,
+    SelectLightingScene3          = 211u,
+    SelectLightingScene4          = 212u,
+    SelectLightingScene5          = 213u,
+    ToggleLightingActiveZone      = 214u,
+    SelectCockpitModeLive         = 215u,
+    SelectCockpitModeSweep        = 216u,
+    SelectCockpitModeIdle         = 217u,
+    SelectPowertrainGas           = 218u,
+    SelectPowertrainDiesel        = 219u,
+    SelectPowertrainHybrid        = 220u,
+    SelectPowertrainElectric      = 221u,
+    SelectChargerOption0          = 222u,
+    SelectChargerOption1          = 223u,
+    SelectChargerOption2          = 224u,
+    SelectChargerOption3          = 225u,
+    StepChargeLimitDown           = 226u,
+    StepChargeLimitUp             = 227u,
+    TriggerChargingSession        = 228u,
+    ConnectEndpointEos            = 229u,
+    ConnectEndpointPhoton         = 230u,
+    ConnectEndpointGameLift       = 231u,
+    ConnectEndpointDedicated      = 232u,
+    ToggleOnlineReadyStatus       = 233u,
+    DisconnectOnlineEndpoint      = 234u,
+    SelectWalletSection0          = 235u,
+    SelectWalletSection1          = 236u,
+    SelectWalletSection2          = 237u,
+    WalletDepositDemoFunds        = 238u,
+    SelectWalletTier0             = 239u,
+    SelectWalletTier1             = 240u,
+    SelectWalletTier2             = 241u,
+    SelectWalletTier3             = 242u,
+    SwapExchangeCurrencies        = 243u,
+    CycleExchangeSellCoin         = 244u,
+    CycleExchangeBuyCoin          = 245u,
+    ExchangePresetQuarter         = 246u,
+    ExchangePresetHalf            = 247u,
+    ExchangePresetThreeQuarter    = 248u,
+    ExchangePresetMaximum         = 249u,
+    ExchangeClearInput            = 250u,
+    ExchangeDigit1                = 251u,
+    ExchangeDigit2                = 252u,
+    ExchangeDigit3                = 253u,
+    ExchangeDigit4                = 254u,
+    ExchangeExecuteSwap           = 255u,
 };
 
 enum class HudTouchCommand : uint8_t
@@ -490,6 +603,63 @@ struct HmiInteractiveConfiguration
     float                      MessengerThreadScrollPx      = 0.0f;  // [px] Distance scrolled DOWN in left thread list
     float                      MessengerThreadMaxScrollPx   = 0.0f;  // [px] Computed during encode for clamping & scrollbar
     std::array<std::vector<std::string>, 12u> MessengerExtraMessages {};
+
+    // FrontierOS v3.7.2 Graphite Operating Environment Parameters
+    uint8_t                    FrontierThemeMode            = 0u;    // [0=Graphite, 1=Black OLED, 2=Light Day]
+    bool                       ControlShadeVisible          = false; // Pull-down full-screen Control Centre
+    bool                       LockOverlayEngaged           = false; // FrontierOS Lock Screen overlay
+    bool                       WelcomeBannerVisible         = true;  // Top floating heads-up notification banner
+    bool                       NightAmberTintActive         = false; // Warm night glare reduction
+    bool                       EcoPowerModeActive           = false; // Reduced background power mode
+    bool                       CarHomeWallpaperActive       = false; // 3D ControlVehicle behind Home clock
+    bool                       CloudSyncEnabled             = true;  // Cloud profile sync enabled
+    bool                       DoNotDisturbActive           = false; // Silences heads-up notifications
+    bool                       PushToTalkTransmitting       = false; // Live Team Radio transmit active
+    uint8_t                    MasterVolumePercent          = 70u;   // [0..100] NavBar right volume readout
+    uint8_t                    ScreenBrightnessPercent      = 100u;  // [30..100] Display backlight percent
+
+    uint8_t                    TuneActiveTab                = 0u;    // [0=Overview..7=Engine]
+    bool                       TuneSeeThroughActive         = false; // Solid vs X-ray See-through 3D vehicle
+    uint8_t                    VehicleCameraAnglePreset     = 0u;    // [0=3/4, 1=Side, 2=Front, 3=Rear, 4=Top]
+
+    uint8_t                    PaintSkinIndex               = 6u;    // [0=Mirage..6=Glacier]
+    uint8_t                    PaintZoneIndex               = 0u;    // [0=Body, 1=Roof, 2=Aero, 3=Rims, 4=Calipers, 5=Tint]
+    uint8_t                    PaintSwatchIndex             = 0u;    // [0..17] Active swatch circle
+    bool                       PaintNightPreviewActive      = false; // Studio vs Night stage in Paint
+    float                      PaintBodyRed                 = 0.847f;// [#D8DDE3 Glacier default]
+    float                      PaintBodyGreen               = 0.867f;
+    float                      PaintBodyBlue                = 0.890f;
+
+    bool                       LightingInteriorTab          = false; // Exterior vs Interior lighting tab
+    uint8_t                    LightingZoneIndex            = 0u;    // [0=Headlights..6=Puddle]
+    uint8_t                    LightingZoneEnableMask       = 0x47u; // 4 of 7 zones active by default
+    uint8_t                    LightingSceneIndex           = 0u;    // [0=Night drive..5=Welcome]
+    uint16_t                   LightingColorKelvin          = 5600u; // [3000..7500 K]
+
+    uint8_t                    CockpitPreviewMode           = 1u;    // [0=Live, 1=Sweep, 2=Idle]
+    uint8_t                    EnergyPowertrainMode         = 3u;    // [0=Gas, 1=Diesel, 2=Hybrid, 3=Electric]
+    uint8_t                    EnergyChargerSelection       = 2u;    // [0=Home, 1=Public AC, 2=DC fast 150kW, 3=Ultra 800V]
+    uint8_t                    EnergyTargetChargePct        = 90u;   // [50..100 %]
+    bool                       EnergyChargingSessionActive  = false;
+
+    uint8_t                    OnlineServerSelection        = 0u;    // [0=SignedOut, 1=EOS, 2=Photon, 3=GameLift, 4=Dedicated]
+    bool                       OnlineLobbyReadyActive       = false;
+
+    uint8_t                    WalletSectionTab             = 0u;    // [0=Wallet, 1=Cards, 2=History]
+    uint8_t                    WalletTierSelection          = 0u;    // [0=Carbon, 1=Titanium, 2=Aurum, 3=Iridium]
+    float                      WalletBalanceDollars         = 0.0f;
+    int32_t                    WalletEpicCoinBalance        = 40000;
+    int32_t                    WalletPigmentBalance         = 1250;
+    float                      WalletVoltCoinBalance        = 860.0f;
+
+    uint8_t                    ExchangeSectionTab           = 0u;    // [0=Swap, 1=Send, 2=Buy, 3=Convert]
+    uint8_t                    ExchangeSellCoinIndex        = 0u;    // [0=EPC, 1=PGM, 2=PXL, 3=GRD, 4=VLT]
+    uint8_t                    ExchangeBuyCoinIndex         = 1u;    // [1=PGM]
+    float                      ExchangeInputQuantity        = 0.0f;
+
+    uint8_t                    SettingsPageIndex            = 1u;    // [0=Connection, 1=Display, 2=Wallpaper..]
+    bool                       TelemetryTestDriveActive     = false;
+    uint8_t                    RadioChannelIndex            = 0u;
 };
 
 struct VehicleInstrumentReading

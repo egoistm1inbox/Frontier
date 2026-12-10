@@ -745,10 +745,23 @@ void main()
             gradT = clamp((vLocalPx.y + vHalfExtentPx.y) / max(2.0 * vHalfExtentPx.y, 1.0), 0.0, 1.0);
         else if (vShapeParams1.x >= 1.5 && vShapeParams1.x < 2.5)
             gradT = clamp((vLocalPx.x + vHalfExtentPx.x) / max(2.0 * vHalfExtentPx.x, 1.0), 0.0, 1.0);
-        else if (vShapeParams1.x >= 2.5)
+        else if (vShapeParams1.x >= 2.5 && vShapeParams1.x < 3.5)
             gradT = clamp(length(vLocalPx / max(vHalfExtentPx, vec2(1.0))), 0.0, 1.0);
 
-        vec4 interiorCol = (vShapeParams0.w > 0.05) ? vPrimaryRgba : mix(vPrimaryRgba, vSecondaryRgba, gradT);
+        vec4 interiorCol = (vShapeParams0.w > 0.05 && vShapeParams1.x < 3.5) ? vPrimaryRgba : mix(vPrimaryRgba, vSecondaryRgba, gradT);
+        if (vShapeParams1.x >= 3.5 && vShapeParams1.x < 4.5)
+        {
+            float satU = clamp((vLocalPx.x + vHalfExtentPx.x) / max(2.0 * vHalfExtentPx.x, 1.0), 0.0, 1.0);
+            float valV = 1.0 - clamp((vLocalPx.y + vHalfExtentPx.y) / max(2.0 * vHalfExtentPx.y, 1.0), 0.0, 1.0);
+            interiorCol = vec4(mix(vec3(1.0), vPrimaryRgba.rgb, satU) * valV, vPrimaryRgba.a);
+        }
+        else if (vShapeParams1.x >= 4.5)
+        {
+            float hueU = clamp((vLocalPx.x + vHalfExtentPx.x) / max(2.0 * vHalfExtentPx.x, 1.0), 0.0, 1.0) * 6.0;
+            vec3 hueC = clamp(vec3(abs(hueU - 3.0) - 1.0, 2.0 - abs(hueU - 2.0), 2.0 - abs(hueU - 4.0)), 0.0, 1.0);
+            interiorCol = vec4(hueC, vPrimaryRgba.a);
+        }
+
         if (vShapeParams1.z > 1.25)
         {
             float pitch = vShapeParams1.z;
@@ -757,6 +770,22 @@ void main()
             float dotMask = clamp(0.5 - dotDist / 0.80, 0.0, 1.0);
             vec4 baseDark = vec4(interiorCol.rgb * 0.14, interiorCol.a * 0.92);
             interiorCol = mix(baseDark, interiorCol, dotMask);
+        }
+        else if (vShapeParams1.z < -1.25)
+        {
+            float weaveW = max(-vShapeParams1.z, 2.0);
+            float weaveH = weaveW * 0.56;
+            vec2 localUv = vLocalPx + vHalfExtentPx;
+            float cellX  = floor(localUv.x / weaveW);
+            float cellY  = floor(localUv.y / weaveH);
+            float parity = mod(abs(cellX + cellY), 2.0);
+            vec2 subUv   = vec2(fract(localUv.x / weaveW), fract(localUv.y / weaveH));
+            float fibLit = (parity < 1.0)
+                ? (0.72 + 0.48 * sin(subUv.x * 3.14159265))
+                : (0.46 + 0.30 * sin(subUv.y * 3.14159265));
+            float seamFade = smoothstep(0.0, 0.14, min(min(subUv.x, 1.0 - subUv.x), min(subUv.y, 1.0 - subUv.y)));
+            float sheen = 0.86 + 0.24 * clamp(1.0 - length((vLocalPx + vec2(vHalfExtentPx.x * 0.28, vHalfExtentPx.y * 0.32)) / max(vHalfExtentPx * 1.45, vec2(1.0))), 0.0, 1.0);
+            interiorCol = vec4(interiorCol.rgb * mix(0.52, fibLit, seamFade) * sheen, interiorCol.a);
         }
 
         vec4 fillCol = interiorCol;

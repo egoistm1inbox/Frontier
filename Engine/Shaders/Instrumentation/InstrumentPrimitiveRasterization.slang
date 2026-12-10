@@ -882,14 +882,31 @@ float4 FragmentEntry(InstrumentVertexOutput In) : SV_Target0
         {
             GradientFactor = saturate((LocalPos.x + HalfExtent.x) / max(2.0 * HalfExtent.x, 1.0));
         }
-        else if (GradientMode >= 2.5)
+        else if (GradientMode >= 2.5 && GradientMode < 3.5)
         {
             GradientFactor = saturate(length(LocalPos / max(HalfExtent, float2(1.0, 1.0))));
         }
 
-        float4 InteriorColor = (BorderWidth > 0.05)
+        float4 InteriorColor = (BorderWidth > 0.05 && GradientMode < 3.5)
             ? Entry.PrimaryRgba
             : lerp(Entry.PrimaryRgba, Entry.SecondaryRgba, GradientFactor);
+
+        if (GradientMode >= 3.5 && GradientMode < 4.5)
+        {
+            float SatU = saturate((LocalPos.x + HalfExtent.x) / max(2.0 * HalfExtent.x, 1.0));
+            float ValV = 1.0 - saturate((LocalPos.y + HalfExtent.y) / max(2.0 * HalfExtent.y, 1.0));
+            float3 TopHue = lerp(float3(1.0, 1.0, 1.0), Entry.PrimaryRgba.rgb, SatU);
+            InteriorColor = float4(TopHue * ValV, Entry.PrimaryRgba.a);
+        }
+        else if (GradientMode >= 4.5)
+        {
+            float HueU  = saturate((LocalPos.x + HalfExtent.x) / max(2.0 * HalfExtent.x, 1.0)) * 6.0;
+            float3 HueC = saturate(float3(
+                abs(HueU - 3.0) - 1.0,
+                2.0 - abs(HueU - 2.0),
+                2.0 - abs(HueU - 4.0)));
+            InteriorColor = float4(HueC, Entry.PrimaryRgba.a);
+        }
 
         if (DotMatrixPitch > 1.25)
         {
@@ -898,6 +915,22 @@ float4 FragmentEntry(InstrumentVertexOutput In) : SV_Target0
             float  DotMask  = saturate(0.5 - DotDist / 0.80);
             float4 BaseDark = float4(InteriorColor.rgb * 0.14, InteriorColor.a * 0.92);
             InteriorColor   = lerp(BaseDark, InteriorColor, DotMask);
+        }
+        else if (DotMatrixPitch < -1.25)
+        {
+            float  WeaveW   = max(-DotMatrixPitch, 2.0);
+            float  WeaveH   = WeaveW * 0.56;
+            float2 LocalUv  = LocalPos + HalfExtent;
+            float  CellX    = floor(LocalUv.x / WeaveW);
+            float  CellY    = floor(LocalUv.y / WeaveH);
+            float  Parity   = fmod(abs(CellX + CellY), 2.0);
+            float2 SubUv    = float2(frac(LocalUv.x / WeaveW), frac(LocalUv.y / WeaveH));
+            float  FiberLit = (Parity < 1.0)
+                ? (0.72 + 0.48 * sin(SubUv.x * 3.14159265))
+                : (0.46 + 0.30 * sin(SubUv.y * 3.14159265));
+            float  SeamFade = smoothstep(0.0, 0.14, min(min(SubUv.x, 1.0 - SubUv.x), min(SubUv.y, 1.0 - SubUv.y)));
+            float  Sheen    = 0.86 + 0.24 * saturate(1.0 - length((LocalPos - float2(-HalfExtent.x * 0.28, -HalfExtent.y * 0.32)) / max(HalfExtent * 1.45, float2(1.0, 1.0))));
+            InteriorColor   = float4(InteriorColor.rgb * lerp(0.52, FiberLit, SeamFade) * Sheen, InteriorColor.a);
         }
 
         float4 FillColor = InteriorColor;
