@@ -210,4 +210,19 @@ encoder.encodeTelemetryDashboardPage(buffer, typeface, themeDark, reading, { act
 verify(encoder.resolveTouch(416.0 / 1280.0, 122.0 / 720.0).command === HmiCommand.SelectCameraPreset0,
     'camera track first segment must pick the 3/4 preset');
 
+// 13. Exchange + Marketplace contracts.
+encoder.hitRegions.length = 0;
+encoder.encodeExchangeConverterPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.EditorialFeedApp });
+verify(encoder.resolveTouch(940.0 / 1280.0, 470.0 / 720.0).command === HmiCommand.ExchangeExecuteSwap,
+    'execute pill (940,470) must run the swap');
+verify(encoder.resolveTouch(300.0 / 1280.0, 430.0 / 720.0).command === HmiCommand.ExchangeDigit1,
+    'keypad key (300,430) must be digit 1');
+
+encoder.hitRegions.length = 0;
+encoder.encodeMarketplacePage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.ApplicationMarketApp });
+verify(encoder.resolveTouch(640.0 / 1280.0, 212.0 / 720.0).command === HmiCommand.MarketTriggerSlot0,
+    'hero plate (640,212) must trigger slot 0');
+verify(encoder.resolveTouch(240.0 / 1280.0, 330.0 / 720.0).command === HmiCommand.MarketTriggerSlot1,
+    'first grid card (240,330) must trigger slot 1');
+
 console.log(`[PASS] WebGL2 HMI encoder: ${HmiPageId.Count} pages, ${Object.keys(HmiCommand).length} commands, C++ parity verified`);

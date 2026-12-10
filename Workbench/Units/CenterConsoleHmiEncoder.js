@@ -395,6 +395,10 @@ export class CenterConsoleHmiEncoder
         if (config.paintBodyRed === undefined)               config.paintBodyRed = 0.847;   // [#D8DDE3 Glacier default]
         if (config.paintBodyGreen === undefined)             config.paintBodyGreen = 0.867;
         if (config.paintBodyBlue === undefined)              config.paintBodyBlue = 0.890;
+        if (config.exchangeSectionTab === undefined)          config.exchangeSectionTab = 0;    // [0=Swap, 1=Send, 2=Buy, 3=Convert]
+        if (config.exchangeSellCoinIndex === undefined)       config.exchangeSellCoinIndex = 0; // [0=EPC, 1=PGM, 2=PXL, 3=GRD, 4=VLT]
+        if (config.exchangeBuyCoinIndex === undefined)        config.exchangeBuyCoinIndex = 1;  // [1=PGM]
+        if (config.exchangeInputQuantity === undefined)       config.exchangeInputQuantity = 0.0;
 
         if (config.customizerSection === undefined)          config.customizerSection = 0; // 0=Lights, 1=Suspension, 2=Seating
         if (config.headlampMode === undefined)               config.headlampMode = 2;      // 0=Off, 1=Low, 2=Matrix, 3=Laser
@@ -1638,6 +1642,186 @@ export class CenterConsoleHmiEncoder
                 navigateToPage(config, HmiPageId.WalletFinanceApp);
                 break;
             default: break;
+        }
+    }
+
+    encodeExchangeConverterPage(buf, typeface, theme, reading, config)
+    {
+        GraphicalInterfaceWidgets.appendWindowHeader(
+            buf, this.hitRegions, typeface, theme, 1280.0, "Exchange v1.0.0", "5-currency swap  |  live conversion keypad", false);
+
+        const kCoinNames = ["EPC", "PGM", "PXL", "GRD", "VLT"];
+
+        // Swap bar: sell chip -> swap -> buy chip
+        appendLocalPanel(
+            buf, 640.0, 190.0, 1160.0, 110.0, 20.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96],
+            theme.borderHairline);
+
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.CycleExchangeSellCoin, {
+                centerX: 320.0, centerY: 190.0, widthPx: 340.0, heightPx: 64.0,
+                labelText: kCoinNames[Math.min(config.exchangeSellCoinIndex, 4)],
+                textScalePx: 17.0,
+            }, theme);
+        appendLocalText(buf, typeface, 320.0, 146.0, 10.0, "You sell", theme.textMuted, "center", 0.06);
+
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.SwapExchangeCurrencies, {
+                centerX: 640.0, centerY: 190.0, widthPx: 96.0, heightPx: 64.0,
+                labelText: "Swap", visualStyle: "accent", textScalePx: 20.0,
+            }, theme);
+
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.CycleExchangeBuyCoin, {
+                centerX: 960.0, centerY: 190.0, widthPx: 340.0, heightPx: 64.0,
+                labelText: kCoinNames[Math.min(config.exchangeBuyCoinIndex, 4)],
+                textScalePx: 17.0,
+            }, theme);
+        appendLocalText(buf, typeface, 960.0, 146.0, 10.0, "You buy", theme.textMuted, "center", 0.06);
+
+        // Quantity readout + presets
+        const quantityReadout =
+            `${(config.exchangeInputQuantity ?? 0.0).toFixed(2)} ${kCoinNames[Math.min(config.exchangeSellCoinIndex, 4)]}`;
+        appendLocalText(buf, typeface, 640.0, 288.0, 34.0, quantityReadout, theme.textPrimary, "center", 0.02);
+
+        const kPresets = [
+            { centerX: 260.0,  label: "25%",   command: HmiCommand.ExchangePresetQuarter },
+            { centerX: 450.0,  label: "50%",   command: HmiCommand.ExchangePresetHalf },
+            { centerX: 640.0,  label: "75%",   command: HmiCommand.ExchangePresetThreeQuarter },
+            { centerX: 830.0,  label: "Max",   command: HmiCommand.ExchangePresetMaximum },
+            { centerX: 1020.0, label: "Clear", command: HmiCommand.ExchangeClearInput },
+        ];
+        for (const preset of kPresets)
+        {
+            GraphicalInterfaceWidgets.appendCommandCapsule(
+                buf, this.hitRegions, typeface, preset.command, {
+                    centerX: preset.centerX, centerY: 340.0, widthPx: 150.0, heightPx: 38.0,
+                    labelText: preset.label, visualStyle: "outline",
+                }, theme);
+        }
+
+        // 3x2 conversion keypad
+        const kKeypadKeys = [
+            { centerX: 300.0, centerY: 430.0, label: "1",  command: HmiCommand.ExchangeDigit1 },
+            { centerX: 500.0, centerY: 430.0, label: "2",  command: HmiCommand.ExchangeDigit2 },
+            { centerX: 700.0, centerY: 430.0, label: "3",  command: HmiCommand.ExchangeDigit3 },
+            { centerX: 300.0, centerY: 510.0, label: "4",  command: HmiCommand.ExchangeDigit4 },
+            { centerX: 500.0, centerY: 510.0, label: "00", command: HmiCommand.None },
+            { centerX: 700.0, centerY: 510.0, label: ".",  command: HmiCommand.ExchangeClearInput },
+        ];
+        for (const key of kKeypadKeys)
+        {
+            GraphicalInterfaceWidgets.appendCommandCapsule(
+                buf, this.hitRegions, typeface, key.command, {
+                    centerX: key.centerX, centerY: key.centerY, widthPx: 160.0, heightPx: 60.0,
+                    labelText: key.label, textScalePx: 18.0,
+                }, theme);
+        }
+
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.ExchangeExecuteSwap, {
+                centerX: 940.0, centerY: 470.0, widthPx: 300.0, heightPx: 120.0,
+                labelText: "Execute Swap", visualStyle: "contrast", textScalePx: 17.0,
+            }, theme);
+
+        // Live rainbow spectrum rate chart
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: 940.0, centerY: 596.0,
+            widthPx: 300.0, heightPx: 90.0, cornerRadiusPx: 14.0,
+            borderThicknessPx: 0.0, gradientMode: 4.0,
+            primaryColor: [1.0, 1.0, 1.0, 0.92],
+            secondaryColor: [1.0, 1.0, 1.0, 0.92],
+        });
+        appendLocalText(buf, typeface, 940.0, 596.0, 12.0, "VLT / EPC  +2.41%", [0.05, 0.06, 0.09, 0.95], "center", 0.04);
+
+        appendLocalText(buf, typeface, 300.0, 596.0, 11.0, "Rate feed", theme.textSecondary, "left", 0.08);
+        appendLocalText(buf, typeface, 300.0, 624.0, 9.8, "CoinGecko mirror  |  15 s cadence", theme.textMuted, "left", 0.04);
+        appendLocalText(buf, typeface, 300.0, 650.0, 9.8, "Settlement clears instantly on Frontier Ledger", theme.textMuted, "left", 0.04);
+    }
+
+    encodeMarketplacePage(buf, typeface, theme, reading, config)
+    {
+        GraphicalInterfaceWidgets.appendWindowHeader(
+            buf, this.hitRegions, typeface, theme, 1280.0, "Marketplace v41.2.0", "Featured drops  |  automotive magazines", false);
+
+        const kFilterChips = [
+            { labelText: "All",     command: HmiCommand.MarketFilterAll },
+            { labelText: "Driving", command: HmiCommand.MarketFilterDriving },
+            { labelText: "Media",   command: HmiCommand.MarketFilterMedia },
+        ];
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 640.0, 122.0, 480.0, 32.0,
+            kFilterChips, Math.min(config.marketCategoryIndex, 2), config.hoveredCommand);
+
+        // Featured hero plate (slot 0)
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: 640.0, centerY: 212.0,
+            widthPx: 1160.0, heightPx: 110.0, cornerRadiusPx: 18.0,
+            borderThicknessPx: 0.0, gradientMode: 1.0,
+            primaryColor: [0.13, 0.10, 0.28, 1.0],
+            secondaryColor: [0.30, 0.14, 0.42, 1.0],
+        });
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.MarketTriggerSlot0, 640.0, 212.0, 1160.0, 110.0);
+        appendLocalText(buf, typeface, 110.0, 184.0, 10.0, "FEATURED", theme.warningTint, "left", 0.20);
+        appendLocalText(buf, typeface, 110.0, 216.0, 20.0, kMarketplaceSlots[0].title, [0.97, 0.98, 1.0, 1.0], "left", 0.03);
+        const heroMeta = `${kMarketplaceSlots[0].publisher}  |  ${kMarketplaceSlots[0].sizeTag}  |  ${kMarketplaceSlots[0].priceTag}`;
+        appendLocalText(buf, typeface, 110.0, 248.0, 11.0, heroMeta, [0.78, 0.80, 0.90, 0.95], "left", 0.04);
+
+        if ((config.marketInstalledMask & 1) !== 0)
+        {
+            appendLocalText(buf, typeface, 1150.0, 216.0, 12.0, "Installed", theme.positiveTint, "right", 0.06);
+        }
+        else if (config.marketDownloadingSlot === 0)
+        {
+            appendLocalPanel(buf, 1000.0, 276.0, 300.0, 10.0, 5.0, [0.05, 0.05, 0.07, 0.7], [0.05, 0.05, 0.07, 0.7], 0.0);
+            const heroProgress = Math.max(0.02, Math.min(1.0, config.marketDownloadProgress01 ?? 0.0));
+            appendLocalPanel(
+                buf, 850.0 + 150.0 * heroProgress, 276.0, 300.0 * heroProgress, 10.0, 5.0,
+                theme.accentPrimary, theme.accentPrimary, 0.0);
+        }
+        else
+        {
+            appendLocalText(buf, typeface, 1150.0, 216.0, 12.0, "Install", theme.accentSecondary, "right", 0.06);
+        }
+
+        // 3 x 4 grid of marketplace cards (slots 1..5 rendered like the C++ bench)
+        for (let slot = 1; slot < 6; ++slot)
+        {
+            const col = (slot - 1) % 3;
+            const row = Math.floor((slot - 1) / 3);
+            const cardCx = 240.0 + col * 400.0;
+            const cardCy = 330.0 + row * 84.0;
+            const installed = (config.marketInstalledMask & (1 << slot)) !== 0;
+            const downloading = (config.marketDownloadingSlot === slot);
+
+            appendLocalPanel(
+                buf, cardCx, cardCy, 360.0, 76.0, 14.0,
+                theme.lightAppearance ? [1.0, 1.0, 1.0, 0.97] : [0.088, 0.093, 0.108, 0.97],
+                downloading ? theme.accentPrimary : theme.borderHairline);
+            GraphicalInterfaceWidgets.registerInteractiveZone(
+                this.hitRegions, HmiCommand.MarketTriggerSlot0 + slot, cardCx, cardCy, 360.0, 76.0);
+            appendLocalText(buf, typeface, cardCx - 160.0, cardCy - 16.0, 12.0, kMarketplaceSlots[slot].title, theme.textPrimary, "left", 0.03);
+            const cardMeta = `${kMarketplaceSlots[slot].publisher}  |  ${kMarketplaceSlots[slot].sizeTag}  |  ${kMarketplaceSlots[slot].priceTag}`;
+            appendLocalText(buf, typeface, cardCx - 160.0, cardCy + 6.0, 9.4, cardMeta, theme.textMuted, "left", 0.03);
+
+            if (installed)
+            {
+                appendLocalText(buf, typeface, cardCx + 150.0, cardCy + 24.0, 9.6, "Installed", theme.positiveTint, "right", 0.06);
+            }
+            else if (downloading)
+            {
+                appendLocalPanel(buf, cardCx, cardCy + 26.0, 200.0, 7.0, 3.5, theme.surfaceSubtle, theme.surfaceSubtle, 0.0);
+                const progress = Math.max(0.03, Math.min(1.0, config.marketDownloadProgress01 ?? 0.0));
+                appendLocalPanel(
+                    buf, cardCx - 100.0 + 100.0 * progress, cardCy + 26.0, 200.0 * progress, 7.0, 3.5,
+                    theme.accentPrimary, theme.accentPrimary, 0.0);
+                appendLocalText(buf, typeface, cardCx + 150.0, cardCy - 16.0, 9.6, "Downloading", theme.accentSecondary, "right", 0.06);
+            }
+            else
+            {
+                appendLocalText(buf, typeface, cardCx + 150.0, cardCy + 24.0, 9.6, "Get", theme.accentSecondary, "right", 0.06);
+            }
         }
     }
 
