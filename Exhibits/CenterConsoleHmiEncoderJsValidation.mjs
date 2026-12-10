@@ -8,7 +8,7 @@
 //    Run: node Exhibits/CenterConsoleHmiEncoderJsValidation.mjs
 
 import { CenterConsoleHmiEncoder, HmiCommand, HmiPageId, queryThemeScheme } from '../Workbench/Units/CenterConsoleHmiEncoder.js';
-import { GraphicalInterfaceWidgets } from '../Workbench/Runtime/GraphicalInterfaceWidgets.js';
+import { FrontierAppIconKind, GraphicalInterfaceWidgets } from '../Workbench/Runtime/GraphicalInterfaceWidgets.js';
 import { InstrumentPrimitiveBuffer, ProceduralTypefaceSheet } from '../Workbench/Runtime/ProceduralTypefaceBuilder.js';
 
 function verify(condition, message)
@@ -96,5 +96,24 @@ GraphicalInterfaceWidgets.appendLabeledSlider(
     HmiCommand.DriverTempDown, HmiCommand.DriverTempUp,
     100.0, 460.0, 500.0, '18.0', 'C', 0.5, [0.24, 0.57, 1.0, 1.0]);
 verify(buffer.count > beforeToolkit, 'new toolkit methods produced zero primitives');
+
+// 7. All 14 FrontierOS circular application icons + the heads-up banner.
+const beforeIcons = buffer.count;
+for (let kind = 0; kind < FrontierAppIconKind.Count; ++kind)
+{
+    GraphicalInterfaceWidgets.appendCircularAppIcon(
+        buffer, encoder.hitRegions, typeface, theme, HmiCommand.OpenAllAppsDrawer,
+        {
+            centerX: 80.0 + (kind % 7) * 90.0, centerY: 560.0 + Math.floor(kind / 7) * 60.0,
+            diameterPx: 78.0, iconKind: kind,
+            captionText: kind === 0 ? 'Tune' : '',
+            hoveredFocus: kind === 1, updateDotActive: kind === 2,
+        });
+}
+GraphicalInterfaceWidgets.appendHeadsUpBanner(
+    buffer, encoder.hitRegions, typeface, theme, 640.0, 74.0,
+    FrontierAppIconKind.Settings, 'FrontierOS', 'Graphite 3.7.2 is ready',
+    'Night amber tint and new launcher applied', HmiCommand.DismissHeadsUpBanner);
+verify(buffer.count > beforeIcons, 'circular icons / heads-up banner produced zero primitives');
 
 console.log(`[PASS] WebGL2 HMI encoder: ${HmiPageId.Count} pages, ${Object.keys(HmiCommand).length} commands, C++ parity verified`);

@@ -69,6 +69,29 @@ const kApplicationIconGradients = [
     [[0.04, 0.64, 1.00, 1.0], [0.00, 0.42, 0.98, 1.0]], // 17: MessengerBubble
 ];
 
+function appendCircleFill(buf, cx, cy, radiusPx, primaryTint, secondaryTint = primaryTint, gradientMode = 0.0)
+{
+    GaugeComponents.appendRoundedPanel(buf, {
+        centerX: cx, centerY: cy,
+        widthPx: radiusPx * 2.0, heightPx: radiusPx * 2.0,
+        cornerRadiusPx: radiusPx, borderThicknessPx: 0.0,
+        gradientMode,
+        primaryColor: primaryTint,
+        secondaryColor: gradientMode === 0.0 ? primaryTint : secondaryTint,
+    });
+}
+
+function appendRingStroke(buf, cx, cy, radiusPx, thicknessPx, tint)
+{
+    GaugeComponents.appendCircularArc(buf, {
+        centerX: cx, centerY: cy,
+        innerRadiusPx: Math.max(0.5, radiusPx - thicknessPx * 0.5),
+        outerRadiusPx: radiusPx + thicknessPx * 0.5,
+        startAngleRad: 0.0, sweepAngleRad: 6.2830,
+        roundCaps: true, startColor: tint, endColor: tint,
+    });
+}
+
 function appendFilledDisc(buf, cx, cy, radiusPx, tint)
 {
     GaugeComponents.appendRoundedPanel(buf, {
@@ -439,6 +462,349 @@ export const GraphicalInterfaceWidgets = {
                 1.3, b < bars ? iconTint : [0.36, 0.42, 0.52, 0.75], 0.7);
         }
         GaugeComponents.appendText(buf, typeface, "5G", cellBaseX - 8.0, midY, 9.4, [0.72, 0.80, 0.92, 0.90], "right", 0.08);
+    },
+
+    appendCircularAppIcon(buf, hitRegions, typeface, theme, command, descriptor)
+    {
+        const cx  = descriptor.centerX;
+        const cy  = descriptor.centerY;
+        const rad = descriptor.diameterPx * 0.5;
+        const sz  = descriptor.diameterPx / 78.0;
+        const hasCaption = Boolean(descriptor.captionText && descriptor.captionText.length > 0);
+
+        if (hitRegions)
+        {
+            this.registerInteractiveZone(
+                hitRegions, command,
+                cx, cy + (hasCaption ? 10.0 * sz : 0.0),
+                descriptor.diameterPx + 18.0,
+                descriptor.diameterPx + (hasCaption ? 32.0 * sz : 8.0));
+        }
+
+        if (descriptor.hoveredFocus)
+        {
+            appendRingStroke(buf, cx, cy, rad + 3.0 * sz, 2.0 * sz, theme.accentPrimary);
+        }
+
+        switch (descriptor.iconKind)
+        {
+            case FrontierAppIconKind.Tune:
+            {
+                appendCircleFill(buf, cx, cy, rad, [0.13, 0.79, 0.90, 1.0], [0.07, 0.38, 0.88, 1.0], 1.0);
+                const white = [0.97, 0.99, 1.0, 1.0];
+                GaugeComponents.appendOrientedBar(buf, cx, cy - 23.0 * sz, cx, cy + 23.0 * sz, 4.4 * sz, [0.78, 0.92, 1.0, 0.95], 2.0 * sz);
+                GaugeComponents.appendOrientedBar(buf, cx - 11.0 * sz, cy - 17.0 * sz, cx + 11.0 * sz, cy - 17.0 * sz, 4.2 * sz, white, 2.0 * sz);
+                GaugeComponents.appendOrientedBar(buf, cx - 11.0 * sz, cy + 16.0 * sz, cx + 11.0 * sz, cy + 16.0 * sz, 4.2 * sz, white, 2.0 * sz);
+                for (let coil = -2; coil <= 2; ++coil)
+                {
+                    const yc = cy + coil * 6.2 * sz;
+                    GaugeComponents.appendOrientedBar(
+                        buf, cx - 11.5 * sz, yc + 1.8 * sz, cx + 11.5 * sz, yc - 1.8 * sz, 4.0 * sz, white, 2.0 * sz);
+                }
+                break;
+            }
+            case FrontierAppIconKind.Paint:
+            {
+                appendCircleFill(buf, cx, cy, rad, [0.18, 0.19, 0.23, 1.0], [0.07, 0.08, 0.10, 1.0], 1.0);
+                const wheelColors = [
+                    [1.00, 0.25, 0.34, 1.0], [1.00, 0.58, 0.16, 1.0],
+                    [1.00, 0.88, 0.22, 1.0], [0.26, 0.88, 0.48, 1.0],
+                    [0.18, 0.82, 0.98, 1.0], [0.26, 0.50, 1.00, 1.0],
+                    [0.62, 0.34, 1.00, 1.0], [0.94, 0.28, 0.78, 1.0],
+                ];
+                for (let seg = 0; seg < 8; ++seg)
+                {
+                    GaugeComponents.appendCircularArc(buf, {
+                        centerX: cx, centerY: cy,
+                        innerRadiusPx: 15.5 * sz, outerRadiusPx: 25.0 * sz,
+                        startAngleRad: seg * (2.0 * Math.PI / 8.0),
+                        sweepAngleRad: (2.0 * Math.PI / 8.0) - 0.06,
+                        startColor: wheelColors[seg], endColor: wheelColors[(seg + 1) % 8],
+                    });
+                }
+                appendCircleFill(buf, cx, cy, 13.5 * sz, [0.34, 0.24, 0.58, 1.0]);
+                appendCircleFill(buf, cx, cy + 3.2 * sz, 6.2 * sz, [0.97, 0.98, 1.0, 1.0]);
+                GaugeComponents.appendChevronSignal(buf, cx, cy - 3.5 * sz, 5.2 * sz, 3.2 * sz, -4.5 * sz, -Math.PI * 0.5, 0.0, [0.97, 0.98, 1.0, 1.0]);
+                break;
+            }
+            case FrontierAppIconKind.Lighting:
+            {
+                appendCircleFill(buf, cx, cy, rad, [1.00, 0.72, 0.12, 1.0], [0.96, 0.38, 0.04, 1.0], 1.0);
+                const white = [0.99, 0.99, 1.0, 1.0];
+                GaugeComponents.appendCircularArc(buf, {
+                    centerX: cx - 1.0 * sz, centerY: cy,
+                    innerRadiusPx: 0.5, outerRadiusPx: 16.5 * sz,
+                    startAngleRad: -Math.PI * 0.5, sweepAngleRad: Math.PI,
+                    roundCaps: true, startColor: white, endColor: white,
+                });
+                for (let ray = 0; ray < 4; ++ray)
+                {
+                    const ry = cy - 10.5 * sz + ray * 7.0 * sz;
+                    GaugeComponents.appendOrientedBar(buf, cx - 19.5 * sz, ry, cx - 5.5 * sz, ry, 3.2 * sz, white, 1.6 * sz);
+                }
+                break;
+            }
+            case FrontierAppIconKind.Telemetry:
+            {
+                appendCircleFill(buf, cx, cy, rad, [0.05, 0.055, 0.065, 1.0]);
+                appendRingStroke(buf, cx, cy, 24.5 * sz, 2.6 * sz, [0.86, 0.48, 0.22, 1.0]);
+                GaugeComponents.appendPolarTickRing(buf, {
+                    centerX: cx, centerY: cy,
+                    majorInnerRadiusPx: 17.5 * sz, outerRadiusPx: 22.0 * sz,
+                    startAngleRad: 2.35, sweepAngleRad: 4.72,
+                    totalTickCount: 13, majorTickStride: 3,
+                    tickHalfWidthPx: 1.0 * sz, redlineStartFrac: 0.75,
+                    normalTickColor: [0.92, 0.94, 0.98, 0.9],
+                    redlineTickColor: [0.98, 0.24, 0.28, 1.0],
+                });
+                GaugeComponents.appendTaperedNeedle(buf, {
+                    centerX: cx, centerY: cy, angleRad: -0.68,
+                    innerStartRadiusPx: -3.0 * sz, tipRadiusPx: 19.5 * sz,
+                    rootHalfWidthPx: 2.4 * sz, tipHalfWidthPx: 0.8 * sz, bossRadiusPx: 3.8 * sz,
+                    needleColor: [1.00, 0.52, 0.14, 1.0], trailColor: [1.00, 0.52, 0.14, 1.0],
+                });
+                break;
+            }
+            case FrontierAppIconKind.TeamRadio:
+            {
+                appendCircleFill(buf, cx, cy, rad, [0.90, 0.97, 0.92, 1.0], [0.73, 0.87, 0.78, 1.0], 1.0);
+                GaugeComponents.appendOrientedBar(buf, cx - 6.0 * sz, cy - 26.0 * sz, cx - 6.0 * sz, cy - 10.0 * sz, 3.2 * sz, [0.16, 0.18, 0.22, 1.0], 1.5 * sz);
+                GaugeComponents.appendRoundedPanel(buf, {
+                    centerX: cx, centerY: cy + 5.0 * sz,
+                    widthPx: 23.0 * sz, heightPx: 34.0 * sz, cornerRadiusPx: 5.5 * sz,
+                    borderThicknessPx: 0.0,
+                    primaryColor: [0.17, 0.19, 0.22, 1.0], secondaryColor: [0.17, 0.19, 0.22, 1.0],
+                });
+                GaugeComponents.appendRoundedPanel(buf, {
+                    centerX: cx, centerY: cy - 3.5 * sz,
+                    widthPx: 15.5 * sz, heightPx: 9.5 * sz, cornerRadiusPx: 2.2 * sz,
+                    borderThicknessPx: 0.0,
+                    primaryColor: [0.24, 0.88, 0.52, 1.0], secondaryColor: [0.24, 0.88, 0.52, 1.0],
+                });
+                appendCircleFill(buf, cx, cy + 11.5 * sz, 5.2 * sz, [0.09, 0.10, 0.12, 1.0]);
+                break;
+            }
+            case FrontierAppIconKind.Gallery:
+            {
+                appendCircleFill(buf, cx, cy, rad, [1.00, 0.47, 0.45, 1.0], [1.00, 0.64, 0.24, 1.0], 1.0);
+                GaugeComponents.appendRoundedPanel(buf, {
+                    centerX: cx + 4.0 * sz, centerY: cy - 3.0 * sz,
+                    widthPx: 31.0 * sz, heightPx: 26.0 * sz, cornerRadiusPx: 5.0 * sz,
+                    borderThicknessPx: 0.0, rotationRad: 0.14,
+                    primaryColor: [1.0, 1.0, 1.0, 0.55], secondaryColor: [1.0, 1.0, 1.0, 0.55],
+                });
+                GaugeComponents.appendRoundedPanel(buf, {
+                    centerX: cx - 2.0 * sz, centerY: cy + 2.5 * sz,
+                    widthPx: 34.0 * sz, heightPx: 28.0 * sz, cornerRadiusPx: 5.5 * sz,
+                    borderThicknessPx: 0.0, rotationRad: -0.06,
+                    primaryColor: [0.99, 0.99, 1.0, 1.0], secondaryColor: [0.99, 0.99, 1.0, 1.0],
+                });
+                appendCircleFill(buf, cx - 8.5 * sz, cy - 3.5 * sz, 3.2 * sz, [1.00, 0.58, 0.30, 1.0]);
+                GaugeComponents.appendChevronSignal(buf, cx + 1.5 * sz, cy + 7.5 * sz, 10.5 * sz, 3.4 * sz, -6.0 * sz, -Math.PI * 0.5, 0.0, [1.00, 0.55, 0.28, 1.0]);
+                break;
+            }
+            case FrontierAppIconKind.Marketplace:
+            {
+                appendCircleFill(buf, cx, cy, rad, [0.055, 0.058, 0.070, 1.0]);
+                GaugeComponents.appendCircularArc(buf, {
+                    centerX: cx, centerY: cy - 11.5 * sz,
+                    innerRadiusPx: 7.2 * sz, outerRadiusPx: 9.4 * sz,
+                    startAngleRad: Math.PI, sweepAngleRad: Math.PI,
+                    startColor: [0.88, 0.90, 0.95, 1.0], endColor: [0.88, 0.90, 0.95, 1.0],
+                });
+                GaugeComponents.appendRoundedPanel(buf, {
+                    centerX: cx, centerY: cy + 5.5 * sz,
+                    widthPx: 34.0 * sz, heightPx: 31.0 * sz, cornerRadiusPx: 5.0 * sz,
+                    borderThicknessPx: 0.0, gradientMode: 2.0,
+                    primaryColor: [0.98, 0.98, 1.0, 1.0], secondaryColor: [0.85, 0.87, 0.92, 1.0],
+                });
+                GaugeComponents.appendQuadraticBezier(
+                    buf,
+                    cx - 6.5 * sz, cy + 4.0 * sz,
+                    cx, cy + 11.5 * sz,
+                    cx + 6.5 * sz, cy + 4.0 * sz,
+                    1.3 * sz,
+                    [0.92, 0.20, 0.30, 1.0], [0.92, 0.20, 0.30, 1.0]);
+                break;
+            }
+            case FrontierAppIconKind.Settings:
+            {
+                appendCircleFill(buf, cx, cy, rad, [0.50, 0.53, 0.59, 1.0], [0.26, 0.28, 0.33, 1.0], 1.0);
+                for (let row = 0; row < 2; ++row)
+                {
+                    const sy  = cy + (row === 0 ? -9.0 : 9.0) * sz;
+                    const top = (row === 0);
+                    const capsuleCol = top ? [0.96, 0.97, 0.99, 1.0] : [0.72, 0.75, 0.80, 0.75];
+                    GaugeComponents.appendRoundedPanel(buf, {
+                        centerX: cx, centerY: sy,
+                        widthPx: 34.0 * sz, heightPx: 13.0 * sz, cornerRadiusPx: 6.5 * sz,
+                        borderThicknessPx: 0.0,
+                        primaryColor: capsuleCol, secondaryColor: capsuleCol,
+                    });
+                    appendCircleFill(
+                        buf,
+                        cx + (top ? 9.5 : -9.5) * sz, sy, 4.6 * sz,
+                        top ? [0.32, 0.35, 0.40, 1.0] : [0.98, 0.99, 1.0, 1.0]);
+                }
+                break;
+            }
+            case FrontierAppIconKind.Cockpit:
+            {
+                appendCircleFill(buf, cx, cy, rad, [0.97, 0.98, 1.00, 1.0], [0.78, 0.81, 0.86, 1.0], 1.0);
+                GaugeComponents.appendRoundedPanel(buf, {
+                    centerX: cx, centerY: cy + 1.0 * sz,
+                    widthPx: 50.0 * sz, heightPx: 31.0 * sz, cornerRadiusPx: 9.0 * sz,
+                    borderThicknessPx: 0.0,
+                    primaryColor: [0.08, 0.09, 0.11, 1.0], secondaryColor: [0.08, 0.09, 0.11, 1.0],
+                });
+                GaugeComponents.appendCircularArc(buf, {
+                    centerX: cx, centerY: cy + 6.0 * sz,
+                    innerRadiusPx: 12.5 * sz, outerRadiusPx: 15.5 * sz,
+                    startAngleRad: 3.45, sweepAngleRad: 2.52,
+                    startColor: [0.24, 0.88, 0.52, 1.0], endColor: [1.00, 0.76, 0.18, 1.0],
+                });
+                GaugeComponents.appendText(buf, typeface, "128", cx, cy + 2.5 * sz, 9.5 * sz, [0.98, 0.99, 1.0, 1.0], "center", 0.3, 0.10);
+                break;
+            }
+            case FrontierAppIconKind.Messages:
+            {
+                appendCircleFill(buf, cx, cy, rad, [0.38, 0.64, 1.00, 1.0], [0.12, 0.38, 0.98, 1.0], 1.0);
+                GaugeComponents.appendRoundedPanel(buf, {
+                    centerX: cx + 6.5 * sz, centerY: cy + 5.5 * sz,
+                    widthPx: 26.0 * sz, heightPx: 19.0 * sz, cornerRadiusPx: 7.5 * sz,
+                    borderThicknessPx: 0.0,
+                    primaryColor: [0.72, 0.85, 1.0, 0.78], secondaryColor: [0.72, 0.85, 1.0, 0.78],
+                });
+                GaugeComponents.appendRoundedPanel(buf, {
+                    centerX: cx - 4.0 * sz, centerY: cy - 3.5 * sz,
+                    widthPx: 32.0 * sz, heightPx: 23.0 * sz, cornerRadiusPx: 9.0 * sz,
+                    borderThicknessPx: 0.0,
+                    primaryColor: [0.99, 0.99, 1.0, 1.0], secondaryColor: [0.99, 0.99, 1.0, 1.0],
+                });
+                for (let dot = -1; dot <= 1; ++dot)
+                {
+                    appendCircleFill(buf, cx - 4.0 * sz + dot * 6.5 * sz, cy - 3.5 * sz, 2.0 * sz, [0.20, 0.48, 0.98, 1.0]);
+                }
+                break;
+            }
+            case FrontierAppIconKind.Exchange:
+            {
+                appendCircleFill(buf, cx, cy, rad, [0.92, 0.98, 0.93, 1.0], [0.76, 0.89, 0.80, 1.0], 1.0);
+                GaugeComponents.appendRoundedPanel(buf, {
+                    centerX: cx + 3.5 * sz, centerY: cy - 3.5 * sz,
+                    widthPx: 34.0 * sz, heightPx: 26.0 * sz, cornerRadiusPx: 5.5 * sz,
+                    borderThicknessPx: 0.0,
+                    primaryColor: [0.99, 1.00, 0.99, 1.0], secondaryColor: [0.99, 1.00, 0.99, 1.0],
+                });
+                const trendCol = [0.16, 0.78, 0.46, 1.0];
+                GaugeComponents.appendOrientedBar(buf, cx - 8.0 * sz, cy + 2.0 * sz, cx + 1.0 * sz, cy - 4.0 * sz, 2.6 * sz, trendCol, 1.2 * sz);
+                GaugeComponents.appendOrientedBar(buf, cx + 1.0 * sz, cy - 4.0 * sz, cx + 6.0 * sz, cy - 1.0 * sz, 2.6 * sz, trendCol, 1.2 * sz);
+                GaugeComponents.appendOrientedBar(buf, cx + 6.0 * sz, cy - 1.0 * sz, cx + 15.0 * sz, cy - 10.0 * sz, 2.6 * sz, trendCol, 1.2 * sz);
+                for (let coin = 0; coin < 3; ++coin)
+                {
+                    const coinCol = (coin % 2 === 0) ? [0.96, 0.72, 0.16, 1.0] : [0.84, 0.56, 0.08, 1.0];
+                    GaugeComponents.appendRoundedPanel(buf, {
+                        centerX: cx - 9.5 * sz, centerY: cy + (15.5 - coin * 4.8) * sz,
+                        widthPx: 17.5 * sz, heightPx: 5.8 * sz, cornerRadiusPx: 2.9 * sz,
+                        borderThicknessPx: 0.0,
+                        primaryColor: coinCol, secondaryColor: coinCol,
+                    });
+                }
+                break;
+            }
+            case FrontierAppIconKind.Energy:
+            {
+                appendCircleFill(buf, cx, cy, rad, [0.055, 0.058, 0.070, 1.0]);
+                GaugeComponents.appendOrientedBar(
+                    buf, cx - 16.0 * sz, cy - 14.0 * sz, cx + 16.0 * sz, cy + 16.0 * sz, 6.2 * sz, [0.18, 0.68, 0.36, 1.0], 2.5 * sz);
+                GaugeComponents.appendOrientedBar(
+                    buf, cx - 16.0 * sz, cy + 16.0 * sz, cx + 16.0 * sz, cy - 14.0 * sz, 6.2 * sz, [0.96, 0.46, 0.12, 1.0], 2.5 * sz);
+                GaugeComponents.appendOrientedBar(
+                    buf, cx + 6.0 * sz, cy - 5.0 * sz, cx + 21.0 * sz, cy - 18.0 * sz, 3.0 * sz, [0.85, 0.72, 0.58, 1.0], 1.4 * sz);
+                GaugeComponents.appendOrientedBar(
+                    buf, cx - 20.0 * sz, cy - 17.0 * sz, cx - 8.0 * sz, cy - 6.0 * sz, 4.5 * sz, [0.76, 0.82, 0.88, 1.0], 1.8 * sz);
+                break;
+            }
+            case FrontierAppIconKind.Connect:
+            {
+                appendCircleFill(buf, cx, cy, rad, [0.08, 0.16, 0.36, 1.0], [0.03, 0.05, 0.14, 1.0], 1.0);
+                appendCircleFill(buf, cx, cy, 16.5 * sz, [0.22, 0.78, 1.00, 1.0], [0.12, 0.34, 0.90, 1.0], 1.0);
+                GaugeComponents.appendQuadraticBezier(
+                    buf,
+                    cx - 25.0 * sz, cy + 5.5 * sz,
+                    cx + 2.0 * sz, cy + 14.0 * sz,
+                    cx + 25.0 * sz, cy - 5.5 * sz,
+                    1.6 * sz,
+                    [1.00, 0.80, 0.28, 1.0], [1.00, 0.62, 0.18, 1.0]);
+                appendCircleFill(buf, cx + 18.0 * sz, cy + 10.0 * sz, 1.8 * sz, [1.0, 0.86, 0.38, 1.0]);
+                appendCircleFill(buf, cx - 17.0 * sz, cy - 13.0 * sz, 1.4 * sz, [0.85, 0.94, 1.0, 0.9]);
+                break;
+            }
+            case FrontierAppIconKind.Wallet:
+            default:
+            {
+                appendCircleFill(buf, cx, cy, rad, [0.24, 0.78, 0.66, 1.0], [0.06, 0.44, 0.46, 1.0], 1.0);
+                GaugeComponents.appendRoundedPanel(buf, {
+                    centerX: cx - 1.0 * sz, centerY: cy + 2.0 * sz,
+                    widthPx: 34.0 * sz, heightPx: 26.0 * sz, cornerRadiusPx: 6.0 * sz,
+                    borderThicknessPx: 0.0,
+                    primaryColor: [0.98, 0.99, 1.0, 1.0], secondaryColor: [0.98, 0.99, 1.0, 1.0],
+                });
+                GaugeComponents.appendRoundedPanel(buf, {
+                    centerX: cx + 11.5 * sz, centerY: cy + 2.0 * sz,
+                    widthPx: 13.5 * sz, heightPx: 10.5 * sz, cornerRadiusPx: 5.2 * sz,
+                    borderThicknessPx: 0.0,
+                    primaryColor: [0.10, 0.56, 0.52, 1.0], secondaryColor: [0.10, 0.56, 0.52, 1.0],
+                });
+                appendCircleFill(buf, cx + 8.5 * sz, cy + 2.0 * sz, 2.2 * sz, [0.98, 0.99, 1.0, 1.0]);
+                break;
+            }
+        }
+
+        if (descriptor.updateDotActive)
+        {
+            appendCircleFill(buf, cx + rad * 0.74, cy - rad * 0.74, 4.8 * sz, theme.criticalTint);
+        }
+
+        if (hasCaption)
+        {
+            GaugeComponents.appendText(
+                buf, typeface, descriptor.captionText,
+                cx, cy + rad + 16.0 * sz, 11.5 * sz,
+                theme.textPrimary, "center", 0.5, 0.04);
+        }
+    },
+
+    appendHeadsUpBanner(buf, hitRegions, typeface, theme, centerX, centerY, iconKind, metaText, titleText, detailText, tapCommand)
+    {
+        const bannerW = 486.0;
+        const bannerH = 62.0;
+        this.registerInteractiveZone(hitRegions, tapCommand, centerX, centerY, bannerW, bannerH);
+
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX, centerY,
+            widthPx: bannerW, heightPx: bannerH, cornerRadiusPx: 18.0,
+            borderThicknessPx: 1.0, haloRadiusPx: 10.0,
+            primaryColor: theme.lightAppearance
+                ? [0.99, 0.99, 1.0, 0.97]
+                : [0.125, 0.132, 0.155, 0.97],
+            secondaryColor: theme.borderHairline,
+        });
+
+        this.appendCircularAppIcon(buf, null, typeface, theme, HmiCommand.None, {
+            centerX: centerX - bannerW * 0.5 + 32.0,
+            centerY,
+            diameterPx: 36.0,
+            iconKind,
+            captionText: "",
+            hoveredFocus: false,
+            updateDotActive: false,
+        });
+
+        const textX = centerX - bannerW * 0.5 + 62.0;
+        GaugeComponents.appendText(buf, typeface, metaText, textX, centerY - 16.0, 8.5, theme.textMuted, "left", 0.4);
+        GaugeComponents.appendText(buf, typeface, titleText, textX, centerY - 1.0, 11.5, theme.textPrimary, "left", 0.5, 0.09);
+        GaugeComponents.appendText(buf, typeface, detailText, textX, centerY + 15.0, 9.5, theme.textSecondary, "left", 0.4);
     },
 
     appendStatusRibbon(buf, hitRegions, typeface, theme, surfaceWidthPx, clockText, activityCapsuleText, batteryPercent, onlineConnected, appBackdropActive)
