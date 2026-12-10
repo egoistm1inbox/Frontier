@@ -167,4 +167,19 @@ verify(encoder.resolveTouch(190.0 / 1280.0, 226.0 / 720.0).command === HmiComman
 verify(encoder.resolveTouch(190.0 / 1280.0, 412.0 / 720.0).command === HmiCommand.SelectPageClimate,
     'drawer (190,412) must be Lighting at index 7');
 
+// 10. Connect portal + Team Radio pages register their contracts.
+encoder.hitRegions.length = 0;
+encoder.encodeConnectPortalPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.RouteNavigation });
+verify(encoder.resolveTouch(400.0 / 1280.0, 220.0 / 720.0).command === HmiCommand.ConnectEndpointEos,
+    'connect card (400,220) must select EOS');
+verify(encoder.resolveTouch(880.0 / 1280.0, 350.0 / 720.0).command === HmiCommand.ConnectEndpointDedicated,
+    'connect card (880,350) must select Dedicated');
+
+encoder.hitRegions.length = 0;
+encoder.encodeTeamRadioPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.MediaAcoustics });
+verify(encoder.resolveTouch(760.0 / 1280.0, 300.0 / 720.0).command === HmiCommand.TogglePushToTalk,
+    'PTT platter (760,300) must toggle push-to-talk');
+verify(encoder.resolveTouch(560.0 / 1280.0, 560.0 / 720.0).command === HmiCommand.RadioStepStationDown,
+    'CH - capsule must step the station down');
+
 console.log(`[PASS] WebGL2 HMI encoder: ${HmiPageId.Count} pages, ${Object.keys(HmiCommand).length} commands, C++ parity verified`);

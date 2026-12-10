@@ -378,6 +378,8 @@ export class CenterConsoleHmiEncoder
         if (config.pushToTalkTransmitting === undefined)     config.pushToTalkTransmitting = false; // Live Team Radio transmit active
         if (config.masterVolumePercent === undefined)        config.masterVolumePercent = 70;    // [0..100] NavBar right volume readout
         if (config.screenBrightnessPercent === undefined)    config.screenBrightnessPercent = 100; // [30..100] Display backlight percent
+        if (config.onlineServerSelection === undefined)      config.onlineServerSelection = 0;   // [0=SignedOut, 1=EOS, 2=Photon, 3=GameLift, 4=Dedicated]
+        if (config.onlineLobbyReadyActive === undefined)     config.onlineLobbyReadyActive = false;
 
         if (config.customizerSection === undefined)          config.customizerSection = 0; // 0=Lights, 1=Suspension, 2=Seating
         if (config.headlampMode === undefined)               config.headlampMode = 2;      // 0=Off, 1=Low, 2=Matrix, 3=Laser
@@ -509,7 +511,7 @@ export class CenterConsoleHmiEncoder
 
     advanceWaveformSamples(reading)
     {
-        const dt = reading.deltaSeconds ?? (1.0 / 60.0);
+        const dt = Math.max(0.0, reading.deltaSeconds ?? (1.0 / 60.0));
         this.sampleAccumSec += dt;
         if (this.sampleAccumSec < (1.0 / 30.0)) return false;
         this.sampleAccumSec = 0.0;
@@ -527,15 +529,19 @@ export class CenterConsoleHmiEncoder
             }
         }
 
+        const rpm01    = Math.max(0.0, Math.min(1.0, (reading.engineRpm ?? 0.0) / Math.max(1000.0, reading.maximumRpm ?? 8500.0)));
+        const speed01  = Math.max(0.0, Math.min(1.0, (reading.speedKph ?? 0.0) / 280.0));
+        const latG01   = Math.max(0.05, Math.min(0.95, 0.5 + 0.35 * (reading.lateralG ?? 0.0)));
+        const thr01    = Math.max(0.0, Math.min(1.0, reading.throttle01 ?? 0.0));
         const ch = [
-            Math.max(0, Math.min(1, (reading.speedKph ?? 0.0) / 300.0)),
-            Math.max(0, Math.min(1, reading.throttle01 ?? 0.0)),
-            Math.max(0, Math.min(1, 0.5 + 0.35 * (reading.lateralG ?? 0.0))),
-            Math.max(0, Math.min(1, 0.5 + 0.35 * (reading.longitudinalG ?? 0.0))),
+            Math.max(0.04, Math.min(0.96, 0.12 + 0.80 * rpm01)),
+            Math.max(0.04, Math.min(0.96, 0.10 + 0.82 * speed01)),
+            latG01,
+            Math.max(0.04, Math.min(0.96, 0.10 + 0.82 * thr01)),
         ];
         for (let row = 0; row < 4; row++)
         {
-            const q = Math.round(ch[row] * 255.0);
+            const q = Math.round(Math.max(0.0, Math.min(1.0, ch[row])) * 255.0);
             const dst = (row * 64 + 63) * 4;
             this.waveformRgba8[dst]     = q;
             this.waveformRgba8[dst + 1] = q;
@@ -1618,6 +1624,156 @@ export class CenterConsoleHmiEncoder
                 break;
             default: break;
         }
+    }
+
+    encodeConnectPortalPage(buf, typeface, theme, reading, config)
+    {
+        GraphicalInterfaceWidgets.appendWindowHeader(
+            buf, this.hitRegions, typeface, theme, 1280.0, "Connect v2.4.0", "EOS  |  Photon  |  GameLift  |  Dedicated", false);
+
+        const kEndpoints = [
+            { centerX: 400.0, centerY: 220.0, name: "EOS",       detail: "Epic Online Services  |  24 ms", command: HmiCommand.ConnectEndpointEos,      selectionIndex: 1 },
+            { centerX: 880.0, centerY: 220.0, name: "Photon",    detail: "PUN2 relay  |  31 ms",           command: HmiCommand.ConnectEndpointPhoton,   selectionIndex: 2 },
+            { centerX: 400.0, centerY: 350.0, name: "GameLift",  detail: "AWS fleet  |  46 ms",            command: HmiCommand.ConnectEndpointGameLift, selectionIndex: 3 },
+            { centerX: 880.0, centerY: 350.0, name: "Dedicated", detail: "LAN server  |  4 ms",            command: HmiCommand.ConnectEndpointDedicated, selectionIndex: 4 },
+        ];
+        for (const endpoint of kEndpoints)
+        {
+            const active = (config.onlineServerSelection === endpoint.selectionIndex);
+            appendLocalPanel(
+                buf, endpoint.centerX, endpoint.centerY, 440.0, 106.0, 18.0,
+                active ? [0.10, 0.16, 0.26, 0.98]
+                       : (theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96]),
+                active ? theme.accentPrimary : theme.borderHairline);
+            GraphicalInterfaceWidgets.registerInteractiveZone(
+                this.hitRegions, endpoint.command, endpoint.centerX, endpoint.centerY, 440.0, 106.0);
+            appendLocalText(buf, typeface, endpoint.centerX - 196.0, endpoint.centerY - 22.0, 16.0, endpoint.name, theme.textPrimary, "left", 0.06);
+            appendLocalText(buf, typeface, endpoint.centerX - 196.0, endpoint.centerY + 6.0, 10.5, endpoint.detail, theme.textMuted, "left", 0.04);
+            if (active)
+            {
+                appendSurfaceDisc(buf, endpoint.centerX + 190.0, endpoint.centerY - 24.0, 7.0, theme.positiveTint);
+                appendLocalText(buf, typeface, endpoint.centerX + 172.0, endpoint.centerY + 14.0, 10.0, "Linked", theme.positiveTint, "right", 0.06);
+            }
+            else
+            {
+                appendLocalText(buf, typeface, endpoint.centerX + 172.0, endpoint.centerY + 14.0, 10.0, "Link", theme.textMuted, "right", 0.06);
+            }
+        }
+
+        // Lobby ready + disconnect
+        appendLocalPanel(
+            buf, 400.0, 480.0, 440.0, 78.0, 16.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96],
+            theme.borderHairline);
+        appendLocalText(buf, typeface, 230.0, 468.0, 12.0, "Lobby Ready", theme.textPrimary, "left", 0.06);
+        appendLocalText(buf, typeface, 230.0, 494.0, 9.8, "Broadcast ready state to party", theme.textMuted, "left", 0.04);
+        GraphicalInterfaceWidgets.appendSwitchControl(
+            buf, this.hitRegions, theme, HmiCommand.ToggleOnlineReadyStatus, 790.0, 480.0,
+            config.onlineLobbyReadyActive, config.hoveredCommand === HmiCommand.ToggleOnlineReadyStatus);
+
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.DisconnectOnlineEndpoint, {
+                centerX: 880.0, centerY: 480.0, widthPx: 440.0, heightPx: 62.0,
+                labelText: "Disconnect Endpoint", visualStyle: "outline",
+            }, theme);
+
+        // Session statistics rail
+        appendLocalPanel(
+            buf, 640.0, 580.0, 1160.0, 118.0, 18.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.078, 0.083, 0.098, 0.96],
+            theme.borderHairline);
+        const kConnectStats = [
+            { centerX: 190.0,  readout: "24 ms",   label: "Round trip" },
+            { centerX: 430.0,  readout: "64 Hz",   label: "Server tick" },
+            { centerX: 670.0,  readout: "0.0 %",   label: "Packet loss" },
+            { centerX: 910.0,  readout: "EU-WEST", label: "Region" },
+            { centerX: 1150.0, readout: "4 / 8",   label: "Party slots" },
+        ];
+        for (const stat of kConnectStats)
+        {
+            appendLocalText(buf, typeface, stat.centerX, 566.0, 16.0, stat.readout, theme.accentSecondary, "center", 0.04);
+            appendLocalText(buf, typeface, stat.centerX, 594.0, 9.6, stat.label, theme.textMuted, "center", 0.08);
+        }
+    }
+
+    encodeTeamRadioPage(buf, typeface, theme, reading, config)
+    {
+        GraphicalInterfaceWidgets.appendWindowHeader(
+            buf, this.hitRegions, typeface, theme, 1280.0, "Team Radio v4.0.1", "Push-to-talk channels  |  squad roster", false);
+
+        // Squad roster rail
+        appendLocalPanel(
+            buf, 220.0, 380.0, 320.0, 460.0, 18.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96],
+            theme.borderHairline);
+        appendLocalText(buf, typeface, 80.0, 176.0, 12.5, "Squad Roster", theme.textPrimary, "left", 0.08);
+
+        const kRoster = [
+            { name: "Okafor",    status: "Crew chief  |  linked",   ringTint: [0.24, 0.86, 0.52, 1.0] },
+            { name: "Mara Voss", status: "Engineer  |  linked",     ringTint: [0.24, 0.57, 1.00, 1.0] },
+            { name: "Niko",      status: "Rear gunner  |  linked",  ringTint: [0.24, 0.57, 1.00, 1.0] },
+            { name: "Rae",       status: "Tyres  |  idle",          ringTint: [1.00, 0.82, 0.25, 1.0] },
+            { name: "Pit Wall",  status: "Station 4  |  listening", ringTint: [0.55, 0.58, 0.62, 1.0] },
+        ];
+        for (let rosterIndex = 0; rosterIndex < kRoster.length; ++rosterIndex)
+        {
+            const rowCy = 230.0 + rosterIndex * 74.0;
+            appendMessengerAvatarDisc(buf, 120.0, rowCy, 20.0, kRoster[rosterIndex].ringTint, theme.surfaceElevated);
+            appendLocalText(buf, typeface, 158.0, rowCy - 9.0, 12.0, kRoster[rosterIndex].name, theme.textPrimary, "left", 0.04);
+            appendLocalText(buf, typeface, 158.0, rowCy + 11.0, 9.4, kRoster[rosterIndex].status, theme.textMuted, "left", 0.04);
+        }
+
+        // Central push-to-talk platter
+        appendLocalPanel(
+            buf, 760.0, 330.0, 640.0, 460.0, 18.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96],
+            theme.borderHairline);
+
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.TogglePushToTalk, 760.0, 300.0, 190.0, 190.0);
+        const pttRing = config.pushToTalkTransmitting ? theme.positiveTint : theme.accentPrimary;
+        appendRingStroke(buf, 760.0, 300.0, 88.0, 4.0, pttRing);
+        appendSurfaceDisc(buf, 760.0, 300.0, 78.0, theme.surfaceElevated);
+        if (config.pushToTalkTransmitting)
+        {
+            appendRingStroke(buf, 760.0, 300.0, 68.0, 2.0,
+                [theme.positiveTint[0], theme.positiveTint[1], theme.positiveTint[2], 0.55]);
+        }
+        appendLocalText(
+            buf, typeface, 760.0, 292.0, 15.0,
+            config.pushToTalkTransmitting ? "LIVE" : "PTT",
+            config.pushToTalkTransmitting ? theme.positiveTint : theme.textPrimary, "center", 0.10);
+        appendLocalText(
+            buf, typeface, 760.0, 322.0, 9.6,
+            config.pushToTalkTransmitting ? "Transmitting" : "Hold to talk",
+            theme.textMuted, "center", 0.06);
+
+        // Live comms waveform strip (sampled channel 0)
+        GaugeComponents.appendOscilloscopeStrip(
+            buf, 760.0, 460.0, 560.0, 96.0, 0.125, 2.2, 0.35, 12.0,
+            [theme.accentPrimary[0], theme.accentPrimary[1], theme.accentPrimary[2], 0.95],
+            [theme.accentPrimary[0], theme.accentPrimary[1], theme.accentPrimary[2], 0.30]);
+        appendLocalText(buf, typeface, 760.0, 404.0, 11.0, "Live Comms Waveform", theme.textSecondary, "center", 0.08);
+
+        // Channel stepper
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.RadioStepStationDown, {
+                centerX: 560.0, centerY: 560.0, widthPx: 120.0, heightPx: 40.0,
+                labelText: "CH -", visualStyle: "outline",
+            }, theme);
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.RadioStepStationUp, {
+                centerX: 960.0, centerY: 560.0, widthPx: 120.0, heightPx: 40.0,
+                labelText: "CH +", visualStyle: "outline",
+            }, theme);
+
+        const channelReadout =
+            `Channel ${(config.radioChannelIndex ?? 0) + 1}  |  ${(151.800 + (config.radioChannelIndex ?? 0) * 0.700).toFixed(3)} MHz`;
+        appendLocalText(buf, typeface, 760.0, 560.0, 13.0, channelReadout, theme.accentSecondary, "center", 0.04);
+
+        appendLocalText(
+            buf, typeface, 760.0, 634.0, 9.8,
+            "Encrypted simplex  |  25 kHz  |  auto squelch",
+            theme.textMuted, "center", 0.04);
     }
 
     encodeHomeLauncherPage(buf, typeface, theme, reading, config)

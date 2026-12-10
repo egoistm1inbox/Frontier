@@ -324,14 +324,14 @@ export const GaugeComponents = {
         );
     },
 
-    appendOscilloscopeStrip(buf, cx, cy, widthPx, heightPx, rowV, halfWidthPx, underfillAlpha, lowCol, highCol)
+    appendOscilloscopeStrip(buf, cx, cy, widthPx, heightPx, rowV, halfWidthPx, underfillAlpha, cornerRadiusPx, lowCol, highCol)
     {
         buf.appendRaw(
             cx, cy, 0.5 * widthPx, 0.5 * heightPx,
             lowCol[0], lowCol[1], lowCol[2], lowCol[3],
             highCol[0], highCol[1], highCol[2], highCol[3],
             PrimitiveCategory.OscilloscopeStrip, 0.0, rowV, halfWidthPx,
-            underfillAlpha, 0.0, 0.0, 0.0
+            underfillAlpha, cornerRadiusPx, 0.0, 0.0
         );
     },
 
