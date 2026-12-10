@@ -32,7 +32,7 @@
 | Arcade racer — all 19 C++ encoders ported | ✅ `4267bd8`…`3211d07` |
 | `appendNavigationDock` + `encodeSurface` dispatch flip, 13 legacy encoders retired | ✅ `bb02dfd` |
 | JS validation: 19 sections, full touch contracts | ✅ `node Exhibits/CenterConsoleHmiEncoderJsValidation.mjs` |
-| Phase 5: WebGL2 screenshots + C++/JS parity | ⬜ |
+| Phase 5: WebGL2 screenshots + C++/JS parity — headless SwiftShader capture of 15 HMI states (`Exhibits/CenterConsoleHmiJsScreenshot.mjs`) + 10/10 paired luma-MAE PASS, range 1.23-26.90 against `Exhibits/Images/VehicleInstrumentation/*.png` (`Exhibits/CenterConsoleHmiParityCompare.mjs`) | ✅ `3ee8481` |
 
 ---
 
