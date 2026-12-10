@@ -240,4 +240,19 @@ verify(encoder.resolveTouch(240.0 / 1280.0, 220.0 / 720.0).command === HmiComman
 verify(encoder.resolveTouch(400.0 / 1280.0, 606.0 / 720.0).command === HmiCommand.ToggleWelcomeCarpet,
     'wallpaper pill must toggle the home wallpaper');
 
+// 15. Recent overview + Wallet contracts.
+encoder.hitRegions.length = 0;
+encoder.encodeRecentOverviewPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.RecentAppsOverview });
+verify(encoder.resolveTouch(186.0 / 1280.0, 338.0 / 720.0).command === HmiCommand.LaunchCarCustomizerApp,
+    'first recent card (186,338) must relaunch Paint');
+verify(encoder.resolveTouch(640.0 / 1280.0, 598.0 / 720.0).command === HmiCommand.OpenAppLauncherGrid,
+    'home pill must return to the launcher');
+
+encoder.hitRegions.length = 0;
+encoder.encodeWalletFinancePage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.WalletFinanceApp });
+verify(encoder.resolveTouch(400.0 / 1280.0, 506.0 / 720.0).command === HmiCommand.WalletDepositDemoFunds,
+    'deposit pill (400,506) must add demo funds');
+verify(encoder.resolveTouch(460.0 / 1280.0, 122.0 / 720.0).command === HmiCommand.SelectWalletSection0,
+    'first wallet section segment must select the Wallet tab');
+
 console.log(`[PASS] WebGL2 HMI encoder: ${HmiPageId.Count} pages, ${Object.keys(HmiCommand).length} commands, C++ parity verified`);

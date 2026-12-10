@@ -400,6 +400,12 @@ export class CenterConsoleHmiEncoder
         if (config.exchangeBuyCoinIndex === undefined)        config.exchangeBuyCoinIndex = 1;  // [1=PGM]
         if (config.exchangeInputQuantity === undefined)       config.exchangeInputQuantity = 0.0;
         if (config.settingsPageIndex === undefined)           config.settingsPageIndex = 1;    // [0=Connection, 1=Display, 2=Wallpaper..]
+        if (config.walletSectionTab === undefined)            config.walletSectionTab = 0;     // [0=Wallet, 1=Cards, 2=History]
+        if (config.walletTierSelection === undefined)         config.walletTierSelection = 0;  // [0=Carbon, 1=Titanium, 2=Aurum, 3=Iridium]
+        if (config.walletBalanceDollars === undefined)        config.walletBalanceDollars = 0.0;
+        if (config.walletEpicCoinBalance === undefined)       config.walletEpicCoinBalance = 40000;
+        if (config.walletPigmentBalance === undefined)        config.walletPigmentBalance = 1250;
+        if (config.walletVoltCoinBalance === undefined)       config.walletVoltCoinBalance = 860.0;
 
         if (config.customizerSection === undefined)          config.customizerSection = 0; // 0=Lights, 1=Suspension, 2=Seating
         if (config.headlampMode === undefined)               config.headlampMode = 2;      // 0=Off, 1=Low, 2=Matrix, 3=Laser
@@ -1644,6 +1650,162 @@ export class CenterConsoleHmiEncoder
                 break;
             default: break;
         }
+    }
+
+    encodeRecentOverviewPage(buf, typeface, theme, reading, config)
+    {
+        appendLocalText(
+            buf, typeface, 64.0, 76.0, 14.0, "Recent applications",
+            [0.95, 0.96, 0.99, 1.0], "left", 0.12);
+
+        const kRecents = [
+            { iconKind: FrontierAppIconKind.Paint,      title: "Paint",     caption: "Skins, zones & live turntable",  command: HmiCommand.LaunchCarCustomizerApp },
+            { iconKind: FrontierAppIconKind.Messages,   title: "Messages",  caption: "Crew threads, calls & quick sends", command: HmiCommand.LaunchMessagingApp },
+            { iconKind: FrontierAppIconKind.Marketplace, title: "Market",   caption: "Featured drops & magazines",      command: HmiCommand.LaunchApplicationMarket },
+            { iconKind: FrontierAppIconKind.Tune,       title: "Tune",      caption: "8-bench dyno & chassis setup",     command: HmiCommand.SelectPageDynamics },
+        ];
+
+        for (let idx = 0; idx < kRecents.length; ++idx)
+        {
+            const cx      = 186.0 + idx * 302.0;
+            const hovered = (config.hoveredCommand === kRecents[idx].command);
+
+            GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, kRecents[idx].command, cx, 338.0, 276.0, 388.0);
+
+            GraphicalInterfaceWidgets.appendCircularAppIcon(
+                buf, null, typeface, theme, HmiCommand.None, {
+                    centerX: cx - 106.0, centerY: 136.0,
+                    diameterPx: 34.0,
+                    iconKind: kRecents[idx].iconKind,
+                    captionText: "",
+                    hoveredFocus: false,
+                    updateDotActive: false,
+                });
+            appendLocalText(
+                buf, typeface, cx - 76.0, 136.0, 11.8, kRecents[idx].title,
+                [0.95, 0.96, 0.99, 1.0], "left", 0.10);
+
+            GaugeComponents.appendRoundedPanel(buf, {
+                centerX: cx,
+                centerY: 358.0,
+                widthPx: 276.0, heightPx: 356.0, cornerRadiusPx: 26.0,
+                borderThicknessPx: hovered ? 1.8 : 1.0, gradientMode: 1.0,
+                primaryColor: [0.10, 0.12, 0.18, 0.96],
+                secondaryColor: hovered ? theme.accentPrimary : [0.07, 0.09, 0.14, 0.98],
+            });
+
+            // Miniature page preview inside the sheet
+            appendLocalPanel(buf, cx, 268.0, 244.0, 96.0, 12.0, [0.16, 0.20, 0.30, 0.9], [0.30, 0.36, 0.48, 0.5]);
+            appendSurfaceDisc(buf, cx - 76.0, 316.0, 22.0, theme.accentPrimary);
+            appendLocalPanel(buf, cx + 40.0, 316.0, 130.0, 10.0, 5.0, [0.30, 0.34, 0.44, 0.9], [0.30, 0.34, 0.44, 0.9], 0.0);
+            appendLocalPanel(buf, cx + 10.0, 380.0, 200.0, 44.0, 10.0, [0.13, 0.15, 0.21, 0.95], [0.24, 0.28, 0.38, 0.6]);
+            appendLocalPanel(buf, cx + 10.0, 440.0, 200.0, 44.0, 10.0, [0.13, 0.15, 0.21, 0.95], [0.24, 0.28, 0.38, 0.6]);
+            appendLocalPanel(buf, cx, 510.0, 244.0, 130.0, 12.0, [0.11, 0.13, 0.19, 0.95], [0.24, 0.28, 0.38, 0.5]);
+
+            appendLocalText(
+                buf, typeface, cx, 560.0, 12.5, kRecents[idx].caption,
+                [0.72, 0.80, 0.92, 0.92], "center", 0.15);
+        }
+
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.OpenAppLauncherGrid, {
+                centerX: 640.0, centerY: 598.0, widthPx: 200.0, heightPx: 42.0,
+                labelText: "Home screen",
+            }, theme);
+    }
+
+    encodeWalletFinancePage(buf, typeface, theme, reading, config)
+    {
+        GraphicalInterfaceWidgets.appendWindowHeader(
+            buf, this.hitRegions, typeface, theme, 1280.0, "Wallet v1.0.0", "Frontier Pay  |  tiers & digital funds", false);
+
+        const kSections = [
+            { labelText: "Wallet",  command: HmiCommand.SelectWalletSection0 },
+            { labelText: "Cards",   command: HmiCommand.SelectWalletSection1 },
+            { labelText: "History", command: HmiCommand.SelectWalletSection2 },
+        ];
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 640.0, 122.0, 540.0, 32.0,
+            kSections, Math.min(config.walletSectionTab, 2), config.hoveredCommand);
+
+        const kTierNames = ["Carbon", "Titanium", "Aurum", "Iridium"];
+
+        // Frontier Pay plate visual
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: 400.0, centerY: 290.0,
+            widthPx: 560.0, heightPx: 240.0, cornerRadiusPx: 26.0,
+            borderThicknessPx: 1.0, gradientMode: 1.0,
+            primaryColor: [0.16, 0.18, 0.24, 0.99],
+            secondaryColor: [0.30, 0.24, 0.42, 0.99],
+        });
+        appendLocalText(buf, typeface, 160.0, 216.0, 13.0, "FRONTIER PAY", [0.86, 0.88, 0.95, 0.95], "left", 0.24);
+        appendLocalText(buf, typeface, 160.0, 268.0, 22.0, kTierNames[Math.min(config.walletTierSelection, 3)], [0.97, 0.98, 1.0, 1.0], "left", 0.10);
+        appendLocalText(buf, typeface, 160.0, 330.0, 17.0, "5412  \u2022\u2022\u2022\u2022  \u2022\u2022\u2022\u2022  4471", [0.82, 0.85, 0.93, 0.95], "left", 0.14);
+        appendLocalText(buf, typeface, 160.0, 396.0, 11.0, "VALID THRU 11/30  |  VRV KOVAC", [0.62, 0.66, 0.76, 0.92], "left", 0.10);
+        appendRingStroke(buf, 660.0, 240.0, 34.0, 3.0, [1.0, 0.84, 0.35, 0.9]);
+        appendRingStroke(buf, 700.0, 240.0, 34.0, 3.0, [0.90, 0.90, 0.95, 0.9]);
+
+        // Tier selector
+        const kTierOptions = [
+            { labelText: "Carbon",   command: HmiCommand.SelectWalletTier0 },
+            { labelText: "Titanium", command: HmiCommand.SelectWalletTier1 },
+            { labelText: "Aurum",    command: HmiCommand.SelectWalletTier2 },
+            { labelText: "Iridium",  command: HmiCommand.SelectWalletTier3 },
+        ];
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 400.0, 440.0, 540.0, 34.0,
+            kTierOptions, Math.min(config.walletTierSelection, 3), config.hoveredCommand);
+
+        // Deposit capsule
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.WalletDepositDemoFunds, {
+                centerX: 400.0, centerY: 506.0, widthPx: 540.0, heightPx: 48.0,
+                labelText: "Deposit $500 Demo Funds", visualStyle: "contrast",
+            }, theme);
+
+        // Digital fund balances
+        appendLocalPanel(
+            buf, 990.0, 290.0, 500.0, 240.0, 18.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96],
+            theme.borderHairline);
+        appendLocalText(buf, typeface, 770.0, 196.0, 13.0, "Digital Funds", theme.textPrimary, "left", 0.08);
+
+        const kFunds = [
+            { centerY: 250.0, symbol: "Epic Coin", tint: [0.55, 0.36, 0.93, 1.0] },
+            { centerY: 310.0, symbol: "Pigment",   tint: [0.24, 0.57, 1.00, 1.0] },
+            { centerY: 370.0, symbol: "Voltcoin",  tint: [0.24, 0.86, 0.52, 1.0] },
+            { centerY: 430.0, symbol: "Fiat",      tint: [1.00, 0.82, 0.25, 1.0] },
+        ];
+        const kFundAmounts = [
+            `${config.walletEpicCoinBalance} EPC`,
+            `${config.walletPigmentBalance} PGM`,
+            `${(config.walletVoltCoinBalance ?? 0.0).toFixed(1)} VLT`,
+            `$${(config.walletBalanceDollars ?? 0.0).toFixed(2)}`,
+        ];
+        for (let fund = 0; fund < kFunds.length; ++fund)
+        {
+            appendSurfaceDisc(buf, 800.0, kFunds[fund].centerY, 9.0, kFunds[fund].tint);
+            appendLocalText(buf, typeface, 824.0, kFunds[fund].centerY, 12.5, kFunds[fund].symbol, theme.textPrimary, "left", 0.05);
+            appendLocalText(buf, typeface, 1440.0, kFunds[fund].centerY, 13.5, kFundAmounts[fund], theme.textPrimary, "right", 0.04);
+            if (fund + 1 < kFunds.length)
+            {
+                GaugeComponents.appendOrientedBar(
+                    buf, 790.0, kFunds[fund].centerY + 26.0, 1170.0, kFunds[fund].centerY + 26.0, 1.0, theme.borderHairline, 0.5);
+            }
+        }
+
+        // Account tier perks
+        appendLocalPanel(
+            buf, 990.0, 506.0, 500.0, 110.0, 18.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.078, 0.083, 0.098, 0.96],
+            theme.borderHairline);
+        appendLocalText(buf, typeface, 770.0, 468.0, 11.5, "Tier Perks", theme.textSecondary, "left", 0.08);
+        appendLocalText(buf, typeface, 770.0, 500.0, 10.5, "Priority charging bays  |  Track-day insurance", theme.textMuted, "left", 0.04);
+        appendLocalText(buf, typeface, 770.0, 528.0, 10.5, "Concierge detailing  |  Geo-fence valet", theme.textMuted, "left", 0.04);
+
+        appendLocalText(
+            buf, typeface, 640.0, 622.0, 12.0, `Household float  $${(config.walletBalanceDollars ?? 0.0).toFixed(2)}`,
+            theme.accentSecondary, "center", 0.05);
     }
 
     encodeSettingsPreferencesPage(buf, typeface, theme, reading, config)
