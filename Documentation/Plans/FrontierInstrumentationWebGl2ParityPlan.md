@@ -15,12 +15,23 @@
 | :--- | :--- |
 | C++ Phase 3 rewrite + validation harness green | ✅ `f7ad0b8`, `8224eaf` |
 | SPIR-V compile (`slangc`, both shaders, vertex+fragment) | ✅ 4/4 targets |
-| Outfit font wired into all 39 HMI render call sites | ✅ `8224eaf` |
-| `Projects/AutoSpace/Source/*` delta assessment | ✅ none needed (additive changes only) |
-| `HmiCommand`/`HmiPageId` enum sync + headless validation | ✅ `05a9552` |
-| Toolkit function ports (missing JS widgets) | ⬜ |
-| Page encoder ports (17 pages + 2 overlays) | ⬜ |
-| `applyTouchResult` cases for commands 148..255 | ⬜ |
+| JS enum sync (`VehicleInstrumentReading.js`, 277 commands / 17 pages) | ✅ `05a9552` |
+| Encoder helpers + theme tables + `queryThemeScheme` | ✅ `47e9b99` |
+| Toolkit methods (ribbon, header, switch, track, slider) | ✅ `4683c76` |
+| Circular icons + heads-up banner + disc/ring helpers | ✅ `e8dd084` |
+| Shell config fields + overlay touch vocabulary + shade/lock overlays | ✅ `f5781cd` |
+| Home launcher page + drawer contracts | ✅ `ad5713f` |
+| Connect + Team Radio (waveform parity) | ✅ `5d6aff3` |
+| Tune + Lighting benches | ✅ `3aee6af` |
+| Paint + Telemetry benches | ✅ `577d8f2` |
+| Exchange + Marketplace | ✅ `75dba8b` |
+| Settings + Gallery | ✅ `ee2f67a` |
+| Recent + Wallet | ✅ `44436a8` |
+| Energy + Cockpit | ✅ `4267bd8` |
+| Messages thread (3-column chat) | ✅ `3211d07` |
+| Arcade racer — all 19 C++ encoders ported | ✅ `4267bd8`…`3211d07` |
+| `appendNavigationDock` + `encodeSurface` dispatch flip, 13 legacy encoders retired | ✅ `bb02dfd` |
+| JS validation: 19 sections, full touch contracts | ✅ `node Exhibits/CenterConsoleHmiEncoderJsValidation.mjs` |
 | Phase 5: WebGL2 screenshots + C++/JS parity | ⬜ |
 
 ---
