@@ -8,6 +8,24 @@ import { GaugeComponents } from "./ModularGaugeComponents.js";
 const kPi       = Math.PI;
 const kDegToRad = Math.PI / 180.0;
 
+export const FrontierAppIconKind = Object.freeze({
+    Tune:        0,
+    Paint:       1,
+    Lighting:    2,
+    Telemetry:   3,
+    TeamRadio:   4,
+    Gallery:     5,
+    Marketplace: 6,
+    Settings:    7,
+    Cockpit:     8,
+    Messages:    9,
+    Exchange:    10,
+    Energy:      11,
+    Connect:     12,
+    Wallet:      13,
+    Count:       14,
+});
+
 export const ApplicationIconMotif = Object.freeze({
     RoutePin:           0,
     VehicleSliders:     1,

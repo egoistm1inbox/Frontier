@@ -5,7 +5,7 @@
 //    1:1 WebGL2 mirror of Engine/Components/Instrumentation/CenterConsoleHmiEncoder.{h,cpp}
 
 import { GaugeComponents, SpringDamperSolver } from "../Runtime/ModularGaugeComponents.js";
-import { ApplicationIconMotif, GraphicalInterfaceWidgets } from "../Runtime/GraphicalInterfaceWidgets.js";
+import { ApplicationIconMotif, FrontierAppIconKind, GraphicalInterfaceWidgets } from "../Runtime/GraphicalInterfaceWidgets.js";
 
 const kPi = Math.PI;
 
@@ -312,6 +312,197 @@ export const HmiCommand = Object.freeze({
     SliderMediaProgressScrub     : 275,
     SoundstagePadTouch           : 276,
 });
+
+//------------------------------------------------------------------------------------------------------------------------
+//                              LOCAL SURFACE HELPERS + FRONTIEROS METADATA TABLES
+//        (file-local layer mirroring Engine/Components/Instrumentation/CenterConsoleHmiEncoder.cpp)
+//------------------------------------------------------------------------------------------------------------------------
+
+function advanceLinearCongruentialSeed(seed)
+{
+    return (Math.imul(seed >>> 0, 1664525) + 1013904223) >>> 0;
+}
+
+function appendSurfaceDisc(buf, centerX, centerY, radiusPx, tint)
+{
+    GaugeComponents.appendRoundedPanel(buf, {
+        centerX, centerY,
+        widthPx: radiusPx * 2.0, heightPx: radiusPx * 2.0,
+        cornerRadiusPx: radiusPx, borderThicknessPx: 0.0,
+        primaryColor: tint, secondaryColor: tint,
+    });
+}
+
+function appendRingStroke(buf, centerX, centerY, radiusPx, thicknessPx, tint)
+{
+    GaugeComponents.appendCircularArc(buf, {
+        centerX, centerY,
+        innerRadiusPx: Math.max(0.5, radiusPx - thicknessPx * 0.5),
+        outerRadiusPx: radiusPx + thicknessPx * 0.5,
+        startAngleRad: 0.0, sweepAngleRad: 6.2830,
+        roundCaps: true, startColor: tint, endColor: tint,
+    });
+}
+
+function appendMessengerAvatarDisc(buf, centerX, centerY, radiusPx, ringTint, fillTint)
+{
+    appendRingStroke(buf, centerX, centerY, radiusPx + 2.0, 2.4, ringTint);
+    appendSurfaceDisc(buf, centerX, centerY, radiusPx, fillTint);
+}
+
+function appendLocalPanel(buf, centerX, centerY, widthPx, heightPx, cornerRadiusPx, fillTint, borderTint, outlineWidthPx = 1.0)
+{
+    GaugeComponents.appendRoundedPanel(buf, {
+        centerX, centerY, widthPx, heightPx, cornerRadiusPx,
+        borderThicknessPx: outlineWidthPx,
+        primaryColor: fillTint, secondaryColor: borderTint,
+    });
+}
+
+function appendLocalText(buf, typeface, originX, centerY, capHeightPx, text, inkTint, align = "left", letterSpacing = 0.04)
+{
+    GaugeComponents.appendText(buf, typeface, text, originX, centerY, capHeightPx, inkTint, align, letterSpacing);
+}
+
+function appendLocalSettingRow(buf, hitRegions, typeface, theme, centerX, centerY, widthPx, titleText, detailText, command, switchEngaged, switchPresent, switchCommand, accentTint)
+{
+    appendLocalPanel(
+        buf, centerX, centerY, widthPx, 58.0, 14.0,
+        theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.10, 0.105, 0.122, 0.96],
+        theme.borderHairline);
+    GraphicalInterfaceWidgets.registerInteractiveZone(hitRegions, command, centerX - widthPx * 0.16, centerY, widthPx * 0.62, 58.0);
+    appendLocalText(buf, typeface, centerX - widthPx * 0.5 + 18.0, centerY - 9.0, 12.0, titleText, theme.textPrimary);
+    if (detailText && detailText.length > 0)
+    {
+        appendLocalText(buf, typeface, centerX - widthPx * 0.5 + 18.0, centerY + 12.0, 9.4, detailText, theme.textMuted);
+    }
+    if (switchPresent)
+    {
+        GraphicalInterfaceWidgets.appendToggleSwitch(buf, hitRegions, switchCommand, {
+            centerX: centerX + widthPx * 0.5 - 34.0, centerY,
+            engagedActive: switchEngaged, hoveredFocus: false,
+        });
+    }
+    else
+    {
+        appendLocalText(buf, typeface, centerX + widthPx * 0.5 - 16.0, centerY, 12.0, detailText, accentTint, "right");
+    }
+}
+
+function queryThemeScheme(themeMode, nightAmberActive)
+{
+    let scheme;
+    if (themeMode === 2)
+    {
+        scheme = {
+            backdropTint: [0.933, 0.933, 0.945, 1.0], surfacePrimary: [0.988, 0.988, 0.994, 0.98],
+            surfaceElevated: [0.942, 0.946, 0.962, 0.98], surfaceSubtle: [0.886, 0.892, 0.914, 0.98],
+            borderHairline: [0.050, 0.055, 0.075, 0.09], textPrimary: [0.078, 0.082, 0.098, 1.0],
+            textSecondary: [0.370, 0.390, 0.435, 1.0], textMuted: [0.530, 0.550, 0.595, 1.0],
+            contrastFill: [0.086, 0.090, 0.106, 1.0], contrastInk: [0.985, 0.988, 0.996, 1.0],
+            lightAppearance: true,
+        };
+    }
+    else if (themeMode === 1)
+    {
+        scheme = {
+            backdropTint: [0.004, 0.004, 0.006, 1.0], surfacePrimary: [0.047, 0.049, 0.057, 0.98],
+            surfaceElevated: [0.086, 0.090, 0.104, 0.98], surfaceSubtle: [0.125, 0.130, 0.150, 0.98],
+            borderHairline: [1.0, 1.0, 1.0, 0.085], textPrimary: [0.960, 0.966, 0.980, 1.0],
+            textSecondary: [0.585, 0.605, 0.650, 1.0], textMuted: [0.395, 0.412, 0.452, 1.0],
+            contrastFill: [0.945, 0.952, 0.968, 1.0], contrastInk: [0.065, 0.070, 0.082, 1.0],
+            lightAppearance: false,
+        };
+    }
+    else
+    {
+        scheme = {
+            backdropTint: [0.051, 0.051, 0.059, 1.0], surfacePrimary: [0.078, 0.082, 0.094, 0.98],
+            surfaceElevated: [0.114, 0.118, 0.137, 0.98], surfaceSubtle: [0.155, 0.162, 0.186, 0.98],
+            borderHairline: [1.0, 1.0, 1.0, 0.072], textPrimary: [0.955, 0.962, 0.978, 1.0],
+            textSecondary: [0.585, 0.605, 0.650, 1.0], textMuted: [0.405, 0.422, 0.462, 1.0],
+            contrastFill: [0.945, 0.952, 0.968, 1.0], contrastInk: [0.065, 0.070, 0.082, 1.0],
+            lightAppearance: false,
+        };
+    }
+
+    scheme.accentPrimary   = [0.243, 0.569, 1.000, 1.0];
+    scheme.accentSecondary = [0.549, 0.737, 1.000, 1.0];
+    scheme.positiveTint    = [0.239, 0.863, 0.518, 1.0];
+    scheme.warningTint     = [1.000, 0.824, 0.247, 1.0];
+    scheme.criticalTint    = [1.000, 0.231, 0.306, 1.0];
+
+    if (nightAmberActive)
+    {
+        scheme.backdropTint[2]    *= 0.82;
+        scheme.surfacePrimary[2]  *= 0.84;
+        scheme.surfaceElevated[2] *= 0.86;
+        scheme.textPrimary[2]     *= 0.86;
+    }
+    return scheme;
+}
+
+// 7x2 All-Apps grid - row-major: index 0 = Paint (col 0, row 0), index 7 = Lighting (col 0, row 1) per launcher row layout.
+const kDrawerApplications = [
+    { caption: "Paint",      iconKind: FrontierAppIconKind.Paint,      launchCommand: HmiCommand.LaunchCarCustomizerApp },
+    { caption: "Tune",       iconKind: FrontierAppIconKind.Tune,       launchCommand: HmiCommand.SelectPageDynamics },
+    { caption: "Cockpit",    iconKind: FrontierAppIconKind.Cockpit,    launchCommand: HmiCommand.LaunchCockpitClusterApp },
+    { caption: "Energy",     iconKind: FrontierAppIconKind.Energy,     launchCommand: HmiCommand.LaunchEnergyPowertrainApp },
+    { caption: "Connect",    iconKind: FrontierAppIconKind.Connect,    launchCommand: HmiCommand.SelectPageNavigation },
+    { caption: "Wallet",     iconKind: FrontierAppIconKind.Wallet,     launchCommand: HmiCommand.LaunchWalletFinanceApp },
+    { caption: "Exchange",   iconKind: FrontierAppIconKind.Exchange,   launchCommand: HmiCommand.LaunchEditorialFeedApp },
+    { caption: "Lighting",   iconKind: FrontierAppIconKind.Lighting,   launchCommand: HmiCommand.SelectPageClimate },
+    { caption: "Telemetry",  iconKind: FrontierAppIconKind.Telemetry,  launchCommand: HmiCommand.SelectPageCamera },
+    { caption: "Team Radio", iconKind: FrontierAppIconKind.TeamRadio,  launchCommand: HmiCommand.TogglePushToTalk },
+    { caption: "Gallery",    iconKind: FrontierAppIconKind.Gallery,    launchCommand: HmiCommand.LaunchStorageFilesApp },
+    { caption: "Market",     iconKind: FrontierAppIconKind.Marketplace,launchCommand: HmiCommand.LaunchApplicationMarket },
+    { caption: "Settings",   iconKind: FrontierAppIconKind.Settings,   launchCommand: HmiCommand.LaunchAppearanceApp },
+    { caption: "Messages",   iconKind: FrontierAppIconKind.Messages,   launchCommand: HmiCommand.LaunchMessagingApp },
+];
+
+const kMarketplaceSlots = [
+    { title: "Neon Drift Turbo",    publisher: "Apex Studios",   sizeTag: "1.2 GB", priceTag: "Free"     },
+    { title: "Tidal Lossless HiFi", publisher: "Tidal Labs",     sizeTag: "84 MB",  priceTag: "$9.99/mo" },
+    { title: "Aero Weave Paint",    publisher: "Frontier Labs",  sizeTag: "210 MB", priceTag: "$4.99"    },
+    { title: "Convoy Crew Chat",    publisher: "Sector Nine",    sizeTag: "66 MB",  priceTag: "Free"     },
+    { title: "Pipa Lumina Runner",  publisher: "Rayman Forge",   sizeTag: "340 MB", priceTag: "$2.99"    },
+    { title: "Hyper Warp Tunnel",   publisher: "Warp Foundry",   sizeTag: "188 MB", priceTag: "$1.99"    },
+];
+
+const kPaintSwatches = [
+    [0.847, 0.867, 0.890, 1.0], // 0  Glacier White
+    [0.106, 0.114, 0.129, 1.0], // 1  Obsidian
+    [0.243, 0.569, 1.000, 1.0], // 2  Cobalt
+    [0.239, 0.863, 0.518, 1.0], // 3  Emerald
+    [1.000, 0.824, 0.247, 1.0], // 4  Solar Amber
+    [1.000, 0.231, 0.306, 1.0], // 5  Crimson
+    [0.612, 0.361, 0.925, 1.0], // 6  Ultraviolet
+    [0.055, 0.651, 0.910, 1.0], // 7  Electric Cyan
+    [0.549, 0.361, 0.220, 1.0], // 8  Bronze Spice
+    [0.557, 0.576, 0.604, 1.0], // 9  Titanium
+];
+
+const kMessengerThreads = [
+    { name: "Apex Convoy Crew",    preview: "Sector 2 clear, apex line open",    timeTag: "10:12" },
+    { name: "Mara Voss",           preview: "Suspension map uploaded - check it", timeTag: "10:04" },
+    { name: "Pit Wall",            preview: "Box call in 3 laps, fuel verified",  timeTag: "09:58" },
+    { name: "Alamos Apartment",    preview: "Door code is 4471, see you soon",    timeTag: "09:41" },
+    { name: "Weekend Touge",       preview: "Meet at the ridge lot at dawn",     timeTag: "09:12" },
+    { name: "Niko & Rae",          preview: "Brake pads arrived, torque to 140",  timeTag: "08:47" },
+    { name: "Grid Life Weekly",    preview: "Issue 42: aero weave deep dive",     timeTag: "08:20" },
+    { name: "Charging Collective", preview: "Ultra 800V bay 3 is finally open",   timeTag: "Yesterday" },
+    { name: "Sim Lab",             preview: "New tyre model drops on Thursday",   timeTag: "Yesterday" },
+    { name: "Aurum Concierge",     preview: "Your Iridium card ships Monday",     timeTag: "Mon" },
+    { name: "Crew Chief Okafor",   preview: "Telemetry looks clean, send laps",   timeTag: "Mon" },
+    { name: "Lumina Fan Club",     preview: "Pipa speedrun record broken again",  timeTag: "Sun" },
+];
+
+const kQuickReplyLines = [
+    "On my way",
+    "Copy that",
+    "Sending telemetry now",
+    "10-4, hold position",
+];
 
 const kEditorialArticles = [
     {
