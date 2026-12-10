@@ -30,6 +30,7 @@ import { AccountService } from './services/account.js';
 import { EnergyService } from './services/energy.js';
 import { OnlineService } from './services/online.js';
 import { installScreensaver } from './os/screensaver.js';
+import { sceneById, sceneLayer } from './services/scenes.js';
 
 const $ = (id) => document.getElementById(id);
 const bootBar = document.querySelector('#boot .boot-bar i');
@@ -97,11 +98,26 @@ async function boot() {
   const homeVisible = () => !OS.launcher.behind && !document.body.classList.contains('locked') && !document.body.classList.contains('saver');
   const syncStage = () => { if (!vstage) return; homeVisible() ? vstage.start() : vstage.stop(); };
   OS.homeStage = () => vstage;
+  // Live scene wallpaper (a Marketplace scene, services/scenes.js): an iframe behind the home clock, asleep while covered.
+  let sceneEl = null;
+  const syncScene = () => { if (sceneEl) sceneEl.sleep(!homeVisible()); };
   const applyWall = () => {
     const s = OS.settings, w = WALLPAPERS.find((x) => x.id === s.get('wallpaper')) || WALLPAPERS[0];
     const canvas = $('wallpaper');
     const photo = s.get('wallpaperPhoto');
     const vehicle = s.get('homeWall') === 'vehicle';
+    const scene = s.get('homeWall') === 'scene' && OS.services.market.isOwned(s.get('homeScene')) ? sceneById(s.get('homeScene')) : null;
+    OS.stage.classList.toggle('scene-wall-on', !!scene);
+    if (!scene && sceneEl) { sceneEl.remove(); sceneEl = null; }
+    if (scene) {
+      wp.plain = true; wp.stop(); canvas.style.display = 'none';
+      if (vstage) { vstage.destroy(); vstage = null; }
+      OS.stage.classList.remove('vehicle-wall', 'photo-wall'); OS.stage.style.setProperty('--wall', '#000');
+      if (sceneEl?.dataset.scene !== scene.id) { sceneEl?.remove(); sceneEl = sceneLayer(scene, 'home'); canvas.after(sceneEl); }
+      sceneEl.style.setProperty('--scene-op', String(Math.min(1, s.get('wallpaperDim'))));
+      syncScene();
+      return;
+    }
     OS.stage.classList.toggle('vehicle-wall', vehicle);
     if (vehicle) {
       wp.plain = true; wp.stop(); canvas.style.display = 'none';
@@ -132,10 +148,12 @@ async function boot() {
       if (!OS.launcher.behind) wp.start();
     }
   };
-  OS.bus.on('settings', (k) => { if (!k || 'wallpaper' in k || 'homeWall' in k || 'wallpaperPhoto' in k || 'wallpaperDim' in k || 'theme' in k || 'accent' in k || Object.keys(k).length > 3) applyWall(); }); applyWall();
+  OS.bus.on('settings', (k) => { if (!k || 'wallpaper' in k || 'homeWall' in k || 'homeScene' in k || 'ecoMode' in k || 'wallpaperPhoto' in k || 'wallpaperDim' in k || 'theme' in k || 'accent' in k || Object.keys(k).length > 3) applyWall(); }); applyWall();
   OS.bus.on('gallery:changed', applyWall);
   OS.bus.on('launcher:visible', (v) => (!wp.plain && (v || OS.wm.mode === 'overview') ? wp.start() : wp.stop()));
   OS.bus.on('launcher:visible', syncStage); OS.bus.on('lock:changed', syncStage); OS.bus.on('saver:changed', syncStage);
+  OS.bus.on('launcher:visible', syncScene); OS.bus.on('lock:changed', syncScene); OS.bus.on('saver:changed', syncScene);
+  OS.bus.on('market:changed', (e) => { if (e?.kind === 'scene' || e?.action === 'reset') applyWall(); });
   OS.bus.on('saver:changed', (on) => (on ? wp.stop() : !wp.plain && !OS.launcher.behind && wp.start()));
   if (!wp.plain) wp.start();
 
@@ -176,11 +194,15 @@ function showLock() {
     h('div', { class: 'lk-car' }, h('span', null, icon('bolt', 26), `${Math.round(T.charge)}%`), h('span', null, icon('route', 26), s.dist(T.range * 1000)), h('span', null, icon('sun', 26), s.temp(T.outsideTemp)), h('span', null, icon('drivetrain', 26), OS.services.vehicle.config.drivetrain.layout)),
     notifs,
     h('div', { class: 'lk-hint' }, h('span', { html: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 15l6-6 6 6"/></svg>' }), 'Swipe up or tap to unlock'));
-  // lock wallpaper: 'vehicle' · 'image' (lockPhoto) · 'home' (same as the home screen)
-  const lw = s.get('lockWall'), lp = s.get('lockPhoto');
-  const mode = lw === 'vehicle' || lw === 'image' ? lw : s.get('homeWall') === 'vehicle' ? 'vehicle' : lp ? 'image' : 'home';
+  // lock wallpaper: 'vehicle' · 'image' (lockPhoto) · 'scene' (lockScene) · 'home' (same as the home screen)
+  const lw = s.get('lockWall'), lp = s.get('lockPhoto'), M = OS.services.market;
+  const owned = (id) => (M.isOwned(id) ? sceneById(id) : null);
+  const homeScene = s.get('homeWall') === 'scene' ? owned(s.get('homeScene')) : null;
+  const lockScene = lw === 'scene' ? owned(s.get('lockScene')) : lw === 'home' || !lw ? homeScene : null;
+  const mode = lockScene ? 'scene' : lw === 'vehicle' || lw === 'image' ? lw : s.get('homeWall') === 'vehicle' ? 'vehicle' : lp ? 'image' : 'home';
   let stage = null;
-  if (mode === 'vehicle') { stage = new VehicleStage(lock, { cls: 'lock', lift: 0.55, dark: true }); lock.classList.add('lk-vehicle'); }
+  if (mode === 'scene') { lock.prepend(sceneLayer(lockScene, 'lock')); lock.classList.add('lk-scene'); }
+  else if (mode === 'vehicle') { stage = new VehicleStage(lock, { cls: 'lock', lift: 0.55, dark: true }); lock.classList.add('lk-vehicle'); }
   else if (mode === 'image' && lp) OS.services.gallery.url(lp).then((u) => { if (u) lock.prepend(h('img', { class: 'lk-bg', src: u, alt: '' })); });
   OS.stage.append(lock);
   document.body.classList.add('locked');

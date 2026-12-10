@@ -1,4 +1,4 @@
-// Marketplace: the shop for cosmetics and entertainment — games, magazines, theme packs and liveries —
+// Marketplace: the shop for cosmetics and entertainment — games, magazines, theme packs, live scenes and liveries —
 // paid for with credits from the market service. Purchases are delivered for real: games download to the app
 // grid, magazines open in the Magazines app, themes re-skin the OS, liveries unlock in Paint.
 // Library holds everything you own plus app updates. No performance upgrades are sold here (that is Tune).
@@ -7,7 +7,8 @@ import { OS } from '../os/system.js';
 import { App, appBar, useCss } from '../os/app.js';
 import { h, icon, appIcon, clear, ViewStack, button, fmtNum, segmented, avatar, timeAgo } from '../os/ui.js';
 import { CATALOG } from '../os/packages.js';
-import { GAMES, THEMES, LIVERIES, CLUSTERS } from '../services/market.js';
+import { GAMES, THEMES, LIVERIES, CLUSTERS, SCENES } from '../services/market.js';
+import { PLACES, sceneStill, sceneSpots, placeScene, removeScene } from '../services/scenes.js';
 import { ISSUES, TITLES, titleOf } from '../services/magazines.js';
 import { ICON_SHAPES, FONTS, WALLPAPERS, ACCENTS } from '../os/settings.js';
 import { PLAYERS } from '../services/people.js';
@@ -17,7 +18,7 @@ import { usd } from '../services/finance.js';
 
 const REVIEW_TEXT = ['Exactly what I wanted for the waits between races.', 'Love the latest update, much snappier.', 'Great value for the Epiccoin.', 'Could use more content but solid overall.', 'Best purchase I have made on the platform.', 'Clean, quick and does exactly what it says.'];
 const WHATS_NEW = { radio: 'New Race Control channel, improved noise suppression and per-player volume.', telemetry: 'Tyre pressure brackets, heading tape and pitch/roll inclinometers.' };
-const TABS = [{ value: 'discover', label: 'Discover' }, { value: 'games', label: 'Games' }, { value: 'magazines', label: 'Magazines' }, { value: 'themes', label: 'Themes' }, { value: 'liveries', label: 'Liveries' }, { value: 'clusters', label: 'Clusters' }, { value: 'library', label: 'Library' }];
+const TABS = [{ value: 'discover', label: 'Discover' }, { value: 'games', label: 'Games' }, { value: 'magazines', label: 'Magazines' }, { value: 'themes', label: 'Themes' }, { value: 'scenes', label: 'Live scenes' }, { value: 'liveries', label: 'Liveries' }, { value: 'clusters', label: 'Clusters' }, { value: 'library', label: 'Library' }];
 const LEGACY_TAB = { parts: 'discover', apps: 'library', updates: 'library', owned: 'library' };
 const cr = (n) => `${Math.round(n).toLocaleString('en-US')} EPC`;
 const clStill = (c) => new URL(`../../assets/clusters/c${c.index}.jpg`, import.meta.url).href;
@@ -56,7 +57,7 @@ export default class StoreApp extends App {
     this.tab = 'discover';
     this.creditsEl = h('div', { class: 'mk-credits', title: 'Top up Epiccoin in Exchange', style: { cursor: 'pointer' }, onClick: () => OS.launch('exchange', { tab: 'buy', coin: 'EPC' }) });
     this.bar = appBar({ title: 'Marketplace', onBack: () => this.onBack(), actions: [this.creditsEl] });
-    this.searchIn = h('input', { class: 'st-search', placeholder: 'Search games, magazines, themes, clusters', oninput: () => this._search(), onfocus: () => this._search() });
+    this.searchIn = h('input', { class: 'st-search', placeholder: 'Search games, magazines, themes, scenes, clusters', oninput: () => this._search(), onfocus: () => this._search() });
     this.tabs = segmented(TABS, this.tab, (v) => this.setTab(v), 'st-tabs');
     this.bar.querySelector('.appbar-titles').after(h('div', { class: 'st-searchbox' }, icon('search', 22), this.searchIn), this.tabs);
     this.stackRoot = h('div', { class: 'st-main' });
@@ -68,7 +69,7 @@ export default class StoreApp extends App {
     this.listen('finance:changed', (e) => { if (e.what === 'card' || e.what === 'reset') this._rerender(); });
     this.listen('market:changed', () => { this._credits(); this._rerender(); });
     this.listen('cockpit:changed', (e) => { if (e.key === 'theme') this._rerender(); });
-    this.listen('settings', () => { if (this.tab === 'themes' || this.stack.top?.meta.item?.startsWith('th-')) this._rerender(); });
+    this.listen('settings', (k) => { if (this.tab === 'themes' || this.stack.top?.meta.item?.startsWith('th-') || (k && ('homeWall' in k || 'lockWall' in k || 'homeScene' in k || 'lockScene' in k))) this._rerender(); });
     this._credits();
     if (this.M.refund) { const r = this.M.refund; this.M.refund = 0; setTimeout(() => OS.ui.toast(`Performance parts are no longer sold here — ${cr(r)} refunded`), 600); }
     this.onIntent(intent);
@@ -93,7 +94,7 @@ export default class StoreApp extends App {
     for (const s of this.stack.stack) { const sc = s.el.scrollTop; s.el.replaceChildren(this._viewFor(s.meta)); s.el.scrollTop = sc; }
   }
   _tabView(t) {
-    return { games: () => this._gamesView(), magazines: () => this._magsView(), themes: () => this._themesView(), liveries: () => this._liveriesView(), clusters: () => this._clustersView(), library: () => this._libraryView() }[t]?.() || this._discoverView();
+    return { games: () => this._gamesView(), magazines: () => this._magsView(), themes: () => this._themesView(), scenes: () => this._scenesView(), liveries: () => this._liveriesView(), clusters: () => this._clustersView(), library: () => this._libraryView() }[t]?.() || this._discoverView();
   }
 
   // ---- purchase / action buttons -------------------------------------------------
@@ -102,11 +103,11 @@ export default class StoreApp extends App {
     if (!M.cardAllows(id)) { this._needCard('magazines', name); return; }
     if (it.price > 0) {
       if (!M.canAfford(id)) { needCoins('EPC', it.price - M.credits, name); return; }
-      const ok = await OS.ui.confirm(`Buy ${name}?`, `${cr(it.price)} will be taken from your balance of ${cr(M.credits)}.`, `Buy · ${cr(it.price)}`);
+      const ok = await OS.ui.confirm(`Buy ${name}?`, `${cr(it.price)} will be taken from your balance of ${cr(M.credits)}.${kind === 'scene' ? ` It installs straight onto your ${PLACES[it.place].toLowerCase()}.` : ''}`, `Buy · ${cr(it.price)}`);
       if (!ok) return;
     }
     if (!M.buy(id)) return;
-    OS.ui.toast({ game: `${name} is downloading to your apps`, magazine: `${name} added to Magazines`, theme: `${name} is ready — tap Apply`, livery: `${name} is now in Paint`, cluster: `${name} unlocked — choose it in Cockpit` }[kind]);
+    OS.ui.toast({ game: `${name} is downloading to your apps`, magazine: `${name} added to Magazines`, theme: `${name} is ready — tap Apply`, livery: `${name} is now in Paint`, cluster: `${name} unlocked — choose it in Cockpit`, scene: `${name} is installing to your ${PLACES[it.place].toLowerCase()}` }[kind]);
   }
   /** Wallet card gate: explain which card is needed and offer to upgrade in Wallet. */
   async _needCard(feature, name) {
@@ -148,6 +149,12 @@ export default class StoreApp extends App {
       else wrap.append(button('Apply', opts({ variant: 'tonal', icon: 'sparkle', onClick: stop(() => { M.applyTheme(id); OS.ui.toast(`${it.name} applied`); }) })));
     } else if (kind === 'livery') {
       wrap.append(button(big ? 'Apply in Paint' : 'Apply', opts({ variant: 'tonal', icon: big ? 'palette' : null, onClick: stop(() => OS.launch('paint', { look: id })) })));
+    } else if (kind === 'scene') {
+      const job = P.jobs.get(id), on = sceneSpots(id), want = it.place;
+      const placed = want === 'both' ? on.home && on.lock : on[want];
+      if (job) wrap.append(this._progEl(job));
+      else if (placed) wrap.append(button(big ? `On your ${PLACES[want].toLowerCase()}` : 'Live', opts({ variant: 'outline', icon: 'check', disabled: true })));
+      else wrap.append(button(big ? `Set on ${PLACES[want].toLowerCase()}` : 'Set', opts({ variant: 'tonal', icon: big ? 'wallpaper' : null, onClick: stop(() => { placeScene(id, want); OS.ui.toast(`${it.name} is on your ${PLACES[want].toLowerCase()}`); }) })));
     } else if (kind === 'cluster') {
       const CS = OS.services.clusters;
       if (CS.theme === it.index) wrap.append(button('In use', opts({ variant: 'outline', icon: 'check', disabled: true })));
@@ -173,7 +180,7 @@ export default class StoreApp extends App {
   itemDetail(id) { if (!this.M.item(id)) return; this.stack.push(this._itemView(id), { item: id }); this._sync(); }
   _itemView(id) {
     const k = this.M.kind(id);
-    return k === 'game' ? this._gameView(id) : k === 'magazine' ? this._magView(id) : k === 'theme' ? this._themeView(id) : k === 'cluster' ? this._clusterView(id) : this._liveryView(this.M.livery(id));
+    return k === 'game' ? this._gameView(id) : k === 'magazine' ? this._magView(id) : k === 'theme' ? this._themeView(id) : k === 'cluster' ? this._clusterView(id) : k === 'scene' ? this._sceneView(id) : this._liveryView(this.M.livery(id));
   }
 
   // ---- discover --------------------------------------------------------------------
@@ -186,6 +193,7 @@ export default class StoreApp extends App {
           h('div', { class: 'mk-hero-act' }, this._act(g.id, true), h('span', null, `${g.studio} · ${g.genre}`)))),
       this._shelf('New issues', 'magazines', h('div', { class: 'mk-row' }, ...ISSUES.map((i) => this._magCard(i)))),
       this._shelf('Theme packs', 'themes', h('div', { class: 'mk-tgrid' }, ...THEMES.slice(1, 5).map((t) => this._themeCard(t)))),
+      this._shelf('Live scenes', 'scenes', h('div', { class: 'mk-sgrid' }, ...SCENES.slice(0, 4).map((s) => this._sceneCard(s)))),
       this._shelf('More games', 'games', h('div', { class: 'mk-ggrid four' }, ...GAMES.slice(1).concat(GAMES[0]).map((x) => this._gameCard(x, true)))),
       this._shelf('Liveries', 'liveries', h('div', { class: 'mk-lgrid' }, ...LIVERIES.slice(0, 4).map((l) => this._liveryCard(l)))),
       this._shelf('Instrument clusters', 'clusters', h('div', { class: 'mk-cgrid' }, ...CLUSTERS.slice(1).map((c) => this._clusterCard(c)))));
@@ -280,6 +288,36 @@ export default class StoreApp extends App {
           kv('Font', FONTS.find((f) => f.id === S.font)?.name || S.font, h('i', { class: 'mk-font', style: { fontFamily: FONTS.find((f) => f.id === S.font)?.stack } }, 'Aa')))));
   }
 
+  // ---- live scenes -------------------------------------------------------------------
+  /** Where a scene is live right now, as a short label ('' when it is on neither screen). */
+  _sceneWhere(id) { const on = sceneSpots(id); return on.home && on.lock ? 'Home & lock' : on.home ? 'Home screen' : on.lock ? 'Lock screen' : ''; }
+  _sceneCard(s) {
+    const where = this._sceneWhere(s.id), own = this.M.isOwned(s.id);
+    return h('div', { class: `mk-scard rip ${where ? 'active' : ''}`, style: { '--sa': s.tone }, onClick: () => this.itemDetail(s.id) },
+      h('div', { class: 'mk-sart', style: { backgroundImage: `url("${sceneStill(s)}")` } },
+        h('span', { class: 'mk-splace' }, icon(s.place === 'lock' ? 'lock' : s.place === 'home' ? 'home' : 'wallpaper', 16), PLACES[s.place]), h('em', null, 'LIVE')),
+      h('div', { class: 'mk-lrow' }, h('div', null, h('div', { class: 'mk-name' }, s.name), h('div', { class: 'mk-brand' }, where ? `Live · ${where}` : own ? 'Owned' : s.by)), this._act(s.id)));
+  }
+  _scenesView() {
+    return h('div', { class: 'st-page' },
+      h('div', { class: 'mk-cnote' }, icon('wallpaper', 22), h('span', null, 'Live particle wallpapers. Each one installs to the screen shown on its card — the home screen behind the clock, the lock screen, or both — and you can move it any time.'), button('Wallpaper settings', { variant: 'tonal', small: true, onClick: () => OS.launch('settings', { page: 'style' }) })),
+      h('div', { class: 'mk-sgrid' }, ...SCENES.map((s) => this._sceneCard(s))));
+  }
+  _sceneView(id) {
+    const s = this.M.scene(id), own = this.M.isOwned(id), on = sceneSpots(id), busy = OS.packages.jobs.has(id);
+    const put = (where) => { placeScene(id, where); OS.ui.toast(`${s.name} is on your ${PLACES[where].toLowerCase()}`); };
+    const spot = (key, label, ic) => h('div', { class: `mk-sspot ${on[key] ? 'on' : ''}` }, icon(ic, 26), h('div', null, h('b', null, label), h('span', null, on[key] ? 'Showing this scene' : 'Not showing it')),
+      own && !busy ? (on[key] ? button('Remove', { small: true, variant: 'text', onClick: () => { removeScene(id); OS.ui.toast(`${s.name} removed`); } }) : button('Set here', { small: true, variant: 'tonal', onClick: () => put(key) })) : null);
+    return h('div', { class: 'st-page mk-detail' },
+      h('div', { class: 'mk-shero', style: { backgroundImage: `url("${sceneStill(s)}")`, '--sa': s.tone } },
+        h('button', { class: 'mk-splay', onClick: () => OS.screensaver?.show(String(s.scene)) }, icon('play', 30), 'Preview live')),
+      h('div', { class: 'mk-d-head' }, h('div', { class: 'mk-d-info' }, h('span', { class: 'kv-k' }, `Live scene · ${s.by}`), h('h1', null, s.name), h('div', { class: 'st-d-tag' }, s.tagline),
+        h('div', { class: 'st-d-actions' }, this._act(id, true), h('span', { class: 'muted' }, own ? (busy ? 'Installing…' : 'Owned · move it any time') : `Installs to your ${PLACES[s.place].toLowerCase()} · ${s.size} MB`)))),
+      h('div', { class: 'card' }, h('div', { class: 'card-title' }, 'About this scene'), h('p', { class: 'st-desc' }, s.desc)),
+      h('div', { class: 'card' }, h('div', { class: 'card-title' }, own ? 'Where it shows' : `Goes on your ${PLACES[s.place].toLowerCase()}`),
+        h('div', { class: 'mk-sspots' }, spot('home', 'Home screen', 'home'), spot('lock', 'Lock screen', 'lock'))));
+  }
+
   // ---- liveries --------------------------------------------------------------------
   _liveryCard(l) {
     return h('div', { class: 'mk-lcard rip', onClick: () => this.itemDetail(l.id) },
@@ -331,6 +369,7 @@ export default class StoreApp extends App {
       this._shelf(`Games · ${games.length}`, null, games.length ? h('div', { class: 'mk-ggrid four' }, ...games.map((g) => this._gameCard(g, true))) : empty('Games you buy download straight to your apps.', 'games', 'Browse games')),
       this._shelf(`Magazines · ${mags.length}`, null, mags.length ? h('div', { class: 'mk-row' }, ...mags.map((i) => this._magCard(i))) : empty('Issues you buy are read in the Magazines app.', 'magazines', 'Browse magazines')),
       this._shelf(`Themes · ${themes.length}`, null, h('div', { class: 'mk-tgrid' }, ...themes.map((t) => this._themeCard(t)))),
+      this._shelf(`Live scenes · ${SCENES.filter((s) => M.isOwned(s.id)).length}`, null, SCENES.some((s) => M.isOwned(s.id)) ? h('div', { class: 'mk-sgrid' }, ...SCENES.filter((s) => M.isOwned(s.id)).map((s) => this._sceneCard(s))) : empty('Live scenes install straight onto your home or lock screen.', 'scenes', 'Browse live scenes')),
       this._shelf(`Clusters · ${CLUSTERS.filter((c) => M.isOwned(c.id)).length}`, null, h('div', { class: 'mk-cgrid' }, ...CLUSTERS.filter((c) => M.isOwned(c.id)).map((c) => this._clusterCard(c)))),
       this._shelf(`Liveries · ${livs.length}`, null, livs.length ? h('div', { class: 'mk-lgrid' }, ...livs.map((l) => this._liveryCard(l))) : empty('Bought liveries unlock as looks in Paint.', 'liveries', 'Browse liveries')),
       this._shelf('Apps & updates', null,
@@ -354,14 +393,16 @@ export default class StoreApp extends App {
     const mags = ISSUES.filter((i) => has(titleOf(i).name, titleOf(i).about, i.coverLine, i.issue, ...i.articles.map((a) => a.title)));
     const themes = THEMES.filter((x) => has(x.name, x.by, x.desc));
     const livs = LIVERIES.filter((l) => has(l.name));
+    const scenes = SCENES.filter((s) => has(s.name, s.by, s.tagline, s.desc, 'live scene wallpaper particle', PLACES[s.place]));
     const cls = CLUSTERS.filter((c) => has(c.title, c.subtitle, c.vibe, 'cluster rpm cockpit', ...c.tags));
     const apps = CATALOG.filter((p) => !p.paid && has(p.name, p.category, p.tagline, p.dev));
-    const none = !games.length && !mags.length && !themes.length && !livs.length && !cls.length && !apps.length;
+    const none = !games.length && !mags.length && !themes.length && !scenes.length && !livs.length && !cls.length && !apps.length;
     return h('div', { class: 'st-page' }, h('h2', { class: 'st-h' }, `Results for “${q}”`),
       none ? h('div', { class: 'empty' }, icon('search', 56), `Nothing matches “${q}”`) : null,
       games.length ? this._shelf('Games', null, h('div', { class: 'mk-ggrid four' }, ...games.map((g) => this._gameCard(g, true)))) : null,
       mags.length ? this._shelf('Magazines', null, h('div', { class: 'mk-row' }, ...mags.map((i) => this._magCard(i)))) : null,
       themes.length ? this._shelf('Themes', null, h('div', { class: 'mk-tgrid' }, ...themes.map((x) => this._themeCard(x)))) : null,
+      scenes.length ? this._shelf('Live scenes', null, h('div', { class: 'mk-sgrid' }, ...scenes.map((s) => this._sceneCard(s)))) : null,
       livs.length ? this._shelf('Liveries', null, h('div', { class: 'mk-lgrid' }, ...livs.map((l) => this._liveryCard(l)))) : null,
       cls.length ? this._shelf('Instrument clusters', null, h('div', { class: 'mk-cgrid' }, ...cls.map((c) => this._clusterCard(c)))) : null,
       apps.length ? this._shelf('Apps', null, h('div', { class: 'st-list' }, ...apps.map((p) => this._row(p)))) : null);

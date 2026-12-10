@@ -11,6 +11,7 @@ import { gpuInfo } from '../gfx/gpu.js';
 import { glyph } from '../os/glyphs.js';
 import { COINS, coinSvg } from '../services/wallet.js';
 import { SAVER_SCENES, SAVER_TIMES } from '../os/screensaver.js';
+import { SCENES, sceneStill, sceneById } from '../services/scenes.js';
 
 const VEHICLE_PREVIEW = new URL('../../assets/wallpaper/vehicle.jpg', import.meta.url).href;
 
@@ -41,6 +42,7 @@ export default class SettingsApp extends App {
     this.root.append(this.bar, h('div', { class: 'split' }, h('div', { class: 'set-railwrap' }, h('div', { class: 'set-searchwrap' }, this.search), this.rail), this.stackRoot));
     this.listen('settings', () => this._refresh());
     this.listen('packages:changed', () => this._refresh());
+    this.listen('market:changed', (e) => { if (e?.kind === 'scene' || e?.action === 'reset' || e?.action === 'bought') this._refresh(); });
     this.listen('account:changed', () => this._refresh());
     this.listen('account:stats', () => this._refresh());
     this.every(1000, () => this._tickLive());
@@ -168,26 +170,42 @@ export default class SettingsApp extends App {
   }
   /** Wallpaper sources: home = Vehicle (3D car) or Image; lock = Same as home, Vehicle or Image. */
   _wallSection(S, photos, walls, photo, lock) {
-    const G = OS.services.gallery, home = S.get('homeWall') === 'vehicle' ? 'vehicle' : 'image', lw = S.get('lockWall') || 'home';
+    const G = OS.services.gallery, M = OS.services.market, lw = S.get('lockWall') || 'home';
+    // live scenes are Marketplace purchases (services/scenes.js); only owned ones can be picked here
+    const owned = SCENES.filter((s) => M.isOwned(s.id)), ownedScene = (id) => (M.isOwned(id) ? sceneById(id) : null);
+    const hs = ownedScene(S.get('homeScene')), ls = ownedScene(S.get('lockScene'));
+    const home = S.get('homeWall') === 'vehicle' ? 'vehicle' : S.get('homeWall') === 'scene' && hs ? 'scene' : 'image';
+    const scenePrev = (s) => h('div', { class: 'wsrc-prev scene', style: s ? { backgroundImage: `url("${sceneStill(s)}")` } : {} }, s ? h('em', null, 'LIVE') : icon('store', 34));
+    const getScenes = () => OS.launch('store', { tab: 'scenes' });
+    const useScene = (target) => { if (!owned.length) return getScenes(); const cur = target === 'home' ? hs : ls; const id = (cur || hs || ls || owned[0]).id;
+      this.set(target === 'home' ? { homeWall: 'scene', homeScene: id } : { lockWall: 'scene', lockScene: id }); this._refresh(); };
+    const scenePick = (target, cur) => h('div', { class: 'set-pad' }, h('div', { class: 'set-sub' }, 'Your live scenes'),
+      h('div', { class: 'wall-grid scenes' }, ...owned.map((s) => h('button', { class: `wall-card ${cur?.id === s.id ? 'on' : ''}`, onClick: () => { this.set(target === 'home' ? { homeWall: 'scene', homeScene: s.id } : { lockWall: 'scene', lockScene: s.id }); this._refresh(); } },
+        h('div', { class: 'wc-prev', style: { backgroundImage: `url("${sceneStill(s)}")` } }), h('span', null, s.name))),
+        h('button', { class: 'wall-card more', onClick: getScenes }, h('div', { class: 'wc-prev' }, icon('plus', 34)), h('span', null, 'Get more'))));
     const src = (on, title, sub, prev, onClick) => h('button', { class: `wsrc ${on ? 'on' : ''}`, onClick }, prev, h('div', { class: 'wsrc-t' }, h('b', null, title), h('span', null, sub)), h('i', { class: 'wsrc-dot' }));
     const carPrev = () => h('div', { class: 'wsrc-prev car', style: { backgroundImage: `url("${VEHICLE_PREVIEW}")` } }, h('em', null, '3D'));
     const imgPrev = (id, fallback) => { const d = h('div', { class: 'wsrc-prev' }); if (id) G.url(id, true).then((u) => { if (u) d.style.backgroundImage = `url("${u}")`; }); else d.style.background = fallback; return d; };
     const solid = (WALLPAPERS.find((w) => w.id === S.get('wallpaper')) || WALLPAPERS[0]).css || '#141517';
     const homeSrc = h('div', { class: 'wsrc-row' },
       src(home === 'vehicle', 'Vehicle', 'Your car in 3D, with your paint', carPrev(), () => this.set('homeWall', 'vehicle')),
-      src(home === 'image', 'Image', photo ? G.get(photo)?.title || 'Photo' : 'Solid colour', imgPrev(photo, solid), () => this.set('homeWall', 'image')));
-    const lockSrc = h('div', { class: 'wsrc-row three' },
-      src(lw === 'home', 'Same as home', home === 'vehicle' ? 'Vehicle' : 'Home image', home === 'vehicle' ? carPrev() : imgPrev(photo, solid), () => this.set('lockWall', 'home')),
+      src(home === 'image', 'Image', photo ? G.get(photo)?.title || 'Photo' : 'Solid colour', imgPrev(photo, solid), () => { this.set('homeWall', 'image'); this._refresh(); }),
+      src(home === 'scene', 'Live scene', hs ? hs.name : owned.length ? 'Particle scene' : 'Get one in Marketplace', scenePrev(hs || owned[0]), () => useScene('home')));
+    const lockSrc = h('div', { class: 'wsrc-row four' },
+      src(lw === 'home', 'Same as home', home === 'vehicle' ? 'Vehicle' : home === 'scene' ? hs.name : 'Home image', home === 'vehicle' ? carPrev() : home === 'scene' ? scenePrev(hs) : imgPrev(photo, solid), () => { this.set('lockWall', 'home'); this._refresh(); }),
       src(lw === 'vehicle', 'Vehicle', 'Your car in 3D', carPrev(), () => this.set('lockWall', 'vehicle')),
-      src(lw === 'image', 'Image', lock ? G.get(lock)?.title || 'Photo' : 'Pick a photo', imgPrev(lock, 'var(--surface2)'), () => { if (!lock) OS.launch('gallery', { pick: 'wallpaper' }); else this.set('lockWall', 'image'); }));
+      src(lw === 'image', 'Image', lock ? G.get(lock)?.title || 'Photo' : 'Pick a photo', imgPrev(lock, 'var(--surface2)'), () => { if (!lock) OS.launch('gallery', { pick: 'wallpaper' }); else { this.set('lockWall', 'image'); this._refresh(); } }),
+      src(lw === 'scene' && !!ls, 'Live scene', ls ? ls.name : owned.length ? 'Particle scene' : 'Get one in Marketplace', scenePrev(ls || owned[0]), () => useScene('lock')));
     const cam = h('div', { class: 'set-pad' }, h('div', { class: 'sl-head' }, h('span', null, 'Vehicle camera')),
       liveSetting(segmented([{ value: 'cinematic', label: 'Cinematic shots', icon: 'camera' }, { value: 'turntable', label: 'Turntable', icon: 'refresh' }], S.get('vehicleCam'), (v) => this.set('vehicleCam', v)), 'vehicleCam'));
     const usesVehicle = home === 'vehicle' || lw === 'vehicle';
     return h('div', null,
       section('Home screen wallpaper', h('div', { class: 'set-pad' }, homeSrc),
         home === 'image' ? h('div', { class: 'set-pad' }, h('div', { class: 'set-sub' }, 'Photos'), photos, h('div', { class: 'set-sub' }, 'Solid colours'), walls) : null,
+        home === 'scene' ? scenePick('home', hs) : null,
         home === 'image' ? row({ icon: 'image', title: 'Choose from Gallery', subtitle: photo ? `Home: ${G.get(photo)?.title || 'Photo'}` : 'Use any photo, imported picture or vehicle render', trailing: icon('forward', 22), onClick: () => OS.launch('gallery', { pick: 'wallpaper' }) }) : null),
       section('Lock screen wallpaper', h('div', { class: 'set-pad' }, lockSrc),
+        lw === 'scene' && ls ? scenePick('lock', ls) : null,
         lw === 'image' ? row({ icon: 'image', title: 'Change lock screen photo', subtitle: lock ? G.get(lock)?.title || 'Photo' : 'Pick a photo', trailing: icon('forward', 22), onClick: () => OS.launch('gallery', { pick: 'wallpaper' }) }) : null,
         row({ icon: 'lock', title: 'Preview lock screen', subtitle: 'Lock now — swipe up or tap to unlock', trailing: icon('forward', 22), onClick: () => OS.lock?.() })),
       usesVehicle ? section('Vehicle wallpaper', cam,

@@ -176,3 +176,24 @@
 .st-cardgate > div:not(.fc-card) { flex: 1; }
 .st-cardgate b { display: block; font-size: 22px; font-weight: 500; }
 .st-cardgate span { font-size: 16px; color: var(--text2); }
+
+/* ---- live scenes (particle wallpapers) ---- */
+.mk-sgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.mk-scard { position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: var(--r-lg); background: var(--glass); border: 1px solid var(--edge); cursor: pointer; }
+.mk-scard:hover { border-color: var(--line2); }
+.mk-scard.active { border-color: var(--sa); box-shadow: 0 0 0 1px var(--sa) inset; }
+.mk-sart { position: relative; aspect-ratio: 16 / 9; background: #06040a center / cover no-repeat; border-bottom: 1px solid var(--line); }
+.mk-sart::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(0,0,0,.55)); }
+.mk-sart em { position: absolute; top: 12px; right: 12px; z-index: 1; padding: 3px 9px; border-radius: 99px; font: 600 12px/1.3 inherit; font-style: normal; letter-spacing: .12em; color: #fff; background: color-mix(in srgb, var(--sa) 55%, rgba(0,0,0,.5)); }
+.mk-splace { position: absolute; left: 12px; bottom: 10px; z-index: 1; display: flex; align-items: center; gap: 6px; font-size: 14px; color: rgba(255,255,255,.9); }
+.mk-scard .mk-lrow .st-act { min-width: 0; }
+.mk-shero { position: relative; max-width: 1200px; aspect-ratio: 16 / 7; border-radius: var(--r-xl); overflow: hidden; background: #06040a center / cover no-repeat; border: 1px solid var(--edge); border-bottom: 3px solid var(--sa); }
+.mk-splay { position: absolute; right: 22px; bottom: 20px; display: flex; align-items: center; gap: 10px; padding: 12px 22px 12px 16px; border: 0; border-radius: 99px; font: 500 18px inherit; color: #fff; background: rgba(0,0,0,.45); backdrop-filter: blur(12px); cursor: pointer; }
+.mk-splay:hover { background: rgba(0,0,0,.6); }
+.mk-sspots { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.mk-sspot { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--edge); }
+.mk-sspot > div { flex: 1; display: flex; flex-direction: column; }
+.mk-sspot b { font-weight: 500; font-size: 18px; }
+.mk-sspot span { font-size: 15px; font-weight: 300; color: var(--text3); }
+.mk-sspot.on { border-color: var(--accent); }
+.mk-sspot.on .ic { color: var(--accent); }

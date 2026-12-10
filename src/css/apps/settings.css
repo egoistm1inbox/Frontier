@@ -73,3 +73,11 @@
 .sv-6 .sv-sw { background: radial-gradient(circle at 50% 60%, #fff07a 0, #ff5a6e 30%, #c88cff 50%, #12061a 75%); }
 .sv-7 .sv-sw { background: radial-gradient(circle at 50% 45%, #fff2f6 0, #ff5f8f 30%, #2a0612 72%); }
 .sv-8 .sv-sw { background: radial-gradient(circle at 60% 40%, #ffe4ef 0, #ff9cc2 25%, #2a1018 70%); }
+
+/* live scene wallpapers (Marketplace) */
+.wsrc-row.four { grid-template-columns: repeat(4, 1fr); }
+.wsrc-row.four .wsrc-t b { font-size: 17px; }
+.wsrc-prev.scene { background-color: #07050b; border: 1px solid var(--edge); color: var(--text3); }
+.wsrc-prev.scene em { position: absolute; right: 12px; top: 10px; font-style: normal; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: #fff; padding: 3px 8px; border-radius: 8px; background: rgba(255,79,154,.45); }
+.wall-grid.scenes .wc-prev { background: #07050b center / cover no-repeat; }
+.wall-grid.scenes .more .wc-prev { display: flex; align-items: center; justify-content: center; background: var(--surface2); color: var(--text3); border-style: dashed; }

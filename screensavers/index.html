@@ -1176,7 +1176,7 @@ function autoQuality(dt) {
 let last = performance.now();
 
 function frame(now) {
-  if (lost || gl.isContextLost()) return;
+  if (lost || gl.isContextLost() || st.asleep) return;
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (!st.paused) { st.t += dt; st.since += dt; }
   // fade in / out around scene switches and the auto cycle
@@ -1251,7 +1251,9 @@ function toggleFs() { if (document.fullscreenElement) document.exitFullscreen?.(
 canvas.addEventListener('dblclick', toggleFs);
 
 // test / embedding hook: __ss.set(scene, time) jumps to a scene at a given time; __ss.ready once the first frame is drawn
-window.__ss = { set(i, t = 0) { st.scene = i; st.t = t; st.since = 0; st.switching = -1; st.fade = 1; ui(); render(); return true; }, pause(p = true) { st.paused = p; }, get state() { return { ...st, W, H, HDR, counts: counts[st.scene] }; }, counts };
+window.__ss = { set(i, t = 0) { st.scene = i; st.t = t; st.since = 0; st.switching = -1; st.fade = 1; ui(); render(); return true; }, pause(p = true) { st.paused = p; },
+  // embedded as a live wallpaper: stop the loop entirely while the OS covers it, resume where it left off
+  sleep(s = true) { if (!!st.asleep === s) return; st.asleep = s; if (!s) { last = performance.now(); requestAnimationFrame(frame); } }, get state() { return { ...st, W, H, HDR, counts: counts[st.scene] }; }, counts };
 ui(); sceneProg(st.scene); render();
 window.__ss.ready = true;
 requestAnimationFrame(frame);

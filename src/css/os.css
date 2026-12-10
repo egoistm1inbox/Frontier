@@ -529,3 +529,11 @@ body.locked #home, body.locked #drawer, body.locked #layer, body.locked #navbar 
 #saver .saver-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; pointer-events: none; background: #000; }
 #saver .saver-hint { position: absolute; left: 50%; bottom: 42px; transform: translateX(-50%); font-size: 20px; letter-spacing: .3em; text-transform: uppercase; color: rgba(255,255,255,.4); animation: saver-hint 4s ease-in-out infinite; pointer-events: none; }
 @keyframes saver-hint { 0%, 100% { opacity: 0; } 30%, 70% { opacity: 1; } }
+
+/* Live scene wallpaper (Marketplace scenes, services/scenes.js): an iframe that never takes input, faded in once loaded */
+.scene-wall { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; z-index: 0; pointer-events: none; background: #000; opacity: 0; transition: opacity calc(700ms * var(--anim)); }
+.scene-wall.on { opacity: var(--scene-op, 1); }
+#lock .scene-wall.lock { z-index: -1; }
+#lock.lk-scene { background: rgba(0,0,0,.12); }
+#lock.lk-scene .lk-time, #lock.lk-scene .lk-date, #lock.lk-scene .lk-car { text-shadow: 0 2px 28px rgba(0,0,0,.6); }
+#stage.scene-wall-on .hp-clock { text-shadow: 0 2px 30px rgba(0,0,0,.55); }

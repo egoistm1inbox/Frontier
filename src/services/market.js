@@ -5,12 +5,14 @@
 //  · themes     → bundles of system look settings (theme, accent, wallpaper, icon shape, font)
 //  · liveries   → unlock as looks in Paint
 //  · clusters   → RPM instrument-cluster designs, chosen in the Cockpit app
+//  · scenes     → live particle wallpapers; installing one puts it on the home or lock screen (services/scenes.js)
 import { OS } from '../os/system.js';
 import { setPartMods } from './vehicle.js';
 import { ACCENTS } from '../os/settings.js';
 import { ISSUES } from './magazines.js';
 import { CLUSTERS, FREE_CLUSTERS } from './clusters.js';
-export { CLUSTERS };
+import { SCENES, PLACES, placeScene } from './scenes.js';
+export { CLUSTERS, SCENES };
 
 const art = (f) => new URL(`../../assets/store/${f}`, import.meta.url).href;
 export const GAMES = [
@@ -50,7 +52,7 @@ const START_CREDITS = 40000;
 // Performance parts were sold here before v3.4; anything bought is refunded once.
 const LEGACY_PARTS = { 'ecu-s1': 3800, 'ecu-s2': 8900, 'intake-cf': 2600, 'exh-ti': 5400, 'brk-6p': 4200, 'brk-ccb': 11500, 'tyre-cup': 3200, 'tyre-slick': 5900, 'whl-forged': 7800, 'aero-split': 2900, 'aero-swan': 6700, 'chs-lite': 9500 };
 
-export const KIND_LABEL = { game: 'Game', magazine: 'Magazine', theme: 'Theme', livery: 'Livery', cluster: 'Cluster' };
+export const KIND_LABEL = { game: 'Game', magazine: 'Magazine', theme: 'Theme', livery: 'Livery', cluster: 'Cluster', scene: 'Live scene' };
 
 export class MarketService {
   constructor() {
@@ -70,8 +72,9 @@ export class MarketService {
   theme(id) { return THEMES.find((t) => t.id === id); }
   livery(id) { return LIVERIES.find((l) => l.id === id); }
   cluster(id) { return CLUSTERS.find((c) => c.id === id); }
-  item(id) { return this.game(id) || this.magazine(id) || this.theme(id) || this.livery(id) || this.cluster(id); }
-  kind(id) { return this.game(id) ? 'game' : this.magazine(id) ? 'magazine' : this.theme(id) ? 'theme' : this.livery(id) ? 'livery' : this.cluster(id) ? 'cluster' : null; }
+  scene(id) { return SCENES.find((s) => s.id === id); }
+  item(id) { return this.game(id) || this.magazine(id) || this.theme(id) || this.livery(id) || this.cluster(id) || this.scene(id); }
+  kind(id) { return this.game(id) ? 'game' : this.magazine(id) ? 'magazine' : this.theme(id) ? 'theme' : this.livery(id) ? 'livery' : this.cluster(id) ? 'cluster' : this.scene(id) ? 'scene' : null; }
   nameOf(id) { const it = this.item(id); if (!it) return id; if (this.kind(id) === 'magazine') return `${it.coverLine} · ${it.issue}`; return it.name; }
   isOwned(id) { return this.owned.has(id); }
   canAfford(id) { const it = this.item(id); return !!it && this.credits >= it.price; }
@@ -91,7 +94,15 @@ export class MarketService {
     // deliver it
     if (kind === 'game') OS.packages.install(id);
     if (kind === 'magazine' && !OS.packages.isInstalled('newsstand')) OS.packages.install('newsstand');
+    if (kind === 'scene') this.installScene(id);
     return true;
+  }
+  /** Download an owned live scene, then put it where its listing says (home, lock or both). */
+  async installScene(id) {
+    const s = this.scene(id); if (!s || !this.owned.has(id)) return;
+    await OS.packages._download(id, 'install', s.size);
+    placeScene(id, s.place);
+    OS.notifications?.post({ app: 'store', title: `${s.name} installed`, text: `Now live on your ${PLACES[s.place].toLowerCase()}`, action: { app: 'store', intent: { item: id } } });
   }
   /** Wallet membership gate: magazines need a Obsidian card or higher (services/finance.js GATES). */
   cardAllows(id) { const F = OS.services.finance; return !F || this.kind(id) !== 'magazine' || F.allows('magazines'); }
