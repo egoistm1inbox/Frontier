@@ -7,7 +7,8 @@
 //
 //    Run: node Exhibits/CenterConsoleHmiEncoderJsValidation.mjs
 
-import { CenterConsoleHmiEncoder, HmiCommand, HmiPageId } from '../Workbench/Units/CenterConsoleHmiEncoder.js';
+import { CenterConsoleHmiEncoder, HmiCommand, HmiPageId, queryThemeScheme } from '../Workbench/Units/CenterConsoleHmiEncoder.js';
+import { GraphicalInterfaceWidgets } from '../Workbench/Runtime/GraphicalInterfaceWidgets.js';
 import { InstrumentPrimitiveBuffer, ProceduralTypefaceSheet } from '../Workbench/Runtime/ProceduralTypefaceBuilder.js';
 
 function verify(condition, message)
@@ -71,5 +72,29 @@ for (let page = 0; page < HmiPageId.Count; ++page)
     verify(buffer.count > 0, `page ${page} produced zero primitives`);
     verify(encoder.hitRegions.length > 0, `page ${page} registered zero touch zones`);
 }
+
+// 6. Direct exercise of the newly ported toolkit methods (catches missing imports/args).
+const theme = queryThemeScheme(0, false);
+const beforeToolkit = buffer.count;
+GraphicalInterfaceWidgets.appendStatusRibbon(
+    buffer, encoder.hitRegions, typeface, theme, 1280.0,
+    '10:24', 'Graphite 3.7.2 is ready', 78, true, true);
+GraphicalInterfaceWidgets.appendWindowHeader(
+    buffer, encoder.hitRegions, typeface, theme, 1280.0,
+    'Settings', 'Graphite surface preferences', false);
+GraphicalInterfaceWidgets.appendSwitchControl(
+    buffer, encoder.hitRegions, theme, HmiCommand.ToggleDayNight, 640.0, 360.0, true, false);
+GraphicalInterfaceWidgets.appendSegmentedTrack(
+    buffer, encoder.hitRegions, typeface, theme, 640.0, 400.0, 600.0, 34.0,
+    [
+        { labelText: 'Exterior', command: HmiCommand.ToggleLightingInteriorTab },
+        { labelText: 'Interior', command: HmiCommand.ToggleLightingInteriorTab },
+    ],
+    0, HmiCommand.None);
+GraphicalInterfaceWidgets.appendLabeledSlider(
+    buffer, encoder.hitRegions, typeface, theme,
+    HmiCommand.DriverTempDown, HmiCommand.DriverTempUp,
+    100.0, 460.0, 500.0, '18.0', 'C', 0.5, [0.24, 0.57, 1.0, 1.0]);
+verify(buffer.count > beforeToolkit, 'new toolkit methods produced zero primitives');
 
 console.log(`[PASS] WebGL2 HMI encoder: ${HmiPageId.Count} pages, ${Object.keys(HmiCommand).length} commands, C++ parity verified`);

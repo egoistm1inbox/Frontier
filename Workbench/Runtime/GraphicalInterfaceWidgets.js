@@ -4,6 +4,7 @@
 // 🧩 Domain-agnostic WebGL2 Material-style graphical interface widgets mirroring GraphicalInterfaceWidgets.{h,cpp}
 
 import { GaugeComponents } from "./ModularGaugeComponents.js";
+import { HmiCommand } from "../Units/VehicleInstrumentReading.js";
 
 const kPi       = Math.PI;
 const kDegToRad = Math.PI / 180.0;
@@ -438,6 +439,230 @@ export const GraphicalInterfaceWidgets = {
                 1.3, b < bars ? iconTint : [0.36, 0.42, 0.52, 0.75], 0.7);
         }
         GaugeComponents.appendText(buf, typeface, "5G", cellBaseX - 8.0, midY, 9.4, [0.72, 0.80, 0.92, 0.90], "right", 0.08);
+    },
+
+    appendStatusRibbon(buf, hitRegions, typeface, theme, surfaceWidthPx, clockText, activityCapsuleText, batteryPercent, onlineConnected, appBackdropActive)
+    {
+        const barH = 36.0;
+        if (appBackdropActive)
+        {
+            GaugeComponents.appendRoundedPanel(buf, {
+                centerX: surfaceWidthPx * 0.5, centerY: barH * 0.5,
+                widthPx: surfaceWidthPx, heightPx: barH, cornerRadiusPx: 0.0,
+                borderThicknessPx: 0.0,
+                primaryColor: theme.backdropTint, secondaryColor: theme.backdropTint,
+            });
+        }
+
+        this.registerInteractiveZone(hitRegions, HmiCommand.ToggleControlShade, surfaceWidthPx * 0.5, barH * 0.5, surfaceWidthPx, barH);
+
+        GaugeComponents.appendText(buf, typeface, clockText, 18.0, 18.0, 11.5, theme.textPrimary, "left", 0.6, 0.08);
+
+        if (activityCapsuleText && activityCapsuleText.length > 0)
+        {
+            GaugeComponents.appendRoundedPanel(buf, {
+                centerX: surfaceWidthPx * 0.5, centerY: 18.0,
+                widthPx: 210.0, heightPx: 22.0, cornerRadiusPx: 11.0,
+                borderThicknessPx: 1.0,
+                primaryColor: theme.surfaceElevated, secondaryColor: theme.borderHairline,
+            });
+            appendFilledDisc(buf, surfaceWidthPx * 0.5 - 88.0, 18.0, 3.5, theme.positiveTint);
+            GaugeComponents.appendText(buf, typeface, activityCapsuleText, surfaceWidthPx * 0.5 + 6.0, 18.0, 9.5, theme.textPrimary, "center", 0.5);
+        }
+
+        // Right status cluster: notification pips, connection ring, cellular bars, battery readout + cell
+        const rightEdge = surfaceWidthPx - 18.0;
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: rightEdge - 10.0, centerY: 18.0,
+            widthPx: 18.0, heightPx: 10.0, cornerRadiusPx: 2.5,
+            borderThicknessPx: 1.1,
+            primaryColor: [0.0, 0.0, 0.0, 0.0], secondaryColor: theme.textSecondary,
+        });
+
+        const battFrac = Math.max(0.08, Math.min(1.0, batteryPercent / 100.0));
+        const battFill = batteryPercent < 20 ? theme.criticalTint : theme.textPrimary;
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: (rightEdge - 17.0) + (14.0 * battFrac) * 0.5, centerY: 18.0,
+            widthPx: 14.0 * battFrac, heightPx: 6.4, cornerRadiusPx: 1.5,
+            borderThicknessPx: 0.0,
+            primaryColor: battFill, secondaryColor: battFill,
+        });
+
+        GaugeComponents.appendText(
+            buf, typeface, `${Math.min(batteryPercent, 100)}%`,
+            rightEdge - 25.0, 18.0, 10.5, theme.textPrimary, "right", 0.4, 0.05);
+
+        // 4 ascending cellular signal bars
+        const sigBaseX = rightEdge - 66.0;
+        for (let bar = 0; bar < 4; ++bar)
+        {
+            const bh = 3.5 + bar * 2.2;
+            GaugeComponents.appendOrientedBar(
+                buf,
+                sigBaseX + bar * 3.6, 22.5,
+                sigBaseX + bar * 3.6, 22.5 - bh,
+                2.0,
+                (bar < 3 || onlineConnected) ? theme.textSecondary : theme.textMuted,
+                0.8);
+        }
+
+        // Connection dot + mini app notification circles
+        appendFilledDisc(buf, rightEdge - 82.0, 18.0, 4.2, onlineConnected ? theme.positiveTint : theme.textMuted);
+        appendFilledDisc(buf, rightEdge - 98.0, 18.0, 5.5, [0.48, 0.51, 0.58, 0.9]);
+    },
+
+    appendWindowHeader(buf, hitRegions, typeface, theme, surfaceWidthPx, titleText, subtitleText, backHovered)
+    {
+        const backCx = 34.0;
+        const backCy = 66.0;
+        this.registerInteractiveZone(hitRegions, HmiCommand.AndroidNavigateBack, backCx, backCy, 42.0, 42.0);
+
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: backCx, centerY: backCy,
+            widthPx: 34.0, heightPx: 34.0, cornerRadiusPx: 17.0,
+            borderThicknessPx: 1.0,
+            primaryColor: backHovered ? theme.surfaceSubtle : theme.surfaceElevated,
+            secondaryColor: backHovered ? theme.accentPrimary : theme.borderHairline,
+        });
+
+        GaugeComponents.appendChevronSignal(
+            buf, backCx + 1.5, backCy, 4.8, 1.3, -4.0, Math.PI, 0.0, theme.textPrimary);
+
+        if (!subtitleText || subtitleText.length === 0)
+        {
+            GaugeComponents.appendText(buf, typeface, titleText, 66.0, backCy, 19.0, theme.textPrimary, "left", 0.7, 0.10);
+        }
+        else
+        {
+            GaugeComponents.appendText(buf, typeface, titleText, 66.0, backCy - 6.0, 18.5, theme.textPrimary, "left", 0.7, 0.10);
+            GaugeComponents.appendText(buf, typeface, subtitleText, 66.0, backCy + 12.0, 9.5, theme.textMuted, "left", 0.5);
+        }
+    },
+
+    appendSwitchControl(buf, hitRegions, theme, command, centerX, centerY, engagedActive, hoveredFocus)
+    {
+        const trackW = 42.0;
+        const trackH = 23.0;
+        this.registerInteractiveZone(hitRegions, command, centerX, centerY, trackW + 10.0, trackH + 8.0);
+
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX, centerY,
+            widthPx: trackW, heightPx: trackH, cornerRadiusPx: trackH * 0.5,
+            borderThicknessPx: hoveredFocus ? 1.2 : 1.0,
+            primaryColor: engagedActive
+                ? theme.contrastFill
+                : (theme.lightAppearance ? theme.surfaceSubtle : [0.145, 0.150, 0.172, 1.0]),
+            secondaryColor: hoveredFocus ? theme.accentPrimary : theme.borderHairline,
+        });
+
+        const knobOffset = engagedActive ? 9.2 : -9.2;
+        const knobTint = engagedActive
+            ? theme.contrastInk
+            : (theme.lightAppearance ? [0.45, 0.47, 0.52, 1.0] : [0.55, 0.57, 0.62, 1.0]);
+        appendFilledDisc(buf, centerX + knobOffset, centerY, 8.2, knobTint);
+    },
+
+    appendSegmentedTrack(buf, hitRegions, typeface, theme, centerX, centerY, totalWidthPx, heightPx, options, activeIndex, hoveredCommand)
+    {
+        if (!options || options.length === 0)
+        {
+            return;
+        }
+
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX, centerY,
+            widthPx: totalWidthPx, heightPx, cornerRadiusPx: heightPx * 0.5,
+            borderThicknessPx: 1.0,
+            primaryColor: theme.lightAppearance ? theme.surfaceSubtle : [0.055, 0.058, 0.068, 0.96],
+            secondaryColor: theme.borderHairline,
+        });
+
+        const innerPad = 3.0;
+        const cellW    = (totalWidthPx - innerPad * 2.0) / options.length;
+        const leftX    = centerX - totalWidthPx * 0.5 + innerPad;
+
+        for (let index = 0; index < options.length; ++index)
+        {
+            const cellCx   = leftX + (index + 0.5) * cellW;
+            const selected = (index === activeIndex);
+            const hovered  = (options[index].command !== HmiCommand.None && options[index].command === hoveredCommand);
+
+            this.registerInteractiveZone(hitRegions, options[index].command, cellCx, centerY, cellW, heightPx);
+
+            if (selected || hovered)
+            {
+                GaugeComponents.appendRoundedPanel(buf, {
+                    centerX: cellCx, centerY,
+                    widthPx: cellW - 2.0, heightPx: heightPx - innerPad * 2.0,
+                    cornerRadiusPx: (heightPx - innerPad * 2.0) * 0.5,
+                    borderThicknessPx: 0.0,
+                    primaryColor: selected
+                        ? (theme.lightAppearance ? theme.surfacePrimary : [0.195, 0.205, 0.235, 1.0])
+                        : theme.surfaceElevated,
+                    secondaryColor: selected
+                        ? (theme.lightAppearance ? theme.surfacePrimary : [0.195, 0.205, 0.235, 1.0])
+                        : theme.surfaceElevated,
+                });
+            }
+
+            GaugeComponents.appendText(
+                buf, typeface, options[index].labelText,
+                cellCx, centerY, 10.5,
+                selected ? theme.textPrimary : theme.textSecondary,
+                "center", 0.6, selected ? 0.08 : 0.0);
+        }
+    },
+
+    appendLabeledSlider(buf, hitRegions, typeface, theme, decrementCommand, incrementCommand, originX, centerY, totalWidthPx, readoutText, unitText, normalizedFraction01, activeTint)
+    {
+        const clamped01 = Math.max(0.0, Math.min(1.0, normalizedFraction01));
+        const wellW     = (!unitText || unitText.length === 0) ? 52.0 : 74.0;
+        const wellCx    = originX + wellW * 0.5;
+
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: wellCx, centerY,
+            widthPx: wellW, heightPx: 28.0, cornerRadiusPx: 8.0,
+            borderThicknessPx: 1.0,
+            primaryColor: theme.lightAppearance ? theme.surfaceSubtle : [0.035, 0.038, 0.045, 1.0],
+            secondaryColor: theme.borderHairline,
+        });
+
+        if (!unitText || unitText.length === 0)
+        {
+            GaugeComponents.appendText(buf, typeface, readoutText, wellCx, centerY, 11.0, theme.textPrimary, "center", 0.5, 0.06);
+        }
+        else
+        {
+            GaugeComponents.appendText(buf, typeface, readoutText, originX + 24.0, centerY, 11.0, theme.textPrimary, "center", 0.5, 0.06);
+            GaugeComponents.appendText(buf, typeface, unitText, originX + wellW - 14.0, centerY, 9.5, theme.textMuted, "center", 0.4);
+        }
+
+        const trackLeft  = originX + wellW + 10.0;
+        const trackWidth = Math.max(60.0, totalWidthPx - wellW - 10.0);
+        const trackCx    = trackLeft + trackWidth * 0.5;
+
+        this.registerInteractiveZone(hitRegions, decrementCommand, trackLeft + trackWidth * 0.25, centerY, trackWidth * 0.5, 30.0);
+        this.registerInteractiveZone(hitRegions, incrementCommand, trackLeft + trackWidth * 0.75, centerY, trackWidth * 0.5, 30.0);
+
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: trackCx, centerY,
+            widthPx: trackWidth, heightPx: 26.0, cornerRadiusPx: 13.0,
+            borderThicknessPx: 0.0,
+            primaryColor: theme.lightAppearance ? theme.surfaceSubtle : [0.140, 0.145, 0.165, 1.0],
+            secondaryColor: theme.lightAppearance ? theme.surfaceSubtle : [0.140, 0.145, 0.165, 1.0],
+        });
+
+        const fillW = Math.max(26.0, 26.0 + (trackWidth - 26.0) * clamped01);
+        const fillCol = [activeTint[0] * 0.58, activeTint[1] * 0.58, activeTint[2] * 0.58, 0.85];
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: trackLeft + fillW * 0.5, centerY,
+            widthPx: fillW, heightPx: 26.0, cornerRadiusPx: 13.0,
+            borderThicknessPx: 0.0,
+            primaryColor: fillCol, secondaryColor: fillCol,
+        });
+
+        const thumbX = trackLeft + 13.0 + (trackWidth - 26.0) * clamped01;
+        appendFilledDisc(buf, thumbX, centerY, 10.2, [0.96, 0.97, 0.99, 1.0]);
     },
 
     appendBottomNavigationDockBar(buf, hitRegions, typeface, desc, cmds)
