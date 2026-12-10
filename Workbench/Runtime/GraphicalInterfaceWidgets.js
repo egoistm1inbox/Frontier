@@ -913,6 +913,137 @@ export const GraphicalInterfaceWidgets = {
         appendFilledDisc(buf, rightEdge - 98.0, 18.0, 5.5, [0.48, 0.51, 0.58, 0.9]);
     },
 
+    appendNavigationDock(buf, hitRegions, typeface, theme, surfaceWidthPx, surfaceHeightPx,
+                         drawerOpen, overviewOpen, pushToTalkActive, volumePercent, hoveredCommand)
+    {
+        const dockCy  = surfaceHeightPx - 30.0;
+        const centerX = surfaceWidthPx * 0.5;
+        const capW = 340.0;
+        const capH = 44.0;
+
+        const centerDockPrimary = theme.lightAppearance
+            ? [0.95, 0.96, 0.98, 0.96]
+            : [0.125, 0.130, 0.150, 0.96];
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: centerX, centerY: dockCy,
+            widthPx: capW, heightPx: capH,
+            cornerRadiusPx: capH * 0.5,
+            borderThicknessPx: 1.0,
+            primaryColor: centerDockPrimary,
+            secondaryColor: theme.borderHairline,
+        });
+
+        // 1. Leftmost slot: 3x3 App Grid button
+        const appsX = centerX - 130.0;
+        this.registerInteractiveZone(hitRegions, HmiCommand.OpenAllAppsDrawer, appsX, dockCy, 72.0, capH);
+        if (drawerOpen || hoveredCommand === HmiCommand.OpenAllAppsDrawer)
+        {
+            const hiPrimary = drawerOpen ? [0.22, 0.24, 0.28, 1.0] : theme.surfaceSubtle;
+            GaugeComponents.appendRoundedPanel(buf, {
+                centerX: appsX, centerY: dockCy,
+                widthPx: 64.0, heightPx: 36.0, cornerRadiusPx: 18.0,
+                borderThicknessPx: 0.0,
+                primaryColor: hiPrimary,
+                secondaryColor: hiPrimary,
+            });
+        }
+        for (let gy = -1; gy <= 1; ++gy)
+        {
+            for (let gx = -1; gx <= 1; ++gx)
+            {
+                appendCircleFill(buf, appsX + gx * 4.6, dockCy + gy * 4.6, 1.35, theme.textPrimary);
+            }
+        }
+
+        // 2. Second slot: ||| Recents Overview button (rightmost of the Android trio at x=748)
+        const recentsX = centerX + 108.0;
+        this.registerInteractiveZone(hitRegions, HmiCommand.OpenRecentAppsOverview, recentsX, dockCy, 64.0, capH);
+        if (overviewOpen || hoveredCommand === HmiCommand.OpenRecentAppsOverview)
+        {
+            GaugeComponents.appendRoundedPanel(buf, {
+                centerX: recentsX, centerY: dockCy,
+                widthPx: 60.0, heightPx: 36.0, cornerRadiusPx: 18.0,
+                borderThicknessPx: 0.0,
+                primaryColor: theme.surfaceSubtle,
+                secondaryColor: theme.surfaceSubtle,
+            });
+        }
+        for (let bar = -1; bar <= 1; ++bar)
+        {
+            GaugeComponents.appendOrientedBar(
+                buf,
+                recentsX + bar * 4.5, dockCy - 5.5,
+                recentsX + bar * 4.5, dockCy + 5.5,
+                1.6, theme.textPrimary, 0.8);
+        }
+
+        // 3. Third slot: Signature White Contrast Home Capsule
+        const homeX = centerX + 38.0;
+        this.registerInteractiveZone(hitRegions, HmiCommand.OpenAndroidHomeScreen, homeX, dockCy, 76.0, capH);
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: homeX, centerY: dockCy,
+            widthPx: 98.0, heightPx: 36.0, cornerRadiusPx: 18.0,
+            borderThicknessPx: 0.0,
+            primaryColor: theme.contrastFill,
+            secondaryColor: theme.contrastFill,
+        });
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: homeX, centerY: dockCy,
+            widthPx: 11.5, heightPx: 11.5, cornerRadiusPx: 3.4,
+            borderThicknessPx: 1.6,
+            primaryColor: theme.contrastFill,
+            secondaryColor: theme.contrastInk,
+        });
+
+        // 4. Fourth slot: < Back chevron (left of Home in the Android trio at x=588)
+        const backX = centerX - 52.0;
+        this.registerInteractiveZone(hitRegions, HmiCommand.AndroidNavigateBack, backX, dockCy, 68.0, capH);
+        GaugeComponents.appendChevronSignal(
+            buf, backX + 2.0, dockCy, 5.5, 1.4, -4.5, Math.PI, 0.0, theme.textPrimary);
+
+        // Right cluster: [Mic PTT] circle + [-  Speaker 70  +] volume capsule
+        const volCapW  = 144.0;
+        const volCapCx = surfaceWidthPx - 18.0 - volCapW * 0.5;
+        const micCx    = volCapCx - volCapW * 0.5 - 28.0;
+
+        this.registerInteractiveZone(hitRegions, HmiCommand.TogglePushToTalk, micCx, dockCy, 42.0, 42.0);
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: micCx, centerY: dockCy,
+            widthPx: 38.0, heightPx: 38.0, cornerRadiusPx: 19.0,
+            borderThicknessPx: 1.0,
+            primaryColor: pushToTalkActive ? theme.positiveTint : centerDockPrimary,
+            secondaryColor: theme.borderHairline,
+        });
+        GaugeComponents.appendOrientedBar(
+            buf, micCx, dockCy - 5.5, micCx, dockCy + 1.5, 4.2,
+            pushToTalkActive ? theme.contrastInk : theme.textPrimary, 2.1);
+        GaugeComponents.appendOrientedBar(
+            buf, micCx, dockCy + 3.5, micCx, dockCy + 7.2, 1.5,
+            pushToTalkActive ? theme.contrastInk : theme.textPrimary, 0.6);
+
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: volCapCx, centerY: dockCy,
+            widthPx: volCapW, heightPx: 38.0, cornerRadiusPx: 19.0,
+            borderThicknessPx: 1.0,
+            primaryColor: centerDockPrimary,
+            secondaryColor: theme.borderHairline,
+        });
+
+        this.registerInteractiveZone(hitRegions, HmiCommand.StepVolumeDown, volCapCx - 48.0, dockCy, 42.0, 38.0);
+        this.registerInteractiveZone(hitRegions, HmiCommand.ToggleMediaMute, volCapCx - 8.0, dockCy, 36.0, 38.0);
+        this.registerInteractiveZone(hitRegions, HmiCommand.StepVolumeUp, volCapCx + 48.0, dockCy, 42.0, 38.0);
+
+        GaugeComponents.appendOrientedBar(buf, volCapCx - 55.0, dockCy, volCapCx - 45.0, dockCy, 1.6, theme.textSecondary, 0.8);
+        GaugeComponents.appendChevronSignal(buf, volCapCx - 16.0, dockCy, 4.2, 2.2, -3.5, Math.PI, 0.0, theme.textSecondary);
+
+        GaugeComponents.appendText(
+            buf, typeface, `${Math.min(volumePercent, 100)}`, volCapCx + 14.0, dockCy, 11.0,
+            theme.textPrimary, "center", 0.4, 0.06);
+
+        GaugeComponents.appendOrientedBar(buf, volCapCx + 45.0, dockCy, volCapCx + 55.0, dockCy, 1.6, theme.textSecondary, 0.8);
+        GaugeComponents.appendOrientedBar(buf, volCapCx + 50.0, dockCy - 5.0, volCapCx + 50.0, dockCy + 5.0, 1.6, theme.textSecondary, 0.8);
+    },
+
     appendWindowHeader(buf, hitRegions, typeface, theme, surfaceWidthPx, titleText, subtitleText, backHovered)
     {
         const backCx = 34.0;

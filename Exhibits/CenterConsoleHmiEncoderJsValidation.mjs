@@ -280,4 +280,42 @@ verify(encoder.resolveTouch(150.0 / 1280.0, 616.0 / 720.0).command === HmiComman
 verify(encoder.resolveTouch(1048.0 / 1280.0, 234.0 / 720.0).command === HmiCommand.MessengerToggleVoiceCall,
     'voice button must toggle the call');
 
+// 18. Arcade contracts (mirrors the C++ boot-sweep probes).
+encoder.hitRegions.length = 0;
+encoder.encodeArcadeRacerPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.ArcadeRacerApp });
+verify(encoder.resolveTouch(190.0 / 1280.0, 140.0 / 720.0).command === HmiCommand.ArcadeSelectGameOutrun,
+    'first game chip (190,140) must select Outrun');
+verify(encoder.resolveTouch(360.0 / 1280.0, 396.0 / 720.0).command === HmiCommand.ArcadeSelectLane0,
+    'left lane column (360,396) must select lane 0');
+verify(encoder.resolveTouch(640.0 / 1280.0, 636.0 / 720.0).command === HmiCommand.ArcadeTriggerBoost,
+    'boost capsule (640,636) must trigger boost');
+
+// 19. Full encodeSurface dispatch: dock contracts + overlay gating.
+const surfaceCfg = { activePage: HmiPageId.AppLauncherHome };
+encoder.hitRegions.length = 0;
+encoder.encodeSurface(buffer, typeface, reading, surfaceCfg);
+verify(encoder.resolveTouch(510.0 / 1280.0, 690.0 / 720.0).command === HmiCommand.OpenAllAppsDrawer,
+    'dock apps (510,690) must open the drawer');
+verify(encoder.resolveTouch(588.0 / 1280.0, 690.0 / 720.0).command === HmiCommand.AndroidNavigateBack,
+    'dock back (588,690) must navigate back');
+verify(encoder.resolveTouch(678.0 / 1280.0, 690.0 / 720.0).command === HmiCommand.OpenAndroidHomeScreen,
+    'dock home (678,690) must go home');
+verify(encoder.resolveTouch(748.0 / 1280.0, 690.0 / 720.0).command === HmiCommand.OpenRecentAppsOverview,
+    'dock recents (748,690) must open recents');
+verify(encoder.resolveTouch(1090.0 / 1280.0, 690.0 / 720.0).command === HmiCommand.TogglePushToTalk,
+    'dock mic (1090,690) must toggle push-to-talk');
+
+surfaceCfg.controlShadeVisible = true;
+encoder.hitRegions.length = 0;
+encoder.encodeSurface(buffer, typeface, reading, surfaceCfg);
+verify(encoder.resolveTouch(640.0 / 1280.0, 360.0 / 720.0).command === HmiCommand.ToggleControlShade,
+    'open shade must own the center hit test');
+surfaceCfg.controlShadeVisible = false;
+surfaceCfg.lockOverlayEngaged = true;
+encoder.hitRegions.length = 0;
+encoder.encodeSurface(buffer, typeface, reading, surfaceCfg);
+verify(encoder.resolveTouch(640.0 / 1280.0, 360.0 / 720.0).command === HmiCommand.DismissLockScreen,
+    'lock screen must own the center hit test');
+surfaceCfg.lockOverlayEngaged = false;
+
 console.log(`[PASS] WebGL2 HMI encoder: ${HmiPageId.Count} pages, ${Object.keys(HmiCommand).length} commands, C++ parity verified`);
