@@ -380,6 +380,13 @@ export class CenterConsoleHmiEncoder
         if (config.screenBrightnessPercent === undefined)    config.screenBrightnessPercent = 100; // [30..100] Display backlight percent
         if (config.onlineServerSelection === undefined)      config.onlineServerSelection = 0;   // [0=SignedOut, 1=EOS, 2=Photon, 3=GameLift, 4=Dedicated]
         if (config.onlineLobbyReadyActive === undefined)     config.onlineLobbyReadyActive = false;
+        if (config.tuneActiveTab === undefined)              config.tuneActiveTab = 0;           // [0=Overview..7=Engine]
+        if (config.tuneSeeThroughActive === undefined)       config.tuneSeeThroughActive = false;// Solid vs X-ray See-through 3D vehicle
+        if (config.lightingInteriorTab === undefined)        config.lightingInteriorTab = false;// Exterior vs Interior lighting tab
+        if (config.lightingZoneIndex === undefined)          config.lightingZoneIndex = 0;      // [0=Headlights..6=Puddle]
+        if (config.lightingZoneEnableMask === undefined)     config.lightingZoneEnableMask = 0x47; // 4 of 7 zones active by default
+        if (config.lightingSceneIndex === undefined)         config.lightingSceneIndex = 0;     // [0=Night drive..5=Welcome]
+        if (config.lightingColorKelvin === undefined)        config.lightingColorKelvin = 5600; // [3000..7500 K]
 
         if (config.customizerSection === undefined)          config.customizerSection = 0; // 0=Lights, 1=Suspension, 2=Seating
         if (config.headlampMode === undefined)               config.headlampMode = 2;      // 0=Off, 1=Low, 2=Matrix, 3=Laser
@@ -1624,6 +1631,216 @@ export class CenterConsoleHmiEncoder
                 break;
             default: break;
         }
+    }
+
+    encodeTuneBenchPage(buf, typeface, theme, reading, config)
+    {
+        const accent = GraphicalInterfaceWidgets.queryAmbientAccentTint(config.cabinAmbientColorIndex);
+
+        GraphicalInterfaceWidgets.appendWindowHeader(
+            buf, this.hitRegions, typeface, theme, 1280.0, "Tune v1.8.0", "831.4 hp dyno  |  8 tuning benches", false);
+
+        const kTuneTabs = [
+            { labelText: "Overview", command: HmiCommand.SelectTuneTab0 },
+            { labelText: "Chassis",  command: HmiCommand.SelectTuneTab1 },
+            { labelText: "Aero",     command: HmiCommand.SelectTuneTab2 },
+            { labelText: "Brakes",   command: HmiCommand.SelectTuneTab3 },
+            { labelText: "Tyres",    command: HmiCommand.SelectTuneTab4 },
+            { labelText: "Power",    command: HmiCommand.SelectTuneTab5 },
+            { labelText: "Driveline", command: HmiCommand.SelectTuneTab6 },
+            { labelText: "Engine",   command: HmiCommand.SelectTuneTab7 },
+        ];
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 640.0, 124.0, 900.0, 34.0,
+            kTuneTabs, Math.min(config.tuneActiveTab, 7), config.hoveredCommand);
+
+        // 3D ControlVehicle viewport with X-ray see-through capability
+        GaugeComponents.appendStudioMeshViewport(buf, 640.0, 340.0, 700.0, 360.0, 24.0, false, 0.30);
+
+        // Left bench: chassis switches
+        appendLocalPanel(
+            buf, 240.0, 340.0, 340.0, 360.0, 18.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96],
+            theme.borderHairline);
+        appendLocalText(buf, typeface, 90.0, 186.0, 12.5, "Chassis Control", theme.textPrimary, "left", 0.08);
+
+        const kProfileOptions = [
+            { labelText: "Comfort", command: HmiCommand.SelectDriveComfort },
+            { labelText: "Sport",   command: HmiCommand.SelectDriveSport },
+            { labelText: "Track",   command: HmiCommand.SelectDriveTrack },
+            { labelText: "Drift",   command: HmiCommand.SelectDriveDrift },
+        ];
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 240.0, 226.0, 310.0, 32.0,
+            kProfileOptions, config.driveProfile, config.hoveredCommand);
+
+        const kTuneSwitches = [
+            { centerY: 280.0, title: "Stability ESC", detail: "Corner vectoring",   command: HmiCommand.ToggleStabilityEsc,         engaged: config.stabilityControlEnabled },
+            { centerY: 330.0, title: "Traction TCS",  detail: "Wheelspin limit",    command: HmiCommand.ToggleTractionTcs,          engaged: config.tractionControlEnabled },
+            { centerY: 380.0, title: "Active Aero",   detail: "Adaptive wing",      command: HmiCommand.ToggleAeroWing,             engaged: config.activeAeroEnabled },
+            { centerY: 430.0, title: "Anti-Roll Bar", detail: config.antiRollFirmActive ? "Firm" : "Soft", command: HmiCommand.ToggleAntiRollBar, engaged: config.antiRollFirmActive },
+            { centerY: 480.0, title: "Bounce Demo",   detail: "Pneumatic heave",    command: HmiCommand.ToggleSuspensionBounceDemo, engaged: config.suspensionBounceDemoActive },
+        ];
+        for (const row of kTuneSwitches)
+        {
+            appendLocalText(buf, typeface, 100.0, row.centerY - 7.0, 11.5, row.title, theme.textPrimary, "left", 0.04);
+            appendLocalText(buf, typeface, 100.0, row.centerY + 9.0, 9.2, row.detail, theme.textMuted, "left", 0.04);
+            GraphicalInterfaceWidgets.appendSwitchControl(
+                buf, this.hitRegions, theme, row.command, 530.0, row.centerY, row.engaged,
+                config.hoveredCommand === row.command);
+        }
+
+        // Suspension stiffness slider
+        GraphicalInterfaceWidgets.appendLabeledSlider(
+            buf, this.hitRegions, typeface, theme,
+            HmiCommand.SuspensionSoften, HmiCommand.SuspensionStiffen,
+            84.0, 556.0, 312.0, `${Math.round((config.suspensionStiffness01 ?? 0.5) * 100.0)}`, "%",
+            config.suspensionStiffness01 ?? 0.5, accent);
+
+        // See-through X-ray + revert / apply
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.ToggleTuneSeeThrough, {
+                centerX: 240.0, centerY: 596.0, widthPx: 310.0, heightPx: 40.0,
+                labelText: config.tuneSeeThroughActive ? "X-Ray See-Through: ON" : "X-Ray See-Through: OFF",
+                visualStyle: config.tuneSeeThroughActive ? "accent" : "outline",
+                accentTint: accent,
+            }, theme);
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.RevertTuneConfiguration, {
+                centerX: 150.0, centerY: 640.0, widthPx: 160.0, heightPx: 40.0,
+                labelText: "Revert", visualStyle: "outline",
+            }, theme);
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.ApplyTuneConfiguration, {
+                centerX: 330.0, centerY: 640.0, widthPx: 160.0, heightPx: 40.0,
+                labelText: "Apply Setup", visualStyle: "contrast",
+            }, theme);
+
+        // Right bench: live dyno readouts
+        appendLocalPanel(
+            buf, 1055.0, 340.0, 350.0, 360.0, 18.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96],
+            theme.borderHairline);
+        appendLocalText(buf, typeface, 905.0, 186.0, 12.5, "Dyno Telemetry", theme.textPrimary, "left", 0.08);
+
+        appendLocalText(buf, typeface, 920.0, 232.0, 12.0, `Power     ${(reading.enginePowerKw ?? 0.0).toFixed(1).padStart(6)} hp`.replace(" hp", " hp"), theme.textPrimary, "left", 0.03);
+        appendLocalText(buf, typeface, 920.0, 268.0, 12.0, `Torque    ${Math.round(reading.engineTorqueNm ?? 0.0).toString().padStart(6)} Nm`, theme.textPrimary, "left", 0.03);
+        appendLocalText(buf, typeface, 920.0, 304.0, 12.0, `Rev       ${Math.round(reading.engineRpm ?? 0.0).toString().padStart(6)} rpm`, theme.accentSecondary, "left", 0.03);
+        appendLocalText(buf, typeface, 920.0, 340.0, 12.0, `Boost     ${(reading.turboBoostBar ?? 0.0).toFixed(2).padStart(5)} bar`, theme.textPrimary, "left", 0.03);
+        const slip01 = reading.corners?.[0]?.slipRatio01 ?? 0.0;
+        appendLocalText(buf, typeface, 920.0, 376.0, 12.0, `Slip      ${(slip01 * 100.0).toFixed(1).padStart(5)} %`, theme.textPrimary, "left", 0.03);
+
+        // Power bar visualisation
+        appendLocalPanel(buf, 1055.0, 440.0, 310.0, 18.0, 9.0, theme.surfaceSubtle, theme.surfaceSubtle, 0.0);
+        const powerFill = Math.max(0.05, Math.min(1.0, (reading.enginePowerKw ?? 0.0) / 620.0));
+        appendLocalPanel(
+            buf, 1055.0 - 155.0 + 155.0 * powerFill, 440.0, 310.0 * powerFill, 18.0, 9.0,
+            [theme.accentPrimary[0], theme.accentPrimary[1], theme.accentPrimary[2], 0.85],
+            [theme.accentPrimary[0], theme.accentPrimary[1], theme.accentPrimary[2], 0.85], 0.0);
+        appendLocalText(buf, typeface, 920.0, 474.0, 10.0, "Live output envelope", theme.textMuted, "left", 0.04);
+
+        appendLocalText(
+            buf, typeface, 1055.0, 640.0, 10.5, "Setup changes preview on the 3D stage",
+            theme.textMuted, "center", 0.04);
+    }
+
+    encodeLightingBenchPage(buf, typeface, theme, reading, config)
+    {
+        const accent = GraphicalInterfaceWidgets.queryAmbientAccentTint(config.cabinAmbientColorIndex);
+
+        GraphicalInterfaceWidgets.appendWindowHeader(
+            buf, this.hitRegions, typeface, theme, 1280.0, "Lighting v3.7.0", "7 light zones  |  6 scenes  |  4-zone climate", false);
+
+        const kLightTabs = [
+            { labelText: "Exterior", command: HmiCommand.ToggleLightingInteriorTab },
+            { labelText: "Interior", command: HmiCommand.ToggleLightingInteriorTab },
+        ];
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 640.0, 122.0, 360.0, 32.0,
+            kLightTabs, config.lightingInteriorTab ? 1 : 0, config.hoveredCommand);
+
+        GaugeComponents.appendStudioMeshViewport(buf, 640.0, 340.0, 720.0, 360.0, 24.0, false, 0.30);
+
+        // Zone enable switch + zone chips
+        const zoneBit = 1 << Math.min(config.lightingZoneIndex, 6);
+        GraphicalInterfaceWidgets.appendSwitchControl(
+            buf, this.hitRegions, theme, HmiCommand.ToggleLightingActiveZone, 1160.0, 148.0,
+            (config.lightingZoneEnableMask & zoneBit) !== 0,
+            config.hoveredCommand === HmiCommand.ToggleLightingActiveZone);
+        appendLocalText(buf, typeface, 1000.0, 148.0, 11.0, "Zone Power", theme.textSecondary, "left", 0.04);
+
+        const kZoneChips = [
+            { labelText: "Headlights", command: HmiCommand.SelectLightingZone0 },
+            { labelText: "DRL",        command: HmiCommand.SelectLightingZone1 },
+            { labelText: "Fog",        command: HmiCommand.SelectLightingZone2 },
+            { labelText: "Ambient",    command: HmiCommand.SelectLightingZone3 },
+            { labelText: "Tail",       command: HmiCommand.SelectLightingZone4 },
+            { labelText: "Puddle",     command: HmiCommand.SelectLightingZone5 },
+            { labelText: "Badge",      command: HmiCommand.SelectLightingZone6 },
+        ];
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 450.0, 552.0, 780.0, 32.0,
+            kZoneChips, Math.min(config.lightingZoneIndex, 6), config.hoveredCommand);
+
+        const kSceneChips = [
+            { labelText: "Night Drive", command: HmiCommand.SelectLightingScene0 },
+            { labelText: "Welcome",     command: HmiCommand.SelectLightingScene1 },
+            { labelText: "Cinema",      command: HmiCommand.SelectLightingScene2 },
+            { labelText: "Romance",     command: HmiCommand.SelectLightingScene3 },
+            { labelText: "Party",       command: HmiCommand.SelectLightingScene4 },
+            { labelText: "Sprint",      command: HmiCommand.SelectLightingScene5 },
+        ];
+        GraphicalInterfaceWidgets.appendSegmentedTrack(
+            buf, this.hitRegions, typeface, theme, 450.0, 600.0, 780.0, 32.0,
+            kSceneChips, Math.min(config.lightingSceneIndex, 5), config.hoveredCommand);
+
+        // 4-zone climate steppers (left rail)
+        appendLocalPanel(
+            buf, 140.0, 340.0, 240.0, 360.0, 18.0,
+            theme.lightAppearance ? [1.0, 1.0, 1.0, 0.96] : [0.085, 0.090, 0.105, 0.96],
+            theme.borderHairline);
+        appendLocalText(buf, typeface, 140.0, 186.0, 12.0, "Cabin Thermal", theme.textPrimary, "center", 0.08);
+
+        GraphicalInterfaceWidgets.appendLabeledSlider(
+            buf, this.hitRegions, typeface, theme,
+            HmiCommand.DriverTempDown, HmiCommand.DriverTempUp,
+            42.0, 240.0, 200.0, `${(config.driverCabinCelsius ?? 20.5).toFixed(1)} C`, "",
+            ((config.driverCabinCelsius ?? 20.5) - 16.0) / 10.0, accent);
+        appendLocalText(buf, typeface, 140.0, 214.0, 10.0, "Driver", theme.textMuted, "center", 0.06);
+
+        GraphicalInterfaceWidgets.appendLabeledSlider(
+            buf, this.hitRegions, typeface, theme,
+            HmiCommand.PassengerTempDown, HmiCommand.PassengerTempUp,
+            42.0, 320.0, 200.0, `${(config.passengerCabinCelsius ?? 21.5).toFixed(1)} C`, "",
+            ((config.passengerCabinCelsius ?? 21.5) - 16.0) / 10.0, accent);
+        appendLocalText(buf, typeface, 140.0, 294.0, 10.0, "Passenger", theme.textMuted, "center", 0.06);
+
+        // Seat heat levels (driver + right rear)
+        const kHeatLabels = ["Off", "Level 1", "Level 2", "Level 3"];
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.ToggleSeatHeatLeft, {
+                centerX: 140.0, centerY: 400.0, widthPx: 200.0, heightPx: 38.0,
+                labelText: kHeatLabels[Math.min(config.driverSeatHeatLevel, 3)], visualStyle: "outline",
+            }, theme);
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.ToggleSeatHeatRight, {
+                centerX: 140.0, centerY: 452.0, widthPx: 200.0, heightPx: 38.0,
+                labelText: kHeatLabels[Math.min(config.passengerSeatHeatLevel, 3)], visualStyle: "outline",
+            }, theme);
+
+        // Fan + AC row
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.FanSpeedStep, {
+                centerX: 140.0, centerY: 524.0, widthPx: 200.0, heightPx: 38.0,
+                labelText: `Cabin Fan ${config.blowerFanLevel} / 7`, visualStyle: "outline",
+            }, theme);
+
+        appendLocalText(buf, typeface, 140.0, 578.0, 10.0, "A/C ON  |  Recirc AUTO", theme.textSecondary, "center", 0.04);
+
+        // Kelvin + scene caption
+        appendLocalText(
+            buf, typeface, 640.0, 640.0, 10.5, `${config.lightingColorKelvin} K ambient cal`,
+            theme.textMuted, "center", 0.04);
     }
 
     encodeConnectPortalPage(buf, typeface, theme, reading, config)

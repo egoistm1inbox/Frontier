@@ -182,4 +182,19 @@ verify(encoder.resolveTouch(760.0 / 1280.0, 300.0 / 720.0).command === HmiComman
 verify(encoder.resolveTouch(560.0 / 1280.0, 560.0 / 720.0).command === HmiCommand.RadioStepStationDown,
     'CH - capsule must step the station down');
 
+// 11. Tune + Lighting bench contracts.
+encoder.hitRegions.length = 0;
+encoder.encodeTuneBenchPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.VehicleDynamics });
+verify(encoder.resolveTouch(225.0 / 1280.0, 556.0 / 720.0).command === HmiCommand.SuspensionSoften,
+    'stiffness slider track-left half must soften suspension');
+verify(encoder.resolveTouch(530.0 / 1280.0, 280.0 / 720.0).command === HmiCommand.ToggleStabilityEsc,
+    'stability switch at (530,280) must toggle ESC');
+
+encoder.hitRegions.length = 0;
+encoder.encodeLightingBenchPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.CabinClimate });
+verify(encoder.resolveTouch(138.0 / 1280.0, 240.0 / 720.0).command === HmiCommand.DriverTempDown,
+    'driver slider track-left half must step temperature down');
+verify(encoder.resolveTouch(140.0 / 1280.0, 400.0 / 720.0).command === HmiCommand.ToggleSeatHeatLeft,
+    'driver heat pill must cycle seat heating');
+
 console.log(`[PASS] WebGL2 HMI encoder: ${HmiPageId.Count} pages, ${Object.keys(HmiCommand).length} commands, C++ parity verified`);
