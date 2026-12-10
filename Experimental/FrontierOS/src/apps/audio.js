@@ -1,0 +1,267 @@
+// Vehicle Audio: engine & exhaust sound design with a live dyno. Real-time WebAudio synthesis (EngineSynth).
+// Modes: Free rev (hold to rev, limiter + crackle), Drive cycle (pulls through the car's real gear ratios), Live (follows telemetry).
+import { OS } from '../os/system.js';
+import { App, appBar, useCss } from '../os/app.js';
+import { h, icon, clear, button, segmented, slider, toggle } from '../os/ui.js';
+import { ENGINES, EngineSynth } from '../services/audio.js';
+import { clamp } from '../gfx/math.js';
+
+const DEFAULT_STATE = { profile: 'v8', exhaust: 'sport', pops: 0.5, turbo: 0.5, intake: 0.5, stage: 'exterior' };
+const REV_RATE = { v8: 1, v12: 1.2, flat6: 1.35, i4t: 1.1, rotary: 1.6, electric: 0.9 };
+
+export default class AudioApp extends App {
+  onCreate() {
+    useCss('audio');
+    this.st = { ...DEFAULT_STATE, profile: OS.services.vehicle.config.engine.profile || 'v8', ...this.storageGet('state', {}) };
+    this.mode = 'rev';
+    this.on = false; this.rpm = 0; this.throttle = 0; this.hold = false; this.fixedThrottle = 0;
+    this.cycle = null; this.cutT = 0; this.peak = 0;
+
+    this.bar = appBar({ title: 'Vehicle Audio', subtitle: 'Engine & exhaust sound', onBack: () => OS.wm.back(), actions: [
+      button('Mixer', { variant: 'tonal', icon: 'sliders', onClick: () => this._mixer() }),
+    ] });
+    this.bar.showBack(true);
+
+    this.list = h('div', { class: 'au-list' });
+    // dyno
+    this.tach = h('canvas', { class: 'au-tach' });
+    this.scope = h('canvas', { class: 'au-scope' });
+    this.ignBtn = h('button', { class: 'au-ign', onClick: () => this.toggleEngine() }, icon('power', 40), h('b', null, 'Start'));
+    this.revBtn = h('button', { class: 'au-rev' }, icon('fire', 34), h('b', null, 'Hold to rev'));
+    const down = (e) => { e.preventDefault(); this.revBtn.setPointerCapture?.(e.pointerId); this.hold = true; this.revBtn.classList.add('on'); if (!this.on) this.toggleEngine(); };
+    const up = () => { this.hold = false; this.revBtn.classList.remove('on'); };
+    this.revBtn.addEventListener('pointerdown', down); this.revBtn.addEventListener('pointerup', up); this.revBtn.addEventListener('pointercancel', up);
+    this.modeSeg = segmented([{ value: 'rev', label: 'Free rev', icon: 'gauge' }, { value: 'cycle', label: 'Drive cycle', icon: 'route' }, { value: 'live', label: 'Live', icon: 'car' }], 'rev', (m) => this.setMode(m));
+    this.thrSl = slider({ label: 'Throttle hold', min: 0, max: 100, step: 1, value: 0, fmt: (v) => v + '%', onInput: (v) => { this.fixedThrottle = v / 100; } });
+    this.modeInfo = h('div', { class: 'au-modeinfo' });
+    const dyno = h('div', { class: 'au-dyno' },
+      h('div', { class: 'au-dyno-top' }, this.modeSeg),
+      h('div', { class: 'au-gauge' }, this.tach),
+      this.scope,
+      h('div', { class: 'au-ctrls' }, this.ignBtn, this.revBtn, h('div', { class: 'au-ctrl-side' }, this.modeInfo)));
+    // tuning
+    this.tune = h('div', { class: 'au-tune' });
+    this.root.append(this.bar, h('div', { class: 'au-body' }, this.list, dyno, this.tune));
+
+    this._keys = (e) => {
+      if (!this.resumed || e.target.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'w' || k === 'arrowup') { e.preventDefault(); e.stopPropagation(); if (e.type === 'keydown') { if (!this.hold) down(e); } else up(); }
+      if (k === 'i' && e.type === 'keydown') this.toggleEngine();
+    };
+    window.addEventListener('keydown', this._keys, true); window.addEventListener('keyup', this._keys, true);
+    this.ro = new ResizeObserver(() => this._size()); this.ro.observe(this.tach); this.ro.observe(this.scope);
+    this.loop((dt) => this._tick(dt));
+    this._renderList(); this._renderTune(); this._modeInfo();
+  }
+  onPause() { if (this.on && this.mode !== 'live') this.stopEngine(true); this.hold = false; }
+  onDestroy() { window.removeEventListener('keydown', this._keys, true); window.removeEventListener('keyup', this._keys, true); this.ro?.disconnect(); this.synth?.destroy(); OS.services.vehicle.releaseDrive('audio'); }
+  get E() { return ENGINES[this.st.profile] || ENGINES.v8; }
+  _save() { this.storageSet('state', this.st); }
+
+  // ---- engine lifecycle ----
+  toggleEngine() { if (this.on) this.stopEngine(); else this.startEngine(); }
+  startEngine() {
+    const ctx = OS.audio.ensure(); if (!ctx) { OS.ui.toast('Audio is not available'); return; }
+    if (ctx.state === 'suspended') ctx.resume();
+    this.synth?.destroy();
+    this.synth = new EngineSynth(OS.audio, this.st.profile, { exhaust: this.st.exhaust, pops: this.st.pops, turbo: this.st.turbo, intake: this.st.intake, stage: this.st.stage });
+    this.on = true; this.crank = this.E.electric ? 0 : 0.9; this.rpm = this.E.electric ? 0 : 150;
+    this.ignBtn.classList.add('on'); this.ignBtn.querySelector('b').textContent = 'Stop';
+    if (this.E.electric) OS.audio.uiSound('unlock');
+    if (this.mode === 'cycle') this._startCycle();
+  }
+  stopEngine(quiet) {
+    this.on = false; this.ignBtn.classList.remove('on'); this.ignBtn.querySelector('b').textContent = 'Start';
+    const s = this.synth; this.synth = null;
+    if (s) { this.coast = { synth: s, rpm: this.rpm }; }
+    this.cycle = null;
+    if (!quiet) this._modeInfo();
+  }
+  setMode(m) {
+    this.mode = m; this.cycle = null; this.modeSeg.set(m);
+    OS.services.vehicle.releaseDrive('audio');
+    this.revBtn.disabled = m !== 'rev';
+    if (m === 'cycle' && this.on) this._startCycle();
+    if (m === 'live' && !this.on) this.startEngine();
+    if (m === 'live') { this.st.stage = this.st.stage || 'cabin'; }
+    this._modeInfo();
+  }
+  _modeInfo() {
+    const t = { rev: 'Blip the throttle, bounce the limiter and listen for crackle on lift-off.', cycle: `Pulls through all ${OS.services.vehicle.config.gearbox.gears} gears of your ${OS.services.vehicle.config.gearbox.type === 'manual' ? 'manual' : 'automatic'} gearbox, then lifts and downshifts.`, live: 'Follows the vehicle’s live RPM and throttle — start a route in Navigation to hear it.' }[this.mode];
+    clear(this.modeInfo).append(icon('info', 18), h('span', null, t));
+    if (this.mode === 'cycle') this.modeInfo.append(button(this.cycle ? 'Restart' : 'Run cycle', { small: true, variant: 'tonal', icon: 'play', onClick: () => { if (!this.on) this.startEngine(); else this._startCycle(); } }));
+  }
+  _startCycle() {
+    const g = OS.services.vehicle.config.gearbox;
+    this.cycle = { t: 0, gear: 1, v: 0, phase: 'pull', ratios: g.ratios, fd: g.finalDrive, pan: -1 };
+    this._modeInfo();
+  }
+
+  // ---- simulation ----
+  _tick(dt) {
+    const E = this.E, idle = E.idle || 0, red = E.redline;
+    let rpmLimit = red, gearTxt = '', speed = null;
+    if (this.coast) { // engine spinning down after stop
+      this.coast.rpm *= Math.pow(0.18, dt); this.coast.synth.update(dt, this.coast.rpm, 0);
+      if (this.coast.rpm < (idle ? idle * 0.35 : 60)) { this.coast.synth.destroy(); this.coast = null; }
+      this.rpm = this.coast?.rpm || 0;
+    }
+    if (this.on && this.synth) {
+      if (this.crank > 0) { // starter motor
+        this.crank -= dt;
+        this.rpm = 180 + Math.abs(Math.sin(this.crank * 38)) * 220;
+        if (this.crank <= 0) { this.rpm = idle * 1.9; this.flare = 0.6; }
+        this.synth.update(dt, this.rpm, 0.1);
+      } else {
+        let thr = 0, target = idle;
+        if (this.mode === 'rev') {
+          const want = this.hold ? 1 : this.fixedThrottle;
+          this.throttle += (want - this.throttle) * Math.min(1, dt * (want > this.throttle ? 14 : 9));
+          thr = this.throttle;
+          target = idle + thr * (red * 1.04 - idle);
+        } else if (this.mode === 'cycle' && this.cycle) {
+          const c = this.cycle, wheel = (v) => (v / (2 * Math.PI * 0.345)) * 60;
+          c.t += dt;
+          if (c.phase === 'pull') {
+            thr = 1;
+            const r = c.ratios[c.gear - 1] * c.fd;
+            const acc = clamp(9.5 / (c.ratios[0] / c.ratios[c.gear - 1]) ** 0.85, 0.6, 9.5);
+            c.v += acc * dt;
+            target = Math.max(idle * 1.4, wheel(c.v) * r);
+            if (c.gear === 1 && c.v < 4) target = Math.max(target, red * 0.45);
+            if (target > red * 0.95) { if (c.gear < c.ratios.length) { c.gear++; this.shiftCut = 0.12; } else { c.phase = 'lift'; c.liftT = 0; } }
+            if (c.v > 95) { c.phase = 'lift'; c.liftT = 0; }
+          } else {
+            thr = 0; c.liftT += dt;
+            c.v = Math.max(0, c.v - 5.5 * dt);
+            const r = c.ratios[c.gear - 1] * c.fd;
+            target = Math.max(idle, wheel(c.v) * r);
+            if (target < red * 0.33 && c.gear > 1) { c.gear--; this.blip = 0.18; }
+            if (c.v <= 0.5) { this.cycle = null; this._modeInfo(); }
+          }
+          if (this.shiftCut > 0) { this.shiftCut -= dt; thr = 0.05; }
+          if (this.blip > 0) { this.blip -= dt; thr = 0.8; target *= 1.15; }
+          gearTxt = String(c.gear); speed = c.v * 3.6;
+          if (this.st.stage === 'exterior' && this.synth.panner.pan) { c.pan = clamp(-1 + c.t / 6, -1, 1); this.synth.panner.pan.setTargetAtTime(c.pan * 0.85, OS.audio.ctx.currentTime, 0.1); }
+        } else if (this.mode === 'live') {
+          const T = OS.services.vehicle.telemetry;
+          target = Math.max(idle, T.rpm / 8200 * red); thr = T.throttle; gearTxt = T.gear ? String(T.gear) : 'N'; speed = T.speed;
+        }
+        // limiter
+        if (this.rpm >= red && thr > 0.5) { this.cutT = 0.07; if (Math.random() < this.st.pops * 0.5) this.synth._pops(this.st.pops * 0.4); }
+        if (this.cutT > 0) { this.cutT -= dt; thr = 0; target = red * 0.9; }
+        if (this.flare > 0) { this.flare -= dt; target = Math.max(target, idle * 1.6); }
+        const rate = (REV_RATE[this.st.profile] || 1) * (target > this.rpm ? (this.mode === 'cycle' ? 30 : 7) : 3.2);
+        this.rpm += (target - this.rpm) * Math.min(1, dt * rate);
+        this.rpm = clamp(this.rpm, 0, red * 1.02);
+        this.synth.update(dt, this.rpm, thr);
+        this.throttleShown = thr;
+      }
+      this.peak = Math.max(this.peak, this.rpm);
+    }
+    this._drawTach(gearTxt, speed);
+    this._drawScope();
+  }
+  _size() {
+    for (const c of [this.tach, this.scope]) { const r = c.getBoundingClientRect(), d = Math.min(2, (window.devicePixelRatio || 1)); if (r.width < 2) continue; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
+  }
+  _drawTach(gearTxt, speed) {
+    // Thin-line tachometer: fine outer ring, outside labels, a slim progress arc and a light centre numeral.
+    const c = this.tach, g = c.getContext('2d'), W = c.width, H = c.height; if (!W) return;
+    const E = this.E, red = E.redline, max = Math.ceil(red * 1.12 / 1000) * 1000;
+    const cx = W / 2, cy = H * 0.54, R = Math.min(W * 0.4, H * 0.4);
+    const a0 = Math.PI * 0.75, a1 = Math.PI * 2.25, ang = (r) => a0 + (Math.min(r, max) / max) * (a1 - a0);
+    const acc = getComputedStyle(this.root).getPropertyValue('--accent').trim() || '#3e91ff';
+    const F = '"Outfit", system-ui, sans-serif';
+    g.clearRect(0, 0, W, H); g.lineCap = 'butt';
+    // base ring + red zone
+    g.lineWidth = R * 0.012; g.strokeStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.arc(cx, cy, R, a0, a1); g.stroke();
+    g.lineWidth = R * 0.03; g.strokeStyle = 'rgba(255,59,78,.45)'; g.beginPath(); g.arc(cx, cy, R * 1.0, ang(red), a1); g.stroke();
+    // progress arc (thicker, inside the ring)
+    if (this.rpm > 10) { g.lineWidth = R * 0.05; g.strokeStyle = this.rpm > red * 0.92 ? '#ff3b4e' : acc; g.beginPath(); g.arc(cx, cy, R * 0.93, a0, ang(this.rpm)); g.stroke(); }
+    // ticks + outside labels
+    const step = max > 12000 ? 2000 : 1000;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `300 ${R * 0.085}px ${F}`;
+    for (let r = 0; r <= max; r += step / 5) {
+      const a = ang(r), major = r % step === 0, r1 = R * 1.03, r2 = R * (major ? 1.1 : 1.06);
+      g.strokeStyle = r >= red ? 'rgba(255,59,78,.9)' : major ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.25)'; g.lineWidth = major ? R * 0.01 : R * 0.006;
+      g.beginPath(); g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); g.stroke();
+      if (major) { g.fillStyle = r >= red ? '#ff5a6a' : 'rgba(255,255,255,.6)'; g.fillText(String(r / 1000), cx + Math.cos(a) * R * 1.2, cy + Math.sin(a) * R * 1.2); }
+    }
+    // tip marker on the arc
+    const a = ang(this.rpm);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + Math.cos(a) * R * 0.93, cy + Math.sin(a) * R * 0.93, R * 0.03, 0, Math.PI * 2); g.fill();
+    // centre numeral
+    g.fillStyle = '#f3f3f5'; g.font = `200 ${R * 0.42}px ${F}`;
+    g.fillText(String(Math.round(this.rpm / 10) * 10), cx, cy - R * 0.06);
+    g.fillStyle = 'rgba(255,255,255,.4)'; g.font = `300 ${R * 0.08}px ${F}`;
+    g.fillText(speed != null ? OS.settings.speed(speed) : 'rpm', cx, cy + R * 0.22);
+    // gear chip
+    const gt = gearTxt || (this.on ? (E.electric ? 'D' : 'N') : '–'), bw = R * 0.26, bh = R * 0.2, by = cy + R * 0.4;
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.roundRect(cx - bw / 2, by - bh / 2, bw, bh, bh * 0.3); g.fill();
+    g.fillStyle = this.rpm > red * 0.97 && this.on ? '#ff3b4e' : '#8cbcff'; g.font = `500 ${R * 0.12}px ${F}`;
+    g.fillText(this.rpm > red * 0.97 && this.on ? 'SHIFT' : gt, cx, by + 1);
+  }
+  _drawScope() {
+    // Mirrored waveform bars around a centre line (entertainment-widget style).
+    const c = this.scope, g = c.getContext('2d'), W = c.width, H = c.height; if (!W) return;
+    g.clearRect(0, 0, W, H);
+    const an = (this.synth || this.coast?.synth)?.analyser;
+    const acc = getComputedStyle(this.root).getPropertyValue('--accent').trim() || '#3e91ff';
+    const bins = 120, bw = W / bins, mid = H / 2;
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(0, mid - 0.5, W, 1);
+    const f = an ? (this._fbuf ||= new Uint8Array(an.frequencyBinCount)) : null; if (an) an.getByteFrequencyData(f);
+    for (let i = 0; i < bins; i++) {
+      const t = i / bins, env = Math.sin(Math.PI * t) * 0.85 + 0.15;
+      const v = f ? f[Math.floor(Math.pow(Math.abs(t - 0.5) * 2, 1.6) * f.length * 0.45)] / 255 : 0;
+      const bh = Math.max(2, v * env * H * 0.46);
+      g.fillStyle = acc; g.globalAlpha = f ? 0.35 + v * 0.65 : 0.25;
+      g.fillRect(i * bw + bw * 0.3, mid - bh, Math.max(1, bw * 0.4), bh * 2);
+    }
+    g.globalAlpha = 1;
+  }
+
+  // ---- UI ----
+  _renderList() {
+    clear(this.list).append(h('div', { class: 'au-k' }, 'Engine character'), ...Object.values(ENGINES).map((E) => h('button', { class: `au-eng ${this.st.profile === E.id ? 'on' : ''}`, style: { '--ec': E.color }, onClick: () => this.setProfile(E.id) },
+      h('div', { class: 'au-eng-ic' }, icon(E.electric ? 'bolt' : 'engine', 28)),
+      h('div', { class: 'au-eng-t' }, h('b', null, E.name), h('span', null, E.electric ? 'Electric · 16,000 rpm motors' : `${E.cyl} cyl · redline ${E.redline.toLocaleString()} rpm`), this.st.profile === E.id ? h('p', null, E.desc) : null),
+      this.st.profile === E.id ? h('i', { class: 'au-eng-on' }, icon('check', 18)) : null)));
+  }
+  setProfile(id) {
+    if (id === this.st.profile) return;
+    this.st.profile = id; this._save(); this.peak = 0;
+    OS.services.vehicle.patchConfig({ engine: { profile: id } });
+    OS.bus.emit('audio:profile', id);
+    if (this.synth) { this.synth.setProfile(id); this.rpm = ENGINES[id].idle * 1.5; this.flare = 0.3; }
+    this._renderList(); this._renderTune();
+    OS.ui.toast(`${ENGINES[id].name} selected`);
+  }
+  _opt(k, v) { this.st[k] = v; this._save(); this.synth?.setOption(k, v); }
+  _renderTune() {
+    const E = this.E, ev = !!E.electric;
+    clear(this.tune).append(
+      h('div', { class: 'card au-card' }, h('div', { class: 'card-title' }, 'Exhaust'),
+        ev ? h('div', { class: 'cf-note' }, 'Electric drivetrains have no exhaust. Tune the motor sound below.') :
+          h('div', { class: 'au-exh' }, ...[['stock', 'Stock', 'Quiet, muffled'], ['sport', 'Sport', 'Valved, louder'], ['straight', 'Straight pipe', 'Raw and loud']].map(([v, l, s]) => h('button', { class: `au-exh-b ${this.st.exhaust === v ? 'on' : ''}`, onClick: () => { this._opt('exhaust', v); this._renderTune(); } }, h('div', { class: 'au-exh-ic', html: this._pipeSvg(v) }), h('b', null, l)))),
+        ev ? null : slider({ label: 'Crackle & pops', min: 0, max: 100, value: Math.round(this.st.pops * 100), fmt: (v) => (v ? v + '%' : 'Off'), onInput: (v) => this._opt('pops', v / 100) })),
+      h('div', { class: 'card au-card' }, h('div', { class: 'card-title' }, ev ? 'Motor' : 'Induction'),
+        ev ? null : slider({ label: E.turbo ? 'Turbo whistle & blow-off' : 'Supercharger whine', min: 0, max: 100, value: Math.round(this.st.turbo * 100), fmt: (v) => v + '%', onInput: (v) => this._opt('turbo', v / 100) }),
+        slider({ label: ev ? 'Inverter & gear whine' : 'Intake roar', min: 0, max: 100, value: Math.round(this.st.intake * 100), fmt: (v) => v + '%', onInput: (v) => this._opt('intake', v / 100) })),
+      h('div', { class: 'card au-card' }, h('div', { class: 'card-title' }, 'Listen from'),
+        segmented([{ value: 'cabin', label: 'In cabin', icon: 'person' }, { value: 'exterior', label: 'Outside', icon: 'ear' }], this.st.stage, (v) => { this._opt('stage', v); }, 'full')));
+  }
+  _pipeSvg(v) {
+    const n = v === 'stock' ? 1 : v === 'sport' ? 2 : 4;
+    return `<svg viewBox="0 0 80 40">${Array.from({ length: n }, (_, i) => { const x = 40 + (i - (n - 1) / 2) * 17; return `<ellipse cx="${x}" cy="20" rx="${v === 'stock' ? 14 : 7}" ry="${v === 'stock' ? 7 : 9}" fill="none" stroke="currentColor" stroke-width="3"/><ellipse cx="${x}" cy="20" rx="${v === 'stock' ? 8 : 3.5}" ry="${v === 'stock' ? 3 : 5}" fill="currentColor" opacity=".4"/>`; }).join('')}</svg>`;
+  }
+  _mixer() {
+    const rows = [['engine', 'Engine', 'engine'], ['exhaust', 'Exhaust', 'fire'], ['intake', 'Intake', 'wave'], ['turbo', 'Turbo', 'bolt'], ['tires', 'Tyres', 'tire'], ['wind', 'Wind', 'leaf']];
+    const body = h('div', { class: 'au-mixer' }, ...rows.map(([k, l, ic]) => {
+      const s = slider({ min: 0, max: 100, value: Math.round(OS.audio.mix[k] * 100), onInput: (v) => OS.audio.setMix(k, v / 100), fmt: (v) => v + '', vertical: true });
+      return h('div', { class: 'au-mix-ch' }, icon(ic, 26), h('b', null, l), s);
+    }), h('div', { class: 'au-mix-ch master' }, icon('volume', 26), h('b', null, 'Master'), slider({ min: 0, max: 100, value: Math.round(OS.audio.master * 100), onInput: (v) => OS.audio.setMaster(v / 100), fmt: (v) => v + '', vertical: true })));
+    OS.ui.sheet('Vehicle sound mixer', body);
+  }
+}

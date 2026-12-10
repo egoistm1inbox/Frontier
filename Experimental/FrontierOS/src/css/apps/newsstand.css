@@ -1,0 +1,48 @@
+.ns-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ns-size { display: flex; gap: 2px; margin-right: 8px; }
+.ns-size[hidden] { display: none; }
+.ns-a { font-weight: 500; line-height: 1; } .ns-a.sm { font-size: 17px; } .ns-a.lg { font-size: 26px; }
+
+/* library */
+.ns-lib { flex: 1; overflow-y: auto; padding: 20px 48px 60px; display: flex; flex-direction: column; gap: 22px; }
+.ns-continue { position: relative; overflow: hidden; display: flex; align-items: center; gap: 30px; padding: 22px 26px; border-radius: var(--r-xl); background: var(--glass); border: 1px solid var(--edge); cursor: pointer; }
+.ns-continue .mag-cover { width: 120px; }
+.ns-continue h2 { margin: 6px 0 4px; font-size: 32px; font-weight: 400; letter-spacing: -.01em; }
+.ns-continue .ns-prog { margin-top: 16px; width: 420px; }
+.ns-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 26px 22px; }
+.ns-item { display: flex; flex-direction: column; gap: 6px; text-align: left; color: var(--text); }
+.ns-item .mag-cover { width: 100%; margin-bottom: 8px; transition: transform .15s; }
+.ns-item:active .mag-cover { transform: scale(.97); }
+.ns-item-t { font-size: 19px; font-weight: 500; }
+.ns-item-s { font-size: 15px; color: var(--text3); }
+.ns-prog { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text3); }
+.ns-prog em { flex: 1; height: 4px; border-radius: 2px; background: var(--surface3); overflow: hidden; }
+.ns-prog em i { display: block; height: 100%; background: var(--text); border-radius: 2px; }
+.ns-empty { margin-top: 60px; display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--text3); font-size: 18px; }
+.ns-empty b { color: var(--text); font-size: 24px; font-weight: 500; }
+
+/* reader */
+.ns-reader { flex: 1; min-height: 0; display: grid; grid-template-columns: 360px 1fr; }
+.ns-rail { overflow-y: auto; padding: 16px 28px 40px 48px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid var(--line); }
+.ns-rail .mag-cover { width: 150px; margin-bottom: 12px; }
+.ns-rail-t { font-family: var(--mag-font); font-size: 26px; font-weight: 700; color: var(--mast); }
+.ns-rail .card-title { margin-top: 22px; }
+.ns-toc { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.ns-toc-i { display: flex; gap: 14px; align-items: flex-start; text-align: left; padding: 12px 14px; border-radius: 16px; color: var(--text2); }
+.ns-toc-i b { display: block; font-size: 17px; font-weight: 500; line-height: 1.25; }
+.ns-toc-i small { display: block; font-size: 14px; color: var(--text3); margin-top: 3px; }
+.ns-toc-n { font-variant-numeric: tabular-nums; font-size: 15px; color: var(--text3); padding-top: 2px; }
+.ns-toc-i.on { background: var(--surface2); color: var(--text); }
+.ns-toc-i.on .ns-toc-n { color: var(--mast); }
+.ns-page { overflow-y: auto; padding: 30px 60px 80px; --ns-size: 22px; user-select: text; }
+.ns-col { max-width: 860px; margin: 0 auto; }
+.ns-kicker { font-size: 15px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--mast); }
+.ns-col h1 { font-family: var(--mag-font); font-size: calc(var(--ns-size) * 2.6); line-height: 1.05; font-weight: 700; letter-spacing: -.015em; margin: 12px 0 14px; }
+.ns-stand { font-size: calc(var(--ns-size) * 1.15); line-height: 1.45; font-weight: 300; color: var(--text2); margin: 0 0 14px; }
+.ns-by { font-size: 15px; color: var(--text3); padding-bottom: 22px; border-bottom: 1px solid var(--line); margin-bottom: 26px; }
+.ns-hero { width: 100%; aspect-ratio: 16 / 8; object-fit: cover; border-radius: var(--r-lg); margin-bottom: 26px; }
+.ns-p { font-size: var(--ns-size); line-height: 1.7; font-weight: 300; color: var(--text); margin: 0 0 1em; }
+.ns-p.first::first-letter { font-family: var(--mag-font); float: left; font-size: 3.4em; line-height: .85; font-weight: 700; margin: .06em .1em 0 0; color: var(--mast); }
+.ns-end { color: var(--mast); font-size: 14px; margin: 10px 0 40px; }
+.ns-nav { display: flex; justify-content: space-between; gap: 16px; padding-top: 26px; border-top: 1px solid var(--line); }
+.ns-nav .btn { max-width: 48%; } .ns-nav .btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

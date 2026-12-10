@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontier Studio Kit — Asset Viewer</title>
+<link rel="stylesheet" href="Viewer.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<aside id="Sidebar">
+  <header>
+    <h1>Studio&nbsp;Kit</h1>
+    <p class="Subtle"><span id="PartTally">&hellip;</span> · SolidArc parametric source · metres, Z up</p>
+  </header>
+  <nav id="PartList"></nav>
+  <footer>
+    <div class="Legend"><span class="Swatch Camera"></span>Camera</div>
+    <div class="Legend"><span class="Swatch Lighting"></span>Lighting</div>
+    <div class="Legend"><span class="Swatch Fixtures"></span>Fixtures</div>
+    <div class="Legend"><span class="Swatch Traffic"></span>Traffic</div>
+    <div class="Legend"><span class="Swatch Cargo"></span>Cargo</div>
+    <div class="Legend"><span class="Swatch Industrial"></span>Industrial</div>
+    <div class="Legend"><span class="Swatch Robotics"></span>Robotics</div>
+    <div class="Legend"><span class="Swatch Grip"></span>Grip</div>
+  </footer>
+</aside>
+
+<main id="Stage">
+  <div id="Canvas"></div>
+
+  <div id="Toolbar">
+    <button data-action="Reset" title="Frame the model">Frame</button>
+    <button data-action="Spin" title="Turntable">Spin</button>
+    <button data-action="Wireframe" title="Wireframe overlay">Wire</button>
+    <button data-action="Grid" class="Active" title="Floor grid">Grid</button>
+    <button data-action="Shadows" class="Active" title="Contact shadows">Shadow</button>
+    <span class="Divider"></span>
+    <button data-view="Front">Front</button>
+    <button data-view="Side">Side</button>
+    <button data-view="Top">Top</button>
+    <button data-view="Three" class="Active">3/4</button>
+  </div>
+
+  <div id="Readout">
+    <h2 id="PartTitle">Loading…</h2>
+    <p id="PartDescription" class="Subtle"></p>
+    <dl id="PartFacts"></dl>
+    <div id="PartParameters"></div>
+    <p id="PartNotes" class="Subtle"></p>
+    <div id="PartDownloads"></div>
+  </div>
+
+  <div id="Motion" class="Hidden">
+    <div id="MotionClips"></div>
+    <div id="FanAim"></div>
+    <div id="MotionBar"><span id="MotionFill"></span></div>
+    <div id="MotionNote" class="Subtle"></div>
+  </div>
+
+  <div id="Scale"><span id="ScaleBar"></span><label id="ScaleLabel">1 m</label></div>
+  <div id="Status">Starting the renderer…</div>
+  <div id="Hint">drag to orbit · scroll to zoom · right-drag to pan</div>
+</main>
+
+<script type="module" src="Viewer.js"></script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+// Team Radio: player-to-player voice comms. Channels, push-to-talk / voice activation / open mic,
+// per-member volume & mute and quick callouts.
+import { OS } from '../os/system.js';
+import { App, appBar, useCss } from '../os/app.js';
+import { h, icon, clear, button, iconButton, segmented, slider, toggle, avatar, timeAgo, chips, live } from '../os/ui.js';
+import { CHANNELS } from '../services/comms.js';
+
+const CALLOUTS = [
+  ['Car left', 'Car on your left!'], ['Car right', 'Car on your right!'], ['Clear', 'You’re clear.'],
+  ['Box box', 'Box this lap.'], ['Regroup', 'Regroup at my position.'], ['Thanks', 'Thanks!'],
+];
+
+function waveBars(seed, n = 26, live = false) {
+  let s = Math.floor(seed * 1e6) || 1;
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  return h('div', { class: `rd-wave ${live ? 'live' : ''}` }, ...Array.from({ length: n }, (_, i) => h('i', { style: { height: 18 + r() * 82 + '%', animationDelay: (i % 7) * 0.07 + 's' } })));
+}
+
+export default class RadioApp extends App {
+  onCreate() {
+    useCss('radio');
+    this.C = OS.services.comms;
+    this.filter = 'channel';
+    this.bar = appBar({ title: 'Team Radio', subtitle: 'Voice comms', onBack: () => OS.wm.back(), actions: [
+      iconButton('settings', () => this._settings(), { title: 'Radio settings' }),
+    ] });
+    this.bar.showBack(true);
+    this.chList = h('div', { class: 'rd-channels' });
+    this.lcd = h('div', { class: 'rd-lcd' });
+    this.roster = h('div', { class: 'rd-roster' });
+    this.ring = h('div', { class: 'rd-ring' });
+    this.ptt = h('button', { class: 'rd-ptt' }, this.ring, h('div', { class: 'rd-ptt-in' }, icon('mic', 54), h('b', null, 'Hold to talk')));
+    const down = (e) => { e.preventDefault(); this.ptt.setPointerCapture?.(e.pointerId); this.C.startTransmit('ptt'); };
+    const up = () => { if (this.C.transmitting === 'ptt') this.C.stopTransmit(); };
+    this.ptt.addEventListener('pointerdown', down); this.ptt.addEventListener('pointerup', up); this.ptt.addEventListener('pointercancel', up);
+    this.modeSeg = segmented([{ value: 'ptt', label: 'Push-to-talk' }, { value: 'vox', label: 'Voice' }, { value: 'open', label: 'Open mic' }], this.C.settings.mode, (v) => this.C.setSetting('mode', v));
+    live(this.modeSeg, 'comms:update', () => this.C.settings.mode);
+    this.muteBtn = h('button', { class: 'rd-tbtn', onClick: () => this.C.setSelfMute(!this.C.selfMuted) });
+    this.deafBtn = h('button', { class: 'rd-tbtn', onClick: () => this.C.setDeafen(!this.C.deafened) });
+    this.speakEl = h('div', { class: 'rd-speaking' });
+    const center = h('div', { class: 'rd-center' }, this.lcd, this.speakEl, this.roster,
+      h('div', { class: 'rd-console' }, h('div', { class: 'rd-console-side' }, this.muteBtn, this.deafBtn), this.ptt, h('div', { class: 'rd-console-side right' }, this.modeSeg, h('div', { class: 'rd-micmeter' }, h('span', null, 'MIC'), h('div', { class: 'rd-mm' }, this.mmFill = h('i')), this.voxMark = h('em')))));
+    this.callEl = h('div', { class: 'rd-calls' }, ...CALLOUTS.map(([l, t]) => h('button', { class: 'rd-call', onClick: () => { this.C.quickCall(t); } }, l)));
+    center.append(h('div', { class: 'rd-callbar' }, h('span', { class: 'rd-k' }, 'Quick callouts'), this.callEl));
+    this.root.append(this.bar, h('div', { class: 'rd-body' }, this.chList, center));
+    this.listen('comms:update', () => this._render());
+    this.loop(() => this._meter());
+    this._render();
+  }
+  onResume() { this.C.unread[this.C.channelId] = 0; this._channels(); }
+  onPause() { if (this.C.transmitting === 'ptt') this.C.stopTransmit(); }
+
+  _render() { this._channels(); this._lcd(); this._roster(); this._console(); }
+  _channels() {
+    const C = this.C;
+    clear(this.chList).append(h('div', { class: 'rd-k' }, 'Channels'), ...CHANNELS.map((ch) => {
+      const on = ch.id === C.channelId, n = C.channelMembers(ch.id).length, un = C.unread[ch.id] || 0;
+      const live = C.speaking && C.speaking.channel === ch.id;
+      return h('button', { class: `rd-ch ${on ? 'on' : ''} ${live ? 'live' : ''}`, style: { '--cc': ch.color }, onClick: () => C.setChannel(ch.id) },
+        h('div', { class: 'rd-ch-badge' }, ch.short),
+        h('div', { class: 'rd-ch-t' }, h('b', null, ch.name), h('span', null, `${n} online`)),
+        ch.listenOnly ? icon('lock', 20, 'rd-ch-lock') : null,
+        un && !on ? h('i', { class: 'rd-unread' }, un) : null);
+    }));
+  }
+  _lcd() {
+    const C = this.C, ch = C.channel, n = C.channelMembers().length + 1;
+    const st = C.transmitting ? ['tx', 'Transmitting'] : C.speaking ? ['rx', `${C.speaking.name} speaking`] : ['', 'Standby'];
+    clear(this.lcd).append(
+      h('div', { class: 'rd-lcd-main' }, h('b', null, ch.name), h('span', null, `${ch.freq} MHz · ${n} on channel`)),
+      h('div', { class: `rd-state ${st[0]}` }, h('i'), st[1]));
+  }
+  _roster() {
+    const C = this.C, ms = C.channelMembers();
+    const me = h('div', { class: `rd-mem me ${C.transmitting ? 'speaking' : ''} ${C.selfMuted ? 'muted' : ''}` }, h('div', { class: 'rd-av' }, avatar(OS.settings.get('driverName'), 84, 'var(--accent)'), C.selfMuted ? h('i', { class: 'rd-mute-ic' }, icon('micOff', 18)) : null), h('b', null, 'You'), h('span', null, C.settings.mode === 'ptt' ? 'Push-to-talk' : C.settings.mode === 'vox' ? 'Voice activated' : 'Open mic'));
+    clear(this.roster).append(me, ...ms.map((m) => {
+      const sp = C.speaking?.id === m.id;
+      return h('button', { class: `rd-mem ${sp ? 'speaking' : ''} ${m.muted ? 'muted' : ''}`, onClick: () => this._member(m) },
+        h('div', { class: 'rd-av' }, avatar(m.name, 84), m.muted ? h('i', { class: 'rd-mute-ic' }, icon('volumeOff', 18)) : null, m.squad ? h('i', { class: 'rd-sq' }, 'SQ') : null),
+        h('b', null, m.name), h('span', null, h('i', { class: `rd-ping ${m.ping > 80 ? 'bad' : m.ping > 50 ? 'mid' : ''}` }), `${m.ping} ms${m.volume !== 1 ? ` · ${Math.round(m.volume * 100)}%` : ''}`));
+    }));
+    if (!ms.length) this.roster.append(h('div', { class: 'dim' }, 'Nobody else on this channel right now.'));
+  }
+  _console() {
+    const C = this.C, ch = C.channel;
+    this.ptt.classList.toggle('tx', !!C.transmitting);
+    this.ptt.classList.toggle('disabled', !!ch.listenOnly || C.selfMuted);
+    this.ptt.querySelector('b').textContent = ch.listenOnly ? 'Listen only' : C.selfMuted ? 'Mic muted' : C.transmitting ? 'Transmitting' : C.settings.mode === 'ptt' ? 'Hold to talk' : C.settings.mode === 'vox' ? 'Voice activated' : 'Open mic';
+    this.modeSeg.set(C.settings.mode);
+    clear(this.muteBtn).append(icon(C.selfMuted ? 'micOff' : 'mic', 28), h('span', null, C.selfMuted ? 'Unmute' : 'Mute'));
+    this.muteBtn.classList.toggle('on', C.selfMuted);
+    clear(this.deafBtn).append(icon(C.deafened ? 'headsetOff' : 'headset', 28), h('span', null, C.deafened ? 'Undeafen' : 'Deafen'));
+    this.deafBtn.classList.toggle('on', C.deafened);
+    this.voxMark.style.left = C.settings.vox * 100 + '%'; this.voxMark.style.display = C.settings.mode === 'vox' ? '' : 'none';
+    const sp = C.speaking;
+    clear(this.speakEl);
+    if (sp) this.speakEl.append(sp.self ? avatar(OS.settings.get('driverName'), 40, 'var(--accent)') : avatar(sp.name, 40), h('b', null, sp.self ? 'You are transmitting' : `${sp.name}`), waveBars(Math.random(), 18, true));
+    this.speakEl.classList.toggle('show', !!sp);
+  }
+  _meter() {
+    const C = this.C;
+    const lvl = C.transmitting ? Math.max(C.micLevel, C.stream ? 0 : 0.25 + Math.random() * 0.35) : C.micLevel;
+    this.mmFill.style.width = Math.round(lvl * 100) + '%';
+    this.ring.style.transform = `scale(${1 + (C.transmitting ? lvl * 0.18 : 0)})`;
+  }
+  _replay(e) {
+    if (!('speechSynthesis' in window)) { OS.ui.toast('Playback unavailable'); return; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(e.text); u.rate = 1.1; u.volume = Math.min(1, OS.audio.mix.comms * OS.audio.master);
+    OS.audio.uiSound('squelchOn'); speechSynthesis.speak(u); u.onend = () => OS.audio.uiSound('squelchOff');
+  }
+  _member(m) {
+    const body = h('div', { class: 'rd-msheet' },
+      h('div', { class: 'rd-mhead' }, avatar(m.name, 90), h('div', null, h('h2', null, m.name), h('div', { class: 'muted' }, `Level ${m.level} · ${m.car} · ${m.country}`), h('div', { class: 'dim' }, `${m.ping} ms · on ${m.channels.length} channels`))),
+      slider({ label: 'Voice volume', min: 0, max: 200, value: Math.round(m.volume * 100), fmt: (v) => v + '%', onChange: (v) => this.C.setMemberVolume(m.id, v / 100) }),
+      h('div', { class: 'rd-macts' },
+        button(m.muted ? 'Unmute' : 'Mute for me', { variant: m.muted ? 'filled' : 'tonal', icon: m.muted ? 'volume' : 'volumeOff', onClick: () => { this.C.toggleMemberMute(m.id); close(); } }),
+        button('Invite to lobby', { variant: 'outline', icon: 'controller', onClick: () => { close(); OS.ui.toast(`Invite sent to ${m.name}`); } })));
+    const close = OS.ui.sheet(null, body);
+  }
+  _settings() {
+    const C = this.C, s = C.settings;
+    const meter = h('div', { class: 'rd-mm big' }, h('i'), h('em', { style: { left: s.vox * 100 + '%' } }));
+    const tick = () => { if (!meter.isConnected) return; meter.firstChild.style.width = Math.round(C.micLevel * 100) + '%'; requestAnimationFrame(tick); };
+    const line = (t, sub, ctrl) => h('div', { class: 'cf-line rd-sline' }, h('div', null, h('div', { class: 'cf-line-t' }, t), sub ? h('div', { class: 'cf-line-s' }, sub) : null), ctrl);
+    const body = h('div', { class: 'rd-settings' },
+      h('div', { class: 'rd-sgrid' },
+        h('div', { class: 'card' }, h('div', { class: 'card-title' }, 'Microphone'),
+          line('Input mode', null, live(segmented([{ value: 'ptt', label: 'PTT' }, { value: 'vox', label: 'Voice' }, { value: 'open', label: 'Open' }], s.mode, (v) => C.setSetting('mode', v)), 'comms:update', () => C.settings.mode)),
+          h('div', { class: 'rd-sline' }, h('div', { class: 'cf-line-t' }, 'Input level'), meter, C.stream ? null : button('Test microphone', { small: true, variant: 'tonal', icon: 'mic', onClick: async () => { if (await C.enableMic()) OS.ui.toast('Microphone active'); else OS.ui.toast(C.micError ? 'No microphone found' : 'Permission denied'); } })),
+          slider({ label: 'Voice activation threshold', min: 2, max: 60, value: Math.round(s.vox * 100), fmt: (v) => v + '%', onInput: (v) => { C.setSetting('vox', v / 100); meter.lastChild.style.left = v + '%'; } }),
+          slider({ label: 'Mic gain', min: 50, max: 200, value: Math.round(s.micGain * 100), fmt: (v) => v + '%', onChange: (v) => C.setSetting('micGain', v / 100) })),
+        h('div', { class: 'card' }, h('div', { class: 'card-title' }, 'Processing & playback'),
+          line('Noise suppression', 'Filters road and engine noise', toggle(s.noiseSuppression, (v) => C.setSetting('noiseSuppression', v))),
+          line('Radio effect', 'Band-limited static bed on incoming voice', toggle(s.radioFx, (v) => C.setSetting('radioFx', v))),
+          line('Squelch beeps', 'Roger beep at start and end of transmissions', toggle(s.beeps, (v) => C.setSetting('beeps', v))),
+          line('Read transcripts aloud', 'Speak incoming messages with text-to-speech', toggle(s.readAloud, (v) => C.setSetting('readAloud', v))),
+          live(slider({ label: 'Comms volume', min: 0, max: 100, value: Math.round(OS.audio.mix.comms * 100), fmt: (v) => v + '%', onInput: (v) => OS.audio.setMix('comms', v / 100) }), 'audio:mix', () => Math.round(OS.audio.mix.comms * 100)))));
+    OS.ui.sheet('Radio settings', body);
+    tick();
+  }
+}
