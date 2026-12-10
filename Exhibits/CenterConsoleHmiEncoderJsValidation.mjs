@@ -152,4 +152,19 @@ verify(shadeCfg.lockOverlayEngaged === false, 'DismissLockScreen must unlock');
 CenterConsoleHmiEncoder.applyTouchResult(HmiCommand.DismissHeadsUpBanner, shadeCfg);
 verify(shadeCfg.welcomeBannerVisible === false, 'banner dismissal must hide the banner');
 
+// 9. Home launcher touch contracts (mirror of the C++ harness probes).
+encoder.hitRegions.length = 0;
+encoder.encodeHomeLauncherPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.AppLauncherHome, launcherAllAppsOpen: false });
+verify(encoder.resolveTouch(900.0 / 1280.0, 616.0 / 720.0).command === HmiCommand.OpenAllAppsDrawer,
+    'home (900,616) must open the all-apps drawer');
+verify(encoder.resolveTouch(662.0 / 1280.0, 602.0 / 720.0).command === HmiCommand.LaunchMessagingApp,
+    'home (662,602) must launch Messenger');
+
+encoder.hitRegions.length = 0;
+encoder.encodeHomeLauncherPage(buffer, typeface, themeDark, reading, { activePage: HmiPageId.AppLauncherHome, launcherAllAppsOpen: true });
+verify(encoder.resolveTouch(190.0 / 1280.0, 226.0 / 720.0).command === HmiCommand.LaunchCarCustomizerApp,
+    'drawer (190,226) must be Paint at index 0');
+verify(encoder.resolveTouch(190.0 / 1280.0, 412.0 / 720.0).command === HmiCommand.SelectPageClimate,
+    'drawer (190,412) must be Lighting at index 7');
+
 console.log(`[PASS] WebGL2 HMI encoder: ${HmiPageId.Count} pages, ${Object.keys(HmiCommand).length} commands, C++ parity verified`);

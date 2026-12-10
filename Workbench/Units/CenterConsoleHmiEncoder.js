@@ -1620,6 +1620,172 @@ export class CenterConsoleHmiEncoder
         }
     }
 
+    encodeHomeLauncherPage(buf, typeface, theme, reading, config)
+    {
+        const accent = GraphicalInterfaceWidgets.queryAmbientAccentTint(config.cabinAmbientColorIndex);
+
+        if (config.launcherAllAppsOpen)
+        {
+            // --- SCREEN B: UNCLUTTERED FULL-SCREEN ALL-APPS DRAWER, 7x2 CIRCULAR GRID ---
+            appendLocalText(buf, typeface, 640.0, 56.0, 15.0, "All Applications", theme.textPrimary, "center", 0.10);
+
+            // Search field capsule -> Marketplace search
+            GraphicalInterfaceWidgets.registerInteractiveZone(
+                this.hitRegions, HmiCommand.LaunchApplicationMarket, 640.0, 84.0, 440.0, 44.0);
+            appendLocalPanel(
+                buf, 640.0, 84.0, 440.0, 44.0, 22.0,
+                theme.lightAppearance ? [0.93, 0.94, 0.96, 1.0] : [0.075, 0.080, 0.094, 1.0],
+                theme.borderHairline);
+            appendLocalText(buf, typeface, 640.0, 84.0, 11.0, "Search applications", theme.textMuted, "center", 0.04);
+
+            for (let idx = 0; idx < kDrawerApplications.length; ++idx)
+            {
+                const col   = idx % 7;
+                const row   = Math.floor(idx / 7);
+                const iconCx = 140.0 + col * 176.0;
+                const iconCy = 236.0 + row * 200.0;
+
+                // Wide manual zone (>=140 px) so caption rows stay comfortably tappable
+                GraphicalInterfaceWidgets.registerInteractiveZone(
+                    this.hitRegions, kDrawerApplications[idx].launchCommand, iconCx, iconCy + 10.0, 140.0, 130.0);
+
+                GraphicalInterfaceWidgets.appendCircularAppIcon(
+                    buf, null, typeface, theme, kDrawerApplications[idx].launchCommand, {
+                        centerX: iconCx, centerY: iconCy,
+                        diameterPx: 84.0,
+                        iconKind: kDrawerApplications[idx].iconKind,
+                        captionText: kDrawerApplications[idx].caption,
+                        hoveredFocus: config.hoveredCommand === kDrawerApplications[idx].launchCommand,
+                        updateDotActive: false,
+                    });
+            }
+
+            // Interactive page indicator dots above the navigation dock
+            GraphicalInterfaceWidgets.registerInteractiveZone(
+                this.hitRegions, HmiCommand.OpenAndroidHomeScreen, 624.0, 616.0, 32.0, 24.0);
+            GraphicalInterfaceWidgets.registerInteractiveZone(
+                this.hitRegions, HmiCommand.OpenAllAppsDrawer, 656.0, 616.0, 32.0, 24.0);
+            appendLocalPanel(buf, 626.0, 616.0, 7.0, 7.0, 3.5, [0.52, 0.62, 0.78, 0.72], [0.52, 0.62, 0.78, 0.72]);
+            appendLocalPanel(buf, 650.0, 616.0, 22.0, 6.0, 3.0, [0.94, 0.97, 1.00, 0.96], [0.94, 0.97, 1.00, 0.96]);
+            return;
+        }
+
+        // --- SCREEN A: OBSIDIAN HOME WITH 3D CONTROLVEHICLE CENTERPIECE ---
+        if (config.carHomeWallpaperActive)
+        {
+            GaugeComponents.appendRoundedPanel(buf, {
+                centerX: 640.0, centerY: 268.0,
+                widthPx: 1280.0, heightPx: 464.0, cornerRadiusPx: 0.0,
+                borderThicknessPx: 0.0, gradientMode: 1.0,
+                primaryColor: [0.075, 0.105, 0.180, 1.0],
+                secondaryColor: [0.165, 0.120, 0.230, 1.0],
+            });
+        }
+
+        GaugeComponents.appendStudioMeshViewport(buf, 640.0, 294.0, 1040.0, 412.0, 0.0, true, 0.0);
+
+        // Top-left clock + barometric/elevation telemetry line
+        appendLocalText(buf, typeface, 46.0, 74.0, 34.0, "10:24", [0.96, 0.97, 0.99, 1.0], "left", 0.04);
+        appendLocalText(
+            buf, typeface, 48.0, 104.0, 10.2, "Mon, Nov 30  |  97.5 kPa  |  36.4 M",
+            [0.58, 0.60, 0.66, 0.90], "left", 0.04);
+
+        // Top-right 2x2 Tyre TPMS & thermal telemetry plate (tap -> Tune bench)
+        GraphicalInterfaceWidgets.registerInteractiveZone(this.hitRegions, HmiCommand.SelectPageDynamics, 1114.0, 146.0, 282.0, 180.0);
+        appendLocalPanel(
+            buf, 1114.0, 146.0, 282.0, 180.0, 18.0,
+            [0.070, 0.082, 0.105, 0.86], [0.30, 0.36, 0.46, 0.35]);
+        appendLocalText(buf, typeface, 1000.0, 84.0, 11.5, "Tyre TPMS", [0.86, 0.90, 0.96, 0.96], "left", 0.08);
+        appendLocalText(buf, typeface, 1244.0, 84.0, 10.0, "AWD", theme.accentSecondary, "right", 0.10);
+        const kTpmsTags = ["FL  2.4 bar", "FR  2.4 bar", "RL  2.3 bar", "RR  2.5 bar"];
+        const kTpmsCx = [1058.0, 1170.0, 1058.0, 1170.0];
+        const kTpmsCy = [128.0, 128.0, 176.0, 176.0];
+        for (let wheel = 0; wheel < 4; ++wheel)
+        {
+            appendLocalPanel(
+                buf, kTpmsCx[wheel], kTpmsCy[wheel], 96.0, 40.0, 10.0,
+                [0.055, 0.062, 0.080, 0.92], [0.24, 0.30, 0.40, 0.30]);
+            appendLocalText(buf, typeface, kTpmsCx[wheel], kTpmsCy[wheel] - 7.0, 10.5, kTpmsTags[wheel], [0.82, 0.88, 0.95, 0.95], "center", 0.04);
+            appendLocalText(buf, typeface, kTpmsCx[wheel], kTpmsCy[wheel] + 9.0, 8.6, "36 C  |  OK", theme.positiveTint, "center", 0.04);
+        }
+
+        // Minimal obsidian quick pills below the 3D ControlVehicle viewport
+        const kBeamShort = ["Lights: Off", "Lights: Low", "Lights: Matrix", "Lights: Laser"];
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.CycleHeadlampMode, {
+                centerX: 190.0, centerY: 498.0, widthPx: 136.0, heightPx: 30.0,
+                labelText: kBeamShort[config.headlampMode % 4],
+                visualStyle: config.headlampMode !== 0 ? "accent" : "outline",
+                hoveredFocus: config.hoveredCommand === HmiCommand.CycleHeadlampMode,
+                accentTint: accent, textScalePx: 10.0,
+            }, theme);
+
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.SelectPageDynamics, {
+                centerX: 336.0, centerY: 498.0, widthPx: 136.0, heightPx: 30.0,
+                labelText: "3D Wireframe", visualStyle: "outline",
+                hoveredFocus: config.hoveredCommand === HmiCommand.SelectPageDynamics,
+                accentTint: accent, textScalePx: 10.0,
+            }, theme);
+
+        const stageCaption = ((reading.speedKph ?? 0.0) < 0.5 && (reading.activeGear ?? 0) === 0)
+            ? "ControlVehicle GT  |  Neutral  |  Drag 360 deg"
+            : `ControlVehicle GT  |  ${Math.round(reading.speedKph ?? 0)} km/h  |  ${Math.round(reading.engineRpm ?? 0)} rpm`;
+        appendLocalText(buf, typeface, 640.0, 498.0, 10.0, stageCaption, [0.58, 0.60, 0.66, 0.88], "center", 0.04);
+
+        const climateMiniLabel =
+            `Thermal  |  ${(config.driverCabinCelsius ?? 20.5).toFixed(1)} / ${(config.passengerCabinCelsius ?? 21.5).toFixed(1)} C`;
+        GraphicalInterfaceWidgets.appendCommandCapsule(
+            buf, this.hitRegions, typeface, HmiCommand.SelectPageClimate, {
+                centerX: 1056.0, centerY: 498.0, widthPx: 196.0, heightPx: 30.0,
+                labelText: climateMiniLabel, visualStyle: "outline",
+                hoveredFocus: config.hoveredCommand === HmiCommand.SelectPageClimate,
+                accentTint: accent, textScalePx: 9.8,
+            }, theme);
+
+        // Interactive Home / All-Apps page indicator dots (y = 538)
+        GraphicalInterfaceWidgets.registerInteractiveZone(
+            this.hitRegions, HmiCommand.OpenAndroidHomeScreen, 624.0, 538.0, 32.0, 24.0);
+        GraphicalInterfaceWidgets.registerInteractiveZone(
+            this.hitRegions, HmiCommand.OpenAllAppsDrawer, 656.0, 538.0, 32.0, 24.0);
+        appendLocalPanel(buf, 628.0, 538.0, 22.0, 6.0, 3.0, [0.94, 0.97, 1.00, 0.96], [0.94, 0.97, 1.00, 0.96]);
+        appendLocalPanel(buf, 652.0, 538.0, 7.0, 7.0, 3.5, [0.52, 0.62, 0.78, 0.72], [0.52, 0.62, 0.78, 0.72]);
+
+        // Frosted favorites tray (5 favorite apps + 9-dot All-Apps launcher button)
+        GaugeComponents.appendRoundedPanel(buf, {
+            centerX: 640.0, centerY: 602.0,
+            widthPx: 616.0, heightPx: 84.0, cornerRadiusPx: 30.0,
+            borderThicknessPx: 1.0, gradientMode: 1.0,
+            primaryColor: [0.092, 0.114, 0.168, 0.78],
+            secondaryColor: [0.064, 0.080, 0.124, 0.86],
+        });
+
+        const kDockEntries = [
+            { iconKind: FrontierAppIconKind.Connect,     command: HmiCommand.SelectPageNavigation,    centerX: 392.0, notify: false },
+            { iconKind: FrontierAppIconKind.Tune,        command: HmiCommand.SelectPageDynamics,      centerX: 482.0, notify: false },
+            { iconKind: FrontierAppIconKind.Paint,       command: HmiCommand.LaunchCarCustomizerApp,  centerX: 572.0, notify: false },
+            { iconKind: FrontierAppIconKind.Messages,    command: HmiCommand.LaunchMessagingApp,      centerX: 662.0, notify: true  },
+            { iconKind: FrontierAppIconKind.Telemetry,   command: HmiCommand.SelectPageCamera,        centerX: 752.0, notify: false },
+            { iconKind: FrontierAppIconKind.Marketplace, command: HmiCommand.OpenAllAppsDrawer,       centerX: 876.0, notify: false },
+        ];
+
+        // Subtle dock divider before the All-Apps drawer button
+        GaugeComponents.appendOrientedBar(buf, 816.0, 578.0, 816.0, 626.0, 1.0, [0.42, 0.52, 0.68, 0.36], 0.0);
+
+        for (const entry of kDockEntries)
+        {
+            GraphicalInterfaceWidgets.appendCircularAppIcon(
+                buf, this.hitRegions, typeface, theme, entry.command, {
+                    centerX: entry.centerX, centerY: 602.0,
+                    diameterPx: 58.0,
+                    iconKind: entry.iconKind,
+                    captionText: "",
+                    hoveredFocus: config.hoveredCommand === entry.command,
+                    updateDotActive: entry.notify,
+                });
+        }
+    }
+
     encodeControlShadeOverlay(buf, typeface, theme, reading, config)
     {
         const accent = GraphicalInterfaceWidgets.queryAmbientAccentTint(config.cabinAmbientColorIndex);
