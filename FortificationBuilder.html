@@ -44,6 +44,7 @@
   <button id="btnEmplace" class="on">◉ Emplacement</button>
   <button id="btnBags" class="on">⬡ Sandbags</button>
   <button id="btnWire" class="on">⌁ Wire</button>
+  <button id="btnGate" class="on">⊛ Blast gate</button>
   <button id="btnView">⌖ Fit view</button>
   <span class="hint">click ground = add point · drag dot = move · click ◇ = insert · shift+click dot = delete · right-drag = orbit · wheel = zoom</span>
 </header>
@@ -51,9 +52,10 @@
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="legend">
-    <b>Kit pieces</b> — straight trench (plank floor · panelled battered walls · braces)<br>
-    <b>Corners</b> — tangent-matched arc mesh, sandbagged outer parapet, seam posts<br>
-    <b>Emplacement</b> — circular sandbag revetment + gun at polyline start
+    <b>Steel trench</b> — recessed bed · ribbed grate deck · firing steps · glacis apron · buttress fins<br>
+    <b>Corners</b> — tangent-matched arc mesh, seam posts, sandbagged outer parapet<br>
+    <b>Top</b> — array of concrete slabs along the whole polyline (replaces iron bars)<br>
+    <b>Wire</b> — continuous razor coil through every curve · <b>Gate</b> — trapezoidal blast gate at the end
   </div>
 </div>
 
@@ -74,18 +76,22 @@ const ctx = cv.getContext("2d");
 const stage = document.getElementById("stage");
 
 // ---------------------------------------------------------------- configuration
-const W          = 2.0;    // corridor width (centreline to wall inside face = W/2)
-const HW         = W / 2;
-const WALL_H     = 1.15;   // wall height
-const BATTER     = 0.50;   // wall top leans outward by this much
-const LIP        = 0.52;   // parapet lip width
-const FLOOR_Y    = 0.10;   // plank floor above table
-const PLANK_W    = 0.30;
-const PANEL_LEN  = 1.15;
-const R0         = 1.9;    // default fillet (corner arc) radius
-const MIN_TURN   = 12 * Math.PI / 180;
+// Steel-trench profile matched to eosclient0003-ctrl/Frontier Experimental/FortificationBuilder cfg.
+const CFG = {
+  wallH: 1.52, wFloor: 0.96, wRim: 1.24, wOuterTop: 1.56, wSkirt: 2.66,
+  floorH: 0.10, bayLen: 1.85,
+};
+const HW        = CFG.wRim;                 // interior half-width (wall inner face)
+const WALL_H    = CFG.wallH;
+const FLOOR_Y   = CFG.floorH;
+const DECK_IN   = CFG.wRim - 0.12;          // top-deck inner edge (lateral)
+const DECK_MID  = (DECK_IN + CFG.wOuterTop) / 2;
+const SLAB      = { along: 0.56, gap: 0.10, high: 0.17, across: 0.40 }; // concrete coping array
+const R0        = 2.2;                      // default fillet (corner arc) radius
+const R_MIN     = 1.7;                      // below this a corner degenerates -> splice
+const MIN_TURN  = 12 * Math.PI / 180;
 const BAG_L = 0.42, BAG_H = 0.17, BAG_W = 0.27;
-const RING_R     = 2.75;   // emplacement ring radius
+const RING_R    = 2.75;                     // emplacement ring radius
 
 // ---------------------------------------------------------------- state
 const state = {
@@ -94,6 +100,7 @@ const state = {
   emplacement: true,
   bags: true,
   wire: true,
+  gate: true,
   hover: -1,               // hovered vertex index
   drag: -2,                // -2 none, -1 orbit, >=0 vertex index
   orbit: { yaw: 0.62, pitch: 0.90, dist: 30, tx: 0, tz: 0 },
@@ -123,9 +130,33 @@ function isect(p1, d1, p2, d2) {
 // ---------------------------------------------------------------- face store
 let FACES = [];   // {p:[4×{x,y,z}], n:{x,y,z}, c:[r,g,b], k:piece kind}
 let CAT = "g";    // current piece kind while building (g/s/c/e/w)
-const CATCOL = { g: [238,238,235], s: [64,130,255], c: [36,196,88], e: [255,138,38], w: [220,60,60] };
+const CATCOL = { g: [238,238,235], s: [64,130,255], c: [36,196,88], e: [255,138,38], w: [220,60,60], t: [250,206,80] };
 
 function pushQuad(a, b, c, d, n, col) { FACES.push({ p: [a, b, c, d], n, c: col, k: CAT }); }
+
+// Convex polygon (3D points on a plane) extruded along -nrm by depth: front + back + sides.
+function emitPrism(poly, nrm, depth, col) {
+  const N = poly.length;
+  for (let i = 1; i < N - 1; i++) pushQuad(poly[0], poly[i], poly[i + 1], poly[i + 1], nrm, col);
+  const back = poly.map(p => ({ x: p.x - nrm.x * depth, y: p.y - nrm.y * depth, z: p.z - nrm.z * depth }));
+  const bn = { x: -nrm.x, y: -nrm.y, z: -nrm.z };
+  for (let i = 1; i < N - 1; i++) pushQuad(back[0], back[i + 1], back[i], back[i], bn, col);
+  let cx = 0, cy = 0, cz = 0;
+  for (const p of poly) { cx += p.x; cy += p.y; cz += p.z; }
+  cx /= N; cy /= N; cz /= N;
+  for (let i = 0; i < N; i++) {
+    const p = poly[i], q = poly[(i + 1) % N];
+    const ed = { x: q.x - p.x, y: q.y - p.y, z: q.z - p.z };
+    let n = { x: ed.y * nrm.z - ed.z * nrm.y, y: ed.z * nrm.x - ed.x * nrm.z, z: ed.x * nrm.y - ed.y * nrm.x };
+    const l = Math.hypot(n.x, n.y, n.z) || 1;
+    n = { x: n.x / l, y: n.y / l, z: n.z / l };
+    const mx = (p.x + q.x) / 2 - cx, my = (p.y + q.y) / 2 - cy, mz = (p.z + q.z) / 2 - cz;
+    if (n.x * mx + n.y * my + n.z * mz < 0) n = { x: -n.x, y: -n.y, z: -n.z };
+    pushQuad(p, q,
+      { x: q.x - nrm.x * depth, y: q.y - nrm.y * depth, z: q.z - nrm.z * depth },
+      { x: p.x - nrm.x * depth, y: p.y - nrm.y * depth, z: p.z - nrm.z * depth }, n, col);
+  }
+}
 
 function shade(c, n) {
   const L = { x: -0.42, y: 0.85, z: -0.31 };
@@ -180,29 +211,27 @@ function emitBag(x, y, z, yaw, col) {
   emitBox(x, y + BAG_H / 2, z, BAG_L, BAG_H, BAG_W, col, yaw);
 }
 
-// ---------------------------------------------------------------- palettes (from reference photo)
+// ---------------------------------------------------------------- palettes (steel trench, ref-repo colours)
 const COL = {
-  wallOut : [166, 172, 179],
-  wallIn  : [138, 143, 150],
-  wallAlt : [156, 162, 169],
-  seam    : [118, 123, 130],
-  brace   : [128, 133, 140],
-  lip     : [172, 178, 185],
-  post    : [110, 115, 122],
-  plankA  : [158, 148, 136],
-  plankB  : [144, 135, 124],
-  slab    : [104, 100, 94],
-  bagA    : [196, 180, 148],
-  bagB    : [182, 166, 134],
-  bagC    : [170, 155, 126],
-  stoneA  : [152, 157, 160],
-  stoneB  : [140, 145, 149],
-  iron    : [78, 82, 90],
-  ironD   : [60, 63, 70],
-  wood    : [122, 111, 96],
-  wire    : [104, 100, 94],
-  ground  : [233, 231, 225],
-  cap     : [96, 100, 107],
+  armor     : [142, 150, 160],   // 0x8e96a0
+  trim      : [170, 179, 189],   // 0xaab3bd
+  dark      : [ 92,  99, 107],   // 0x5c636b
+  grate     : [103, 111, 120],   // 0x676f78
+  gunmetal  : [ 69,  76,  84],   // 0x454c54
+  wire      : [194, 203, 212],   // 0xc2cbd4
+  bagA      : [163, 145, 117],
+  bagB      : [155, 137, 110],   // 0x9b896e
+  bagC      : [145, 128, 103],
+  concrete  : [183, 185, 176],   // 0xb7b9b0
+  concreteB : [172, 174, 165],
+  stoneA    : [152, 157, 160],
+  stoneB    : [140, 145, 149],
+  iron      : [ 78,  82,  90],
+  ironD     : [ 60,  63,  70],
+  wood      : [122, 111,  96],
+  ground    : [233, 231, 225],
+  cap       : [ 74,  78,  85],
+  recess    : [ 36,  39,  44],
 };
 
 // ---------------------------------------------------------------- geometry builders
@@ -212,155 +241,196 @@ function buildStraight(A, B, opt) {
   const d = norm2(sub2(B, A));
   const len = len2(sub2(B, A));
   if (len < 0.12) return null;
-  const L = perpL(d);                       // left of travel
+  const L = perpL(d);
   const yaw = Math.atan2(d.x, d.z);
-  const at = (t, side, y) => ({ x: A.x + d.x * t + L.x * side * y, y: 0, z: A.z + d.z * t + L.z * side * y });
+  const at = (t, side, y) => ({ x: A.x + d.x * t + L.x * side, y, z: A.z + d.z * t + L.z * side });
   const info = { len };
 
-  // --- floor: base slab + planks across the corridor
-  const p0 = at(0, 0, 0), p1 = at(len, 0, 0);
-  pushQuad(
-    { x: p0.x - L.x * HW, y: FLOOR_Y - 0.03, z: p0.z - L.z * HW },
-    { x: p0.x + L.x * HW, y: FLOOR_Y - 0.03, z: p0.z + L.z * HW },
-    { x: p1.x + L.x * HW, y: FLOOR_Y - 0.03, z: p1.z + L.z * HW },
-    { x: p1.x - L.x * HW, y: FLOOR_Y - 0.03, z: p1.z - L.z * HW },
-    { x: 0, y: 1, z: 0 }, COL.slab);
-  let t = 0.04, i = 0;
-  while (t + PLANK_W * 0.82 < len) {
-    const w0 = Math.min(PLANK_W, len - t - 0.03);
-    const a = at(t, -HW + 0.02, FLOOR_Y), b = at(t, HW - 0.02, FLOOR_Y);
-    const c = at(t + w0, HW - 0.02, FLOOR_Y), e = at(t + w0, -HW + 0.02, FLOOR_Y);
-    pushQuad(a, b, c, e, { x: 0, y: 1, z: 0 }, i % 2 ? COL.plankA : COL.plankB);
-    t += w0 + 0.035; i++;
+  // recessed floor bed + firing steps + interior vertical backing (the wall face)
+  const mid = { x: (A.x + B.x) / 2, z: (A.z + B.z) / 2 };
+  emitBox(mid.x, FLOOR_Y / 2, mid.z, 2 * HW, FLOOR_Y, len, COL.dark, yaw);
+  for (const sg of [-1, 1]) {
+    const sc = at(len / 2, sg * (HW - 0.14), FLOOR_Y + 0.18);
+    emitBox(sc.x, sc.y, sc.z, 0.28, 0.36, len - 0.04, COL.dark, yaw);
+    const bc = at(len / 2, sg * (HW - 0.05), FLOOR_Y + (WALL_H - FLOOR_Y) / 2);
+    emitBox(bc.x, bc.y, bc.z, 0.14, WALL_H - FLOOR_Y, len, COL.armor, yaw);
   }
 
-  // --- walls (both sides): slanted panels + inner faces + lip + braces
-  const nPan = Math.max(1, Math.round(len / PANEL_LEN));
-  for (const side of [-1, 1]) {
-    const outv = mul2(L, side);
-    for (let k = 0; k < nPan; k++) {
-      const t0 = len * k / nPan + 0.01, t1 = len * (k + 1) / nPan - 0.01;
-      const b0 = at(t0, side * HW, 0), b1 = at(t1, side * HW, 0);
-      const u0 = at(t0, side * (HW + BATTER), WALL_H), u1 = at(t1, side * (HW + BATTER), WALL_H);
-      // outward normal of slanted panel
-      let n = { x: outv.x * WALL_H + d.x * 0, y: -BATTER, z: outv.z * WALL_H };
-      const nl = Math.hypot(n.x, n.y, n.z) || 1; n = { x: n.x / nl, y: n.y / nl, z: n.z / nl };
-      if (dot2(n, outv) < 0) n = { x: -n.x, y: -n.y, z: -n.z };
-      const col = k % 2 ? COL.wallOut : COL.wallAlt;
-      pushQuad(b0, b1, u1, u0, n, col);
-      // inner face (panel thickness), darker, normal into corridor
-      const inn = { x: -n.x, y: -n.y, z: -n.z }, off = 0.022;
-      pushQuad(
-        { x: b0.x - n.x * off, y: b0.y - n.y * off, z: b0.z - n.z * off },
-        { x: b1.x - n.x * off, y: b1.y - n.y * off, z: b1.z - n.z * off },
-        { x: u1.x - n.x * off, y: u1.y - n.y * off, z: u1.z - n.z * off },
-        { x: u0.x - n.x * off, y: u0.y - n.y * off, z: u0.z - n.z * off }, inn, COL.wallIn);
-      // vertical brace every other panel, inside the corridor
-      if (k % 2 === 0) {
-        const tm = (t0 + t1) / 2;
-        const bc = at(tm, side * (HW - 0.05), WALL_H * 0.48);
-        emitBox(bc.x, bc.y, bc.z, 0.16, WALL_H * 0.94, 0.13, COL.brace, yaw);
+  // bays: grate deck panels, interior pilasters, exterior triangular buttress fins
+  const bays = Math.max(1, Math.round(len / CFG.bayLen));
+  const step = len / bays;
+  for (let b = 0; b < bays; b++) {
+    const tc = (b + 0.5) * step;
+    if (step > 0.4) {
+      const gc = at(tc, 0, FLOOR_Y + 0.04);
+      emitBox(gc.x, gc.y, gc.z, 2 * CFG.wFloor - 0.64, 0.07, step * 0.84, COL.armor, yaw);
+      const gr = at(tc, 0, FLOOR_Y + 0.085);
+      emitBox(gr.x, gr.y, gr.z, 2 * CFG.wFloor - 0.78, 0.04, step * 0.70, COL.grate, yaw);
+    }
+    if (b > 0) {
+      for (const sg of [-1, 1]) {
+        const pc = at(b * step, sg * (HW - 0.16), FLOOR_Y + (WALL_H - FLOOR_Y) / 2);
+        emitBox(pc.x, pc.y, pc.z, 0.18, WALL_H - FLOOR_Y, 0.14, COL.trim, yaw);
       }
-      // top lip (parapet rim)
-      const l0 = at(t0, side * (HW + BATTER), WALL_H + 0.001);
-      const l1 = at(t1, side * (HW + BATTER), WALL_H + 0.001);
-      const o0 = at(t0, side * (HW + BATTER + LIP), WALL_H + 0.001);
-      const o1 = at(t1, side * (HW + BATTER + LIP), WALL_H + 0.001);
-      pushQuad(l0, l1, o1, o0, { x: 0, y: 1, z: 0 }, COL.lip);
-      // lip outer drop
-      pushQuad(o0, o1,
-        { x: o1.x, y: WALL_H - 0.07, z: o1.z }, { x: o0.x, y: WALL_H - 0.07, z: o0.z },
-        mul2Raw(outv, 1), COL.seam);
+      const zb = b * step;
+      if (Math.min(zb, len - zb) > 0.65) {
+        for (const sg of [-1, 1]) {
+          const P3 = (lat, y) => at(zb, sg * lat, y);
+          emitPrism([
+            P3(CFG.wOuterTop, 0), P3(CFG.wSkirt + 0.22, 0),
+            P3(CFG.wOuterTop + 0.26, WALL_H - 0.10), P3(CFG.wOuterTop, WALL_H - 0.10),
+          ], d, 0.15, COL.trim);
+        }
+      }
+    }
+  }
+
+  // parapet top decks + trim lips
+  for (const sg of [-1, 1]) {
+    const dc = at(len / 2, sg * DECK_MID, WALL_H - 0.07);
+    emitBox(dc.x, dc.y, dc.z, CFG.wOuterTop - DECK_IN, 0.14, len, COL.armor, yaw);
+    const lc = at(len / 2, sg * CFG.wOuterTop, WALL_H - 0.03);
+    emitBox(lc.x, lc.y, lc.z, 0.12, 0.09, len, COL.trim, yaw);
+  }
+
+  // outer sloped armored glacis aprons (both sides)
+  for (const sg of [-1, 1]) {
+    const outv = mul2(L, sg);
+    const top0 = at(0, sg * CFG.wOuterTop, WALL_H), top1 = at(len, sg * CFG.wOuterTop, WALL_H);
+    const bot0 = at(0, sg * CFG.wSkirt, 0), bot1 = at(len, sg * CFG.wSkirt, 0);
+    const nl = Math.hypot(outv.x * WALL_H, CFG.wSkirt - CFG.wOuterTop, outv.z * WALL_H) || 1;
+    const n = { x: outv.x * WALL_H / nl, y: (CFG.wSkirt - CFG.wOuterTop) / nl, z: outv.z * WALL_H / nl };
+    pushQuad(top0, top1, bot1, bot0, n, COL.armor);
+  }
+
+  // concrete slab array along both parapet tops (follows the polyline)
+  for (const sg of [-1, 1]) {
+    let t = 0.12, i = 0;
+    while (t + SLAB.along < len - 0.05) {
+      const c = at(t + SLAB.along / 2, sg * DECK_MID, WALL_H + SLAB.high / 2);
+      emitBox(c.x, c.y, c.z, SLAB.across, SLAB.high, SLAB.along, i % 2 ? COL.concrete : COL.concreteB, yaw);
+      t += SLAB.along + SLAB.gap; i++;
     }
   }
   return info;
 }
-function mul2Raw(v, s) { return { x: v.x * s, y: 0, z: v.z * s }; }
 
 // Corner arc (fillet): tangent at E (end of incoming) and S (start of outgoing), centre C.
 function buildCorner(cor, opt) {
   CAT = "c";
   const { E, S, C, R, alpha, sign } = cor;
-  const Ri = R - HW, Ro = R + HW;          // corridor radii about C
+  const Ri = R - HW, Ro = R + HW;
   const aE = Math.atan2(E.z - C.z, E.x - C.x);
-  const K  = clamp(Math.ceil(alpha / (9 * Math.PI / 180)), 3, 30);
-  const bags = opt.bags;
-
-  // radial basis helpers
-  const P = (r, a, y) => ({ x: C.x + Math.cos(a) * r, y, z: C.z + Math.sin(a) * r });
+  const K = clamp(Math.ceil(alpha / (10 * Math.PI / 180)), 3, 30);
   const angAt = k => aE + sign * alpha * k / K;
+  const P = (r, a, y) => ({ x: C.x + Math.cos(a) * r, y, z: C.z + Math.sin(a) * r });
+  const bags = opt.bags;
+  const innerOk = (R - DECK_MID) > 0.55 && (R - HW) > 0.35;
 
-  // --- floor: radial planks (wedge strips)
   for (let k = 0; k < K; k++) {
-    const a0 = angAt(k) + 0.008, a1 = angAt(k + 1) - 0.008;
-    pushQuad(P(Ri + 0.03, a0, FLOOR_Y), P(Ro - 0.03, a0, FLOOR_Y),
-             P(Ro - 0.03, a1, FLOOR_Y), P(Ri + 0.03, a1, FLOOR_Y),
-             { x: 0, y: 1, z: 0 }, k % 2 ? COL.plankA : COL.plankB);
-  }
-  // base slab under floor
-  pushQuad(P(Ri, aE, FLOOR_Y - 0.03), P(Ro, aE, FLOOR_Y - 0.03),
-           P(Ro, aE + sign * alpha, FLOOR_Y - 0.03), P(Ri, aE + sign * alpha, FLOOR_Y - 0.03),
-           { x: 0, y: 1, z: 0 }, COL.slab);
+    const a0 = angAt(k), a1 = angAt(k + 1), am = (a0 + a1) / 2;
+    const arcLen = R * (a1 - a0);
+    const tang = { x: -Math.sin(am) * sign, z: Math.cos(am) * sign };
+    const yaw = Math.atan2(tang.x, tang.z);
 
-  // --- walls on both radii
-  const wallArc = (radius, dirOut, colA, colB, withBags) => {
-    for (let k = 0; k < K; k++) {
-      const a0 = angAt(k) + 0.01, a1 = angAt(k + 1) - 0.01;
-      const radB = radius, radU = radius + dirOut * BATTER;
-      const b0 = P(radB, a0, 0), b1 = P(radB, a1, 0);
-      const u0 = P(radU, a0, WALL_H), u1 = P(radU, a1, WALL_H);
-      // outward = away from C for outer wall, toward C for inner wall (dirOut handles it)
-      const am = (a0 + a1) / 2;
-      let n = { x: Math.cos(am) * dirOut, y: -BATTER * dirOut * 0, z: Math.sin(am) * dirOut };
-      n = { x: n.x, y: 0.0, z: n.z };
-      // proper slant normal: horizontal radial dirOut, y comp from batter
-      n = { x: Math.cos(am) * dirOut * WALL_H, y: Math.abs(BATTER), z: Math.sin(am) * dirOut * WALL_H };
-      const nl = Math.hypot(n.x, n.y, n.z) || 1; n = { x: n.x / nl, y: n.y / nl, z: n.z / nl };
-      pushQuad(b0, b1, u1, u0, n, k % 2 ? colA : colB);
-      // inner face
-      const off = 0.022, inn = { x: -n.x, y: -n.y, z: -n.z };
-      pushQuad(
-        { x: b0.x - n.x * off, y: b0.y - n.y * off, z: b0.z - n.z * off },
-        { x: b1.x - n.x * off, y: b1.y - n.y * off, z: b1.z - n.z * off },
-        { x: u1.x - n.x * off, y: u1.y - n.y * off, z: u1.z - n.z * off },
-        { x: u0.x - n.x * off, y: u0.y - n.y * off, z: u0.z - n.z * off }, inn, COL.wallIn);
-      // lip
-      const l0 = P(radU, a0, WALL_H + 0.001), l1 = P(radU, a1, WALL_H + 0.001);
-      const o0 = P(radU + dirOut * LIP, a0, WALL_H + 0.001), o1 = P(radU + dirOut * LIP, a1, WALL_H + 0.001);
-      pushQuad(l0, l1, o1, o0, { x: 0, y: 1, z: 0 }, COL.lip);
+    // recessed floor bed wedge + grate deck panel
+    pushQuad(P(Ri, a0, FLOOR_Y), P(Ro, a0, FLOOR_Y), P(Ro, a1, FLOOR_Y), P(Ri, a1, FLOOR_Y),
+             { x: 0, y: 1, z: 0 }, COL.dark);
+    const gc = P(R, am, FLOOR_Y + 0.04);
+    emitBox(gc.x, gc.y, gc.z, 2 * CFG.wFloor - 0.64, 0.07, arcLen * 0.84, COL.armor, yaw);
+    const gr = P(R, am, FLOOR_Y + 0.085);
+    emitBox(gr.x, gr.y, gr.z, 2 * CFG.wFloor - 0.78, 0.04, arcLen * 0.70, COL.grate, yaw);
+
+    // firing steps + interior vertical backing on both radii
+    const stepR = R + (HW - 0.14);
+    const s1 = P(stepR, am, FLOOR_Y + 0.18);
+    emitBox(s1.x, s1.y, s1.z, 0.28, 0.36, arcLen, COL.dark, yaw);
+    const b1 = P(R + (HW - 0.05), am, FLOOR_Y + (WALL_H - FLOOR_Y) / 2);
+    emitBox(b1.x, b1.y, b1.z, 0.14, WALL_H - FLOOR_Y, arcLen, COL.armor, yaw);
+    if (innerOk) {
+      const stepI = P(R - (HW - 0.14), am, FLOOR_Y + 0.18);
+      emitBox(stepI.x, stepI.y, stepI.z, 0.28, 0.36, arcLen, COL.dark, yaw);
+      const bI = P(R - (HW - 0.05), am, FLOOR_Y + (WALL_H - FLOOR_Y) / 2);
+      emitBox(bI.x, bI.y, bI.z, 0.14, WALL_H - FLOOR_Y, arcLen, COL.armor, yaw);
     }
-    // sandbag rows on the lip (outer walls only)
-    if (withBags && bags) {
-      const arcLen = radius * alpha;
-      const nBag = Math.max(2, Math.floor(arcLen / (BAG_L + 0.045)));
-      const baseR = radius + dirOut * (BATTER + LIP * 0.5);
-      for (let row = 0; row < 3; row++) {
-        const rr = baseR + dirOut * row * 0.045 - dirOut * row * 0.16 * 0;
-        const yb = WALL_H + 0.01 + row * (BAG_H - 0.02);
-        const shift = (row % 2) * 0.5;
-        for (let b = 0; b < nBag; b++) {
-          const f = (b + shift) / nBag;
-          if (f > 1.0) continue;
-          const a = aE + sign * alpha * f;
-          const rp = baseR - dirOut * 0 - row * 0.10;
-          const pos = P(rp, a, 0);
-          const tang = { x: -Math.sin(a), z: Math.cos(a) };
-          emitBag(pos.x, yb, pos.z, Math.atan2(tang.x, tang.z),
-            [COL.bagA, COL.bagB, COL.bagC][(b + row) % 3]);
-        }
+
+    // pilaster at interior bay dividers
+    if (k > 0) {
+      const pl = P(R + (HW - 0.16), angAt(k), FLOOR_Y + (WALL_H - FLOOR_Y) / 2);
+      emitBox(pl.x, pl.y, pl.z, 0.18, WALL_H - FLOOR_Y, 0.14, COL.trim, yaw);
+      if (innerOk) {
+        const pi = P(R - (HW - 0.16), angAt(k), FLOOR_Y + (WALL_H - FLOOR_Y) / 2);
+        emitBox(pi.x, pi.y, pi.z, 0.18, WALL_H - FLOOR_Y, 0.14, COL.trim, yaw);
+      }
+      // buttress fin on the outer apron
+      if (k % 2 === 0) {
+        const outward = { x: Math.cos(angAt(k)), z: Math.sin(angAt(k)) };
+        const P3 = (lat, y) => ({ x: C.x + outward.x * lat, y, z: C.z + outward.z * lat });
+        emitPrism([
+          P3(R + CFG.wOuterTop, 0), P3(R + CFG.wSkirt + 0.22, 0),
+          P3(R + CFG.wOuterTop + 0.26, WALL_H - 0.10), P3(R + CFG.wOuterTop, WALL_H - 0.10),
+        ], tang, 0.15, COL.trim);
       }
     }
-  };
-  wallArc(Ro, +1, COL.wallOut, COL.wallAlt, true);          // outer (away from centre)
-  wallArc(Ri, -1, COL.wallOut, COL.wallAlt, false);         // inner (toward centre)
 
-  // --- seam posts at tangent points E and S (where corner mesh meets straights)
+    // parapet top decks + trim lips (outer always, inner when it fits)
+    const dO = P(R + DECK_MID, am, WALL_H - 0.07);
+    emitBox(dO.x, dO.y, dO.z, CFG.wOuterTop - DECK_IN, 0.14, arcLen + 0.02, COL.armor, yaw);
+    const lO = P(R + CFG.wOuterTop, am, WALL_H - 0.03);
+    emitBox(lO.x, lO.y, lO.z, 0.12, 0.09, arcLen + 0.02, COL.trim, yaw);
+    if (innerOk) {
+      const dI = P(R - DECK_MID, am, WALL_H - 0.07);
+      emitBox(dI.x, dI.y, dI.z, CFG.wOuterTop - DECK_IN, 0.14, arcLen + 0.02, COL.armor, yaw);
+      const lI = P(R - CFG.wOuterTop, am, WALL_H - 0.03);
+      emitBox(lI.x, lI.y, lI.z, 0.12, 0.09, arcLen + 0.02, COL.trim, yaw);
+    }
+
+    // outer sloped glacis apron
+    const nOut = { x: Math.cos(am) * WALL_H, y: CFG.wSkirt - CFG.wOuterTop, z: Math.sin(am) * WALL_H };
+    const nl = Math.hypot(nOut.x, nOut.y, nOut.z) || 1;
+    pushQuad(P(R + CFG.wOuterTop, a0, WALL_H), P(R + CFG.wOuterTop, a1, WALL_H),
+             P(R + CFG.wSkirt, a1, 0), P(R + CFG.wSkirt, a0, 0),
+             { x: nOut.x / nl, y: nOut.y / nl, z: nOut.z / nl }, COL.armor);
+
+    // concrete slab array along both parapet tops (follows the curve)
+    const slabC = P(R + DECK_MID, am, WALL_H + SLAB.high / 2);
+    emitBox(slabC.x, slabC.y, slabC.z, SLAB.across, SLAB.high,
+            Math.max(0.1, arcLen - SLAB.gap), (k % 2) ? COL.concrete : COL.concreteB, yaw);
+    if (innerOk) {
+      const slabI = P(R - DECK_MID, am, WALL_H + SLAB.high / 2);
+      emitBox(slabI.x, slabI.y, slabI.z, SLAB.across, SLAB.high,
+              Math.max(0.1, arcLen - SLAB.gap), (k % 2) ? COL.concreteB : COL.concrete, yaw);
+    }
+  }
+
+  // sandbag stacks on the outer parapet (on top of the slab array)
+  if (bags) {
+    const arcLen = R * alpha;
+    const nBag = Math.max(2, Math.floor(arcLen / (BAG_L + 0.045)));
+    const baseR = R + DECK_MID;
+    for (let row = 0; row < 3; row++) {
+      const yb = WALL_H + SLAB.high + 0.01 + row * (BAG_H - 0.03);
+      const rp = baseR - row * 0.10;
+      const shift = (row % 2) * 0.5;
+      for (let b = 0; b <= nBag; b++) {
+        const f = (b + shift) / (nBag + 1);
+        if (f > 1) continue;
+        const a = aE + sign * alpha * f;
+        const pos = P(rp, a, 0);
+        const tang = { x: -Math.sin(a), z: Math.cos(a) };
+        emitBag(pos.x, yb, pos.z, Math.atan2(tang.x, tang.z),
+          [COL.bagA, COL.bagB, COL.bagC][(b + row) % 3]);
+      }
+    }
+  }
+
+  // seam posts at tangent points E and S (where corner mesh meets straights)
   for (const pt of [E, S]) {
-    const dAt = norm2(sub2(pt, C));                         // radial = wall normal there
-    const tAt = perpL(dAt);                                 // tangent
-    for (const s of [-1, 1]) {
-      const wp = { x: pt.x + dAt.x * s * (HW + 0.02), z: pt.z + dAt.z * s * (HW + 0.02) };
-      emitBox(wp.x, (WALL_H + 0.12) / 2, wp.z, 0.17, WALL_H + 0.12, 0.17, COL.post,
+    const dAt = norm2(sub2(pt, C));
+    const tAt = perpL(dAt);
+    for (const sg of [-1, 1]) {
+      const wp = { x: pt.x + dAt.x * sg * (HW + 0.02), z: pt.z + dAt.z * sg * (HW + 0.02) };
+      emitBox(wp.x, (WALL_H + 0.12) / 2, wp.z, 0.17, WALL_H + 0.12, 0.17, COL.trim,
         Math.atan2(tAt.x, tAt.z));
     }
   }
@@ -379,7 +449,7 @@ function buildEmplacement(P0, dirGap) {
   const segs = 22;
   for (let i = 0; i < segs; i++) {
     const t0 = a0 + (a1 - a0) * i / segs, t1 = a0 + (a1 - a0) * (i + 1) / segs;
-    emitDisc(cx, FLOOR_Y, cz, 0.15, RING_R - 0.55, t0, t1, 1, { x: 0, y: 1, z: 0 },
+    emitDisc(cx, FLOOR_Y - 0.012, cz, 0.15, RING_R - 0.55, t0, t1, 1, { x: 0, y: 1, z: 0 },
       i % 2 ? COL.stoneA : COL.stoneB);
   }
 
@@ -422,38 +492,91 @@ function buildEmplacement(P0, dirGap) {
   }
 }
 
-// Barbed-wire helix run along A→B at lateral offset side.
-function buildWire(A, B, side) {
+// Uniform centreline samples across straights AND corner arcs.
+function samplePath(pts, corners) {
+  const out = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const cPrev = corners.find(c => c.i === i && c.type === "arc");
+    const cNext = corners.find(c => c.i === i + 1 && c.type === "arc");
+    const A = cPrev ? cPrev.S : pts[i];
+    const B = cNext ? cNext.E : pts[i + 1];
+    const d = norm2(sub2(B, A)), len = len2(sub2(B, A));
+    const n = Math.max(1, Math.round(len / 0.2));
+    for (let k = 0; k < n; k++) {
+      const t = len * k / n;
+      out.push({ x: A.x + d.x * t, z: A.z + d.z * t });
+    }
+    if (cNext) {
+      const aE = Math.atan2(cNext.E.z - cNext.C.z, cNext.E.x - cNext.C.x);
+      const m = Math.max(2, Math.round(cNext.alpha * cNext.R / 0.2));
+      for (let k = 0; k < m; k++) {
+        const a = aE + cNext.sign * cNext.alpha * k / m;
+        out.push({ x: cNext.C.x + Math.cos(a) * cNext.R, z: cNext.C.z + Math.sin(a) * cNext.R });
+      }
+    }
+  }
+  if (pts.length) out.push({ x: pts[pts.length - 1].x, z: pts[pts.length - 1].z });
+  return out;
+}
+
+// Barbed-wire helix that follows the whole polyline — through curves included.
+function buildWire(path, side) {
   CAT = "w";
-  const d = norm2(sub2(B, A)), len = len2(sub2(B, A));
-  if (len < 2.0) return 0;
-  const L = mul2(perpL(d), side);
-  const off = HW + BATTER + LIP + 0.55;
-  const pitch = 0.62, r = 0.27;
-  const steps = Math.max(8, Math.round(len / 0.11));
-  let prev = null, turns = 0;
-  for (let i = 0; i <= steps; i++) {
-    const t = len * i / steps;
-    const th = (t / pitch) * Math.PI * 2;
-    const cxp = A.x + d.x * t + L.x * off, czp = A.z + d.z * t + L.z * off;
-    const p = { x: cxp, y: 0.30 + Math.sin(th) * r, z: czp + 0, };
-    p.x += L.x * Math.cos(th) * r; p.z += L.z * Math.cos(th) * r;
+  if (path.length < 12) return 0;
+  const off = CFG.wSkirt + 0.38, r = 0.27, pitch = 0.62;
+  let prev = null, phase = 0;
+  for (let i = 0; i < path.length; i++) {
+    const p = path[i];
+    const p0 = path[Math.max(0, i - 1)], p1 = path[Math.min(path.length - 1, i + 1)];
+    const tan = norm2(sub2(p1, p0));
+    const lat = mul2(perpL(tan), side);
+    if (i > 0) phase += Math.hypot(p.x - path[i - 1].x, p.z - path[i - 1].z) / pitch * Math.PI * 2;
+    const cxp = p.x + lat.x * off, czp = p.z + lat.z * off;
+    const pt = {
+      x: cxp + lat.x * Math.cos(phase) * r,
+      y: 0.30 + Math.sin(phase) * r,
+      z: czp + lat.z * Math.cos(phase) * r,
+    };
     if (prev) {
-      const seg = { x: p.x - prev.x, y: p.y - prev.y, z: p.z - prev.z };
-      const sl = Math.hypot(seg.x, seg.y, seg.z) || 1;
+      const seg = { x: pt.x - prev.x, y: pt.y - prev.y, z: pt.z - prev.z };
       let n = { x: seg.z, y: 0, z: -seg.x };
-      const nl = Math.hypot(n.x, n.z) || 1; n = { x: n.x / nl, y: 0, z: n.z / nl };
+      const nl = Math.hypot(n.x, n.z) || 1;
+      n = { x: n.x / nl, y: 0, z: n.z / nl };
       const h = 0.024;
-      const up = { x: 0, y: h, z: 0 };
       pushQuad(
-        { x: prev.x - up.x, y: prev.y - up.y, z: prev.z - up.z },
-        { x: prev.x + up.x, y: prev.y + up.y, z: prev.z + up.z },
-        { x: p.x + up.x, y: p.y + up.y, z: p.z + up.z },
-        { x: p.x - up.x, y: p.y - up.y, z: p.z - up.z }, n, COL.wire);
-    } else if (i > 0) turns++;
-    prev = p;
+        { x: prev.x, y: prev.y - h, z: prev.z },
+        { x: prev.x, y: prev.y + h, z: prev.z },
+        { x: pt.x, y: pt.y + h, z: pt.z },
+        { x: pt.x, y: pt.y - h, z: pt.z }, n, COL.wire);
+    }
+    prev = pt;
   }
   return 1;
+}
+
+// Trapezoidal blast gate capping the polyline end: concrete piers + lintel + dark recess.
+function buildGate(endPt, dir) {
+  CAT = "t";
+  const across = perpL(dir);
+  const front = add2(endPt, mul2(dir, 0.15));
+  const yaw = Math.atan2(dir.x, dir.z);
+  const WB = 2 * CFG.wOuterTop + 0.60, WT = 2.30, H = WALL_H + 0.42, DW = 1.34, DH = 1.18;
+  const pt = (lat, y) => ({ x: front.x + across.x * lat, y, z: front.z + across.z * lat });
+  const nrm = { x: dir.x, y: 0, z: dir.z };
+  const D = 0.55;
+  emitPrism([pt(-WB / 2, 0), pt(-DW / 2, 0), pt(-DW / 2, DH), pt(-WT / 2, H)], nrm, D, COL.concrete);
+  emitPrism([pt(WB / 2, 0), pt(DW / 2, 0), pt(DW / 2, DH), pt(WT / 2, H)], nrm, D, COL.concrete);
+  emitPrism([pt(-WT / 2, H), pt(-DW / 2, DH), pt(DW / 2, DH), pt(WT / 2, H)], nrm, D, COL.concreteB);
+  // dark doorway recess at the back of the opening
+  const backOff = 0.54;
+  const rp = (lat, y) => ({ x: front.x + across.x * lat - dir.x * backOff, y,
+                            z: front.z + across.z * lat - dir.z * backOff });
+  pushQuad(rp(-DW / 2, 0), rp(DW / 2, 0), rp(DW / 2, DH), rp(-DW / 2, DH), nrm, COL.recess);
+  // threshold + coping cap
+  const th = { x: front.x - dir.x * D / 2, z: front.z - dir.z * D / 2 };
+  emitBox(th.x, 0.05, th.z, DW + 0.1, 0.10, D, COL.dark, yaw);
+  const capC = { x: front.x - dir.x * D / 2, y: H + 0.07, z: front.z - dir.z * D / 2 };
+  emitBox(capC.x, capC.y, capC.z, WT + 0.34, 0.14, D + 0.16, COL.concrete, yaw);
 }
 
 // ---------------------------------------------------------------- polyline → pieces
@@ -478,7 +601,7 @@ function computeCorners(pts) {
     let T = R * Math.tan(alpha / 2);
     const maxT = 0.44 * Math.min(lens[i - 1], lens[i]);
     if (T > maxT) { T = maxT; R = T / Math.tan(alpha / 2); }
-    if (R < 0.35) { corners.push({ i, type: "splice", alpha, sign: 0 }); continue; }
+    if (R < R_MIN) { corners.push({ i, type: "splice", alpha, sign: 0 }); continue; }
     const E = add2(V, mul2(d1, -T));
     const S = add2(V, mul2(d2, T));
     const perp1 = perpL(d1), perp2 = perpL(d2);
@@ -495,7 +618,7 @@ function computeCorners(pts) {
 function rebuild() {
   FACES = [];
   const pts = state.points;
-  const stats = { straights: 0, corners: [], emplacement: false, wireRuns: 0, faces: 0 };
+  const stats = { straights: 0, corners: [], emplacement: false, wireRuns: 0, gate: false, faces: 0 };
 
   // ground table — subdivided so near-plane clipping only drops cells behind the camera
   CAT = "g";
@@ -521,7 +644,8 @@ function rebuild() {
       buildStraight(A, B, state);
       stats.straights++;
       // end cap on free ends (no emplacement there)
-      const capEnd = !cNext && !(state.emplacement && i + 1 === pts.length - 1);
+      const capEnd = !cNext && !(state.emplacement && i + 1 === pts.length - 1)
+                          && !(state.gate && i + 1 === pts.length - 1);
       const capStart = !cPrev && !(state.emplacement && i === 0);
       const d = norm2(sub2(B, A)), L = perpL(d);
       CAT = "s";
@@ -542,24 +666,24 @@ function rebuild() {
       stats.emplacement = true;
     }
 
-    // wire: majority outer side from arc corners → one consistent side of travel
+    // wire: one continuous helix along the sampled centreline (straights + curves)
     if (state.wire) {
       let votes = 0;
       for (const c of corners) {
         if (c.type !== "arc") continue;
-        // outer side of the incoming straight: away from centre C
         const mid = mul2(add2(pts[c.i - 1], pts[c.i]), 0.5);
         const away = sub2(mid, c.C);
-        const side = Math.sign(dot2(away, perpL(c.d1)));
-        votes += side;
+        votes += Math.sign(dot2(away, perpL(c.d1)));
       }
       const side = votes < 0 ? -1 : 1;
-      for (let i = 0; i < pts.length - 1; i++) {
-        const cPrev = cAt(i), cNext = cAt(i + 1);
-        const A = (cPrev && cPrev.type === "arc") ? cPrev.S : pts[i];
-        const B = (cNext && cNext.type === "arc") ? cNext.E : pts[i + 1];
-        stats.wireRuns += buildWire(A, B, side);
-      }
+      stats.wireRuns += buildWire(samplePath(pts, corners), side);
+    }
+
+    // trapezoidal blast gate caps the polyline end
+    if (state.gate && pts.length >= 2) {
+      const dLast = norm2(sub2(pts[pts.length - 1], pts[pts.length - 2]));
+      buildGate(pts[pts.length - 1], dLast);
+      stats.gate = true;
     }
   }
 
@@ -588,7 +712,8 @@ function updateStats(s) {
     txt += ` · corners: ${named.join(", ")}`;
   }
   if (s.emplacement) txt += ` · <span class="bag">emplacement @ start</span>`;
-  if (s.wireRuns) txt += ` · ${s.wireRuns} wire run${s.wireRuns > 1 ? "s" : ""}`;
+  if (s.gate) txt += ` · <span class="bag">trapezoidal blast gate</span>`;
+  if (s.wireRuns) txt += ` · continuous wire (curves included)`;
   txt += ` · ${s.faces} faces`;
   el.innerHTML = txt;
 }
@@ -846,13 +971,12 @@ cv.addEventListener("wheel", e => {
 // ---------------------------------------------------------------- presets / UI
 function presetReference() {
   // S-zigzag echoing the reference photo: emplacement → run → dogleg → long run → dogleg → run
+  // Reference polyline from eosclient0003-ctrl/Frontier Experimental/FortificationBuilder
   state.points = [
-    { x: -10.5, z:  4.5 },
-    { x:  -3.5, z:  4.5 },
-    { x:   0.5, z:  1.0 },
-    { x:   7.0, z: -1.5 },
-    { x:   4.5, z: -6.0 },
-    { x:  -2.5, z: -6.5 },
+    { x: -12.5, z: -10.5 },
+    { x:  -3.2, z:  -9.8 },
+    { x:   1.8, z:  -1.6 },
+    { x:  -4.8, z:  10.6 },
   ];
   fitView();
   rebuildSchedule();
@@ -877,6 +1001,7 @@ $("btnClear").onclick  = () => { state.points = []; rebuildSchedule(); };
 $("btnEmplace").onclick= () => { state.emplacement = !state.emplacement; $("btnEmplace").classList.toggle("on", state.emplacement); rebuildSchedule(); };
 $("btnBags").onclick   = () => { state.bags = !state.bags; $("btnBags").classList.toggle("on", state.bags); rebuildSchedule(); };
 $("btnWire").onclick   = () => { state.wire = !state.wire; $("btnWire").classList.toggle("on", state.wire); rebuildSchedule(); };
+$("btnGate").onclick   = () => { state.gate = !state.gate; $("btnGate").classList.toggle("on", state.gate); rebuildSchedule(); };
 $("btnView").onclick   = () => { fitView(); schedule(); };
 
 // ---------------------------------------------------------------- boot
