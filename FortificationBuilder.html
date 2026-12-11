@@ -45,6 +45,7 @@
   <button id="btnBags" class="on">⬡ Sandbags</button>
   <button id="btnWire" class="on">⌁ Wire</button>
   <button id="btnGate" class="on">⊛ Blast gate</button>
+  <button id="btnTanks" class="on">▣ Tanks</button>
   <button id="btnView">⌖ Fit view</button>
   <span class="hint">click ground = add point · drag dot = move · click ◇ = insert · shift+click dot = delete · right-drag = orbit · wheel = zoom</span>
 </header>
@@ -55,7 +56,8 @@
     <b>Steel trench</b> — recessed bed · ribbed grate deck · firing steps · glacis apron · buttress fins<br>
     <b>Corners</b> — tangent-matched arc mesh, seam posts, sandbagged outer parapet<br>
     <b>Top</b> — array of concrete slabs along the whole polyline (replaces iron bars)<br>
-    <b>Wire</b> — continuous razor coil through every curve · <b>Gate</b> — trapezoidal blast gate at the end
+    <b>Wire</b> — continuous razor coil through every curve · <b>Gate</b> — trapezoidal blast gate at the end<br>
+    <b>MBT</b> — angular stealth tank (white/black) + field-grey MBT parked outside the wire
   </div>
 </div>
 
@@ -101,6 +103,7 @@ const state = {
   bags: true,
   wire: true,
   gate: true,
+  tanks: true,
   hover: -1,               // hovered vertex index
   drag: -2,                // -2 none, -1 orbit, >=0 vertex index
   orbit: { yaw: 0.62, pitch: 0.90, dist: 30, tx: 0, tz: 0 },
@@ -130,7 +133,7 @@ function isect(p1, d1, p2, d2) {
 // ---------------------------------------------------------------- face store
 let FACES = [];   // {p:[4×{x,y,z}], n:{x,y,z}, c:[r,g,b], k:piece kind}
 let CAT = "g";    // current piece kind while building (g/s/c/e/w)
-const CATCOL = { g: [238,238,235], s: [64,130,255], c: [36,196,88], e: [255,138,38], w: [220,60,60], t: [250,206,80] };
+const CATCOL = { g: [238,238,235], s: [64,130,255], c: [36,196,88], e: [255,138,38], w: [220,60,60], t: [250,206,80], k: [255,90,210] };
 
 function pushQuad(a, b, c, d, n, col) { FACES.push({ p: [a, b, c, d], n, c: col, k: CAT }); }
 
@@ -159,10 +162,11 @@ function emitPrism(poly, nrm, depth, col) {
 }
 
 function shade(c, n) {
-  const L = { x: -0.42, y: 0.85, z: -0.31 };
+  // key light from the camera side (SE-above) so white armor reads white from the default view
+  const L = { x: 0.38, y: 0.86, z: 0.30 };
   const ll = Math.hypot(L.x, L.y, L.z);
   const nd = (n.x * L.x + n.y * L.y + n.z * L.z) / ll;
-  const k = 0.46 + 0.54 * Math.max(0, nd);
+  const k = 0.54 + 0.46 * Math.max(0, nd);
   return [c[0] * k, c[1] * k, c[2] * k];
 }
 
@@ -232,6 +236,17 @@ const COL = {
   ground    : [233, 231, 225],
   cap       : [ 74,  78,  85],
   recess    : [ 36,  39,  44],
+  // tank schemes
+  arctic    : [224, 226, 229],   // white stealth body
+  arctic2   : [203, 206, 210],   // light grey facet
+  black     : [ 40,  42,  46],   // black accents
+  track     : [ 48,  50,  54],
+  link      : [ 60,  62,  66],
+  wheel     : [ 70,  72,  76],
+  barrelW   : [216, 218, 221],
+  field     : [ 86,  92,  99],   // field-grey body (ref photo 2)
+  fieldD    : [ 62,  67,  73],
+  shadow    : [211, 209, 204],
 };
 
 // ---------------------------------------------------------------- geometry builders
@@ -579,6 +594,113 @@ function buildGate(endPt, dir) {
   emitBox(capC.x, capC.y, capC.z, WT + 0.34, 0.14, D + 0.16, COL.concrete, yaw);
 }
 
+// Angular stealth MBT built from an extruded side profile + faceted turret.
+// scheme "arctic" = white/black geometric camouflage, "field" = dark grey field MBT.
+function buildTank(pos, yaw, scheme) {
+  CAT = "k";
+  const dirV = { x: Math.sin(yaw), z: Math.cos(yaw) };
+  const rgt  = { x: dirV.z, z: -dirV.x };
+  const T = (lx, ly, lz) => ({ x: pos.x + rgt.x * lx + dirV.x * lz, y: ly, z: pos.z + rgt.z * lx + dirV.z * lz });
+  const body   = scheme === "field" ? COL.field  : COL.arctic;
+  const body2  = scheme === "field" ? COL.fieldD : COL.arctic2;
+  const accent = COL.black;
+  const bYaw = yaw;
+  const box = (lx, ly, lz, sx, sy, sz, col, dyaw = 0) => {
+    const c = T(lx, ly, lz);
+    emitBox(c.x, c.y, c.z, sx, sy, sz, col, bYaw + dyaw);
+  };
+
+  // contact shadow
+  {
+    const c = T(0, 0.006, 0);
+    emitDisc(c.x, c.y, c.z, 0.0, 2.6, 0, Math.PI * 2, 16, { x: 0, y: 1, z: 0 }, COL.shadow);
+  }
+
+  // ---- hull: side profile extruded across the width (glacis + deck + rear + skirts in one prism)
+  const HW_T = 1.22;
+  const hullProfile = [
+    T(0, 0.52,  2.42),   // nose bottom (skirt line)
+    T(0, 1.06,  1.10),   // glacis top
+    T(0, 1.06, -2.05),   // deck rear
+    T(0, 0.80, -2.42),   // rear slope
+    T(0, 0.52, -2.42),   // rear bottom
+  ];
+  emitPrism(hullProfile.map(p => ({ x: p.x + rgt.x * HW_T, y: p.y, z: p.z + rgt.z * HW_T })),
+            rgt, 2 * HW_T, body);
+
+  // black geometric accent plates on both hull sides (slanted parallelograms, proud of the skin)
+  const accentQuad = (sideSign) => {
+    const n = { x: rgt.x * sideSign, y: 0, z: rgt.z * sideSign };
+    const off = 0.015;
+    const A = (lz, ly) => {
+      const p = T(sideSign * (HW_T + off), ly, lz);
+      return p;
+    };
+    pushQuad(A(1.55, 0.60), A(0.62, 0.60), A(0.34, 1.02), A(1.28, 1.02), n, accent);
+    pushQuad(A(-0.35, 0.60), A(-1.30, 0.60), A(-1.55, 1.02), A(-0.60, 1.02), n, accent);
+    pushQuad(A(-1.75, 0.62), A(-2.28, 0.66), A(-2.28, 0.98), A(-1.90, 1.02), n, body2);
+  };
+  accentQuad(1); accentQuad(-1);
+
+  // ---- running gear: track bands, road wheels, sprockets, link bars
+  for (const sg of [-1, 1]) {
+    box(sg * 1.04, 0.44, -0.05, 0.46, 0.88, 4.5, COL.track);            // track band
+    for (let w = 0; w < 6; w++) {
+      const lz = -1.7 + w * 0.68;
+      const c = T(sg * 1.27, 0.36, lz);
+      emitDisc(c.x, c.y, c.z, 0.0, 0.33, 0, Math.PI * 2, 12,
+        { x: rgt.x * sg, y: 0, z: rgt.z * sg }, COL.wheel);              // road wheels
+      box(sg * 1.30, 0.36, lz, 0.05, 0.14, 0.14, COL.fieldD);            // hub
+    }
+    for (const lz of [-2.08, 2.08]) {                                    // sprocket / idler
+      const c = T(sg * 1.27, 0.46, lz);
+      emitDisc(c.x, c.y, c.z, 0.0, 0.42, 0, Math.PI * 2, 12,
+        { x: rgt.x * sg, y: 0, z: rgt.z * sg }, COL.wheel);
+    }
+    for (let l = 0; l < 13; l++) {                                       // track link bars
+      const lz = -2.1 + l * 0.35;
+      box(sg * 1.28, 0.44, lz, 0.05, 0.80, 0.10, COL.link);
+    }
+  }
+
+  // ---- turret: base + extruded wedge roof + black bustle
+  box(0, 1.25, -0.32, 1.68, 0.42, 2.36, body);                           // turret base
+  const tw = 0.76;
+  const turretProfile = [
+    T(0, 1.44,  0.86),
+    T(0, 1.82,  0.34),
+    T(0, 1.82, -1.46),
+    T(0, 1.44, -1.50),
+  ];
+  emitPrism(turretProfile.map(p => ({ x: p.x + rgt.x * tw, y: p.y, z: p.z + rgt.z * tw })),
+            rgt, 2 * tw, body);
+  box(0, 1.62, -1.66, 1.52, 0.40, 0.38, accent);                         // black bustle rack
+  // black cheek facets on the turret
+  for (const sg of [-1, 1]) {
+    const n = { x: rgt.x * sg, y: 0, z: rgt.z * sg };
+    const A = (lz, ly) => T(sg * (tw + 0.015), ly, lz);
+    pushQuad(A(0.72, 1.47), A(0.10, 1.47), A(0.10, 1.78), A(0.42, 1.78), n, accent);
+  }
+
+  // ---- gun: mantlet, barrel, fume extractor, dark muzzle
+  box(0, 1.58, 0.94, 0.52, 0.42, 0.36, body2);                           // mantlet
+  box(0, 1.60, 2.42, 0.15, 0.15, 3.05, COL.barrelW);                     // barrel
+  box(0, 1.60, 1.72, 0.25, 0.25, 0.60, body2);                           // fume extractor
+  box(0, 1.60, 3.94, 0.21, 0.21, 0.16, COL.black);                       // muzzle tip
+
+  // ---- roof detail: optics, RWS/MG, hatch, smoke launchers, antennas
+  box(0.44, 1.92, 0.18, 0.36, 0.24, 0.52, accent);                       // gunner optic
+  box(-0.36, 1.90, -0.10, 0.30, 0.18, 0.30, accent);                     // RWS base
+  box(-0.36, 2.02, 0.34, 0.07, 0.07, 0.85, accent);                      // MG barrel
+  box(-0.05, 1.86, -0.62, 0.52, 0.07, 0.52, body2);                      // commander hatch
+  for (const sg of [-1, 1]) {
+    for (let k = 0; k < 4; k++) {
+      box(sg * 0.74, 1.66, 0.30 + k * 0.17, 0.11, 0.11, 0.13, accent);   // smoke launchers
+    }
+    box(sg * 0.55, 2.18, -1.55, 0.035, 0.72, 0.035, accent);              // whip antennas
+  }
+}
+
 // ---------------------------------------------------------------- polyline → pieces
 function computeCorners(pts) {
   const n = pts.length, corners = [];
@@ -618,7 +740,7 @@ function computeCorners(pts) {
 function rebuild() {
   FACES = [];
   const pts = state.points;
-  const stats = { straights: 0, corners: [], emplacement: false, wireRuns: 0, gate: false, faces: 0 };
+  const stats = { straights: 0, corners: [], emplacement: false, wireRuns: 0, gate: false, tanks: 0, faces: 0 };
 
   // ground table — subdivided so near-plane clipping only drops cells behind the camera
   CAT = "g";
@@ -666,17 +788,37 @@ function rebuild() {
       stats.emplacement = true;
     }
 
+    // one consistent side of travel for wire + tanks (majority outer side of the arcs)
+    let votes = 0;
+    for (const c of corners) {
+      if (c.type !== "arc") continue;
+      const mid = mul2(add2(pts[c.i - 1], pts[c.i]), 0.5);
+      const away = sub2(mid, c.C);
+      votes += Math.sign(dot2(away, perpL(c.d1)));
+    }
+    const side = votes < 0 ? -1 : 1;
+
     // wire: one continuous helix along the sampled centreline (straights + curves)
     if (state.wire) {
-      let votes = 0;
-      for (const c of corners) {
-        if (c.type !== "arc") continue;
-        const mid = mul2(add2(pts[c.i - 1], pts[c.i]), 0.5);
-        const away = sub2(mid, c.C);
-        votes += Math.sign(dot2(away, perpL(c.d1)));
-      }
-      const side = votes < 0 ? -1 : 1;
       stats.wireRuns += buildWire(samplePath(pts, corners), side);
+    }
+
+    // tanks parked along the polyline, outside the wire
+    if (state.tanks && pts.length >= 2) {
+      const path = samplePath(pts, corners);
+      const pick = f => path[clamp(Math.round(path.length * f), 3, path.length - 4)];
+      const place = (f, extra, yawAdj, scheme) => {
+        const p = pick(f);
+        const i0 = clamp(Math.round(path.length * f), 3, path.length - 4);
+        const tan = norm2(sub2(path[Math.min(i0 + 1, path.length - 1)], path[Math.max(i0 - 1, 0)]));
+        const lat = mul2(perpL(tan), side);
+        const off = CFG.wSkirt + 3.4 + extra;
+        const pos = { x: p.x + lat.x * off, z: p.z + lat.z * off };
+        buildTank(pos, Math.atan2(tan.x, tan.z) + yawAdj, scheme);
+        stats.tanks++;
+      };
+      place(0.30, 0.0, 0.10, "arctic");
+      place(0.66, 1.6, -0.22, "field");
     }
 
     // trapezoidal blast gate caps the polyline end
@@ -713,6 +855,7 @@ function updateStats(s) {
   }
   if (s.emplacement) txt += ` · <span class="bag">emplacement @ start</span>`;
   if (s.gate) txt += ` · <span class="bag">trapezoidal blast gate</span>`;
+  if (s.tanks) txt += ` · ${s.tanks} MBT on station`;
   if (s.wireRuns) txt += ` · continuous wire (curves included)`;
   txt += ` · ${s.faces} faces`;
   el.innerHTML = txt;
@@ -989,7 +1132,7 @@ function fitView() {
   state.orbit.tx = (minx + maxx) / 2;
   state.orbit.tz = (minz + maxz) / 2;
   const span = Math.max(maxx - minx, maxz - minz, 6);
-  state.orbit.dist = span * 1.15 + 6;
+  state.orbit.dist = span * 1.34 + 9;   // margin for tanks parked outside the wire
 }
 
 const $ = id => document.getElementById(id);
@@ -1002,6 +1145,7 @@ $("btnEmplace").onclick= () => { state.emplacement = !state.emplacement; $("btnE
 $("btnBags").onclick   = () => { state.bags = !state.bags; $("btnBags").classList.toggle("on", state.bags); rebuildSchedule(); };
 $("btnWire").onclick   = () => { state.wire = !state.wire; $("btnWire").classList.toggle("on", state.wire); rebuildSchedule(); };
 $("btnGate").onclick   = () => { state.gate = !state.gate; $("btnGate").classList.toggle("on", state.gate); rebuildSchedule(); };
+$("btnTanks").onclick  = () => { state.tanks = !state.tanks; $("btnTanks").classList.toggle("on", state.tanks); rebuildSchedule(); };
 $("btnView").onclick   = () => { fitView(); schedule(); };
 
 // ---------------------------------------------------------------- boot
