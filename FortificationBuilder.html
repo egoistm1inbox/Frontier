@@ -1,0 +1,902 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FORTIFICATION · Polyline Kit</title>
+<style>
+  :root{
+    --bg:#0d0e11; --panel:#15171b; --stroke:#262a31; --text:#e8eaee; --dim:#8a9099;
+    --blue:#1f5eff; --blue-soft:#4d80ff; --tan:#c2b291;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{background:var(--bg);color:var(--text);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--stroke);flex:none;flex-wrap:wrap}
+  .logo{font-weight:800;letter-spacing:.14em;font-size:12px;color:#fff;background:var(--blue);padding:5px 10px;border-radius:999px}
+  .sep{width:1px;height:20px;background:var(--stroke);margin:0 2px}
+  button{font:inherit;color:var(--text);background:#1d2026;border:1px solid var(--stroke);padding:6px 11px;border-radius:999px;cursor:pointer;transition:background .15s,transform .1s}
+  button:hover{background:#252931}
+  button:active{transform:scale(.96)}
+  button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  button.ghost{background:transparent}
+  .hint{color:var(--dim);font-size:11.5px;margin-left:auto;text-align:right;max-width:46%}
+  #stage{position:relative;flex:1;min-height:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #legend{position:absolute;left:12px;bottom:10px;background:rgba(13,14,17,.82);border:1px solid var(--stroke);border-radius:10px;padding:8px 11px;font-size:11px;color:var(--dim);line-height:1.7;pointer-events:none;backdrop-filter:blur(4px)}
+  #legend b{color:var(--text);font-weight:600}
+  footer{flex:none;display:flex;gap:14px;align-items:center;padding:6px 12px;background:var(--panel);border-top:1px solid var(--stroke);font-size:11.5px;color:var(--dim)}
+  #stats{color:var(--text)}
+  #stats .corner{color:var(--blue-soft)}
+  #stats .bag{color:var(--tan)}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">FORT</span>
+  <button id="btnDraw" class="on">✏ Draw</button>
+  <button id="btnMove">✋ Move / Orbit</button>
+  <span class="sep"></span>
+  <button id="btnPreset">⟲ Reference layout</button>
+  <button id="btnUndo">Undo</button>
+  <button id="btnClear" class="ghost">Clear</button>
+  <span class="sep"></span>
+  <button id="btnEmplace" class="on">◉ Emplacement</button>
+  <button id="btnBags" class="on">⬡ Sandbags</button>
+  <button id="btnWire" class="on">⌁ Wire</button>
+  <button id="btnView">⌖ Fit view</button>
+  <span class="hint">click ground = add point · drag dot = move · click ◇ = insert · shift+click dot = delete · right-drag = orbit · wheel = zoom</span>
+</header>
+
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="legend">
+    <b>Kit pieces</b> — straight trench (plank floor · panelled battered walls · braces)<br>
+    <b>Corners</b> — tangent-matched arc mesh, sandbagged outer parapet, seam posts<br>
+    <b>Emplacement</b> — circular sandbag revetment + gun at polyline start
+  </div>
+</div>
+
+<footer>
+  <span id="stats">—</span>
+</footer>
+
+<script>
+"use strict";
+/* ==========================================================================================
+   FORTIFICATION BUILDER — modular trench kit swept along any polyline.
+   Corner meshes are fillet arcs: tangent to both straights, so seams always match,
+   for ANY turn angle. Outer parapet = away from the fillet centre (always correct side).
+   ========================================================================================== */
+
+const cv  = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const stage = document.getElementById("stage");
+
+// ---------------------------------------------------------------- configuration
+const W          = 2.0;    // corridor width (centreline to wall inside face = W/2)
+const HW         = W / 2;
+const WALL_H     = 1.15;   // wall height
+const BATTER     = 0.50;   // wall top leans outward by this much
+const LIP        = 0.52;   // parapet lip width
+const FLOOR_Y    = 0.10;   // plank floor above table
+const PLANK_W    = 0.30;
+const PANEL_LEN  = 1.15;
+const R0         = 1.9;    // default fillet (corner arc) radius
+const MIN_TURN   = 12 * Math.PI / 180;
+const BAG_L = 0.42, BAG_H = 0.17, BAG_W = 0.27;
+const RING_R     = 2.75;   // emplacement ring radius
+
+// ---------------------------------------------------------------- state
+const state = {
+  points: [],              // [{x,z}] world, y = 0 plane
+  mode: "draw",            // draw | select
+  emplacement: true,
+  bags: true,
+  wire: true,
+  hover: -1,               // hovered vertex index
+  drag: -2,                // -2 none, -1 orbit, >=0 vertex index
+  orbit: { yaw: 0.62, pitch: 0.90, dist: 30, tx: 0, tz: 0 },
+  down: null,
+  needsRender: true,
+};
+
+// ---------------------------------------------------------------- tiny math
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const dot2  = (a, b) => a.x * b.x + a.z * b.z;
+const len2  = a => Math.hypot(a.x, a.z);
+const norm2 = a => { const l = len2(a) || 1; return { x: a.x / l, z: a.z / l }; };
+const sub2  = (a, b) => ({ x: a.x - b.x, z: a.z - b.z });
+const add2  = (a, b) => ({ x: a.x + b.x, z: a.z + b.z });
+const mul2  = (a, s) => ({ x: a.x * s, z: a.z * s });
+const cross2= (a, b) => a.x * b.z - a.z * b.x;
+const perpL = a => ({ x: -a.z, z: a.x });          // 90° CCW (left of travel)
+
+// line intersection: P1 + t·d1  ×  P2 + s·d2
+function isect(p1, d1, p2, d2) {
+  const den = cross2(d1, d2);
+  if (Math.abs(den) < 1e-6) return null;
+  const t = cross2(sub2(p2, p1), d2) / den;
+  return add2(p1, mul2(d1, t));
+}
+
+// ---------------------------------------------------------------- face store
+let FACES = [];   // {p:[4×{x,y,z}], n:{x,y,z}, c:[r,g,b], k:piece kind}
+let CAT = "g";    // current piece kind while building (g/s/c/e/w)
+const CATCOL = { g: [238,238,235], s: [64,130,255], c: [36,196,88], e: [255,138,38], w: [220,60,60] };
+
+function pushQuad(a, b, c, d, n, col) { FACES.push({ p: [a, b, c, d], n, c: col, k: CAT }); }
+
+function shade(c, n) {
+  const L = { x: -0.42, y: 0.85, z: -0.31 };
+  const ll = Math.hypot(L.x, L.y, L.z);
+  const nd = (n.x * L.x + n.y * L.y + n.z * L.z) / ll;
+  const k = 0.46 + 0.54 * Math.max(0, nd);
+  return [c[0] * k, c[1] * k, c[2] * k];
+}
+
+// axis-aligned-ish box, yaw about Y then optional pitch about local X (applied first)
+function emitBox(cx, cy, cz, sx, sy, sz, col, yaw = 0, pitch = 0) {
+  const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const cyw = Math.cos(yaw), syw = Math.sin(yaw);
+  const rot = (x, y, z) => {
+    let y2 = y * cp - z * sp, z2 = y * sp + z * cp;   // rot X (pitch)
+    const x3 = x * cyw + z2 * syw, z3 = -x * syw + z2 * cyw; // rot Y (yaw)
+    return { x: x3 + cx, y: y2 + cy, z: z3 + cz };
+  };
+  const v = [];
+  for (const yy of [-hy, hy]) for (const zz of [-hz, hz]) for (const xx of [-hx, hx])
+    v.push(rot(xx, yy, zz));
+  // index: (yi<<2)|(zi<<1)|xi
+  const Q = (i0, i1, i2, i3, n) => pushQuad(v[i0], v[i1], v[i2], v[i3],
+    rotN(n.x, n.y, n.z, cyw, syw, cp, sp), col);
+  const rotN = (x, y, z, cY, sY, cP, sP) => {
+    let y2 = y * cP - z * sP, z2 = y * sP + z * cP;
+    return { x: x * cY + z2 * sY, y: y2, z: -x * sY + z2 * cY };
+  };
+  Q(0, 1, 3, 2, { x: 0, y: 0, z: -1 });
+  Q(4, 6, 7, 5, { x: 0, y: 0, z: 1 });
+  Q(0, 4, 5, 1, { x: 0, y: -1, z: 0 });
+  Q(2, 3, 7, 6, { x: 0, y: 1, z: 0 });
+  Q(0, 2, 6, 4, { x: -1, y: 0, z: 0 });
+  Q(1, 5, 7, 3, { x: 1, y: 0, z: 0 });
+}
+
+function emitDisc(cx, cy, cz, r0, r1, a0, a1, segs, n, col) {
+  for (let i = 0; i < segs; i++) {
+    const t0 = a0 + (a1 - a0) * i / segs, t1 = a0 + (a1 - a0) * (i + 1) / segs;
+    const c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
+    pushQuad(
+      { x: cx + c0 * r0, y: cy, z: cz + s0 * r0 },
+      { x: cx + c0 * r1, y: cy, z: cz + s0 * r1 },
+      { x: cx + c1 * r1, y: cy, z: cz + s1 * r1 },
+      { x: cx + c1 * r0, y: cy, z: cz + s1 * r0 }, n, col);
+  }
+}
+
+// sandbag: slightly tapered box + lighter top
+function emitBag(x, y, z, yaw, col) {
+  emitBox(x, y + BAG_H / 2, z, BAG_L, BAG_H, BAG_W, col, yaw);
+}
+
+// ---------------------------------------------------------------- palettes (from reference photo)
+const COL = {
+  wallOut : [166, 172, 179],
+  wallIn  : [138, 143, 150],
+  wallAlt : [156, 162, 169],
+  seam    : [118, 123, 130],
+  brace   : [128, 133, 140],
+  lip     : [172, 178, 185],
+  post    : [110, 115, 122],
+  plankA  : [158, 148, 136],
+  plankB  : [144, 135, 124],
+  slab    : [104, 100, 94],
+  bagA    : [196, 180, 148],
+  bagB    : [182, 166, 134],
+  bagC    : [170, 155, 126],
+  stoneA  : [152, 157, 160],
+  stoneB  : [140, 145, 149],
+  iron    : [78, 82, 90],
+  ironD   : [60, 63, 70],
+  wood    : [122, 111, 96],
+  wire    : [104, 100, 94],
+  ground  : [233, 231, 225],
+  cap     : [96, 100, 107],
+};
+
+// ---------------------------------------------------------------- geometry builders
+// Straight trench from A to B (already seam-trimmed by caller).
+function buildStraight(A, B, opt) {
+  CAT = "s";
+  const d = norm2(sub2(B, A));
+  const len = len2(sub2(B, A));
+  if (len < 0.12) return null;
+  const L = perpL(d);                       // left of travel
+  const yaw = Math.atan2(d.x, d.z);
+  const at = (t, side, y) => ({ x: A.x + d.x * t + L.x * side * y, y: 0, z: A.z + d.z * t + L.z * side * y });
+  const info = { len };
+
+  // --- floor: base slab + planks across the corridor
+  const p0 = at(0, 0, 0), p1 = at(len, 0, 0);
+  pushQuad(
+    { x: p0.x - L.x * HW, y: FLOOR_Y - 0.03, z: p0.z - L.z * HW },
+    { x: p0.x + L.x * HW, y: FLOOR_Y - 0.03, z: p0.z + L.z * HW },
+    { x: p1.x + L.x * HW, y: FLOOR_Y - 0.03, z: p1.z + L.z * HW },
+    { x: p1.x - L.x * HW, y: FLOOR_Y - 0.03, z: p1.z - L.z * HW },
+    { x: 0, y: 1, z: 0 }, COL.slab);
+  let t = 0.04, i = 0;
+  while (t + PLANK_W * 0.82 < len) {
+    const w0 = Math.min(PLANK_W, len - t - 0.03);
+    const a = at(t, -HW + 0.02, FLOOR_Y), b = at(t, HW - 0.02, FLOOR_Y);
+    const c = at(t + w0, HW - 0.02, FLOOR_Y), e = at(t + w0, -HW + 0.02, FLOOR_Y);
+    pushQuad(a, b, c, e, { x: 0, y: 1, z: 0 }, i % 2 ? COL.plankA : COL.plankB);
+    t += w0 + 0.035; i++;
+  }
+
+  // --- walls (both sides): slanted panels + inner faces + lip + braces
+  const nPan = Math.max(1, Math.round(len / PANEL_LEN));
+  for (const side of [-1, 1]) {
+    const outv = mul2(L, side);
+    for (let k = 0; k < nPan; k++) {
+      const t0 = len * k / nPan + 0.01, t1 = len * (k + 1) / nPan - 0.01;
+      const b0 = at(t0, side * HW, 0), b1 = at(t1, side * HW, 0);
+      const u0 = at(t0, side * (HW + BATTER), WALL_H), u1 = at(t1, side * (HW + BATTER), WALL_H);
+      // outward normal of slanted panel
+      let n = { x: outv.x * WALL_H + d.x * 0, y: -BATTER, z: outv.z * WALL_H };
+      const nl = Math.hypot(n.x, n.y, n.z) || 1; n = { x: n.x / nl, y: n.y / nl, z: n.z / nl };
+      if (dot2(n, outv) < 0) n = { x: -n.x, y: -n.y, z: -n.z };
+      const col = k % 2 ? COL.wallOut : COL.wallAlt;
+      pushQuad(b0, b1, u1, u0, n, col);
+      // inner face (panel thickness), darker, normal into corridor
+      const inn = { x: -n.x, y: -n.y, z: -n.z }, off = 0.022;
+      pushQuad(
+        { x: b0.x - n.x * off, y: b0.y - n.y * off, z: b0.z - n.z * off },
+        { x: b1.x - n.x * off, y: b1.y - n.y * off, z: b1.z - n.z * off },
+        { x: u1.x - n.x * off, y: u1.y - n.y * off, z: u1.z - n.z * off },
+        { x: u0.x - n.x * off, y: u0.y - n.y * off, z: u0.z - n.z * off }, inn, COL.wallIn);
+      // vertical brace every other panel, inside the corridor
+      if (k % 2 === 0) {
+        const tm = (t0 + t1) / 2;
+        const bc = at(tm, side * (HW - 0.05), WALL_H * 0.48);
+        emitBox(bc.x, bc.y, bc.z, 0.16, WALL_H * 0.94, 0.13, COL.brace, yaw);
+      }
+      // top lip (parapet rim)
+      const l0 = at(t0, side * (HW + BATTER), WALL_H + 0.001);
+      const l1 = at(t1, side * (HW + BATTER), WALL_H + 0.001);
+      const o0 = at(t0, side * (HW + BATTER + LIP), WALL_H + 0.001);
+      const o1 = at(t1, side * (HW + BATTER + LIP), WALL_H + 0.001);
+      pushQuad(l0, l1, o1, o0, { x: 0, y: 1, z: 0 }, COL.lip);
+      // lip outer drop
+      pushQuad(o0, o1,
+        { x: o1.x, y: WALL_H - 0.07, z: o1.z }, { x: o0.x, y: WALL_H - 0.07, z: o0.z },
+        mul2Raw(outv, 1), COL.seam);
+    }
+  }
+  return info;
+}
+function mul2Raw(v, s) { return { x: v.x * s, y: 0, z: v.z * s }; }
+
+// Corner arc (fillet): tangent at E (end of incoming) and S (start of outgoing), centre C.
+function buildCorner(cor, opt) {
+  CAT = "c";
+  const { E, S, C, R, alpha, sign } = cor;
+  const Ri = R - HW, Ro = R + HW;          // corridor radii about C
+  const aE = Math.atan2(E.z - C.z, E.x - C.x);
+  const K  = clamp(Math.ceil(alpha / (9 * Math.PI / 180)), 3, 30);
+  const bags = opt.bags;
+
+  // radial basis helpers
+  const P = (r, a, y) => ({ x: C.x + Math.cos(a) * r, y, z: C.z + Math.sin(a) * r });
+  const angAt = k => aE + sign * alpha * k / K;
+
+  // --- floor: radial planks (wedge strips)
+  for (let k = 0; k < K; k++) {
+    const a0 = angAt(k) + 0.008, a1 = angAt(k + 1) - 0.008;
+    pushQuad(P(Ri + 0.03, a0, FLOOR_Y), P(Ro - 0.03, a0, FLOOR_Y),
+             P(Ro - 0.03, a1, FLOOR_Y), P(Ri + 0.03, a1, FLOOR_Y),
+             { x: 0, y: 1, z: 0 }, k % 2 ? COL.plankA : COL.plankB);
+  }
+  // base slab under floor
+  pushQuad(P(Ri, aE, FLOOR_Y - 0.03), P(Ro, aE, FLOOR_Y - 0.03),
+           P(Ro, aE + sign * alpha, FLOOR_Y - 0.03), P(Ri, aE + sign * alpha, FLOOR_Y - 0.03),
+           { x: 0, y: 1, z: 0 }, COL.slab);
+
+  // --- walls on both radii
+  const wallArc = (radius, dirOut, colA, colB, withBags) => {
+    for (let k = 0; k < K; k++) {
+      const a0 = angAt(k) + 0.01, a1 = angAt(k + 1) - 0.01;
+      const radB = radius, radU = radius + dirOut * BATTER;
+      const b0 = P(radB, a0, 0), b1 = P(radB, a1, 0);
+      const u0 = P(radU, a0, WALL_H), u1 = P(radU, a1, WALL_H);
+      // outward = away from C for outer wall, toward C for inner wall (dirOut handles it)
+      const am = (a0 + a1) / 2;
+      let n = { x: Math.cos(am) * dirOut, y: -BATTER * dirOut * 0, z: Math.sin(am) * dirOut };
+      n = { x: n.x, y: 0.0, z: n.z };
+      // proper slant normal: horizontal radial dirOut, y comp from batter
+      n = { x: Math.cos(am) * dirOut * WALL_H, y: Math.abs(BATTER), z: Math.sin(am) * dirOut * WALL_H };
+      const nl = Math.hypot(n.x, n.y, n.z) || 1; n = { x: n.x / nl, y: n.y / nl, z: n.z / nl };
+      pushQuad(b0, b1, u1, u0, n, k % 2 ? colA : colB);
+      // inner face
+      const off = 0.022, inn = { x: -n.x, y: -n.y, z: -n.z };
+      pushQuad(
+        { x: b0.x - n.x * off, y: b0.y - n.y * off, z: b0.z - n.z * off },
+        { x: b1.x - n.x * off, y: b1.y - n.y * off, z: b1.z - n.z * off },
+        { x: u1.x - n.x * off, y: u1.y - n.y * off, z: u1.z - n.z * off },
+        { x: u0.x - n.x * off, y: u0.y - n.y * off, z: u0.z - n.z * off }, inn, COL.wallIn);
+      // lip
+      const l0 = P(radU, a0, WALL_H + 0.001), l1 = P(radU, a1, WALL_H + 0.001);
+      const o0 = P(radU + dirOut * LIP, a0, WALL_H + 0.001), o1 = P(radU + dirOut * LIP, a1, WALL_H + 0.001);
+      pushQuad(l0, l1, o1, o0, { x: 0, y: 1, z: 0 }, COL.lip);
+    }
+    // sandbag rows on the lip (outer walls only)
+    if (withBags && bags) {
+      const arcLen = radius * alpha;
+      const nBag = Math.max(2, Math.floor(arcLen / (BAG_L + 0.045)));
+      const baseR = radius + dirOut * (BATTER + LIP * 0.5);
+      for (let row = 0; row < 3; row++) {
+        const rr = baseR + dirOut * row * 0.045 - dirOut * row * 0.16 * 0;
+        const yb = WALL_H + 0.01 + row * (BAG_H - 0.02);
+        const shift = (row % 2) * 0.5;
+        for (let b = 0; b < nBag; b++) {
+          const f = (b + shift) / nBag;
+          if (f > 1.0) continue;
+          const a = aE + sign * alpha * f;
+          const rp = baseR - dirOut * 0 - row * 0.10;
+          const pos = P(rp, a, 0);
+          const tang = { x: -Math.sin(a), z: Math.cos(a) };
+          emitBag(pos.x, yb, pos.z, Math.atan2(tang.x, tang.z),
+            [COL.bagA, COL.bagB, COL.bagC][(b + row) % 3]);
+        }
+      }
+    }
+  };
+  wallArc(Ro, +1, COL.wallOut, COL.wallAlt, true);          // outer (away from centre)
+  wallArc(Ri, -1, COL.wallOut, COL.wallAlt, false);         // inner (toward centre)
+
+  // --- seam posts at tangent points E and S (where corner mesh meets straights)
+  for (const pt of [E, S]) {
+    const dAt = norm2(sub2(pt, C));                         // radial = wall normal there
+    const tAt = perpL(dAt);                                 // tangent
+    for (const s of [-1, 1]) {
+      const wp = { x: pt.x + dAt.x * s * (HW + 0.02), z: pt.z + dAt.z * s * (HW + 0.02) };
+      emitBox(wp.x, (WALL_H + 0.12) / 2, wp.z, 0.17, WALL_H + 0.12, 0.17, COL.post,
+        Math.atan2(tAt.x, tAt.z));
+    }
+  }
+}
+
+// Circular sandbag emplacement at point P0, gap facing dirGap (toward the trench).
+function buildEmplacement(P0, dirGap) {
+  CAT = "e";
+  const back = mul2(dirGap, -1);
+  const cx = P0.x + back.x * RING_R * 0.62, cz = P0.z + back.z * RING_R * 0.62;
+  const gapA = Math.atan2(dirGap.z, dirGap.x);
+  const halfGap = Math.asin(clamp((HW + 0.35) / RING_R, 0, 0.95));
+
+  // floor disc (flagstones)
+  const a0 = gapA + halfGap, a1 = gapA + Math.PI * 2 - halfGap;
+  const segs = 22;
+  for (let i = 0; i < segs; i++) {
+    const t0 = a0 + (a1 - a0) * i / segs, t1 = a0 + (a1 - a0) * (i + 1) / segs;
+    emitDisc(cx, FLOOR_Y, cz, 0.15, RING_R - 0.55, t0, t1, 1, { x: 0, y: 1, z: 0 },
+      i % 2 ? COL.stoneA : COL.stoneB);
+  }
+
+  // sandbag revetment: 3 staggered rows around the ring (minus the gap)
+  const ringLen = (Math.PI * 2 - halfGap * 2) * RING_R;
+  const nBag = Math.max(8, Math.floor(ringLen / (BAG_L + 0.05)));
+  for (let row = 0; row < 3; row++) {
+    const rr = RING_R - row * 0.17;
+    const yb = FLOOR_Y - 0.04 + row * (BAG_H - 0.025);
+    const shift = (row % 2) * 0.5;
+    for (let b = 0; b <= nBag; b++) {
+      const f = (b + shift) / (nBag + 1);
+      if (f > 1) continue;
+      const a = a0 + (a1 - a0) * f;
+      const px = cx + Math.cos(a) * rr, pz = cz + Math.sin(a) * rr;
+      const tang = { x: -Math.sin(a), z: Math.cos(a) };
+      emitBag(px, yb, pz, Math.atan2(tang.x, tang.z),
+        [COL.bagA, COL.bagB, COL.bagC][(b + row * 2) % 3]);
+    }
+  }
+
+  // --- gun: carriage, shield, barrel, wheels — aimed out over the ring (away from gap)
+  const gYaw = Math.atan2(back.x, back.z);
+  const gy = Math.cos(gYaw), sy = Math.sin(gYaw);           // forward = (sin,cos)
+  const fx = Math.sin(gYaw), fz = Math.cos(gYaw);
+  const rx = Math.cos(gYaw), rz = -Math.sin(gYaw);          // right = forward rotated -90
+  const gcx = cx + fx * 0.15, gcz = cz + fz * 0.15;
+  emitBox(gcx, 0.42, gcz, 1.15, 0.44, 0.85, COL.iron, gYaw);            // carriage
+  emitBox(gcx + fx * 0.42, 0.66, gcz + fz * 0.42, 1.05, 0.55, 0.10, COL.ironD, gYaw); // shield
+  // barrel: long box pitched up ~22°, from breech to muzzle
+  const pitch = -0.38;
+  const bcx = gcx + fx * 0.55, bcz = gcz + fz * 0.55;
+  emitBox(bcx, 0.95, bcz, 0.15, 0.15, 2.1, COL.ironD, gYaw, pitch);
+  // wheels
+  for (const s of [-1, 1]) {
+    const wcx = gcx + rx * s * 0.62, wcz = gcz + rz * s * 0.62;
+    emitDisc(wcx, 0.44, wcz, 0.0, 0.44, 0, Math.PI * 2, 12,
+      { x: rx * s, y: 0, z: rz * s }, COL.wood);
+    emitBox(wcx, 0.44, wcz, 0.10, 0.10, 0.16, COL.iron, gYaw + Math.PI / 2);
+  }
+}
+
+// Barbed-wire helix run along A→B at lateral offset side.
+function buildWire(A, B, side) {
+  CAT = "w";
+  const d = norm2(sub2(B, A)), len = len2(sub2(B, A));
+  if (len < 2.0) return 0;
+  const L = mul2(perpL(d), side);
+  const off = HW + BATTER + LIP + 0.55;
+  const pitch = 0.62, r = 0.27;
+  const steps = Math.max(8, Math.round(len / 0.11));
+  let prev = null, turns = 0;
+  for (let i = 0; i <= steps; i++) {
+    const t = len * i / steps;
+    const th = (t / pitch) * Math.PI * 2;
+    const cxp = A.x + d.x * t + L.x * off, czp = A.z + d.z * t + L.z * off;
+    const p = { x: cxp, y: 0.30 + Math.sin(th) * r, z: czp + 0, };
+    p.x += L.x * Math.cos(th) * r; p.z += L.z * Math.cos(th) * r;
+    if (prev) {
+      const seg = { x: p.x - prev.x, y: p.y - prev.y, z: p.z - prev.z };
+      const sl = Math.hypot(seg.x, seg.y, seg.z) || 1;
+      let n = { x: seg.z, y: 0, z: -seg.x };
+      const nl = Math.hypot(n.x, n.z) || 1; n = { x: n.x / nl, y: 0, z: n.z / nl };
+      const h = 0.024;
+      const up = { x: 0, y: h, z: 0 };
+      pushQuad(
+        { x: prev.x - up.x, y: prev.y - up.y, z: prev.z - up.z },
+        { x: prev.x + up.x, y: prev.y + up.y, z: prev.z + up.z },
+        { x: p.x + up.x, y: p.y + up.y, z: p.z + up.z },
+        { x: p.x - up.x, y: p.y - up.y, z: p.z - up.z }, n, COL.wire);
+    } else if (i > 0) turns++;
+    prev = p;
+  }
+  return 1;
+}
+
+// ---------------------------------------------------------------- polyline → pieces
+function computeCorners(pts) {
+  const n = pts.length, corners = [];
+  if (n < 3) return corners;
+  const dirs = [], lens = [];
+  for (let i = 0; i < n - 1; i++) {
+    const d = sub2(pts[i + 1], pts[i]);
+    lens.push(len2(d)); dirs.push(norm2(d));
+  }
+  for (let i = 1; i < n - 1; i++) {
+    const d1 = dirs[i - 1], d2 = dirs[i];
+    const cosA = clamp(dot2(d1, d2), -1, 1);
+    const alpha = Math.acos(cosA);
+    const V = pts[i];
+    if (alpha < MIN_TURN || lens[i - 1] < 0.4 || lens[i] < 0.4) {
+      corners.push({ i, type: "splice", alpha, sign: 0 });
+      continue;
+    }
+    let R = R0;
+    let T = R * Math.tan(alpha / 2);
+    const maxT = 0.44 * Math.min(lens[i - 1], lens[i]);
+    if (T > maxT) { T = maxT; R = T / Math.tan(alpha / 2); }
+    if (R < 0.35) { corners.push({ i, type: "splice", alpha, sign: 0 }); continue; }
+    const E = add2(V, mul2(d1, -T));
+    const S = add2(V, mul2(d2, T));
+    const perp1 = perpL(d1), perp2 = perpL(d2);
+    const C = isect(E, perp1, S, perp2);
+    if (!C || Math.abs(Math.hypot(C.x - E.x, C.z - E.z) - R) > R * 0.35) {
+      corners.push({ i, type: "splice", alpha, sign: 0 }); continue;
+    }
+    const sign = cross2(d1, d2) > 0 ? 1 : -1;
+    corners.push({ i, type: "arc", alpha, sign, R, T, E, S, C, d1, d2, V });
+  }
+  return corners;
+}
+
+function rebuild() {
+  FACES = [];
+  const pts = state.points;
+  const stats = { straights: 0, corners: [], emplacement: false, wireRuns: 0, faces: 0 };
+
+  // ground table — subdivided so near-plane clipping only drops cells behind the camera
+  CAT = "g";
+  const CELL = 8, EXT = 64;
+  for (let gx = -EXT; gx < EXT; gx += CELL) {
+    for (let gz = -EXT; gz < EXT; gz += CELL) {
+      pushQuad({ x: gx, y: 0, z: gz }, { x: gx + CELL, y: 0, z: gz },
+               { x: gx + CELL, y: 0, z: gz + CELL }, { x: gx, y: 0, z: gz + CELL },
+               { x: 0, y: 1, z: 0 }, COL.ground);
+    }
+  }
+
+  if (pts.length >= 2) {
+    const corners = computeCorners(pts);
+    const cAt = i => corners.find(c => c.i === i);   // corner at vertex i
+
+    // straights (trimmed at corner tangents)
+    for (let i = 0; i < pts.length - 1; i++) {
+      const cPrev = cAt(i), cNext = cAt(i + 1);
+      const A = (cPrev && cPrev.type === "arc") ? cPrev.S : pts[i];
+      const B = (cNext && cNext.type === "arc") ? cNext.E : pts[i + 1];
+      if (len2(sub2(B, A)) < 0.14) continue;
+      buildStraight(A, B, state);
+      stats.straights++;
+      // end cap on free ends (no emplacement there)
+      const capEnd = !cNext && !(state.emplacement && i + 1 === pts.length - 1);
+      const capStart = !cPrev && !(state.emplacement && i === 0);
+      const d = norm2(sub2(B, A)), L = perpL(d);
+      CAT = "s";
+      if (capEnd) addEndCap(B, d, L, false);
+      if (capStart) addEndCap(A, mul2(d, -1), mul2(L, -1), false);
+    }
+
+    // corners
+    for (const c of corners) {
+      if (c.type === "arc") { buildCorner(c, state); }
+      stats.corners.push(c);
+    }
+
+    // emplacement at start
+    if (state.emplacement) {
+      const dir = norm2(sub2(pts[1], pts[0]));
+      buildEmplacement(pts[0], dir);
+      stats.emplacement = true;
+    }
+
+    // wire: majority outer side from arc corners → one consistent side of travel
+    if (state.wire) {
+      let votes = 0;
+      for (const c of corners) {
+        if (c.type !== "arc") continue;
+        // outer side of the incoming straight: away from centre C
+        const mid = mul2(add2(pts[c.i - 1], pts[c.i]), 0.5);
+        const away = sub2(mid, c.C);
+        const side = Math.sign(dot2(away, perpL(c.d1)));
+        votes += side;
+      }
+      const side = votes < 0 ? -1 : 1;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const cPrev = cAt(i), cNext = cAt(i + 1);
+        const A = (cPrev && cPrev.type === "arc") ? cPrev.S : pts[i];
+        const B = (cNext && cNext.type === "arc") ? cNext.E : pts[i + 1];
+        stats.wireRuns += buildWire(A, B, side);
+      }
+    }
+  }
+
+  stats.faces = FACES.length;
+  updateStats(stats);
+  state.needsRender = true;
+}
+
+function addEndCap(P, d, L) {
+  const q = (s, y) => ({ x: P.x + L.x * s, y, z: P.z + L.z * s });
+  const a = q(-HW - BATTER - LIP, 0), b = q(HW + BATTER + LIP, 0);
+  const c = q(HW + BATTER + LIP, WALL_H), e = q(-HW - BATTER - LIP, WALL_H);
+  pushQuad(a, b, c, e, { x: d.x, y: 0, z: d.z }, COL.cap);
+}
+
+function updateStats(s) {
+  const el = document.getElementById("stats");
+  if (state.points.length < 2) { el.textContent = "click the ground to lay a polyline — the kit follows it"; return; }
+  let txt = `<b>${s.straights}</b> straights`;
+  if (s.corners.length) {
+    const named = s.corners.map(c => {
+      if (c.type !== "arc") return `<span class="corner">splice ${Math.round(c.alpha * 180 / Math.PI)}°</span>`;
+      const side = c.sign > 0 ? "L" : "R";
+      return `<span class="corner">${side}-arc ${Math.round(c.alpha * 180 / Math.PI)}°</span>`;
+    });
+    txt += ` · corners: ${named.join(", ")}`;
+  }
+  if (s.emplacement) txt += ` · <span class="bag">emplacement @ start</span>`;
+  if (s.wireRuns) txt += ` · ${s.wireRuns} wire run${s.wireRuns > 1 ? "s" : ""}`;
+  txt += ` · ${s.faces} faces`;
+  el.innerHTML = txt;
+}
+
+// ---------------------------------------------------------------- camera / render
+function camera() {
+  const o = state.orbit;
+  const eye = {
+    x: o.tx + o.dist * Math.cos(o.pitch) * Math.sin(o.yaw),
+    y: o.dist * Math.sin(o.pitch),
+    z: o.tz + o.dist * Math.cos(o.pitch) * Math.cos(o.yaw),
+  };
+  const target = { x: o.tx, y: 0.4, z: o.tz };
+  const fwd = norm3(sub3(target, eye));
+  const right = norm3(cross3(fwd, { x: 0, y: 1, z: 0 }));
+  const up = cross3(right, fwd);
+  return { eye, fwd, right, up };
+}
+const sub3 = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+const dot3 = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+const cross3 = (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+const norm3 = a => { const l = Math.hypot(a.x, a.y, a.z) || 1; return { x: a.x / l, y: a.y / l, z: a.z / l }; };
+
+let DPR = 1, VW = 0, VH = 0;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const r = stage.getBoundingClientRect();
+  VW = Math.max(1, Math.round(r.width)); VH = Math.max(1, Math.round(r.height));
+  cv.width = VW * DPR; cv.height = VH * DPR;
+  state.needsRender = true;
+}
+window.addEventListener("resize", resize);
+
+function project(p, cam, f, cx, cy) {
+  const rel = sub3(p, cam.eye);
+  const vz = dot3(rel, cam.fwd);
+  if (vz < 0.08) return null;
+  return { x: cx + f * dot3(rel, cam.right) / vz, y: cy - f * dot3(rel, cam.up) / vz, z: vz };
+}
+
+function render() {
+  const cam = camera();
+  const f = (VH * DPR / 2) / Math.tan((36 * Math.PI / 180) / 2);
+  const cx = VW * DPR / 2, cy = VH * DPR / 2;
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#0d0e11";
+  ctx.fillRect(0, 0, cv.width, cv.height);
+
+  // depth-sort faces
+  const list = [];
+  for (const fc of FACES) {
+    const c = { x: (fc.p[0].x + fc.p[1].x + fc.p[2].x + fc.p[3].x) / 4,
+                y: (fc.p[0].y + fc.p[1].y + fc.p[2].y + fc.p[3].y) / 4,
+                z: (fc.p[0].z + fc.p[1].z + fc.p[2].z + fc.p[3].z) / 4 };
+    const toEye = sub3(cam.eye, c);
+    if (dot3(fc.n, toEye) <= 0.001) continue;             // single-sided cull
+    const vz = dot3(sub3(c, cam.eye), cam.fwd);
+    if (vz < 0.05) continue;
+    list.push({ fc, vz });
+  }
+  list.sort((a, b) => b.vz - a.vz);
+
+  ctx.lineJoin = "round";
+  ctx.lineWidth = Math.max(1, DPR * 0.9);
+  for (const { fc } of list) {
+    const p0 = project(fc.p[0], cam, f, cx, cy);
+    if (!p0) continue;
+    const pts = [p0];
+    for (let i = 1; i < 4; i++) {
+      const q = project(fc.p[i], cam, f, cx, cy);
+      if (!q) { pts.length = 0; break; }
+      pts.push(q);
+    }
+    if (pts.length < 4) continue;
+    const base = state.debugColors ? (CATCOL[fc.k] || fc.c) : fc.c;
+    const sh = state.debugColors ? base : shade(base, fc.n);
+    ctx.fillStyle = `rgb(${sh[0] | 0},${sh[1] | 0},${sh[2] | 0})`;
+    ctx.strokeStyle = state.debugColors ? "rgba(0,0,0,0)" : "rgba(18,18,22,0.20)";
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // vignette
+  if (!state.debugColors) {
+    const vg = ctx.createRadialGradient(cx, cy, VH * 0.35, cx, cy, Math.max(VW, VH) * 0.85);
+    vg.addColorStop(0, "rgba(0,0,0,0)");
+    vg.addColorStop(1, "rgba(10,10,14,0.34)");
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, cv.width, cv.height);
+  }
+
+  drawHandles(cam, f, cx, cy);
+  state.needsRender = false;
+}
+
+function drawHandles(cam, f, cx, cy) {
+  if (state.points.length === 0) return;
+  const scr = state.points.map(p => project({ x: p.x, y: 0.15, z: p.z }, cam, f, cx, cy));
+  // segment midpoints (insert handles)
+  ctx.lineWidth = DPR;
+  for (let i = 0; i < state.points.length - 1; i++) {
+    const a = scr[i], b = scr[i + 1];
+    if (!a || !b) continue;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.strokeStyle = "rgba(20,20,24,0.8)";
+    ctx.beginPath();
+    ctx.moveTo(mx, my - 6 * DPR); ctx.lineTo(mx + 6 * DPR, my);
+    ctx.lineTo(mx, my + 6 * DPR); ctx.lineTo(mx - 6 * DPR, my);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // vertices
+  for (let i = 0; i < scr.length; i++) {
+    const s = scr[i];
+    if (!s) continue;
+    const r = (state.hover === i || state.drag === i ? 9 : 7) * DPR;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = state.emplacement && i === 0 ? "#c2b291" : "#1f5eff";
+    ctx.fill();
+    ctx.lineWidth = 2 * DPR;
+    ctx.strokeStyle = "rgba(255,255,255,0.95)";
+    ctx.stroke();
+    ctx.lineWidth = DPR;
+  }
+}
+
+function schedule() {
+  if (state._raf) return;
+  state._raf = requestAnimationFrame(() => { state._raf = 0; render(); });
+}
+function rebuildSchedule() { rebuild(); schedule(); }
+
+// ---------------------------------------------------------------- interaction
+function pickVertex(mx, my) {
+  const cam = camera();
+  const f = (VH * DPR / 2) / Math.tan((36 * Math.PI / 180) / 2);
+  const cx = VW * DPR / 2, cy = VH * DPR / 2;
+  let best = -1, bd = 14 * DPR;
+  for (let i = 0; i < state.points.length; i++) {
+    const p = state.points[i];
+    const s = project({ x: p.x, y: 0.15, z: p.z }, cam, f, cx, cy);
+    if (!s) continue;
+    const d = Math.hypot(s.x - mx, s.y - my);
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+function pickMidpoint(mx, my) {
+  const cam = camera();
+  const f = (VH * DPR / 2) / Math.tan((36 * Math.PI / 180) / 2);
+  const cx = VW * DPR / 2, cy = VH * DPR / 2;
+  for (let i = 0; i < state.points.length - 1; i++) {
+    const a = state.points[i], b = state.points[i + 1];
+    const sa = project({ x: a.x, y: 0.15, z: a.z }, cam, f, cx, cy);
+    const sb = project({ x: b.x, y: 0.15, z: b.z }, cam, f, cx, cy);
+    if (!sa || !sb) continue;
+    const mxp = (sa.x + sb.x) / 2, myp = (sa.y + sb.y) / 2;
+    if (Math.hypot(mxp - mx, myp - my) < 10 * DPR) return i;
+  }
+  return -1;
+}
+function groundPoint(mx, my) {
+  const cam = camera();
+  const f = (VH * DPR / 2) / Math.tan((36 * Math.PI / 180) / 2);
+  const ndcX = (mx * DPR - VW * DPR / 2) / f;
+  const ndcY = -(my * DPR - VH * DPR / 2) / f;
+  const dir = norm3({
+    x: cam.fwd.x + cam.right.x * ndcX + cam.up.x * ndcY,
+    y: cam.fwd.y + cam.right.y * ndcX + cam.up.y * ndcY,
+    z: cam.fwd.z + cam.right.z * ndcX + cam.up.z * ndcY,
+  });
+  if (Math.abs(dir.y) < 1e-5) return null;
+  const t = -cam.eye.y / dir.y;
+  if (t < 0) return null;
+  return { x: cam.eye.x + dir.x * t, z: cam.eye.z + dir.z * t };
+}
+
+cv.addEventListener("pointerdown", e => {
+  cv.setPointerCapture(e.pointerId);
+  const mx = e.offsetX * DPR, my = e.offsetY * DPR;
+  state.down = { mx, my, x: e.offsetX, y: e.offsetY, btn: e.button, moved: false };
+
+  if (e.button === 2) { state.drag = -1; return; }          // right-drag orbit
+
+  const vi = pickVertex(mx, my);
+  if (vi >= 0) {
+    if (e.shiftKey) {
+      if (state.points.length > 2) { state.points.splice(vi, 1); rebuildSchedule(); }
+      return;
+    }
+    state.drag = vi;
+    return;
+  }
+  const mi = pickMidpoint(mx, my);
+  if (mi >= 0) {
+    const a = state.points[mi], b = state.points[mi + 1];
+    state.points.splice(mi + 1, 0, { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 });
+    state.drag = mi + 1;
+    rebuildSchedule();
+    return;
+  }
+  if (state.mode === "draw") {
+    const g = groundPoint(e.offsetX, e.offsetY);
+    if (g) {
+      state.points.push({ x: g.x, z: g.z });
+      state.drag = state.points.length - 1;
+      rebuildSchedule();
+    }
+  } else {
+    state.drag = -1;                                       // orbit
+  }
+});
+cv.addEventListener("pointermove", e => {
+  const mx = e.offsetX * DPR, my = e.offsetY * DPR;
+  if (state.down) {
+    const dx = mx - state.down.mx, dy = my - state.down.my;
+    if (Math.hypot(dx, dy) > 4 * DPR) state.down.moved = true;
+    if (state.drag === -1) {
+      state.orbit.yaw -= dx * 0.006;
+      state.orbit.pitch = clamp(state.orbit.pitch + dy * 0.005, 0.22, 1.45);
+      state.down.mx = mx; state.down.my = my;
+      schedule();
+      return;
+    }
+    if (state.drag >= 0) {
+      const g = groundPoint(e.offsetX, e.offsetY);
+      if (g) {
+        state.points[state.drag] = { x: g.x, z: g.z };
+        rebuildSchedule();
+      }
+      return;
+    }
+  }
+  const vi = pickVertex(mx, my);
+  if (vi !== state.hover) { state.hover = vi; schedule(); }
+  cv.style.cursor = state.drag >= 0 ? "grabbing"
+    : state.hover >= 0 ? "grab"
+    : state.mode === "draw" ? "crosshair" : "default";
+});
+cv.addEventListener("pointerup", () => { state.down = null; state.drag = -2; schedule(); });
+cv.addEventListener("pointercancel", () => { state.down = null; state.drag = -2; });
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  state.orbit.dist = clamp(state.orbit.dist * (e.deltaY > 0 ? 1.1 : 0.9), 6, 90);
+  schedule();
+}, { passive: false });
+
+// ---------------------------------------------------------------- presets / UI
+function presetReference() {
+  // S-zigzag echoing the reference photo: emplacement → run → dogleg → long run → dogleg → run
+  state.points = [
+    { x: -10.5, z:  4.5 },
+    { x:  -3.5, z:  4.5 },
+    { x:   0.5, z:  1.0 },
+    { x:   7.0, z: -1.5 },
+    { x:   4.5, z: -6.0 },
+    { x:  -2.5, z: -6.5 },
+  ];
+  fitView();
+  rebuildSchedule();
+}
+function fitView() {
+  const pts = state.points;
+  if (!pts.length) { state.orbit.tx = 0; state.orbit.tz = 0; state.orbit.dist = 30; return; }
+  let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+  for (const p of pts) { minx = Math.min(minx, p.x); maxx = Math.max(maxx, p.x); minz = Math.min(minz, p.z); maxz = Math.max(maxz, p.z); }
+  state.orbit.tx = (minx + maxx) / 2;
+  state.orbit.tz = (minz + maxz) / 2;
+  const span = Math.max(maxx - minx, maxz - minz, 6);
+  state.orbit.dist = span * 1.15 + 6;
+}
+
+const $ = id => document.getElementById(id);
+$("btnDraw").onclick   = () => { state.mode = "draw";   $("btnDraw").classList.add("on"); $("btnMove").classList.remove("on"); };
+$("btnMove").onclick   = () => { state.mode = "select"; $("btnMove").classList.add("on"); $("btnDraw").classList.remove("on"); };
+$("btnPreset").onclick = presetReference;
+$("btnUndo").onclick   = () => { if (state.points.length > 2) { state.points.pop(); rebuildSchedule(); } };
+$("btnClear").onclick  = () => { state.points = []; rebuildSchedule(); };
+$("btnEmplace").onclick= () => { state.emplacement = !state.emplacement; $("btnEmplace").classList.toggle("on", state.emplacement); rebuildSchedule(); };
+$("btnBags").onclick   = () => { state.bags = !state.bags; $("btnBags").classList.toggle("on", state.bags); rebuildSchedule(); };
+$("btnWire").onclick   = () => { state.wire = !state.wire; $("btnWire").classList.toggle("on", state.wire); rebuildSchedule(); };
+$("btnView").onclick   = () => { fitView(); schedule(); };
+
+// ---------------------------------------------------------------- boot
+resize();
+presetReference();
+
+// test hook
+window.__fort = {
+  state,
+  setDebug: v => { state.debugColors = !!v; schedule(); },
+  rebuild: rebuildSchedule,
+  stats: () => {
+    const c = computeCorners(state.points);
+    return {
+      points: state.points.length,
+      corners: c.map(x => x.type === "arc" ? `arc-${x.sign > 0 ? "L" : "R"}-${Math.round(x.alpha * 180 / Math.PI)}deg` : "splice"),
+      faces: FACES.length,
+    };
+  },
+};
+</script>
+</body>
+</html>
