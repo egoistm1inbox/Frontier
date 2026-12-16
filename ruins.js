@@ -1,3 +1,4 @@
+import { serpent } from "./serpent.js";
 import { relief, parcel, surface } from "./relief.js";
 import { driver } from "./drive.js";
 import { worldSeed } from "./world-seed.js";
@@ -1208,10 +1209,30 @@ const drive = driver(
   roadHeight,
 );
 batches.clear();
-const buttons = [...document.querySelectorAll("footer button:not(#drive)")];
+const snake = serpent(scene, roadHeight);
+let following = false;
+const snakeButton = document.querySelector("#snake");
+function unfollow() {
+  following = false;
+  snakeButton.classList.remove("on");
+}
+document.querySelector("#drive").addEventListener("click", unfollow);
+snakeButton.onclick = () => {
+  drive.stop();
+  following = true;
+  snake.update(0, camera.position, true);
+  controls.target.copy(snake.focus);
+  camera.position.copy(snake.focus).add(new V(9, 6, 12));
+  controls.update();
+  buttons.forEach((b) => b.classList.remove("on"));
+  snakeButton.classList.add("on");
+  dirty = true;
+};
+const buttons = [...document.querySelectorAll("footer button:not([id])")];
 buttons.forEach(
   (b, i) =>
     (b.onclick = () => {
+      unfollow();
       drive.stop();
       camera.position.fromArray(views[i]);
       controls.target.fromArray(views[i], 3);
@@ -1220,7 +1241,10 @@ buttons.forEach(
     }),
 );
 buttons[1].click();
-onkeydown = (e) => keys.add(e.code);
+onkeydown = (e) => {
+  if (["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) unfollow();
+  keys.add(e.code);
+};
 onkeyup = (e) => keys.delete(e.code);
 onblur = () => keys.clear();
 onresize = () => {
@@ -1258,6 +1282,11 @@ let prev = 0;
 renderer.setAnimationLoop((time) => {
   const dt = Math.min(0.07, (time - prev) / 1000);
   prev = time;
+  if (snake.update(dt, camera.position, following)) dirty = true;
+  if (following) {
+    camera.position.add(snake.focus.clone().sub(controls.target));
+    controls.target.copy(snake.focus);
+  }
   if (drive.update(dt)) {
     draw();
     return;
