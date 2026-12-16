@@ -192,7 +192,8 @@ function ivy(x, y, z, len) {
   }
 }
 // Keystone sections share radial faces, with a small mortar joint.
-const wedgeCache = new Map();
+const wedgeCache = new Map(),
+  spandrels = new Map();
 function arch(radius, height, depth, broken = 0) {
   const n = 17,
     thick = 0.68;
@@ -250,6 +251,25 @@ function arch(radius, height, depth, broken = 0) {
     part(x, height, 0, 1.24, 0.24, depth + 0.26, trav);
   }
   if (!broken) {
+    if (!spandrels.has(radius)) {
+      const path = new T.Shape();
+      const R = radius + 0.68;
+      path.moveTo(-R, 0);
+      path.absarc(0, 0, R, pi, 0, true);
+      path.lineTo(R + 0.27, 0);
+      path.lineTo(R + 0.27, R);
+      path.lineTo(-R - 0.27, R);
+      path.lineTo(-R - 0.27, 0);
+      path.closePath();
+      spandrels.set(
+        radius,
+        new T.ExtrudeGeometry(path, {
+          depth: 1,
+          bevelEnabled: false,
+        }).translate(0, 0, -0.5),
+      );
+    }
+    part(0, height, 0, 1, 1, depth * 0.92, limestone, spandrels.get(radius));
     part(
       0,
       height + radius + 0.85,
@@ -737,69 +757,168 @@ for (let i = 0; i < 140; i++) {
       r() * 0.65,
     );
 }
-// Insulae occupy bounded parcels. Open strips between them connect on all sides;
-// no prescribed route or racing surface. Keep the historic core intact.
 const parcel = 44;
-function insula(levels) {
-  const plaster = pick([0xb97851, 0xbd955f, 0xbfa478, 0xa78872, 0xa25940]);
-  for (const side of [-1, 1]) {
-    const height = Math.max(1, levels - Math.floor(r() * 3));
-    for (let i = 0; i < height; i++) {
-      const y = i * 3.45;
-      part(side * 5, y + 1.65, 0, 6.6, 3.3, 6.8, plaster, cube);
-      part(side * 5, y + 3.36, 0, 7, 0.22, 7.25, limestone, cube);
-      for (const t of [-1, 1])
-        for (let j = -1; j <= 1; j++) {
-          if (i === height - 1 && r() < 0.18) continue;
-          part(
-            side * 5 + j * 2,
-            y + 1.6,
-            t * 3.43,
-            1.07,
-            1.87,
-            0.12,
-            0x393125,
-            cube,
-          );
-          part(
-            side * 5 + j * 2,
-            y + 2.62,
-            t * 3.54,
-            1.48,
-            0.21,
-            0.42,
-            trav,
-            cube,
-          );
-        }
+// Annular stone courses, with cut ends and a continuous curved front.
+function course(inner, outer, height, angle, steps = 24) {
+  const path = new T.Shape();
+  path.absarc(0, 0, outer, 0, angle, false);
+  path.absarc(0, 0, inner, angle, 0, true);
+  path.closePath();
+  return new T.ExtrudeGeometry(path, {
+    depth: height,
+    bevelEnabled: false,
+    curveSegments: steps,
+  }).rotateX(-pi / 2);
+}
+const seats = Array.from({ length: 11 }, (_, i) =>
+  course(5 + i, 5.97 + i, 0.52, pi / 4 - 0.055, 6),
+);
+function theatre() {
+  const broken = Math.floor(r() * 4);
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 11; j++) {
+      if (i === broken && j > 6) continue;
+      part(
+        0,
+        0,
+        0,
+        1,
+        j + 1,
+        1,
+        pick(stone),
+        seats[j],
+        0,
+        (i * pi) / 4 + 0.027,
+      );
     }
-    if (r() < 0.6)
-      for (const t of [-1, 1])
-        part(
-          side * 5,
-          height * 3.45 + 0.54,
-          t * 1.88,
-          7.3,
-          0.23,
-          3.98,
-          0x9d4728,
-          cube,
-          t * 0.29,
-        );
-    else
-      for (let j = 0; j < 5; j++)
-        part(
-          side * 5 + j - 2,
-          height * 3.45,
-          2.7,
-          1,
-          1 + r() * 2,
-          1,
-          limestone,
-          rock,
-          r(),
-        );
+  for (let j = 0; j < 13; j++) {
+    const a = ((j + 0.5) * pi) / 13;
+    group(15.6 * Math.cos(a), 0, -15.6 * Math.sin(a), pi / 2 + a, () => {
+      part(0, 2.94, 0, 3.78, 5.88, 1.25, limestone, cube);
+      if (Math.abs(j - 3 * broken - 1) > 1)
+        group(0, 5.88, 0, 0, () => arch(0.93, 2.72, 1.25));
+    });
   }
+  for (let j = -2; j <= 2; j++) part(0, 0.18, 5 + j, 18, 0.36, 1, trav, cube);
+  for (const t of [-1, 1])
+    for (let j = 0; j < 3; j++)
+      group(t * (3.8 + j * 3), 0, 8, 0, () => column(7, j === 2 && t < 0));
+}
+const drum = course(9.4, 10.8, 8, pi / 8 - 0.012, 5);
+const dome = Array.from({ length: 7 }, (_, i) => {
+  const a = i * 0.19,
+    b = a + 0.19;
+  const points = [
+    [9, a],
+    [9, b],
+    [10, b],
+    [10, a],
+    [9, a],
+  ].map(([rad, u]) => new T.Vector2(rad * Math.cos(u), rad * Math.sin(u)));
+  return new T.LatheGeometry(points, 5, 0, pi / 8 - 0.006);
+});
+function sanctuary() {
+  const gap = 4 + Math.floor(r() * 8);
+  for (let j = 0; j < 16; j++) {
+    const a = (j * pi) / 8;
+    if (![3, 4, 11, 12].includes(j))
+      part(0, 0, 0, 1, 1, 1, pick(stone), drum, 0, a);
+    if (![3, 11].includes(j))
+      group(10.94 * Math.cos(a), 0, -10.94 * Math.sin(a), a, () => column(8));
+    for (let k = 0; k < 7; k++)
+      if (j !== gap || k < 2)
+        part(0, 8, 0, 1, 1, 1, k % 2 ? trav : limestone, dome[k], 0, a);
+  }
+  for (const t of [-1, 1])
+    group(0, 0, t * 9.93, 0, () => arch(3.55, 4.2, 1.62));
+  for (const t of [-1, 1])
+    for (const i of [4, 7]) group(i * t, 0, 14, 0, () => column(8.8));
+  part(0, 9.26, 14, 16, 0.92, 2.1, trav);
+  for (const t of [-1, 1])
+    link([0, 12, 14], [8 * t, 9.85, 14], 0.52, ivory, block);
+}
+const plinth = lathe([
+  [0, 0],
+  [2, 0],
+  [2, 0.33],
+  [1.6, 0.53],
+  [1.6, 0.74],
+  [1.4, 0.89],
+  [0, 0.89],
+]);
+function victory() {
+  const h = 12 + r() * 9;
+  for (let j = 0; j < 4; j++)
+    part(0, 0.25 + j * 0.5, 0, 8 - j, 0.5, 8 - j, trav);
+  part(0, 3.7, 0, 4.6, 3.4, 4.6, limestone);
+  part(0, 5.52, 0, 5.2, 0.33, 5.2, ivory);
+  part(0, 5.68, 0, 1, 1, 1, trav, plinth);
+  part(0, 6.56 + h / 2, 0, 2.45, h, 2.45, ivory, shaft);
+  for (let i = 0; i < 9; i++)
+    part(
+      0,
+      6.6 + (h * i) / 9,
+      0,
+      2.84 - i * 0.055,
+      2.84 - i * 0.055,
+      0.98,
+      trav,
+      ring,
+      pi / 2,
+    );
+  part(0, h + 6.55, 0, 2.6, 2.1, 2.6, trav, cap);
+  part(0, h + 8.08, 0, 4, 0.4, 4, ivory);
+  group(0, h + 8.28, 0, 0, statue);
+  for (const t of [-1, 1])
+    for (let j = -2; j <= 2; j++)
+      group(t * 10, 0, j * 4, 0, () => column(5.5, r() < 0.35));
+}
+// Relief inscription: four raised glyphs, no image or text texture.
+function inscription() {
+  const glyphs = [
+    ["87 78 28 17 15 24 74 83 81 70 20 11"],
+    ["10 18 68 87 85 64 14"],
+    ["28 68 87 81 70 20 11 17 28", "53 90"],
+    ["10 18 68 87 85 64 14", "54 80"],
+  ];
+  glyphs.forEach((paths, i) =>
+    paths.forEach((path) => {
+      const p = path
+        .split(" ")
+        .map(([x, y]) => [
+          (i - 1.5) * 1.66 + (x - 4.5) * 0.126,
+          12.52 + (y - 4) * 0.127,
+          3.39,
+        ]);
+      for (let j = 1; j < p.length; j++)
+        link(p[j - 1], p[j], 0.094, ivory, cube);
+    }),
+  );
+}
+function triumph() {
+  inscription();
+  arch(3.8, 6, 5);
+  for (const t of [-1, 1]) {
+    group(t * 7.55, 0, 0, 0, () => arch(1.8, 4.5, 5));
+    part(t * 7.55, 9.01, 0, 5.5, 3.32, 5, limestone, cube);
+    for (const side of [-1, 1])
+      for (const x of [4.9, 10])
+        group(t * x, 0, side * 3, 0, () => column(10.67));
+    for (const x of [4.9, 10]) part(t * x, 5.32, 0, 1.45, 10.64, 5, trav, cube);
+    part(t * 7.55, 9, 2.55, 2.4, 2.4, 1.25, ivory, ring);
+    group(t * 7, 14.2, 0, 0, statue);
+  }
+  for (const [y, w, h, d] of [
+    [11, 22.5, 0.68, 7.7],
+    [12.38, 21.4, 2.08, 6.5],
+    [13.5, 22, 0.22, 7],
+    [13.94, 22.8, 0.57, 7.6],
+  ])
+    part(0, y, 0, w, h, d, trav);
+  for (let i = -17; i <= 17; i++)
+    part(0.61 * i, 11.55, 3.36, 0.28, 0.38, 0.32, ivory, cube);
+  part(0, 12.52, 3.28, 9, 1.46, 0.14, bronze, cube);
+  for (const t of [-1, 1]) ivy(t * 9, 14.19, 3.86, 22);
 }
 function baths() {
   for (const t of [-1, 1])
@@ -840,12 +959,16 @@ function precinct() {
       group(r() * 24 - 12, 0, r() * 24 - 12, r() * tau, () =>
         tree(7 + r() * 8),
       );
-  } else {
-    for (const t of [-1, 1])
-      group((r() - 0.5) * 8, 0, t * 8, 0, () =>
-        insula(2 + Math.floor(r() * 5)),
-      );
-  }
+  } else if (kind < 0.6) theatre();
+  else if (kind < 0.72) sanctuary();
+  else if (kind < 0.85) victory();
+  else if (kind < 0.94) triumph();
+  else
+    for (let j = -2; j <= 2; j++)
+      group(j * 6.24, 0, 0, 0, () => {
+        arch(2.17, 8, 2);
+        group(0, 11.23, 0, 0, () => arch(2.17, 4, 2));
+      });
   for (let j = 0; j < 12; j++) {
     const x = r() * 26 - 13,
       z = r() * 26 - 13;
@@ -868,6 +991,10 @@ function precinct() {
 for (let i = -11; i <= 11; i++)
   for (let j = -11; j <= 11; j++) {
     if (Math.abs(i) <= 1 && Math.abs(j) <= 1) continue;
+    if (j === 10 && Math.abs(i) <= 1) {
+      group(i * parcel, 0, j * parcel, 0, [theatre, triumph, sanctuary][i + 1]);
+      continue;
+    }
     group(
       i * parcel + r() * 3 - 1.5,
       0,
@@ -878,6 +1005,15 @@ for (let i = -11; i <= 11; i++)
   }
 
 const sectors = [];
+const skyline = new Set([
+  cube,
+  stem,
+  rock,
+  drum,
+  ...dome,
+  ...seats,
+  ...spandrels.values(),
+]);
 const stoneMat = new T.MeshStandardMaterial({ roughness: 0.94 }),
   greenMat = new T.MeshStandardMaterial({
     side: T.DoubleSide,
@@ -917,6 +1053,9 @@ const views = [
   [-7, 4, -27, 1, 8, -43],
   [0, 215, 395, 0, 0, 80],
   [gateX, 6, north + 26, gateX, 6, north],
+  [6, 4, 471, 0, 9, 440],
+  [-44, 7, 441, -44, 4, 429],
+  [46, 4, 461, 44, 8, 440],
 ];
 const keys = new Set();
 const drive = driver(
@@ -964,10 +1103,7 @@ function draw() {
     const { center, radius } = mesh.boundingSphere;
     mesh.visible =
       center.distanceToSquared(camera.position) < (range + radius) ** 2 &&
-      (!high ||
-        mesh.geometry === cube ||
-        mesh.geometry === stem ||
-        mesh.geometry === rock);
+      (!high || skyline.has(mesh.geometry));
   }
   if (!high && Math.hypot(x - shadowX, z - shadowZ) > 29) {
     shadowX = x;
