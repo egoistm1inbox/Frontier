@@ -68,9 +68,9 @@ function serpent(scene, ground, { side, z }, id) {
     }
     return trail[a].clone().lerp(trail[b], (s - dist[a]) / (dist[b] - dist[a]));
   }
-  const rows = 288,
+  const rows = 576,
     cols = 80,
-    length = 430,
+    length = 860,
     geo = new T.BufferGeometry(),
     pos = new T.BufferAttribute(new Float32Array((rows + 1) * cols * 3), 3),
     colors = [],
@@ -144,6 +144,7 @@ function serpent(scene, ground, { side, z }, id) {
   const skull = new T.BufferGeometry(),
     verts = [],
     faces = [],
+    lower = [],
     tints = [];
   profile.forEach(([z, w, h], i) => {
     for (let j = 0; j < 48; j++) {
@@ -165,7 +166,15 @@ function serpent(scene, ground, { side, z }, id) {
       tints.push(
         ...c.multiplyScalar(0.88 + 0.12 * Math.sin(12 * a + i)).toArray(),
       );
-      if (i) faces.push(k, k - 48, m, m, k - 48, m - 48);
+      if (i)
+        (j >= 26 && j < 46 ? lower : faces).push(
+          k,
+          k - 48,
+          m,
+          m,
+          k - 48,
+          m - 48,
+        );
     }
   });
   skull.setIndex(faces);
@@ -183,6 +192,28 @@ function serpent(scene, ground, { side, z }, id) {
     mesh.scale.set(w, h, d);
     parent.add(mesh);
     return mesh;
+  }
+  const jaw = new T.Group();
+  jaw.position.set(0, -0.17, -0.42);
+  head.add(jaw);
+  const mandible = skull.clone();
+  mandible.setIndex(lower);
+  mandible.computeVertexNormals();
+  const chin = new T.Mesh(mandible, skin.material);
+  chin.position.copy(jaw.position).negate();
+  jaw.add(chin);
+  detail(0, -0.19, 0.84, 0.84, 0.095, 1.33, 0x451324);
+  detail(0, -0.09, 1.24, 0.86, 0.12, 1.34, 0x892f39, jaw);
+  const teeth = new T.Group();
+  head.add(teeth);
+  for (const side of [-1, 1]) {
+    const fang = new T.Mesh(
+      new T.ConeGeometry(0.089, 0.62, 16),
+      new T.MeshStandardMaterial({ color: 0xf0dfb6 }),
+    );
+    fang.position.set(side * 0.45, -0.49, 1.6);
+    fang.rotation.x = Math.PI + 0.19;
+    teeth.add(fang);
   }
   const tongue = new T.Group();
   tongue.position.set(0, -0.29, 2.11);
@@ -281,12 +312,37 @@ function serpent(scene, ground, { side, z }, id) {
     }
   let s = 276 + (id * total) / 8,
     time = 0;
-  const focus = new V(), size = new V();
+  const focus = new V(),
+    size = new V();
+  let phase = -5 - id * 2.4;
+  const smooth = (t) => T.MathUtils.smoothstep(t, 0, 1);
+  function strike() {
+    phase = 0;
+  }
   function update(dt, viewer, follow) {
     time += dt;
-    s += dt * (11 + id * 0.7 + 1.73 * Math.sin(time * 0.69));
+    phase += dt;
+    if (phase > 6.6) phase = -12 - id * 1.4;
+    // Rise, hold a loaded S curve, thrust and recoil, then uncoil into locomotion.
+    const ready = smooth(phase / 2.3),
+      thrust = smooth((phase - 3.7) / 0.48),
+      recoil = smooth((phase - 4.22) / 0.95),
+      settle = smooth((phase - 5.17) / 1.43);
+    const lift = ready - 0.86 * thrust + 0.52 * recoil - 0.66 * settle;
+    const extension = thrust - recoil;
+    const gape = smooth((phase - 3.02) / 0.75) - smooth((phase - 4.06) / 0.22);
+    jaw.rotation.x = gape * 0.74;
+    teeth.scale.y = Math.max(0.001, gape);
+    teeth.position.y = -0.2 * (1 - gape);
+    teeth.visible = gape > 0.04;
+    tongue.visible = gape < 0.1;
+    s +=
+      dt *
+      (11 + id * 0.7 + 1.73 * Math.sin(time * 0.69)) *
+      (1 - ready + settle);
+
     focus.copy(sample(s - 8));
-    focus.y += 10;
+    focus.y += 10 + lift * 27;
     const visible =
       follow || Math.hypot(viewer.x - side * 396, viewer.z - z) < 280;
     scales.visible =
@@ -294,7 +350,27 @@ function serpent(scene, ground, { side, z }, id) {
     head.visible = skin.visible = shadow.visible = visible;
     if (!visible) return false;
     const centers = radii.map((r, i) => {
-      const p = sample(s - (i * length) / rows);
+      const distance = (i * length) / rows;
+      const weight = 1 - smooth(distance / 110);
+      const p = sample(s - distance - 32 * lift * weight);
+      if (weight > 0 && phase >= 0) {
+        const axis = sample(s + 4).sub(sample(s - 4));
+        axis.y = 0;
+        axis.normalize();
+        p.addScaledVector(
+          axis,
+          weight * (18 * extension + lift * 9 * Math.sin(distance * 0.099)),
+        );
+        const lateral =
+          weight *
+          lift *
+          (8 * Math.sin(distance * 0.078) + 2 * Math.sin(time * 3));
+        p.x += axis.z * lateral;
+        p.z -= axis.x * lateral;
+        p.y +=
+          lift * 46 * (1 - smooth((distance - 10) / 88)) +
+          extension * 9 * Math.sin(distance * 0.056) * weight;
+      }
       p.y +=
         r * 0.74 +
         (5.6 + 1.3 * Math.sin(time * 1.75)) * Math.exp((-i * i) / 640);
@@ -302,6 +378,7 @@ function serpent(scene, ground, { side, z }, id) {
     });
     head.position.copy(centers[0]);
     head.lookAt(centers[0].clone().multiplyScalar(2).sub(centers[5]));
+    head.rotateX(lift * 0.34 + extension * 0.18);
     tongue.scale.z =
       Math.max(0.001, Math.sin(time * 3.8) ** 9) *
       (0.84 + 0.14 * Math.sin(time * 34));
@@ -366,13 +443,16 @@ function serpent(scene, ground, { side, z }, id) {
     geo.computeVertexNormals();
     return true;
   }
-  return { update, focus };
+  return { update, focus, strike };
 }
 
 export function serpents(scene, ground) {
   const animals = lairs.map((l, i) => serpent(scene, ground, l, i));
   let selected = 0;
   return {
+    strike() {
+      animals[selected].strike();
+    },
     next() {
       selected = (selected + 1) % animals.length;
     },

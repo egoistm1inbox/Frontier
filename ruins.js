@@ -1244,6 +1244,10 @@ snakeButton.onclick = () => {
   snakeButton.classList.add("on");
   dirty = true;
 };
+document.querySelector("#strike").onclick = () => {
+  if (!following) snakeButton.click();
+  snake.strike();
+};
 const buttons = [...document.querySelectorAll("footer button:not([id])")];
 buttons.forEach(
   (b, i) =>
@@ -1276,7 +1280,7 @@ let shadowX = 0,
 function draw() {
   const { x, y, z } = camera.position;
   const high = y > 68;
-  scene.fog.density = following ? .004 : high ? 0.54 / y : 0.011;
+  scene.fog.density = following ? 0.004 : high ? 0.54 / y : 0.011;
   const range = high ? y * 3.8 : 210;
   for (const mesh of sectors) {
     const { center, radius } = mesh.boundingSphere;
