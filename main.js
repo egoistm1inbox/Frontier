@@ -68,6 +68,14 @@ const shapes = [
       [-0.7, 4],
       [-1.9, 4.1],
     ]),
+    new T.ExtrudeGeometry(
+      new T.Shape([
+        new T.Vector2(0, 0),
+        new T.Vector2(1, 0),
+        new T.Vector2(1, 1),
+      ]),
+      { depth: 1, bevelEnabled: false },
+    ).translate(0, 0, -0.5),
   ],
   mat = new T.MeshStandardMaterial({ roughness: 0.76, metalness: 0.16 }),
   world = new T.Group();
@@ -147,7 +155,7 @@ function wires(lots) {
           Math.abs(a.floors - b.floors) <= 1,
       );
     if (!b) continue;
-    const h = (o) => o.lift + 3 * o.floors + 3.5;
+    const h = (o) => o.lift + storeyHeight * o.floors + 3.5;
     for (const o of [a, b])
       if (!o.pole) {
         o.pole = true;
@@ -231,7 +239,7 @@ function city() {
       .sort((b, c) => dist(b) - dist(c))[0];
     if (!b || a.links || r() < 0.18) continue;
     const level = Math.min(a.floors, b.floors) - 1,
-      y = a.lift + level * 3,
+      y = a.lift + level * storeyHeight,
       dy = b.lift - a.lift,
       len = dist(b) - 4.6;
     group(
@@ -277,6 +285,13 @@ const paint = [
   0x744964,
   0x465484,
 ];
+const storeyHeight = 3.24;
+// Extra joinery must not change the seeded layout or the next building's proportions.
+function joinery(build) {
+  const seedBefore = s;
+  build();
+  s = seedBefore;
+}
 function shack(floors, stilts, courses, lift, row) {
   const timber = 0x603e2a;
   for (const z of [-2.2, 0.7, 3.65]) {
@@ -298,18 +313,22 @@ function shack(floors, stilts, courses, lift, row) {
         );
         part(x, 0.22, z, 0.61, 0.5, 0.62, 0x887363);
         part(x, lift - 0.52, z, 0.32, 0.18, 0.34, rust);
-        part(
-          0,
-          lift / 2,
-          z + t * 0.16,
-          0.14,
-          Math.hypot(5.36, lift),
-          0.13,
-          pick([iron, timber]),
-          0,
-          0,
-          t * Math.atan2(5.36, lift),
-        );
+        const brace = pick([iron, timber]);
+        // Short knees only under heavily loaded outer posts; leave the bay open.
+        if (z !== 0.7 && (floors > 1 || lift > 3.6))
+          part(
+            t * 2.2,
+            lift - 0.64,
+            z,
+            0.14,
+            1.48,
+            0.13,
+            brace,
+            0,
+            0,
+            t * 0.79,
+          );
+        else r(); // preserve the former brace's colour draw
       } else
         for (let j = 0; j < courses; j++)
           for (const side of [-1, 1]) {
@@ -353,15 +372,41 @@ function shack(floors, stilts, courses, lift, row) {
     0,
     () => {
       for (let i = 0; i < floors; i++) {
+        const x = i ? (r() - 0.5) * 1.9 : 0,
+          z = i ? r() - 0.4 : 0,
+          yaw = i ? (r() - 0.5) * 0.38 : 0;
+        const top = i === floors - 1,
+          roll = top ? lean : 0;
+        const c = pick(paint),
+          roof = pick(paint),
+          w = row && !i ? 7.05 : 4.7 + r() * 2;
+        const height = i * storeyHeight,
+          run = w * Math.cos(roll),
+          rise = w * Math.abs(Math.sin(roll));
+        if (roll)
+          joinery(() =>
+            group(x, height, z, yaw, () =>
+              part(
+                (-Math.sign(roll) * run) / 2,
+                0,
+                0,
+                run,
+                rise,
+                5,
+                iron,
+                0,
+                roll < 0 ? Math.PI : 0,
+                0,
+                9,
+              ),
+            ),
+          );
         group(
-          i ? (r() - 0.5) * 1.9 : 0,
-          i * 3,
-          i ? r() - 0.4 : 0,
-          i ? (r() - 0.5) * 0.38 : 0,
+          x,
+          height + rise / 2,
+          z,
+          yaw,
           () => {
-            const c = pick(paint),
-              roof = pick(paint),
-              w = row && !i ? 7.05 : 4.7 + r() * 2;
             // Shell with a recessed entry, glazed reveal and independently framed cladding.
             part(0, 1.5, -0.13, w, 3, 4.65, iron);
             for (const [left, right, bottom, top] of [
@@ -424,22 +469,58 @@ function shack(floors, stilts, courses, lift, row) {
               part(end + t * 0.14, 0.28, 0, 0.17, 0.19, 5.2, iron);
             }
             const pitch = 0.048 + r() * 0.054;
-            for (let j = -3; j <= 3; j++)
+            const width = row && !i ? 7.14 : w + 1;
+            const roofY = 3.09 + 2.56 * Math.tan(pitch);
+            // One sloping bearing plane, with irregular sheet ends rather than intersecting rolls.
+            joinery(() => {
+              if (top) {
+                part(
+                  0,
+                  3,
+                  2.56,
+                  5.12,
+                  5.12 * Math.tan(pitch),
+                  w + 0.15,
+                  c,
+                  0,
+                  Math.PI / 2,
+                  0,
+                  9,
+                );
+                part(0, roofY - 0.045, 0, width, 0.09, 5.52, iron, pitch);
+              } else part(0, 3.12, 0, width, 0.24, 5.6, iron);
+            });
+            for (let j = -3; j <= 3; j++) {
+              const offset = r() * 0.24 - 0.12,
+                colour = r() < 0.84 ? roof : pick(metal),
+                length = 5.94 + r() * 0.18;
+              if (top)
+                part(
+                  (j * width) / 7,
+                  roofY + 0.014 - offset * Math.sin(pitch),
+                  offset * Math.cos(pitch),
+                  width / 7,
+                  1,
+                  length,
+                  colour,
+                  pitch,
+                  0,
+                  0,
+                  6,
+                );
+              else r();
+            }
+            for (const edge of [-1, 1])
               part(
-                (j * (w + 1)) / 7,
-                3.1,
-                r() * 0.24,
-                (w + 1) / 7 + 0.019,
-                1,
-                6,
-                r() < 0.84 ? roof : pick(metal),
-                pitch,
                 0,
-                (r() - 0.5) * 0.035,
-                6,
+                top ? roofY - 0.08 - edge * 2.78 * Math.tan(pitch) : 3.12,
+                edge * (top ? 2.78 : 2.84),
+                width,
+                0.14,
+                0.08,
+                iron,
+                top ? pitch : 0,
               );
-            for (const z of [-2.55, 2.55])
-              part(0, 3 - z * pitch, z, w + 0.8, 0.16, 0.13, iron);
             part(0, 2.66, 3.34, w, 0.1, 1.8, pick(metal), 0.2);
             for (const t of [-1, 1])
               cyl(t * (w / 2 - 0.15), 1.3, 4, 0.11, 2.6, iron);
@@ -455,17 +536,20 @@ function shack(floors, stilts, courses, lift, row) {
                   pick(metal),
                   r() * 0.22 - 0.11,
                 );
-              part(
-                t * (w / 2 + 0.2),
-                1.5,
-                0,
-                0.14,
-                5.55,
-                0.15,
-                timber,
-                t * 1.03,
-              );
-              part(t * 2, 1.32, 2.72, 0.14, 3.35, 0.12, timber, 0, 0, t * 0.55);
+              // No diagonal planks across windows or doors. Only brace a cantilevered balcony.
+              if (i && t * x > 0.52)
+                part(
+                  t * (w / 2 - 0.24),
+                  -0.57,
+                  3.25,
+                  0.13,
+                  1.68,
+                  0.13,
+                  timber,
+                  0.91,
+                );
+              else r();
+              r(); // retired front brace
             }
             if (i) {
               part(0, 0, 3.3, w + 0.5, 0.17, 2, iron);
@@ -489,12 +573,12 @@ function shack(floors, stilts, courses, lift, row) {
             if (r() < 0.43) aircon(w);
             if (i === floors - 1) {
               if (r() < 0.53) dish();
-              cyl(1, 3.7, -1, 1.6, 1.5, pick(metal));
+              cyl(1, roofY + Math.tan(pitch) + 0.81, -1, 1.6, 1.5, pick(metal));
               cyl(-2, 4, 0, 0.34, 2.7, iron);
             }
           },
           0,
-          i === floors - 1 ? lean : 0,
+          roll,
         );
       }
     },
