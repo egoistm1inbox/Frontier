@@ -57,7 +57,7 @@ function serpent(scene, ground, { side, z }, id) {
     if (j) dist.push(dist[j - 1] + p.distanceTo(trail[j - 1]));
   }
   const total = dist[n];
-  function sample(s) {
+  function patrol(s) {
     s = ((s % total) + total) % total;
     let a = 0,
       b = n;
@@ -312,6 +312,130 @@ function serpent(scene, ground, { side, z }, id) {
     }
   let s = 276 + (id * total) / 8,
     time = 0;
+  // Store the actual head trail by travelled distance. Pursuit bends propagate
+  // all the way to the tail, even after the animal resumes its tower patrol.
+  let routeDistance = s,
+    velocity = 30,
+    cooldown = 0,
+    hunt = 0;
+  const nose = patrol(s),
+    heading = patrol(s + 1)
+      .sub(nose)
+      .normalize();
+  const history = Array.from({ length: 921 }, (_, i) => patrol(s - 920 + i));
+  const origin = s;
+  let last = 0;
+  function sample(distance) {
+    const offset = distance - origin,
+      k = Math.floor(offset);
+    const at = (i) => history[(i + 920) % 921];
+    if (k >= last)
+      return at(last)
+        .clone()
+        .lerp(nose, (offset - last) / Math.max(1e-6, s - origin - last));
+    return at(k)
+      .clone()
+      .lerp(at(k + 1), offset - k);
+  }
+  // A moving bronze scarab in each hunting ground.
+  const scarab = new T.Group();
+  scene.add(scarab);
+  const shell = new T.Mesh(
+    sphere,
+    new T.MeshStandardMaterial({
+      color: 0xbf7c19,
+      metalness: 0.5,
+      roughness: 0.24,
+    }),
+  );
+  shell.scale.set(2.3, 1.6, 3);
+  scarab.add(shell);
+  for (const t of [-1, 1]) {
+    const wing = new T.Mesh(
+      sphere,
+      new T.MeshBasicMaterial({ color: 0xffce50 }),
+    );
+    wing.scale.set(2.7, 0.18, 1.45);
+    wing.position.set(t * 2.7, 0.55, 0);
+    scarab.add(wing);
+  }
+  function advance(dt, player, motion) {
+    const a = time * 0.31 + id;
+    const q = scarab.position;
+    q.set(side * (414 + 63 * Math.sin(a)), 0, z - 77 + 31 * Math.sin(a * 2));
+    q.y = ground(q.x, q.z) + 7 + 2 * Math.cos(a * 5);
+    scarab.rotation.y = Math.atan2(side * Math.cos(a), Math.cos(a * 2));
+    scarab.children[1].rotation.z = 0.7 * Math.sin(time * 17);
+    scarab.children[2].rotation.z = -scarab.children[1].rotation.z;
+    cooldown -= dt;
+    const target = player && nose.distanceTo(player) < 150 ? player : q;
+    const gap = nose.distanceTo(target);
+    if (
+      !hunt &&
+      cooldown <= 0 &&
+      phase < 0 &&
+      gap < 155 &&
+      nose.y - ground(nose.x, nose.z) < 14
+    ) {
+      hunt = 1;
+      phase = -30;
+    }
+    if (hunt) {
+      hunt += dt;
+      const aim = target.clone().sub(nose);
+      aim.y = 0;
+      aim.normalize();
+      const yaw = Math.atan2(heading.x, heading.z),
+        delta = Math.atan2(aim.x, aim.z) - yaw;
+      const turn =
+        yaw +
+        T.MathUtils.clamp(
+          Math.atan2(Math.sin(delta), Math.cos(delta)),
+          -dt * 1.55,
+          dt * 1.55,
+        );
+      heading.set(Math.sin(turn), 0, Math.cos(turn));
+      if (gap < 38 && aim.dot(heading) > 0.76) strike();
+      if (phase >= 0 || hunt > 10 || gap > 195) {
+        hunt = 0;
+        cooldown = 13;
+        let best = Infinity;
+        for (let i = 0; i < n; i += 6) {
+          const score = trail[i].distanceToSquared(nose);
+          if (score < best) {
+            best = score;
+            routeDistance = dist[i];
+          }
+        }
+      }
+    }
+    velocity = T.MathUtils.damp(velocity, hunt ? 52 : 30 + id * 0.95, 3, dt);
+    const step = velocity * dt * motion;
+    if (step < 0.00001) return;
+    const old = nose.clone();
+    if (hunt) {
+      nose.addScaledVector(heading, step);
+      nose.y = ground(nose.x, nose.z);
+    } else {
+      const waypoint = patrol(routeDistance + step);
+      if (waypoint.distanceTo(nose) <= step * 1.05) {
+        nose.copy(waypoint);
+        routeDistance += step;
+      } else nose.addScaledVector(waypoint.sub(nose).normalize(), step);
+      heading.copy(nose).sub(old).normalize();
+    }
+    const moved = nose.distanceTo(old);
+    if (moved < 1e-6) return;
+    while (origin + last + 1 <= s + moved) {
+      last++;
+      history[(last + 920) % 921].lerpVectors(
+        old,
+        nose,
+        (origin + last - s) / moved,
+      );
+    }
+    s += moved;
+  }
   const focus = new V(),
     size = new V();
   let phase = -5 - id * 2.4;
@@ -319,7 +443,7 @@ function serpent(scene, ground, { side, z }, id) {
   function strike() {
     phase = 0;
   }
-  function update(dt, viewer, follow) {
+  function update(dt, viewer, follow, player) {
     time += dt;
     phase += dt;
     if (phase > 6.6) phase = -12 - id * 1.4;
@@ -336,27 +460,24 @@ function serpent(scene, ground, { side, z }, id) {
     teeth.position.y = -0.2 * (1 - gape);
     teeth.visible = gape > 0.04;
     tongue.visible = gape < 0.1;
-    s +=
-      dt *
-      (11 + id * 0.7 + 1.73 * Math.sin(time * 0.69)) *
-      (1 - ready + settle);
-
+    advance(dt, player, 1 - ready + settle);
     focus.copy(sample(s - 8));
     focus.y += 10 + lift * 27;
     const visible =
       follow || Math.hypot(viewer.x - side * 396, viewer.z - z) < 280;
     scales.visible =
       visible && (follow || viewer.distanceToSquared(focus) < 170 ** 2);
+    scarab.visible = visible;
     head.visible = skin.visible = shadow.visible = visible;
     if (!visible) return false;
+    const axis = sample(s).sub(sample(s - 8));
+    axis.y = 0;
+    axis.normalize();
     const centers = radii.map((r, i) => {
       const distance = (i * length) / rows;
       const weight = 1 - smooth(distance / 110);
       const p = sample(s - distance - 32 * lift * weight);
       if (weight > 0 && phase >= 0) {
-        const axis = sample(s + 4).sub(sample(s - 4));
-        axis.y = 0;
-        axis.normalize();
         p.addScaledVector(
           axis,
           weight * (18 * extension + lift * 9 * Math.sin(distance * 0.099)),
@@ -462,10 +583,11 @@ export function serpents(scene, ground) {
     get focus() {
       return animals[selected].focus;
     },
-    update(dt, viewer, follow) {
+    update(dt, viewer, follow, player) {
       let changed = false;
       animals.forEach((a, i) => {
-        if (a.update(dt, viewer, follow && i === selected)) changed = true;
+        if (a.update(dt, viewer, follow && i === selected, player))
+          changed = true;
       });
       return changed;
     },

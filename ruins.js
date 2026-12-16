@@ -1302,7 +1302,8 @@ let prev = 0;
 renderer.setAnimationLoop((time) => {
   const dt = Math.min(0.07, (time - prev) / 1000);
   prev = time;
-  if (snake.update(dt, camera.position, following)) dirty = true;
+  if (snake.update(dt, camera.position, following, drive.position))
+    dirty = true;
   if (following) {
     camera.position.add(snake.focus.clone().sub(controls.target));
     controls.target.copy(snake.focus);

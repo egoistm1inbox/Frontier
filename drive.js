@@ -99,6 +99,9 @@ export function driver(
     return true;
   }
   return {
+    get position() {
+      return active && !finished ? car.position : null;
+    },
     stop() {
       if (active) toggle();
     },
