@@ -1,0 +1,124 @@
+import * as T from "three";
+export function driver(scene, camera, controls, keys, batches, gateX) {
+  const car = new T.Group();
+  scene.add(car);
+  function piece(x, y, z, w, h, d, color, wheel = false) {
+    const mesh = new T.Mesh(
+      wheel
+        ? new T.CylinderGeometry(0.4, 0.4, 0.35, 16)
+        : new T.BoxGeometry(w, h, d),
+      new T.MeshStandardMaterial({ color }),
+    );
+    mesh.position.set(x, y, z);
+    if (wheel) mesh.rotation.z = Math.PI / 2;
+    car.add(mesh);
+    return mesh;
+  }
+  piece(0, 0.54, 0, 1.53, 0.47, 3.04, 0xa33a17);
+  piece(0, 0.96, 0.22, 1.35, 0.5, 1.65, 0x20272b);
+  piece(0, 1.25, 0.22, 1.44, 0.13, 1.76, 0xd36a21);
+  piece(0, 0.4, 1.57, 1.71, 0.17, 0.16, 0x252522);
+  for (const t of [-1, 1]) {
+    for (const z of [-1, 1]) piece(t * 0.78, 0.4, z, 0, 0, 0, 0x141819, true);
+    piece(t * 0.52, 0.64, 1.53, 0.31, 0.15, 0.07, 0xff3414);
+    piece(t * 0.63, 0.97, 0.99, 0.07, 0.5, 0.08, 0xa33a17);
+  }
+  const obstacles = [];
+  for (const [geo, list] of batches) {
+    geo.computeBoundingBox();
+    for (const [m] of list) {
+      const box = geo.boundingBox.clone().applyMatrix4(m);
+      if (box.max.y < 0.47 || box.min.y > 1.35 || box.max.x - box.min.x < 0.22)
+        continue;
+      obstacles.push(box);
+    }
+  }
+  const button = document.querySelector("#drive"),
+    status = document.querySelector("#status");
+  let active = false,
+    speed = 0,
+    yaw = 0,
+    time = 0,
+    finished = false;
+  const reset = () => {
+    car.position.set(0, 0.04, 29);
+    yaw = speed = time = 0;
+    finished = false;
+  };
+  reset();
+  function toggle() {
+    active = !active;
+    car.visible = active;
+    controls.enabled = !active;
+    button.textContent = active ? "EXPLORE" : "DRIVE";
+    status.textContent = active
+      ? "WASD · Drive   R · Reset"
+      : "WASD · Move   Drag · Orbit";
+    if (active) reset();
+  }
+  button.onclick = toggle;
+  car.visible = false;
+  document.addEventListener("keydown", (e) => {
+    if (active && e.code === "KeyR") reset();
+  });
+  // Resolve the two axles separately so the vehicle can slide along masonry.
+  function clear(x, z) {
+    for (const t of [-0.69, 0.69]) {
+      const cx = x + t * Math.sin(yaw),
+        cz = z + t * Math.cos(yaw);
+      for (const { min, max } of obstacles) {
+        if (
+          cx < min.x - 0.89 ||
+          cx > max.x + 0.89 ||
+          cz < min.z - 0.89 ||
+          cz > max.z + 0.89
+        )
+          continue;
+        return false;
+      }
+    }
+    return true;
+  }
+  return {
+    stop() {
+      if (active) toggle();
+    },
+    update(dt) {
+      if (!active) return false;
+      if (!finished) {
+        const gas = keys.has("KeyW") - keys.has("KeyS");
+        if (time || gas) time += dt;
+        speed =
+          T.MathUtils.clamp(speed + gas * dt * 14, -9, 26) *
+          Math.exp(-dt * (gas ? 0.24 : 1.85));
+        yaw +=
+          (keys.has("KeyA") - keys.has("KeyD")) *
+          dt *
+          2.1 *
+          Math.tanh(speed * 0.45);
+        const p = car.position,
+          n = Math.ceil((Math.abs(speed) * dt) / 0.27) || 1;
+        for (let i = 0; i < n; i++) {
+          const dx = (-Math.sin(yaw) * speed * dt) / n,
+            dz = (-Math.cos(yaw) * speed * dt) / n;
+          if (clear(p.x + dx, p.z)) p.x += dx;
+          else speed *= 0.62;
+          if (clear(p.x, p.z + dz)) p.z += dz;
+          else speed *= 0.62;
+        }
+        car.rotation.y = yaw;
+        finished = p.z < -57.6 && Math.abs(p.x - gateX) < 3.25;
+        status.textContent = finished
+          ? `EXIT REACHED · ${time.toFixed(2)} s · R to restart`
+          : `${Math.round(Math.abs(speed) * 3.6)} km/h · ${time.toFixed(1)} s · Gate ${Math.round(Math.hypot(p.x - gateX, p.z + 56))} m · R reset`;
+      }
+      const target = car.position.clone().add(new T.Vector3(0, 1, 0));
+      controls.target.copy(target);
+      camera.position
+        .copy(target)
+        .add(new T.Vector3(Math.sin(yaw) * 5, 2.15, Math.cos(yaw) * 5));
+      camera.lookAt(target);
+      return true;
+    },
+  };
+}

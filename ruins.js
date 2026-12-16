@@ -1,3 +1,5 @@
+import { driver } from "./drive.js";
+import { worldSeed } from "./world-seed.js";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -34,7 +36,7 @@ renderer.shadowMap.needsUpdate = true;
 const V = T.Vector3,
   pi = Math.PI,
   tau = pi * 2;
-let seed = 753;
+let seed = worldSeed(753);
 const r = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
   pick = (a) => a[Math.floor(r() * a.length)];
@@ -417,12 +419,19 @@ group(36, 0, 4, 0, () => {
     const a = (i * tau) / 26,
       x = 21 * Math.sin(a),
       z = 21 * Math.cos(a);
-    const tiers = i === 19 ? 0 : i > 15 && i < 22 ? 1 : i % 7 === 0 ? 2 : 3;
+    const tiers = [0, 13, 19, 20].includes(i)
+      ? 0
+      : i > 15 && i < 22
+        ? 1
+        : i % 7 === 0
+          ? 2
+          : 3;
     for (let j = 0; j < tiers; j++)
       group(x, j * 6.08, z, a, () => {
         arch(1.58, 3.44, 2);
         group(2.46, 0, 1.14, 0, () => column(6.04));
       });
+    if (!tiers) continue;
     for (let j = 0; j < 6; j++)
       group(
         Math.sin(a) * (10 + j),
@@ -437,8 +446,106 @@ for (let i = 0; i < 9; i++)
   group(-12, 0, 20 - i * 3.8, 0, () => column(i % 4 ? 7 : 2.8, i % 4 === 0));
 for (let j = 0; j < 4; j++)
   group(-9, 0.67, 12 - j * 6, r(), () => column(4.8, true), -1.48);
+// Leave the arena entrances and the western portico open at vehicle height.
+const gateX = pick([-19.08, 0, 19.08]);
+function rotunda() {
+  for (let j = 0; j < 12; j++) {
+    const a = (j * tau) / 12;
+    group(6 * Math.sin(a), 0, 6 * Math.cos(a), a, () => {
+      column(7);
+      part(0, 7.36, 0, 3.32, 0.72, 1.8, trav);
+      if (j % 3 === 0) ivy(0, 7.7, 1, 15);
+    });
+  }
+  for (let j = 0; j < 9; j++) {
+    const radius = Math.sqrt(42 - (j * 0.65) ** 2);
+    for (let i = 0; i < 24; i++) {
+      if (i > 11 && i < 15 + j * 0.4) continue;
+      const a = (i * tau) / 24;
+      part(
+        radius * Math.sin(a),
+        8 + j * 0.47,
+        radius * Math.cos(a),
+        radius * 0.264,
+        0.5,
+        1.12,
+        pick(stone),
+        cube,
+        0,
+        a,
+      );
+    }
+  }
+}
+group(-37, 0, -19, 0, rotunda);
+// Basilica nave, twin arcades and broken apse.
+group(-24, 0, 6, 0, () => {
+  for (const t of [-1, 1])
+    for (let j = -2; j <= 2; j++)
+      group(t * 5, 0, j * 5.9, pi / 2, () => {
+        arch(2, 5, 1.35, j === 1 && t === 1 ? 4 : 0);
+        if (j !== 1) part(0, 9, 0, 5.89, 1.7, 1.25, limestone);
+      });
+  for (const i of [0,1,5,6])
+    group(
+      5 * Math.cos((i * pi) / 6),
+      0,
+      -15 - 5 * Math.sin((i * pi) / 6),
+      0,
+      () => column(5 + r() * 3, i % 3 === 0),
+    );
+});
+// Courtyard houses with tiled porticoes and fragmented plaster walls.
+for (const x of [-43, 25, 48])
+  for (const z of x < 0 ? [4, 23] : [-27])
+    group(x, 0, z, r() * 0.42, () => {
+      for (const t of [-1, 1]) {
+        for (let j = -2; j <= 2; j++)
+          group(t * 5, 0, j * 2.8, 0, () => column(4, j === -1 && t === 1));
+        for (let j = -6; j <= 6; j++) {
+          const h = 1 + r() * 3;
+          part(t * 7, h / 2, j, 0.58, h, 0.99, pick(stone));
+          if (j > 0)
+            part(t * 6, 4.14, j, 3, 0.29, 0.99, 0xa84d31, cube, 0, 0, t * 0.21);
+        }
+      }
+    });
+// One breached city gate; all other sides of the old city are enclosed.
+const north = -56,
+  south = 39,
+  west = -56,
+  east = 65;
+function rampart(a, b, z) {
+  const count = Math.ceil((b - a) / 5),
+    w = (b - a) / count;
+  for (let j = 0; j < count; j++) {
+    const x = a + (j + 0.5) * w,
+      h = 4 + r() * 2;
+    part(x, h / 2, z, w, h, 2, pick(stone));
+    part(x, h, z, w, 0.31, 2.4, trav);
+    if (j % 3 === 0) part(x, 3.7, z, 3.2, 7.4, 3.6, limestone);
+    if (r() < 0.58) ivy(x, h, z + 1.23, 12);
+  }
+}
+rampart(west, gateX - 4, north);
+rampart(gateX + 4, east, north);
+rampart(west, east, south);
+for (const x of [west, east])
+  group(x, 0, 0, pi / 2, () => rampart(-south, -north, 0));
+group(gateX, 0, north, 0, () => {
+  arch(3.25, 6, 3);
+  for (const t of [-1, 1]) {
+    part(t * 5, 6, 0, 3, 12, 4, trav);
+    group(t * 5, 12, 0, 0, statue);
+    part(t * 5, 6, 2.1, 1.6, 7, 0.2, bronze);
+  }
+  part(0, 11.1, 0, 13, 1.83, 4, ivory);
+  part(0, 12, 2, 13.4, 0.32, 0.6, trav);
+  part(0, 11, 2.12, 4, 0.82, 0.18, bronze);
+});
+
 function elevation(x, z) {
-  const d = Math.max(-x - 15, x - 59, z - 27, -z - 48, 0);
+  const d = Math.max(-x - 58, x - 67, z - 41, -z - 63, 0);
   return (
     -0.14 +
     0.08 * Math.sin(x * 0.6) * Math.cos(z * 0.7) +
@@ -557,7 +664,7 @@ function tree(h) {
 for (let j = 0; j < 540; j++) {
   const x = r() * 166 - 76,
     z = r() * 154 - 82;
-  if (x > -16 && x < 60 && z > -49 && z < 27) continue;
+  if (x > -58 && x < 67 && z > -65 && z < 41) continue;
   group(x, elevation(x, z), z, r() * tau, () => tree(7 + r() * 17));
 }
 for (const [x, z] of [
@@ -572,9 +679,20 @@ for (const [x, z] of [
   [5, 24],
 ])
   group(x, 0, z, r(), () => tree(13 + r() * 5));
+// Preserve clearance in the forest gaps and arena without marking a course.
+function passage(x, z) {
+  return (
+    Math.abs(x + 15) < 3 || Math.abs(x+24)<3 ||
+    Math.abs(x - 36) < 4 ||
+    z < -34 ||
+    (z < -17 && Math.abs(x - 12) < 5) ||
+    (Math.abs(z - 4) < 4 && x > 10)
+  );
+}
 for (let i = 0; i < 1900; i++) {
   const x = r() * 85 - 26,
     z = r() * 70 - 43;
+  if (passage(x, z)) continue;
   if (Math.abs(x) < 4 && r() < 0.91) continue;
   const y = elevation(x, z),
     s = 0.1 + r() ** 4 * 1.1;
@@ -597,7 +715,7 @@ for (let i = 0; i < 1900; i++) {
 for (let i = 0; i < 140; i++) {
   const x = r() * 26 - 13,
     z = r() * 31 - 12;
-  if (Math.abs(x) > 4)
+  if (!passage(x, z) && Math.abs(x) > 4)
     part(
       x,
       0.28,
@@ -648,10 +766,13 @@ const views = [
   [37, 5, 6, 53, 7, -6],
   [-7, 4, -27, 1, 8, -43],
 ];
-const buttons = [...document.querySelectorAll("button")];
+const keys = new Set();
+const drive = driver(scene, camera, controls, keys, batches, gateX);
+const buttons = [...document.querySelectorAll("footer button:not(#drive)")];
 buttons.forEach(
   (b, i) =>
     (b.onclick = () => {
+      drive.stop();
       camera.position.fromArray(views[i]);
       controls.target.fromArray(views[i], 3);
       buttons.forEach((o) => o.classList.toggle("on", o === b));
@@ -659,7 +780,6 @@ buttons.forEach(
     }),
 );
 buttons[1].click();
-const keys = new Set();
 onkeydown = (e) => keys.add(e.code);
 onkeyup = (e) => keys.delete(e.code);
 onblur = () => keys.clear();
@@ -675,6 +795,10 @@ let prev = 0;
 renderer.setAnimationLoop((time) => {
   const dt = Math.min(0.07, (time - prev) / 1000);
   prev = time;
+  if (drive.update(dt)) {
+    renderer.render(scene, camera);
+    return;
+  }
   const v = new V(
     keys.has("KeyD") - keys.has("KeyA"),
     0,

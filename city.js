@@ -1,3 +1,4 @@
+import {worldSeed} from "./world-seed.js";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -32,7 +33,7 @@ renderer.shadowMap.enabled = !lite;
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
-let seed = 142;
+let seed = worldSeed(142);
 const r = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
   pick = (a) => a[Math.floor(r() * a.length)],
@@ -401,7 +402,7 @@ const views = [
   [1, 2, -13, 0, 4, -31],
   [35, 83, 55, 0, 10, -18],
 ];
-const buttons = [...document.querySelectorAll("button")];
+const buttons = [...document.querySelectorAll("footer button")];
 buttons.forEach(
   (b, i) =>
     (b.onclick = () => {
