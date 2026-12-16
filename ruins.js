@@ -5,14 +5,14 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import "@fontsource/barlow-condensed/700.css";
 const scene = new T.Scene(),
-  camera = new T.PerspectiveCamera(53, 1, 0.15, 480),
+  camera = new T.PerspectiveCamera(53, 1, 0.15, 2200),
   renderer = new T.WebGLRenderer({ antialias: true });
 document.body.append(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.maxPolarAngle = 1.54;
 controls.minDistance = 2;
-controls.maxDistance = 166;
+controls.maxDistance = 1800;
 scene.background = new T.Color(0xffebbc);
 scene.fog = new T.FogExp2(0xe2d9aa, 0.018);
 const sun = new T.DirectionalLight(0xffe3b3, 3.1);
@@ -447,7 +447,7 @@ for (let i = 0; i < 9; i++)
 for (let j = 0; j < 4; j++)
   group(-9, 0.67, 12 - j * 6, r(), () => column(4.8, true), -1.48);
 // Leave the arena entrances and the western portico open at vehicle height.
-const gateX = pick([-19.08, 0, 19.08]);
+const gateX = pick([-352, -176, 0, 176, 352]);
 function rotunda() {
   for (let j = 0; j < 12; j++) {
     const a = (j * tau) / 12;
@@ -486,7 +486,7 @@ group(-24, 0, 6, 0, () => {
         arch(2, 5, 1.35, j === 1 && t === 1 ? 4 : 0);
         if (j !== 1) part(0, 9, 0, 5.89, 1.7, 1.25, limestone);
       });
-  for (const i of [0,1,5,6])
+  for (const i of [0, 1, 5, 6])
     group(
       5 * Math.cos((i * pi) / 6),
       0,
@@ -511,10 +511,10 @@ for (const x of [-43, 25, 48])
       }
     });
 // One breached city gate; all other sides of the old city are enclosed.
-const north = -56,
-  south = 39,
-  west = -56,
-  east = 65;
+const north = -528,
+  south = 528,
+  west = -528,
+  east = 528;
 function rampart(a, b, z) {
   const count = Math.ceil((b - a) / 5),
     w = (b - a) / count;
@@ -545,14 +545,20 @@ group(gateX, 0, north, 0, () => {
 });
 
 function elevation(x, z) {
-  const d = Math.max(-x - 58, x - 67, z - 41, -z - 63, 0);
+  const d = Math.max(
+    west - x - 4,
+    x - east - 4,
+    z - south - 4,
+    north - z - 8,
+    0,
+  );
   return (
     -0.14 +
     0.08 * Math.sin(x * 0.6) * Math.cos(z * 0.7) +
     Math.min(d * 0.2, 12) * (1 + 0.48 * Math.sin(x * 0.13 + z * 0.11))
   );
 }
-const ground = new T.PlaneGeometry(260, 260, 220, 220).rotateX(-pi / 2),
+const ground = new T.PlaneGeometry(1300, 1300, 360, 360).rotateX(-pi / 2),
   pos = ground.attributes.position,
   colors = [];
 for (let i = 0; i < pos.count; i++) {
@@ -662,9 +668,9 @@ function tree(h) {
   }
 }
 for (let j = 0; j < 540; j++) {
-  const x = r() * 166 - 76,
-    z = r() * 154 - 82;
-  if (x > -58 && x < 67 && z > -65 && z < 41) continue;
+  const x = r() * 1180 - 590,
+    z = r() * 1180 - 590;
+  if (Math.abs(x) < 538 && Math.abs(z) < 538) continue;
   group(x, elevation(x, z), z, r() * tau, () => tree(7 + r() * 17));
 }
 for (const [x, z] of [
@@ -682,7 +688,8 @@ for (const [x, z] of [
 // Preserve clearance in the forest gaps and arena without marking a course.
 function passage(x, z) {
   return (
-    Math.abs(x + 15) < 3 || Math.abs(x+24)<3 ||
+    Math.abs(x + 15) < 3 ||
+    Math.abs(x + 24) < 3 ||
     Math.abs(x - 36) < 4 ||
     z < -34 ||
     (z < -17 && Math.abs(x - 12) < 5) ||
@@ -730,6 +737,147 @@ for (let i = 0; i < 140; i++) {
       r() * 0.65,
     );
 }
+// Insulae occupy bounded parcels. Open strips between them connect on all sides;
+// no prescribed route or racing surface. Keep the historic core intact.
+const parcel = 44;
+function insula(levels) {
+  const plaster = pick([0xb97851, 0xbd955f, 0xbfa478, 0xa78872, 0xa25940]);
+  for (const side of [-1, 1]) {
+    const height = Math.max(1, levels - Math.floor(r() * 3));
+    for (let i = 0; i < height; i++) {
+      const y = i * 3.45;
+      part(side * 5, y + 1.65, 0, 6.6, 3.3, 6.8, plaster, cube);
+      part(side * 5, y + 3.36, 0, 7, 0.22, 7.25, limestone, cube);
+      for (const t of [-1, 1])
+        for (let j = -1; j <= 1; j++) {
+          if (i === height - 1 && r() < 0.18) continue;
+          part(
+            side * 5 + j * 2,
+            y + 1.6,
+            t * 3.43,
+            1.07,
+            1.87,
+            0.12,
+            0x393125,
+            cube,
+          );
+          part(
+            side * 5 + j * 2,
+            y + 2.62,
+            t * 3.54,
+            1.48,
+            0.21,
+            0.42,
+            trav,
+            cube,
+          );
+        }
+    }
+    if (r() < 0.6)
+      for (const t of [-1, 1])
+        part(
+          side * 5,
+          height * 3.45 + 0.54,
+          t * 1.88,
+          7.3,
+          0.23,
+          3.98,
+          0x9d4728,
+          cube,
+          t * 0.29,
+        );
+    else
+      for (let j = 0; j < 5; j++)
+        part(
+          side * 5 + j - 2,
+          height * 3.45,
+          2.7,
+          1,
+          1 + r() * 2,
+          1,
+          limestone,
+          rock,
+          r(),
+        );
+  }
+}
+function baths() {
+  for (const t of [-1, 1])
+    for (let j = -1; j <= 1; j++)
+      group(j * 8, 0, t * 9, 0, () => arch(3.05, 6, 2.5, r() < 0.2 ? 4 : 0));
+  for (const t of [-1, 1])
+    for (const u of [-1, 1]) part(t * 11, 5, u * 6, 2, 10, 5, limestone, cube);
+  for (let j = 0; j < 16; j++) {
+    if (j > 9 && j < 14) continue;
+    const a = ((j + 0.5) * pi) / 16;
+    part(
+      0,
+      10 + 9 * Math.sin(a),
+      9 * Math.cos(a),
+      24,
+      0.6,
+      1.82,
+      pick(stone),
+      cube,
+      pi / 2 - a,
+    );
+  }
+}
+function precinct() {
+  const kind = r();
+  if (kind < 0.08) temple();
+  else if (kind < 0.15) rotunda();
+  else if (kind < 0.26) baths();
+  else if (kind < 0.39) {
+    for (const t of [-1, 1])
+      for (let j = -2; j <= 2; j++)
+        group(t * 8, 0, j * 5.5, pi / 2, () =>
+          arch(1.8, 5, 1.7, r() < 0.2 ? 4 : 0),
+        );
+    if (r() < 0.6) statue();
+  } else if (kind < 0.47) {
+    for (let j = 0; j < 6; j++)
+      group(r() * 24 - 12, 0, r() * 24 - 12, r() * tau, () =>
+        tree(7 + r() * 8),
+      );
+  } else {
+    for (const t of [-1, 1])
+      group((r() - 0.5) * 8, 0, t * 8, 0, () =>
+        insula(2 + Math.floor(r() * 5)),
+      );
+  }
+  for (let j = 0; j < 12; j++) {
+    const x = r() * 26 - 13,
+      z = r() * 26 - 13;
+    part(
+      x,
+      0.12,
+      z,
+      1.7 * r(),
+      0.28 + r() * 0.87,
+      1.4,
+      pick(stone),
+      rock,
+      r(),
+      r(),
+      r(),
+    );
+  }
+  group(pick([-14, 14]), 0, r() * 24 - 12, r() * tau, () => tree(8 + r() * 8));
+}
+for (let i = -11; i <= 11; i++)
+  for (let j = -11; j <= 11; j++) {
+    if (Math.abs(i) <= 1 && Math.abs(j) <= 1) continue;
+    group(
+      i * parcel + r() * 3 - 1.5,
+      0,
+      j * parcel + r() * 3 - 1.5,
+      pick([0, pi / 2, pi, pi * 1.5]) + (r() - 0.5) * 0.23,
+      precinct,
+    );
+  }
+
+const sectors = [];
 const stoneMat = new T.MeshStandardMaterial({ roughness: 0.94 }),
   greenMat = new T.MeshStandardMaterial({
     side: T.DoubleSide,
@@ -739,7 +887,7 @@ for (const [g, items] of batches) {
   const chunks = new Map();
   for (const item of items) {
     const e = item[0].elements,
-      k = Math.floor(e[12] / 30) + "," + Math.floor(e[14] / 30);
+      k = Math.floor(e[12] / 55) + "," + Math.floor(e[14] / 55);
     if (!chunks.has(k)) chunks.set(k, []);
     chunks.get(k).push(item);
   }
@@ -755,6 +903,8 @@ for (const [g, items] of batches) {
     });
     mesh.castShadow = g !== spray;
     mesh.receiveShadow = true;
+    mesh.computeBoundingSphere();
+    sectors.push(mesh);
     scene.add(mesh);
   }
 }
@@ -765,9 +915,21 @@ const views = [
   [1.8, 3.1, 14, 0, 5.8, -16],
   [37, 5, 6, 53, 7, -6],
   [-7, 4, -27, 1, 8, -43],
+  [0, 215, 395, 0, 0, 80],
+  [gateX, 6, north + 26, gateX, 6, north],
 ];
 const keys = new Set();
-const drive = driver(scene, camera, controls, keys, batches, gateX);
+const drive = driver(
+  scene,
+  camera,
+  controls,
+  keys,
+  batches,
+  gateX,
+  north,
+  south,
+);
+batches.clear();
 const buttons = [...document.querySelectorAll("footer button:not(#drive)")];
 buttons.forEach(
   (b, i) =>
@@ -791,12 +953,38 @@ onresize = () => {
   camera.updateProjectionMatrix();
 };
 onresize();
+let shadowX = 0,
+  shadowZ = 0;
+function draw() {
+  const { x, y, z } = camera.position;
+  const high = y > 68;
+  scene.fog.density = high ? 0.54 / y : 0.011;
+  const range = high ? y * 3.8 : 210;
+  for (const mesh of sectors) {
+    const { center, radius } = mesh.boundingSphere;
+    mesh.visible =
+      center.distanceToSquared(camera.position) < (range + radius) ** 2 &&
+      (!high ||
+        mesh.geometry === cube ||
+        mesh.geometry === stem ||
+        mesh.geometry === rock);
+  }
+  if (!high && Math.hypot(x - shadowX, z - shadowZ) > 29) {
+    shadowX = x;
+    shadowZ = z;
+    sun.target.position.set(x, 0, z);
+    sun.target.updateMatrixWorld();
+    sun.position.set(x - 54, 68, z + 32);
+    renderer.shadowMap.needsUpdate = true;
+  }
+  renderer.render(scene, camera);
+}
 let prev = 0;
 renderer.setAnimationLoop((time) => {
   const dt = Math.min(0.07, (time - prev) / 1000);
   prev = time;
   if (drive.update(dt)) {
-    renderer.render(scene, camera);
+    draw();
     return;
   }
   const v = new V(
@@ -805,12 +993,12 @@ renderer.setAnimationLoop((time) => {
     keys.has("KeyS") - keys.has("KeyW"),
   )
     .applyAxisAngle(new V(0, 1, 0), controls.getAzimuthalAngle())
-    .multiplyScalar(dt * 12);
+    .multiplyScalar(dt * (keys.has("ShiftLeft") ? 100 : 19));
   controls.target.add(v);
   camera.position.add(v);
   controls.update();
   if (dirty) {
-    renderer.render(scene, camera);
+    draw();
     dirty = false;
   }
 });

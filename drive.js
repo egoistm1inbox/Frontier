@@ -1,5 +1,14 @@
 import * as T from "three";
-export function driver(scene, camera, controls, keys, batches, gateX) {
+export function driver(
+  scene,
+  camera,
+  controls,
+  keys,
+  batches,
+  gateX,
+  north,
+  south,
+) {
   const car = new T.Group();
   scene.add(car);
   function piece(x, y, z, w, h, d, color, wheel = false) {
@@ -23,14 +32,20 @@ export function driver(scene, camera, controls, keys, batches, gateX) {
     piece(t * 0.52, 0.64, 1.53, 0.31, 0.15, 0.07, 0xff3414);
     piece(t * 0.63, 0.97, 0.99, 0.07, 0.5, 0.08, 0xa33a17);
   }
-  const obstacles = [];
+  const obstacles = new Map();
+  const cell = (x, z) => Math.floor(x / 12) + "," + Math.floor(z / 12);
   for (const [geo, list] of batches) {
     geo.computeBoundingBox();
     for (const [m] of list) {
       const box = geo.boundingBox.clone().applyMatrix4(m);
       if (box.max.y < 0.47 || box.min.y > 1.35 || box.max.x - box.min.x < 0.22)
         continue;
-      obstacles.push(box);
+      for (let x = box.min.x - 1; x <= box.max.x + 13; x += 12)
+        for (let z = box.min.z - 1; z <= box.max.z + 13; z += 12) {
+          const key = cell(x, z);
+          if (!obstacles.has(key)) obstacles.set(key, []);
+          obstacles.get(key).push(box);
+        }
     }
   }
   const button = document.querySelector("#drive"),
@@ -41,7 +56,7 @@ export function driver(scene, camera, controls, keys, batches, gateX) {
     time = 0,
     finished = false;
   const reset = () => {
-    car.position.set(0, 0.04, 29);
+    car.position.set(0, 0.04, south - 12);
     yaw = speed = time = 0;
     finished = false;
   };
@@ -66,7 +81,7 @@ export function driver(scene, camera, controls, keys, batches, gateX) {
     for (const t of [-0.69, 0.69]) {
       const cx = x + t * Math.sin(yaw),
         cz = z + t * Math.cos(yaw);
-      for (const { min, max } of obstacles) {
+      for (const { min, max } of obstacles.get(cell(cx, cz)) || []) {
         if (
           cx < min.x - 0.89 ||
           cx > max.x + 0.89 ||
@@ -107,10 +122,10 @@ export function driver(scene, camera, controls, keys, batches, gateX) {
           else speed *= 0.62;
         }
         car.rotation.y = yaw;
-        finished = p.z < -57.6 && Math.abs(p.x - gateX) < 3.25;
+        finished = p.z < north - 1.6 && Math.abs(p.x - gateX) < 3.25;
         status.textContent = finished
           ? `EXIT REACHED · ${time.toFixed(2)} s · R to restart`
-          : `${Math.round(Math.abs(speed) * 3.6)} km/h · ${time.toFixed(1)} s · Gate ${Math.round(Math.hypot(p.x - gateX, p.z + 56))} m · R reset`;
+          : `${Math.round(Math.abs(speed) * 3.6)} km/h · ${time.toFixed(1)} s · Gate ${Math.round(Math.hypot(p.x - gateX, p.z - north))} m · ${bearing(gateX - p.x, p.z - north, yaw)} · R reset`;
       }
       const target = car.position.clone().add(new T.Vector3(0, 1, 0));
       controls.target.copy(target);
@@ -121,4 +136,14 @@ export function driver(scene, camera, controls, keys, batches, gateX) {
       return true;
     },
   };
+}
+
+function bearing(dx, dz, yaw) {
+  const angle = Math.atan2(dx, dz) + yaw;
+  const deg = Math.round(
+    (Math.atan2(Math.sin(angle), Math.cos(angle)) * 180) / Math.PI,
+  );
+  return Math.abs(deg) < 4
+    ? "Ahead"
+    : `${Math.abs(deg)}° ${deg < 0 ? "left" : "right"}`;
 }
