@@ -31,9 +31,8 @@
   </div>
 
   <div class="modes">
-    <button data-mode="orbit" class="active">Orbit</button>
-    <button data-mode="walk">Walk</button>
-    <button data-mode="fly">Fly</button>
+    <span class="flybadge">✈️ Fly camera</span>
+    <span id="speedLabel" class="speed">22 m/s</span>
   </div>
 
   <label>Village density <span id="densityVal">1×</span>
@@ -59,7 +58,7 @@
 
   <p id="stats"></p>
   <p id="stats2"></p>
-  <p id="hint" class="hint">Drag to orbit · scroll to zoom · switch to Walk to explore on foot</p>
+  <p id="hint" class="hint">Click scene to lock mouse · WASD fly toward where you look · Space/C up/down · Shift boost · scroll = speed · drag also looks</p>
 </aside>
 
 <div id="mapwrap">

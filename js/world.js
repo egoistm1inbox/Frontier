@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { RNG } from './rng.js';
 import { createHeightFn, buildTerrain, buildRoads, generateRoads, WORLD } from './terrain.js';
-import { makeBuilding, makeFenceRun } from './buildings.js';
+import { makeBuilding, makeFenceRun, makeClothesline } from './buildings.js';
 import { makeWreck } from './wrecks.js';
-import { makeCrane, buildScrapField, buildWastelandProps, makeDust } from './scrap.js';
+import { makeCrane, buildScrapField, buildHeroScrapField, buildWastelandProps, makeDust } from './scrap.js';
 import { getMaterials, boxMesh } from './materials.js';
 
 export function generateWorld(seed, opts = {}) {
@@ -71,6 +71,11 @@ export function generateWorld(seed, opts = {}) {
     const y = heightFn(x, z);
     b.position.set(x, y - 0.15, z);
     b.rotation.y = rotY ?? rng.range(0, Math.PI * 2);
+    // foundation pad: dirt/concrete skirt so the building sits IN the ground, never floats
+    const pad = boxMesh(b.userData.w + 2.5, 1.6, b.userData.d + 2.5, rng.pick([mats.dirtDark, mats.rock, mats.fadedWhite]), x, y - 0.55, z);
+    pad.rotation.y = b.rotation.y;
+    pad.receiveShadow = true;
+    world.add(pad);
     world.add(b);
     const r = Math.max(b.userData.w, b.userData.d) * 0.62;
     placed.push({ x, z, r });
@@ -158,12 +163,31 @@ export function generateWorld(seed, opts = {}) {
     addWreck('car', Math.cos(a) * d, Math.sin(a) * d);
   }
 
-  // ---- scrap piles ----
+  // ---- clotheslines between close neighbours (village life) ----
+  const lineGroup = new THREE.Group();
+  let lines = 0;
+  for (let i = 0; i < minimap.buildings.length && lines < 22; i++) {
+    for (let j = i + 1; j < minimap.buildings.length && lines < 22; j++) {
+      const A = minimap.buildings[i], B = minimap.buildings[j];
+      const d = Math.hypot(A.x - B.x, A.z - B.z);
+      if (d > 9 && d < 20 && rng.chance(0.5)) {
+        const ya = heightFn(A.x, A.z) + rng.range(3.5, 5.5);
+        const yb = heightFn(B.x, B.z) + rng.range(3.5, 5.5);
+        lineGroup.add(makeClothesline(rng, { x: A.x, y: ya, z: A.z }, { x: B.x, y: yb, z: B.z }));
+        lines++;
+      }
+    }
+  }
+  world.add(lineGroup);
+
+  // ---- scrap piles + detailed hero props ----
   const scrapField = buildScrapField(rng, heightFn, {
-    piles: Math.round(16 * scrapAmt), perPile: 26, radius: 50,
+    piles: Math.round(16 * scrapAmt), perPile: 30, radius: 50,
   });
   world.add(scrapField);
   stats.scrap = scrapField.userData.scrapCount;
+  world.add(buildHeroScrapField(rng, heightFn, Math.round(26 * scrapAmt), 52));
+  world.add(buildHeroScrapField(rng, heightFn, Math.round(10 * scrapAmt), 165));
   // extra scrap piles near village workshops
   const scrap2 = buildScrapField(rng, heightFn, {
     piles: Math.round(6 * scrapAmt), perPile: 16, radius: 170, center: { x: 0, z: 0 },
@@ -174,12 +198,13 @@ export function generateWorld(seed, opts = {}) {
 
   // ---- wasteland props ----
   world.add(buildWastelandProps(rng, heightFn, {}));
-  world.add(makeDust(rng, 900));
+  const dust = makeDust(rng, 900);
+  world.add(dust);
 
-  // spawn point: south ring road, looking at crane
-  const spawn = { x: 0, z: 62, yaw: Math.PI }; // yaw faces -z toward center (see main)
+  // spawn point: south ring road, looking at crane (yaw 0 = facing -z, toward center)
+  const spawn = { x: 0, z: 62, yaw: 0 };
 
-  return { world, heightFn, colliders, minimap, stats, spawn, roads, seed };
+  return { world, heightFn, colliders, minimap, stats, spawn, roads, seed, dust };
 }
 
 export function disposeWorld(root) {
