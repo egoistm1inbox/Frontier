@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FRONTIER — Procedural Scrapyard Level</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="crosshair"></div>
+
+<aside id="panel">
+  <h1>FRONTIER</h1>
+  <p class="sub">Procedural Scrapyard — wasteland village</p>
+  <p id="seedLabel" class="seed">Seed 1337</p>
+
+  <div class="row">
+    <input id="seed" type="text" value="1337" placeholder="seed…">
+    <button id="regen" class="primary">Regenerate</button>
+    <button id="random">🎲</button>
+  </div>
+
+  <div class="modes">
+    <button data-mode="orbit" class="active">Orbit</button>
+    <button data-mode="walk">Walk</button>
+    <button data-mode="fly">Fly</button>
+  </div>
+
+  <label>Village density <span id="densityVal">1×</span>
+    <input id="density" type="range" min="0.4" max="2" step="0.1" value="1">
+  </label>
+  <label>Scrap amount <span id="scrapVal">1×</span>
+    <input id="scrap" type="range" min="0.3" max="2.2" step="0.1" value="1">
+  </label>
+  <label>Wrecks (planes/jets/rockets/ships) <span id="wrecksVal">1×</span>
+    <input id="wrecks" type="range" min="0.3" max="2.2" step="0.1" value="1">
+  </label>
+  <label>Building height <span id="heightScaleVal">1×</span>
+    <input id="heightScale" type="range" min="0.6" max="1.8" step="0.1" value="1">
+  </label>
+  <label>Terrain roughness <span id="roughnessVal">1×</span>
+    <input id="roughness" type="range" min="0.3" max="1.8" step="0.1" value="1">
+  </label>
+  <label>Sun angle <span id="sunVal">55°</span>
+    <input id="sun" type="range" min="8" max="85" step="1" value="55">
+  </label>
+
+  <button id="shot">📸 Save screenshot</button>
+
+  <p id="stats"></p>
+  <p id="stats2"></p>
+  <p id="hint" class="hint">Drag to orbit · scroll to zoom · switch to Walk to explore on foot</p>
+</aside>
+
+<div id="mapwrap">
+  <canvas id="minimap" width="190" height="190"></canvas>
+  <div class="legend">
+    <span><i style="background:#8a4a2b"></i> village</span>
+    <span><i style="background:#d8d2c4"></i> plane</span>
+    <span><i style="background:#9aa0a3"></i> jet</span>
+    <span><i style="background:#c86a2a"></i> rocket</span>
+    <span><i style="background:#3f5a6a"></i> ship</span>
+    <span><i style="background:#ff4030"></i> you</span>
+  </div>
+</div>
+
+<div id="loading">Generating wasteland…</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
