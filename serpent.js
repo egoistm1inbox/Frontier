@@ -3,57 +3,56 @@ const V = T.Vector3,
   tau = Math.PI * 2;
 // Follow a continuous trail through the clear spaces between precincts. Sample
 // by distance, not time, so the animal keeps its length around bends.
-export function serpent(scene, ground) {
-  const points = [];
-  const route = [
-    [22, 506],
-    [198, 506],
-    [198, 242],
-    [66, 242],
-    [66, -66],
-    [-66, -66],
-    [-66, 154],
-    [-198, 154],
-    [-198, 374],
-    [-66, 374],
-    [-66, 506],
-  ];
-  // Round each right angle with a tangent quadratic arc.
-  for (let i = 0; i < route.length; i++) {
-    const at = (k) => new V(route[k][0], 0, route[k][1]);
-    const p = at(i),
-      a = p.clone(),
-      b = p.clone();
-    a.addScaledVector(
-      at((i + route.length - 1) % route.length)
-        .sub(p)
-        .normalize(),
-      6,
-    );
-    b.addScaledVector(
-      at((i + 1) % route.length)
-        .sub(p)
-        .normalize(),
-      6,
-    );
-    points.push(...new T.QuadraticBezierCurve3(a, p, b).getPoints(9));
+// Local +Z points toward the curtain wall. Each animal has its own citadel.
+export const lairs = [308, 88, -132, -352].flatMap((z) =>
+  [1, -1].map((side) => ({ side, z })),
+);
+export function reserved(x, z) {
+  return lairs.some(
+    (l) => x * l.side >= 308 && z >= l.z - 132 && z <= l.z + 66,
+  );
+}
+function serpent(scene, ground, { side, z }, id) {
+  const points = [],
+    add = (x, y, d) => points.push(new V(side * (396 + d), y, z + x));
+  // Two helical turns, then cross the buttresses and descend the inner wall.
+  for (let j = 0; j <= 96; j++) {
+    const a = (j * tau) / 48;
+    add(26 * Math.cos(a), (j * 58) / 96, 26 * Math.sin(a));
   }
+  for (const p of [
+    [29, 56, 22],
+    [31, 34, 46],
+    [21, 9, 65],
+    [20, 0, 81],
+    [27, 0, 98],
+    [30, 6, 112],
+    [24, 20, 126],
+    [10, 24, 132],
+    [-23, 24, 132],
+    [-47, 23, 131],
+    [-65, 8, 116],
+    [-80, 0, 103],
+    [-99, 0, 82],
+    [-85, 0, 51],
+    [-101, 0, 17],
+    [-80, 0, -13],
+    [-94, 0, -44],
+    [-70, 0, -63],
+    [-36, 0, -51],
+    [-4, 0, -62],
+    [21, 0, -46],
+    [26, 0, -21],
+  ])
+    add(...p);
   const spine = new T.CatmullRomCurve3(points, true);
-  spine.arcLengthDivisions = 9000;
+  spine.arcLengthDivisions = 5000;
   const trail = [],
     dist = [0],
-    n = Math.ceil(spine.getLength() * 5),
-    cycles = Math.round(spine.getLength() / 19);
+    n = Math.ceil(spine.getLength() * 2);
   for (let j = 0; j <= n; j++) {
-    const u = j / n,
-      p = spine.getPointAt(u),
-      d = spine.getTangentAt(u),
-      sway =
-        2.25 * Math.sin(tau * u * cycles) +
-        0.38 * Math.sin(tau * u * cycles * 2);
-    p.x += d.z * sway;
-    p.z -= d.x * sway;
-    p.y = ground(p.x, p.z);
+    const p = spine.getPointAt(j / n);
+    p.y = Math.max(0, p.y) + ground(p.x, p.z);
     trail.push(p);
     if (j) dist.push(dist[j - 1] + p.distanceTo(trail[j - 1]));
   }
@@ -71,7 +70,7 @@ export function serpent(scene, ground) {
   }
   const rows = 288,
     cols = 80,
-    length = 43,
+    length = 430,
     geo = new T.BufferGeometry(),
     pos = new T.BufferAttribute(new Float32Array((rows + 1) * cols * 3), 3),
     colors = [],
@@ -82,7 +81,7 @@ export function serpent(scene, ground) {
     const f = i / rows,
       r =
         (0.54 + 0.74 * (1 - Math.exp(-f * 13))) * (1 - 0.99 * Math.pow(f, 3.4));
-    radii.push(r);
+    radii.push(r * 10);
     for (let j = 0; j < cols; j++) {
       const a = (tau * j) / cols,
         k = i * cols + j,
@@ -105,12 +104,7 @@ export function serpent(scene, ground) {
                 ? 0x62602f
                 : 0x93713a,
       );
-      c.multiplyScalar(
-        (0.83 + 0.14 * Math.sin(k * 137.1)) *
-          (i % 3 === 0 || (j + (Math.floor(i / 3) % 2) * 2) % 4 === 0
-            ? 0.68
-            : 1.16),
-      );
+      c.multiplyScalar(0.78 + 0.12 * Math.sin(k * 137.1));
       colors.push(...c.toArray());
       if (i < rows) {
         const m = i * cols + ((j + 1) % cols);
@@ -134,6 +128,7 @@ export function serpent(scene, ground) {
   scene.add(skin);
   const head = new T.Group();
   scene.add(head);
+  head.scale.setScalar(10);
   // Sculpt the skull from transverse contours: nape, expanded cheek, brow, snout.
   const profile = [
     [-1, 0.43, 0.36],
@@ -240,22 +235,69 @@ export function serpent(scene, ground) {
   );
   shadow.frustumCulled = false;
   scene.add(shadow);
-  let s = total - 24,
+  // A convex shield with a raised central keel and a tapered trailing tip.
+  const plate = new T.BufferGeometry();
+  plate.setAttribute(
+    "position",
+    new T.Float32BufferAttribute(
+      [
+        0, 0, 0.64, -0.47, 0, 0.29, -0.54, 0.01, -0.1, -0.33, 0.06, -0.42, 0,
+        0.1, -0.65, 0.33, 0.06, -0.42, 0.54, 0.01, -0.1, 0.47, 0, 0.29, 0, 0.15,
+        -0.14, 0, 0.13, 0.28,
+      ],
+      3,
+    ),
+  );
+  plate.setIndex([
+    0, 9, 1, 1, 9, 2, 2, 9, 8, 2, 8, 3, 3, 8, 4, 4, 8, 5, 5, 8, 6, 6, 8, 9, 6,
+    9, 7, 7, 9, 0,
+  ]);
+  plate.computeVertexNormals();
+  const count = 32,
+    scales = new T.InstancedMesh(
+      plate,
+      new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.37 }),
+      count * rows,
+    );
+  scales.frustumCulled = false;
+  scales.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  scene.add(scales);
+  const matrix = new T.Matrix4(),
+    radial = new V(),
+    cross = new V(),
+    center = new V();
+  for (let i = 0; i < rows; i++)
+    for (let j = 0; j < count; j++) {
+      const c = new T.Color().fromBufferAttribute(
+        geo.attributes.color,
+        i * cols + Math.floor((j * cols) / count),
+      );
+      scales.setColorAt(
+        i * count + j,
+        c
+          .multiplyScalar(1.25 + 0.22 * Math.sin(j * 39 + i))
+          .offsetHSL((id % 4) * 0.018, 0, 0),
+      );
+    }
+  let s = 276 + (id * total) / 8,
     time = 0;
-  const focus = new V();
+  const focus = new V(), size = new V();
   function update(dt, viewer, follow) {
     time += dt;
-    s += dt * (4.3 + 0.73 * Math.sin(time * 0.69));
-    focus.copy(sample(s - 4));
-    focus.y += 1;
-    const visible = follow || viewer.distanceToSquared(focus) < 145 ** 2;
+    s += dt * (11 + id * 0.7 + 1.73 * Math.sin(time * 0.69));
+    focus.copy(sample(s - 8));
+    focus.y += 10;
+    const visible =
+      follow || Math.hypot(viewer.x - side * 396, viewer.z - z) < 280;
+    scales.visible =
+      visible && (follow || viewer.distanceToSquared(focus) < 170 ** 2);
     head.visible = skin.visible = shadow.visible = visible;
     if (!visible) return false;
     const centers = radii.map((r, i) => {
       const p = sample(s - (i * length) / rows);
       p.y +=
         r * 0.74 +
-        (0.56 + 0.13 * Math.sin(time * 1.75)) * Math.exp((-i * i) / 640);
+        (5.6 + 1.3 * Math.sin(time * 1.75)) * Math.exp((-i * i) / 640);
       return p;
     });
     head.position.copy(centers[0]);
@@ -275,7 +317,7 @@ export function serpent(scene, ground) {
         r = radii[i];
       for (let j = 0; j < cols; j++) {
         const a = (j * tau) / cols,
-          bump = i % 3 && (j + (Math.floor(i / 3) % 2) * 2) % 4 ? 1.024 : 1,
+          bump = 1,
           x = r * Math.cos(a) * bump,
           y = r * Math.max(-0.74, Math.sin(a) * 0.91) * bump;
         pos.setXYZ(
@@ -285,15 +327,67 @@ export function serpent(scene, ground) {
           p.z + right.z * x + up.z * y,
         );
       }
+      if (i < rows && scales.visible)
+        for (let j = 0; j < count; j++) {
+          const a = (tau * (j + 0.5 * (i % 2))) / count,
+            cos = Math.cos(a),
+            sin = Math.sin(a);
+          radial
+            .copy(right)
+            .multiplyScalar(cos)
+            .addScaledVector(up, sin / 0.91)
+            .normalize();
+          cross.crossVectors(radial, dir).normalize();
+          center
+            .copy(p)
+            .addScaledVector(right, cos * r)
+            .addScaledVector(up, Math.max(-0.74, sin * 0.91) * r)
+            .addScaledVector(radial, 0.016);
+          matrix
+            .makeBasis(cross, radial, dir)
+            .scale(
+              size.set(
+                ((tau * r) / count) * 1.15,
+                Math.min(2, r * 0.19),
+                (length / rows) * 1.24,
+              ),
+            )
+            .setPosition(center);
+          scales.setMatrixAt(i * count + j, matrix);
+        }
       for (let j = -1; j <= 1; j++) {
         const x = p.x + right.x * j * r * 1.18,
           z = p.z + right.z * j * r * 1.18;
         shadePos.setXYZ(i * 3 + j + 1, x, ground(x, z) + 0.035, z);
       }
     }
+    if (scales.visible) scales.instanceMatrix.needsUpdate = true;
     pos.needsUpdate = shadePos.needsUpdate = true;
     geo.computeVertexNormals();
     return true;
   }
   return { update, focus };
+}
+
+export function serpents(scene, ground) {
+  const animals = lairs.map((l, i) => serpent(scene, ground, l, i));
+  let selected = 0;
+  return {
+    next() {
+      selected = (selected + 1) % animals.length;
+    },
+    get number() {
+      return selected + 1;
+    },
+    get focus() {
+      return animals[selected].focus;
+    },
+    update(dt, viewer, follow) {
+      let changed = false;
+      animals.forEach((a, i) => {
+        if (a.update(dt, viewer, follow && i === selected)) changed = true;
+      });
+      return changed;
+    },
+  };
 }

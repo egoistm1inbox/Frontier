@@ -1,4 +1,4 @@
-import { serpent } from "./serpent.js";
+import { serpents, lairs, reserved } from "./serpent.js";
 import { relief, parcel, surface } from "./relief.js";
 import { driver } from "./drive.js";
 import { worldSeed } from "./world-seed.js";
@@ -1114,6 +1114,7 @@ function precinct(fraction) {
 }
 for (let i = -11; i <= 11; i++)
   for (let j = -11; j <= 11; j++) {
+    if (reserved(i * parcel, j * parcel)) continue;
     if (Math.abs(i) <= 1 && Math.abs(j) <= 1) continue;
     if (j === 10 && Math.abs(i) <= 1) {
       group(i * parcel, 0, j * parcel, 0, [theatre, triumph, sanctuary][i + 1]);
@@ -1140,6 +1141,19 @@ for (let i = -11; i <= 11; i++)
     );
   }
 
+// Fortified cylindrical mausoleums carry the climbing loops.
+for (const { side, z } of lairs)
+  group(side * 396, 0, z, 0, () => {
+    for (let i = 0; i < 24; i++)
+      group(0, 0, 0, (i * tau) / 24, () => {
+        part(0, 32, 13.7, 3.67, 65, 2.9, pick(stone), cube);
+        for (let j = 0; j < 6; j++) {
+          part(0, 10 * j + 6, 15.19, 1.3, 4.7, 0.18, earth, cube);
+          part(0, 10 * j + 10, 15, 4.2, 0.65, 1.67, ivory, cube);
+        }
+        part(0, 65.5, 14.3, 2, 2.7, 2.5, trav, cube);
+      });
+  });
 const sectors = [];
 const skyline = new Set([
   cube,
@@ -1209,7 +1223,7 @@ const drive = driver(
   roadHeight,
 );
 batches.clear();
-const snake = serpent(scene, roadHeight);
+const snake = serpents(scene, roadHeight);
 let following = false;
 const snakeButton = document.querySelector("#snake");
 function unfollow() {
@@ -1219,10 +1233,12 @@ function unfollow() {
 document.querySelector("#drive").addEventListener("click", unfollow);
 snakeButton.onclick = () => {
   drive.stop();
+  if (following) snake.next();
+  snakeButton.textContent = `SERPENT ${snake.number}/8`;
   following = true;
   snake.update(0, camera.position, true);
   controls.target.copy(snake.focus);
-  camera.position.copy(snake.focus).add(new V(9, 6, 12));
+  camera.position.copy(snake.focus).add(new V(-92, 32, 86));
   controls.update();
   buttons.forEach((b) => b.classList.remove("on"));
   snakeButton.classList.add("on");
@@ -1260,7 +1276,7 @@ let shadowX = 0,
 function draw() {
   const { x, y, z } = camera.position;
   const high = y > 68;
-  scene.fog.density = high ? 0.54 / y : 0.011;
+  scene.fog.density = following ? .004 : high ? 0.54 / y : 0.011;
   const range = high ? y * 3.8 : 210;
   for (const mesh of sectors) {
     const { center, radius } = mesh.boundingSphere;
