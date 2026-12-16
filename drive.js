@@ -8,6 +8,7 @@ export function driver(
   gateX,
   north,
   south,
+  roadHeight,
 ) {
   const car = new T.Group();
   scene.add(car);
@@ -38,7 +39,7 @@ export function driver(
     geo.computeBoundingBox();
     for (const [m] of list) {
       const box = geo.boundingBox.clone().applyMatrix4(m);
-      if (box.max.y < 0.47 || box.min.y > 1.35 || box.max.x - box.min.x < 0.22)
+      if (box.max.y < 0.32 || box.min.y > 11.5 || box.max.x - box.min.x < 0.22)
         continue;
       for (let x = box.min.x - 1; x <= box.max.x + 13; x += 12)
         for (let z = box.min.z - 1; z <= box.max.z + 13; z += 12) {
@@ -81,8 +82,11 @@ export function driver(
     for (const t of [-0.69, 0.69]) {
       const cx = x + t * Math.sin(yaw),
         cz = z + t * Math.cos(yaw);
+      const ground = Math.max(0, roadHeight(cx, cz));
       for (const { min, max } of obstacles.get(cell(cx, cz)) || []) {
         if (
+          max.y < ground + 0.47 ||
+          min.y > ground + 1.35 ||
           cx < min.x - 0.89 ||
           cx > max.x + 0.89 ||
           cz < min.z - 0.89 ||
@@ -121,7 +125,21 @@ export function driver(
           if (clear(p.x, p.z + dz)) p.z += dz;
           else speed *= 0.62;
         }
-        car.rotation.y = yaw;
+        const sn = Math.sin(yaw),
+          cs = Math.cos(yaw);
+        const sample = (x, z) =>
+          Math.max(0, roadHeight(p.x + cs * x + sn * z, p.z - sn * x + cs * z));
+        const back = sample(0, 1),
+          front = sample(0, -1),
+          left = sample(-0.78, 0),
+          right = sample(0.78, 0);
+        p.y = 0.04 + (back + front + left + right) / 4;
+        car.rotation.set(
+          Math.atan2(front - back, 2),
+          yaw,
+          Math.atan2(right - left, 1.56),
+          "YXZ",
+        );
         finished = p.z < north - 1.6 && Math.abs(p.x - gateX) < 3.25;
         status.textContent = finished
           ? `EXIT REACHED · ${time.toFixed(2)} s · R to restart`
@@ -132,6 +150,10 @@ export function driver(
       camera.position
         .copy(target)
         .add(new T.Vector3(Math.sin(yaw) * 5, 2.15, Math.cos(yaw) * 5));
+      camera.position.y = Math.max(
+        camera.position.y,
+        roadHeight(camera.position.x, camera.position.z) + 1.3,
+      );
       camera.lookAt(target);
       return true;
     },

@@ -1,3 +1,4 @@
+import { relief, parcel, surface } from "./relief.js";
 import { driver } from "./drive.js";
 import { worldSeed } from "./world-seed.js";
 import * as T from "three";
@@ -37,6 +38,7 @@ const V = T.Vector3,
   pi = Math.PI,
   tau = pi * 2;
 let seed = worldSeed(753);
+const hills = relief(seed);
 const r = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
   pick = (a) => a[Math.floor(r() * a.length)];
@@ -573,12 +575,13 @@ function elevation(x, z) {
     0,
   );
   return (
-    -0.14 +
+    hills.sample(x, z) -
+    0.09 +
     0.08 * Math.sin(x * 0.6) * Math.cos(z * 0.7) +
     Math.min(d * 0.2, 12) * (1 + 0.48 * Math.sin(x * 0.13 + z * 0.11))
   );
 }
-const ground = new T.PlaneGeometry(1300, 1300, 360, 360).rotateX(-pi / 2),
+const ground = new T.PlaneGeometry(1300, 1300, 650, 650).rotateX(-pi / 2),
   pos = ground.attributes.position,
   colors = [];
 for (let i = 0; i < pos.count; i++) {
@@ -597,6 +600,7 @@ for (let i = 0; i < pos.count; i++) {
 }
 ground.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
 ground.computeVertexNormals();
+const roadHeight = surface(pos, 650, 1300);
 const terrain = new T.Mesh(
   ground,
   new T.MeshStandardMaterial({ vertexColors: true }),
@@ -757,7 +761,7 @@ for (let i = 0; i < 140; i++) {
       r() * 0.65,
     );
 }
-const parcel = 44;
+
 // Annular stone courses, with cut ends and a continuous curved front.
 function course(inner, outer, height, angle, steps = 24) {
   const path = new T.Shape();
@@ -942,33 +946,55 @@ function baths() {
     );
   }
 }
-function precinct() {
+function precinct(fraction) {
   const kind = r();
-  if (kind < 0.08) temple();
-  else if (kind < 0.15) rotunda();
-  else if (kind < 0.26) baths();
-  else if (kind < 0.39) {
-    for (const t of [-1, 1])
-      for (let j = -2; j <= 2; j++)
-        group(t * 8, 0, j * 5.5, pi / 2, () =>
-          arch(1.8, 5, 1.7, r() < 0.2 ? 4 : 0),
+  const height =
+    kind < 0.08
+      ? 16
+      : kind < 0.15
+        ? 12
+        : kind < 0.26
+          ? 19
+          : kind < 0.39
+            ? 8
+            : kind < 0.47
+              ? 0
+              : kind < 0.6
+                ? 10
+                : kind < 0.72
+                  ? 18
+                  : kind < 0.85
+                    ? 26
+                    : kind < 0.94
+                      ? 19
+                      : 17;
+  group(0, -height * fraction, 0, 0, () => {
+    if (kind < 0.08) temple();
+    else if (kind < 0.15) rotunda();
+    else if (kind < 0.26) baths();
+    else if (kind < 0.39) {
+      for (const t of [-1, 1])
+        for (let j = -2; j <= 2; j++)
+          group(t * 8, 0, j * 5.5, pi / 2, () =>
+            arch(1.8, 5, 1.7, r() < 0.2 ? 4 : 0),
+          );
+      if (r() < 0.6) statue();
+    } else if (kind < 0.47) {
+      for (let j = 0; j < 6; j++)
+        group(r() * 24 - 12, 0, r() * 24 - 12, r() * tau, () =>
+          tree(7 + r() * 8),
         );
-    if (r() < 0.6) statue();
-  } else if (kind < 0.47) {
-    for (let j = 0; j < 6; j++)
-      group(r() * 24 - 12, 0, r() * 24 - 12, r() * tau, () =>
-        tree(7 + r() * 8),
-      );
-  } else if (kind < 0.6) theatre();
-  else if (kind < 0.72) sanctuary();
-  else if (kind < 0.85) victory();
-  else if (kind < 0.94) triumph();
-  else
-    for (let j = -2; j <= 2; j++)
-      group(j * 6.24, 0, 0, 0, () => {
-        arch(2.17, 8, 2);
-        group(0, 11.23, 0, 0, () => arch(2.17, 4, 2));
-      });
+    } else if (kind < 0.6) theatre();
+    else if (kind < 0.72) sanctuary();
+    else if (kind < 0.85) victory();
+    else if (kind < 0.94) triumph();
+    else
+      for (let j = -2; j <= 2; j++)
+        group(j * 6.24, 0, 0, 0, () => {
+          arch(2.17, 8, 2);
+          group(0, 11.23, 0, 0, () => arch(2.17, 4, 2));
+        });
+  });
   for (let j = 0; j < 12; j++) {
     const x = r() * 26 - 13,
       z = r() * 26 - 13;
@@ -995,12 +1021,24 @@ for (let i = -11; i <= 11; i++)
       group(i * parcel, 0, j * parcel, 0, [theatre, triumph, sanctuary][i + 1]);
       continue;
     }
+    const rise = hills.level(i, j),
+      fraction = hills.buried(i, j);
+    if (j === 10 && Math.abs(i) === 3) {
+      group(
+        i * parcel,
+        i < 0 ? rise : -9,
+        j * parcel,
+        0,
+        i < 0 ? temple : sanctuary,
+      );
+      continue;
+    }
     group(
-      i * parcel + r() * 3 - 1.5,
-      0,
-      j * parcel + r() * 3 - 1.5,
+      i * parcel + (r() - 0.5) * (rise ? 0 : 3),
+      rise,
+      j * parcel + (r() - 0.5) * (rise ? 0 : 3),
       pick([0, pi / 2, pi, pi * 1.5]) + (r() - 0.5) * 0.23,
-      precinct,
+      () => precinct(fraction),
     );
   }
 
@@ -1056,6 +1094,8 @@ const views = [
   [6, 4, 471, 0, 9, 440],
   [-44, 7, 441, -44, 4, 429],
   [46, 4, 461, 44, 8, 440],
+  [-125, 7, 473, -132, 14, 440],
+  [136, 4, 461, 132, 3, 440],
 ];
 const keys = new Set();
 const drive = driver(
@@ -1067,6 +1107,7 @@ const drive = driver(
   gateX,
   north,
   south,
+  roadHeight,
 );
 batches.clear();
 const buttons = [...document.querySelectorAll("footer button:not(#drive)")];
