@@ -140,7 +140,7 @@ export function driver(
           Math.atan2(right - left, 1.56),
           "YXZ",
         );
-        finished = p.z < north - 1.6 && Math.abs(p.x - gateX) < 3.25;
+        finished = p.z < north - 3.6 && Math.abs(p.x - gateX) < 4.65;
         status.textContent = finished
           ? `EXIT REACHED · ${time.toFixed(2)} s · R to restart`
           : `${Math.round(Math.abs(speed) * 3.6)} km/h · ${time.toFixed(1)} s · Gate ${Math.round(Math.hypot(p.x - gateX, p.z - north))} m · ${bearing(gateX - p.x, p.z - north, yaw)} · R reset`;

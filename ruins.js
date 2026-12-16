@@ -537,35 +537,132 @@ const north = -528,
   south = 528,
   west = -528,
   east = 528;
-function rampart(a, b, z) {
-  const count = Math.ceil((b - a) / 5),
-    w = (b - a) / count;
-  for (let j = 0; j < count; j++) {
-    const x = a + (j + 0.5) * w,
-      h = 4 + r() * 2;
-    part(x, h / 2, z, w, h, 2, pick(stone));
-    part(x, h, z, w, 0.31, 2.4, trav);
-    if (j % 3 === 0) part(x, 3.7, z, 3.2, 7.4, 3.6, limestone);
-    if (r() < 0.58) ivy(x, h, z + 1.23, 12);
+// Keep the original world's random stream independent of fortification detail.
+const wallSeed = seed;
+const masonry = 0x998369,
+  brick = 0x985c43;
+function tower(height, royal = false) {
+  const w = royal ? 14 : 11;
+  part(0, height / 2 - 0.2, 0, w, height + 0.4, w, masonry, cube);
+  for (const y of [1, 8, 15, height - 6, height - 0.6])
+    part(0, y, 0, w + 0.74, 0.67, w + 0.74, trav, cube);
+  for (let side = 0; side < 4; side++)
+    group(0, 0, 0, (side * pi) / 2, () => {
+      const front = w / 2;
+      for (const t of [-1, 1])
+        part(
+          t * (front - 0.52),
+          height / 2,
+          front + 0.12,
+          1,
+          height,
+          0.38,
+          limestone,
+          cube,
+        );
+      for (const x of [-3, 0, 3]) {
+        part(x, height - 3.35, front + 0.03, 1.44, 3.25, 0.1, 0x292521, cube);
+        for (const t of [-1, 1])
+          part(
+            x + t * 0.88,
+            height - 3.35,
+            front + 0.24,
+            0.31,
+            3.3,
+            0.4,
+            trav,
+            cube,
+          );
+        for (let k = -3; k <= 3; k++) {
+          const a = (k * pi) / 7;
+          part(
+            x + 0.88 * Math.sin(a),
+            height - 1.72 + 0.88 * Math.cos(a),
+            front + 0.24,
+            0.39,
+            0.38,
+            0.4,
+            ivory,
+            cube,
+            0,
+            0,
+            -a,
+          );
+        }
+      }
+      for (let i = -2; i <= 2; i++)
+        part(
+          (i * w) / 5,
+          height + 0.88,
+          front - 0.12,
+          w / 8,
+          1.8,
+          1.08,
+          trav,
+          cube,
+        );
+      for (const y of [5, 11.5, 18]) {
+        part(0, y, front + 0.07, w - 0.9, 0.47, 0.18, brick, cube);
+        for (const t of [-1, 1])
+          part(t * 2, y + 1.3, front + 0.05, 0.35, 1.74, 0.14, 0x362e29, cube);
+      }
+    });
+  if (royal) {
+    part(0, height + 0.3, 0, 7, 0.6, 7, ivory);
+    group(0, height + 0.6, 0, 0, statue);
   }
 }
-rampart(west, gateX - 4, north);
-rampart(gateX + 4, east, north);
-rampart(west, east, south);
-for (const x of [west, east])
-  group(x, 0, 0, pi / 2, () => rampart(-south, -north, 0));
-group(gateX, 0, north, 0, () => {
-  arch(3.25, 6, 3);
-  for (const t of [-1, 1]) {
-    part(t * 5, 6, 0, 3, 12, 4, trav);
-    group(t * 5, 12, 0, 0, statue);
-    part(t * 5, 6, 2.1, 1.6, 7, 0.2, bronze);
+function rampart(a, b, z) {
+  const count = Math.ceil((b - a) / 8),
+    w = (b - a) / count;
+  for (let j = 0; j < count; j++) {
+    const x = a + (j + 0.5) * w;
+    part(x, 9.8, z, w, 20.4, 5.5, pick([masonry, limestone, 0xa28c72]), cube);
+    part(x, 1, z, w, 2, 6.8, limestone, cube);
+    for (const y of [5, 12, 17]) part(x, y, z, w, 0.48, 5.79, brick, cube);
+    part(x, 20, z, w, 0.65, 6.4, trav, cube);
+    for (const t of [-1, 1]) {
+      part(x, 9.5, z + t * 2.96, 1.04, 19, 1.06, masonry, cube);
+      part(x, 20.78, z + t * 2.6, w, 0.92, 0.9, limestone, cube);
+      for (let k = -1; k <= 1; k++) {
+        const h = r() < 0.13 ? 0.46 : 1.54;
+        part(
+          x + (k * w) / 3,
+          21.24 + h / 2,
+          z + t * 2.6,
+          1.52,
+          h,
+          1,
+          pick(stone),
+          cube,
+        );
+      }
+    }
+    if (j % 6 === 3 && x > a + 20 && x < b - 20)
+      group(x, 0, z, 0, () => tower(28 + r() * 5));
+    else if (r() < 0.18) ivy(x, 21, z + 3.55, 26 + r() * 32);
   }
-  part(0, 11.1, 0, 13, 1.83, 4, ivory);
-  part(0, 12, 2, 13.4, 0.32, 0.6, trav);
-  part(0, 11, 2.12, 4, 0.82, 0.18, bronze);
+}
+rampart(west, gateX - 5.6, north);
+rampart(gateX + 5.6, east, north);
+rampart(west, east, south);
+for (const x of [west, east]) {
+  group(x, 0, 0, pi / 2, () => rampart(-south, -north, 0));
+  for (const z of [north, south]) group(x, 0, z, 0, () => tower(37, true));
+}
+group(gateX, 0, north, 0, () => {
+  arch(4.65, 10, 7);
+  for (const t of [-1, 1]) group(t * 12.55, 0, 0, 0, () => tower(35, true));
+  part(0, 19.83, 0, 11.3, 8.14, 7, limestone, cube);
+  part(0, 24, 0, 12, 0.65, 8, trav);
+  for (let i = -2; i <= 2; i++)
+    part(i * 2.35, 25.25, 3, 1.44, 1.93, 1.5, ivory, cube);
+  group(0, 7, 0, 0, () => {
+    part(0, 12.52, 3.57, 10, 2, 0.26, bronze, cube);
+    group(0, 0, 0.36, 0, inscription);
+  });
 });
-
+seed = wallSeed;
 function elevation(x, z) {
   const d = Math.max(
     west - x - 4,
@@ -1090,12 +1187,13 @@ const views = [
   [37, 5, 6, 53, 7, -6],
   [-7, 4, -27, 1, 8, -43],
   [0, 215, 395, 0, 0, 80],
-  [gateX, 6, north + 26, gateX, 6, north],
+  [gateX + 3, 8, north + 51, gateX, 17, north],
   [6, 4, 471, 0, 9, 440],
   [-44, 7, 441, -44, 4, 429],
   [46, 4, 461, 44, 8, 440],
   [-125, 7, 473, -132, 14, 440],
   [136, 4, 461, 132, 3, 440],
+  [gateX - 46, 32, north + 62, gateX, 14, north],
 ];
 const keys = new Set();
 const drive = driver(
