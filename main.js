@@ -1,4 +1,3 @@
-import { fitStorey } from "./stacking.js";
 import { sheet, foil, landscape } from "./forms.js";
 import { machinery, pads } from "./machines.js";
 import * as T from "three";
@@ -69,15 +68,6 @@ const shapes = [
       [-0.7, 4],
       [-1.9, 4.1],
     ]),
-    // Right triangular prism: x in [0,1], rising from zero to unit height.
-    new T.ExtrudeGeometry(
-      new T.Shape([
-        new T.Vector2(0, 0),
-        new T.Vector2(1, 0),
-        new T.Vector2(1, 1),
-      ]),
-      { depth: 1, bevelEnabled: false },
-    ).translate(0, 0, -0.5),
   ],
   mat = new T.MeshStandardMaterial({ roughness: 0.76, metalness: 0.16 }),
   world = new T.Group();
@@ -116,10 +106,10 @@ function group(x, y, z, angle, fn, tilt = 0, roll = 0) {
 }
 const cyl = (x, y, z, w, h, c, a = 0) => part(x, y, z, w, h, w, c, a, 0, 0, 1);
 function dish() {
-  cyl(-1, 0.82, 1.35, 0.12, 1.6, iron);
+  cyl(-1, 3.7, 1.35, 0.12, 1.6, iron);
   group(
     -1,
-    1.59,
+    4.47,
     1.35,
     r() * 6.28,
     () => {
@@ -157,7 +147,7 @@ function wires(lots) {
           Math.abs(a.floors - b.floors) <= 1,
       );
     if (!b) continue;
-    const h = (o) => o.lift + 3.28 * o.floors + 3.5;
+    const h = (o) => o.lift + 3 * o.floors + 3.5;
     for (const o of [a, b])
       if (!o.pole) {
         o.pole = true;
@@ -188,23 +178,6 @@ function wires(lots) {
       });
   }
 }
-// Project both full footprints (including the porch and ladder) onto each local axis.
-function conflicts(a, b) {
-  const dx = b.cx - a.cx,
-    dz = b.cz - a.cz;
-  if (dx * dx + dz * dz > 160) return false;
-  const extent = (o, x, z) =>
-    3.64 * Math.abs(o.cos * x - o.sin * z) +
-    4.68 * Math.abs(o.sin * x + o.cos * z);
-  return [
-    [a.cos, -a.sin],
-    [a.sin, a.cos],
-    [b.cos, -b.sin],
-    [b.sin, b.cos],
-  ].every(
-    ([x, z]) => Math.abs(dx * x + dz * z) < extent(a, x, z) + extent(b, x, z),
-  );
-}
 function city() {
   const lots = [];
   // Pack strings of adjoining bays first, then infill the gaps with singles.
@@ -214,20 +187,8 @@ function city() {
       z = r() * 302 - 151,
       angle = 1.57 + r() * 1.2 - 0.6 + (r() < 0.4 ? Math.PI : 0);
     const bays = Array.from({ length: count }, (_, i) => {
-      const d = (i - (count - 1) / 2) * 7.16;
-      const cos = Math.cos(angle),
-        sin = Math.sin(angle),
-        bx = x + d * cos,
-        bz = z - d * sin;
-      return {
-        x: bx,
-        z: bz,
-        angle,
-        cos,
-        sin,
-        cx: bx + 1.4 * sin,
-        cz: bz + 1.4 * cos,
-      };
+      const d = (i - (count - 1) / 2) * 7.15;
+      return { x: x + d * Math.cos(angle), z: z - d * Math.sin(angle), angle };
     });
     if (
       bays.some(
@@ -235,7 +196,7 @@ function city() {
           b.x > -11 ||
           b.x < -153 ||
           Math.abs(b.z) > 152 ||
-          lots.some((a) => conflicts(a, b)),
+          lots.some((a) => Math.hypot(a.x - b.x, a.z - b.z) < 10.2),
       )
     )
       continue;
@@ -257,43 +218,25 @@ function city() {
     });
   }
   wires(lots);
-  // Only link facing porches, never run walkways through a building centre.
-  const sockets = lots.map((o) => ({
-    ...o,
-    x: o.x + 4.25 * o.sin,
-    z: o.z + 4.25 * o.cos,
-  }));
-  for (const a of sockets) {
-    if (a.links) continue;
+  for (const a of lots) {
     const dist = (b) => Math.hypot(b.x - a.x, b.z - a.z);
-    const b = sockets
-      .filter((b) => {
-        const d = dist(b),
-          dx = b.x - a.x,
-          dz = b.z - a.z;
-        if (b.links || d < 2 || d > 10 || Math.abs(a.lift - b.lift) > d * 0.32)
-          return false;
-        if (
-          dx * a.sin + dz * a.cos < d * 0.91 ||
-          dx * b.sin + dz * b.cos > -d * 0.91
-        )
-          return false;
-        return !lots.some((o) => {
-          const u = ((o.cx - a.x) * dx + (o.cz - a.z) * dz) / (d * d);
-          return (
-            u > 0 &&
-            u < 1 &&
-            Math.hypot(o.cx - a.x - u * dx, o.cz - a.z - u * dz) < 5.8
-          );
-        });
-      })
+    const b = lots
+      .filter(
+        (b) =>
+          b.row !== a.row &&
+          b.links < 2 &&
+          dist(b) < 15 &&
+          Math.abs(b.lift - a.lift) < 1.65,
+      )
       .sort((b, c) => dist(b) - dist(c))[0];
-    if (!b) continue;
-    const dy = b.lift - a.lift,
-      len = Math.hypot(dist(b), dy);
+    if (!b || a.links || r() < 0.18) continue;
+    const level = Math.min(a.floors, b.floors) - 1,
+      y = a.lift + level * 3,
+      dy = b.lift - a.lift,
+      len = dist(b) - 4.6;
     group(
       (a.x + b.x) / 2,
-      a.lift + dy / 2 + 0.02,
+      y + dy / 2,
       (a.z + b.z) / 2,
       Math.atan2(a.z - b.z, b.x - a.x),
       () => {
@@ -316,7 +259,7 @@ function city() {
         }
       },
       0,
-      Math.atan2(dy, dist(b)),
+      Math.atan2(dy, len),
     );
     a.links++;
     b.links++;
@@ -386,21 +329,21 @@ function shack(floors, stilts, courses, lift, row) {
     }
   }
   for (let j = -8; j <= 8; j++)
-    part(j * 0.42, lift, 0.75, 0.42, 0.17, 7, timber);
+    part(j * 0.42, lift, 0.75, 0.405, 0.17, 6.7 + r() * 0.5, timber);
   // A steep salvaged ladder keeps the flood decks accessible.
   for (const t of [-1, 1])
     part(
       -1.3 + t * 0.48,
       lift / 2,
-      4.25 + lift * 0.165,
+      4.7,
       0.1,
-      Math.hypot(lift, lift * 0.33),
+      lift * 1.07 + 0.35,
       0.12,
       iron,
       -0.32,
     );
   for (let h = 0.22; h < lift; h += 0.31)
-    part(-1.3, h, 4.25 + (lift - h) * 0.33, 1, 0.09, 0.18, timber);
+    part(-1.3, h, 4.7 + (lift / 2 - h) * 0.33, 1, 0.09, 0.18, timber);
   const lean =
     floors > 1 && r() < 0.36 ? pick([-1, 1]) * (0.06 + r() * 0.075) : 0;
   group(
@@ -410,53 +353,17 @@ function shack(floors, stilts, courses, lift, row) {
     0,
     () => {
       for (let i = 0; i < floors; i++) {
-        const top = i === floors - 1,
-          roll = top ? lean : 0;
-        const w =
-          !i && row
-            ? 6.52
-            : i
-              ? 4.7 + r() * (roll ? 0.75 : 1.45)
-              : 4.85 + r() * 1.05;
-        const { x, z, yaw } = i
-          ? fitStorey(w, roll, (r() - 0.5) * 0.38, (r() - 0.5) * 1.9, r() - 0.4)
-          : { x: 0, z: 0, yaw: 0 };
-        const floorY = i * 3.28 + 0.085 - (i ? 0.08 : 0);
-        // Deck stays in bay coordinates, not in the rotating room's coordinates.
-        if (!top) part(0, floorY + (i ? 3.18 : 3.1), 0.75, 7.14, 0.2, 7, iron);
-        const rise = w * Math.abs(Math.sin(roll));
-        if (roll)
-          group(x, floorY, z, yaw, () => {
-            const run = w * Math.cos(roll),
-              dir = Math.sign(roll);
-
-            part(
-              (-dir * run) / 2,
-              0,
-              0.8,
-              run,
-              rise,
-              7,
-              iron,
-              0,
-              dir < 0 ? Math.PI : 0,
-              0,
-              9,
-            );
-          });
         group(
-          x,
-          floorY + rise / 2,
-          z,
-          yaw,
+          i ? (r() - 0.5) * 1.9 : 0,
+          i * 3,
+          i ? r() - 0.4 : 0,
+          i ? (r() - 0.5) * 0.38 : 0,
           () => {
             const c = pick(paint),
               roof = pick(paint),
-              store = !i && r() < 0.26;
-            if (i) part(0, 0.04, 0.8, w, 0.08, 7, timber);
-            if (i) base.multiply(new T.Matrix4().makeTranslation(0, 0.08, 0));
+              w = row && !i ? 7.05 : 4.7 + r() * 2;
             // Shell with a recessed entry, glazed reveal and independently framed cladding.
-            part(0, 1.5, -0.13, w - 0.15, 3, 4.7, pick(metal));
+            part(0, 1.5, -0.13, w, 3, 4.65, iron);
             for (const [left, right, bottom, top] of [
               [-w / 2, -1.92, 0, 3],
               [-1.92, -0.82, 2.26, 3],
@@ -497,7 +404,7 @@ function shack(floors, stilts, courses, lift, row) {
               const end = (t * w) / 2;
               part(end, 1.5, 0, 0.15, 3, 5, c);
               for (const z of [-2.47, 2.47])
-                part(end, 1.5, z, 0.18, 3, 0.18, iron);
+                part(end, 1.5, z, 0.18, 3.08, 0.18, iron);
               part(end + t * 0.09, 1.83, 0, 0.08, 0.94, 1.76, 0x273538);
               for (const z of [-0.87, 0, 0.87])
                 part(end + t * 0.16, 1.83, z, 0.14, 1, 0.058, iron);
@@ -505,7 +412,7 @@ function shack(floors, stilts, courses, lift, row) {
                 end + t * 0.22,
                 2.4,
                 0,
-                0.18,
+                0.65,
                 0.07,
                 2,
                 iron,
@@ -516,87 +423,52 @@ function shack(floors, stilts, courses, lift, row) {
               part(end + t * 0.15, 1.48, -1.98, 0.12, 3, 0.12, rust);
               part(end + t * 0.14, 0.28, 0, 0.17, 0.19, 5.2, iron);
             }
-            const pitch = 0.05 + r() * 0.075;
-            const roofY = 3.09 + 2.6 * Math.tan(pitch);
-            if (top) {
-              const width = Math.min(7.1, w + 0.74);
-              // Fill the rake exactly; one shared pitch keeps the seven seams closed.
+            const pitch = 0.048 + r() * 0.054;
+            for (let j = -3; j <= 3; j++)
               part(
-                0,
-                3,
-                2.6,
-                5.2,
-                5.2 * Math.tan(pitch),
-                w,
-                c,
-                0,
-                Math.PI / 2,
-                0,
-                9,
-              );
-              group(
-                0,
-                roofY,
-                0,
-                0,
-                () => {
-                  part(0, -0.045, 0, width, 0.08, 5.84, iron);
-                  for (let j = -3; j <= 3; j++)
-                    part(
-                      (j * width) / 7,
-                      0.009,
-                      0,
-                      width / 7,
-                      1,
-                      5.85,
-                      r() < 0.84 ? roof : pick(metal),
-                      0,
-                      0,
-                      0,
-                      6,
-                    );
-                  for (const t of [-1, 1])
-                    part(0, -0.046, t * 2.95, width, 0.13, 0.06, roof);
-                  if (r() < 0.53) dish();
-                  cyl(1, 0.8, -1, 1.6, 1.5, pick(metal));
-                  cyl(-2, 0.67, 0, 0.34, 1.34, iron);
-                },
+                (j * (w + 1)) / 7,
+                3.1,
+                r() * 0.24,
+                (w + 1) / 7 + 0.019,
+                1,
+                6,
+                r() < 0.84 ? roof : pick(metal),
                 pitch,
+                0,
+                (r() - 0.5) * 0.035,
+                6,
               );
-            }
-            if (!store) {
-              part(0, 2.68, 3.42, w, 0.085, 1.8, pick(metal), 0.16);
-              for (const t of [-1, 1])
-                cyl(t * (w / 2 - 0.15), 1.27, 4, 0.09, 2.54, iron);
-            }
+            for (const z of [-2.55, 2.55])
+              part(0, 3 - z * pitch, z, w + 0.8, 0.16, 0.13, iron);
+            part(0, 2.66, 3.34, w, 0.1, 1.8, pick(metal), 0.2);
+            for (const t of [-1, 1])
+              cyl(t * (w / 2 - 0.15), 1.3, 4, 0.11, 2.6, iron);
             for (const t of [-1, 1]) {
               for (let j = -2; j <= 2; j++)
                 part(
-                  t * (w / 2 + 0.12),
-                  0.72,
+                  t * (w / 2 + 0.1),
+                  0.62,
                   j,
                   0.09,
-                  0.98 + r() * 0.2,
-                  0.99,
+                  1 + r() * 0.45,
+                  1.02,
                   pick(metal),
+                  r() * 0.22 - 0.11,
                 );
-              // Frame the rear elevation instead of crossing the windows with braces.
-              part(t * (w / 2 - 0.16), 1.5, -2.54, 0.12, 3, 0.14, timber);
               part(
-                t * w * 0.22,
+                t * (w / 2 + 0.2),
                 1.5,
-                -2.54,
-                0.12,
-                Math.hypot(2.7, w * 0.39),
-                0.12,
+                0,
+                0.14,
+                5.55,
+                0.15,
                 timber,
-                0,
-                0,
-                t * Math.atan2(w * 0.39, 2.7),
+                t * 1.03,
               );
-              part(0, 1.5 + t * 1.39, -2.54, w - 0.46, 0.15, 0.14, iron);
+              part(t * 2, 1.32, 2.72, 0.14, 3.35, 0.12, timber, 0, 0, t * 0.55);
             }
             if (i) {
+              part(0, 0, 3.3, w + 0.5, 0.17, 2, iron);
               for (let j = -2; j <= 2; j++)
                 part(
                   (j * w) / 5,
@@ -612,12 +484,17 @@ function shack(floors, stilts, courses, lift, row) {
                 );
               part(0, 1, 4.16, w, 0.1, 0.1, timber, 0, 0, r() * 0.09 - 0.045);
             }
-            if (store) shop();
-            if (!store && (i || r() < 0.35)) porch();
-            if (!roll && w < 5.3 && r() < 0.6) aircon(w);
+            if (!i && r() < 0.26) shop();
+            if (i || r() < 0.35) porch();
+            if (r() < 0.43) aircon(w);
+            if (i === floors - 1) {
+              if (r() < 0.53) dish();
+              cyl(1, 3.7, -1, 1.6, 1.5, pick(metal));
+              cyl(-2, 4, 0, 0.34, 2.7, iron);
+            }
           },
           0,
-          roll,
+          i === floors - 1 ? lean : 0,
         );
       }
     },
@@ -742,8 +619,8 @@ function shop() {
   sign(
     pick(["BAR", "PARTS", "FUEL", "MARKET", "REPAIRS"]),
     0,
-    2.83,
-    4.62,
+    2.98,
+    4.28,
     4.6,
     1,
   );
