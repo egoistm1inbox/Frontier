@@ -1,0 +1,93 @@
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width, initial-scale=1"
+/><title>Frontier • Ruins</title>
+<style>
+  body {
+    margin: 0;
+    background: #25313a;
+    color: #eef4ee;
+    font: 12px monospace;
+    letter-spacing: 2px;
+  }
+  canvas {
+    display: block;
+  }
+  main {
+    position: fixed;
+    inset: 0;
+    padding: 4vw;
+    pointer-events: none;
+    background: linear-gradient(
+      #06101980,
+      transparent 28%,
+      transparent 72%,
+      #061019aa
+    );
+  }
+  h1 {
+    font: 700 clamp(40px, 6vw, 82px)/1 "Barlow Condensed";
+    margin: 7px 0;
+  }
+  b {
+    color: #f5ce84;
+  }
+  footer {
+    position: absolute;
+    bottom: 4vh;
+    left: 4vw;
+    right: 4vw;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  button,
+  a {
+    display: inline-block;
+    pointer-events: auto;
+    cursor: pointer;
+    color: white;
+    font: bold 13px monospace;
+    letter-spacing: 1px;
+    background: #0d181fd9;
+    text-decoration: none;
+    border: 0;
+    padding: 13px;
+  }
+  button:hover,
+  a:hover,
+  .on {
+    background: #f5ce84;
+    color: #14212a;
+  }
+  aside {
+    position: absolute;
+    right: 4vw;
+    top: 4vw;
+  }
+  @media (max-width: 650px) {
+    aside {
+      display: none;
+    }
+    button,
+    a {
+      padding: 10px 6px;
+      font-size: 11px;
+    }
+  }
+</style>
+<main>
+  <b>/// FRONTIER &nbsp; / &nbsp; 03</b>
+  <h1>RUINS</h1>
+  <aside>ROMA &nbsp; / &nbsp; <b>AFTER THE FALL</b></aside>
+  <footer>
+    WASD · MOVE &nbsp; DRAG · ORBIT &nbsp; SCROLL · ZOOM
+    <div>
+      <a href="/index.html">LIBRARY</a> <button>STATUES</button>
+      <button>FORUM</button> <button>ARENA</button> <button>AQUEDUCT</button>
+    </div>
+  </footer>
+</main>
+<script type="module" src="/ruins.js"></script>

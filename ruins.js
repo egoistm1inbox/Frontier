@@ -1,0 +1,692 @@
+import * as T from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import "@fontsource/barlow-condensed/700.css";
+const scene = new T.Scene(),
+  camera = new T.PerspectiveCamera(53, 1, 0.15, 480),
+  renderer = new T.WebGLRenderer({ antialias: true });
+document.body.append(renderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = 1.54;
+controls.minDistance = 2;
+controls.maxDistance = 166;
+scene.background = new T.Color(0xffebbc);
+scene.fog = new T.FogExp2(0xe2d9aa, 0.018);
+const sun = new T.DirectionalLight(0xffe3b3, 3.1);
+sun.position.set(-54, 68, 32);
+scene.add(sun, new T.HemisphereLight(0xe7f2ff, 0x9e8455, 1.34));
+sun.castShadow = true;
+Object.assign(sun.shadow.camera, {
+  left: -63,
+  right: 63,
+  top: 63,
+  bottom: -63,
+  far: 195,
+});
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.normalBias = 0.026;
+sun.shadow.mapSize.set(2048, 2048);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+const V = T.Vector3,
+  pi = Math.PI,
+  tau = pi * 2;
+let seed = 753;
+const r = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
+  pick = (a) => a[Math.floor(r() * a.length)];
+const ivory = 0xe3d5b7,
+  limestone = 0xbfad8c,
+  trav = 0xd5c2a1,
+  earth = 0x776248,
+  bronze = 0x49685b,
+  leaf = [0x476329, 0x6d812e, 0x284824, 0x879b39],
+  stone = [ivory, limestone, trav, 0xb9a381];
+const cube = new T.BoxGeometry(),
+  block = new RoundedBoxGeometry(1, 1, 1, 1, 0.036),
+  ball = new T.SphereGeometry(0.5, 14, 10),
+  rock = new T.DodecahedronGeometry(0.5),
+  stem = new T.CylinderGeometry(0.36, 0.5, 1, 7),
+  ring = new T.TorusGeometry(0.42, 0.08, 6, 18),
+  reed = new T.ConeGeometry(0.5, 1, 4);
+const batches = new Map();
+let frame = new T.Matrix4();
+function group(x, y, z, yaw, fn, roll = 0) {
+  const old = frame;
+  frame = frame
+    .clone()
+    .multiply(
+      new T.Matrix4()
+        .makeRotationFromEuler(new T.Euler(0, yaw, roll, "YXZ"))
+        .setPosition(x, y, z),
+    );
+  fn();
+  frame = old;
+}
+function emit(g, m, c) {
+  if (!batches.has(g)) batches.set(g, []);
+  batches
+    .get(g)
+    .push([
+      m.premultiply(frame),
+      new T.Color(c).multiplyScalar(0.78 + r() * 0.37),
+    ]);
+}
+function part(x, y, z, w, h, d, c, g = block, a = 0, b = 0, f = 0) {
+  emit(
+    g,
+    new T.Matrix4()
+      .makeRotationFromEuler(new T.Euler(a, b, f))
+      .scale(new V(w, h, d))
+      .setPosition(x, y, z),
+    c,
+  );
+}
+function link(a, b, w, c, g = stem) {
+  const start = new V(...a),
+    end = new V(...b),
+    v = end.clone().sub(start);
+  emit(
+    g,
+    new T.Matrix4().compose(
+      start.lerp(end, 0.5),
+      new T.Quaternion().setFromUnitVectors(
+        new V(0, 1, 0),
+        v.clone().normalize(),
+      ),
+      new V(w, v.length(), w),
+    ),
+    c,
+  );
+}
+function lathe(profile, n = 32) {
+  return new T.LatheGeometry(
+    profile.map((p) => new T.Vector2(...p)),
+    n,
+  );
+}
+const base = lathe([
+  [0, 0],
+  [0.76, 0],
+  [0.76, 0.11],
+  [0.67, 0.16],
+  [0.71, 0.22],
+  [0.66, 0.3],
+  [0.57, 0.34],
+  [0.62, 0.41],
+  [0.56, 0.49],
+  [0, 0.49],
+]);
+const cap = lathe([
+  [0, 0],
+  [0.49, 0],
+  [0.55, 0.09],
+  [0.51, 0.17],
+  [0.61, 0.44],
+  [0.74, 0.57],
+  [0.72, 0.65],
+  [0, 0.65],
+]);
+// True concave flutes and entasis; weld the last seam normals.
+const shaft = new T.CylinderGeometry(0.46, 0.56, 1, 120, 6, true);
+const sp = shaft.attributes.position;
+for (let i = 0; i < sp.count; i++) {
+  const x = sp.getX(i),
+    y = sp.getY(i),
+    z = sp.getZ(i),
+    k =
+      1 -
+      0.083 * Math.abs(Math.sin(10 * Math.atan2(x, z))) +
+      0.042 * Math.cos(y * pi);
+  sp.setXYZ(i, x * k, y, z * k);
+}
+shaft.computeVertexNormals();
+function column(h = 8, broken = false) {
+  part(0, 0.14, 0, 1.65, 0.28, 1.65, trav);
+  part(0, 0.28, 0, 1, 1, 1, ivory, base);
+  const len = h - 1.62;
+  part(0, 0.77 + len / 2, 0, 1, len, 1, trav, shaft);
+  if (broken) {
+    part(0, h - 0.86, 0, 1.05, 0.33, 1, limestone, rock, 0.15);
+    return;
+  }
+  part(0, h - 0.85, 0, 1, 1, 1, ivory, cap);
+  part(0, h - 0.1, 0, 1.6, 0.2, 1.6, ivory);
+  for (let j = 0; j < 12; j++)
+    group(0, h - 0.85, 0, (j * tau) / 12, () => {
+      part(0, 0.31, 0.55, 0.21, 0.55, 0.15, trav, ball, 0.34);
+      if (j % 3 === 0)
+        for (const t of [-1, 1])
+          part(t * 0.54, 0.51, 0.64, 0.37, 0.37, 0.35, ivory, ring);
+    });
+}
+function ivy(x, y, z, len) {
+  let a = [x, y, z];
+  for (let i = 0; i < len; i++) {
+    const b = [
+      a[0] + (r() - 0.5) * 0.29,
+      a[1] - 0.24,
+      a[2] + (r() - 0.5) * 0.09,
+    ];
+    link(a, b, 0.045, 0x44522a);
+    for (const t of [-1, 1])
+      part(
+        b[0] + t * 0.1,
+        b[1],
+        b[2],
+        0.26,
+        0.36,
+        0.09,
+        pick(leaf),
+        rock,
+        0.3,
+        r(),
+        t * 0.65,
+      );
+    a = b;
+  }
+}
+// Keystone sections share radial faces, with a small mortar joint.
+const wedgeCache = new Map();
+function arch(radius, height, depth, broken = 0) {
+  const n = 17,
+    thick = 0.68;
+  if (!wedgeCache.has(radius)) {
+    const shape = new T.Shape();
+    const angle = (pi / n) * 0.49;
+    for (const [rad, a] of [
+      [radius, -angle],
+      [radius + thick, -angle],
+      [radius + thick, angle],
+      [radius, angle],
+    ])
+      shape.lineTo(Math.sin(a) * rad, Math.cos(a) * rad);
+    shape.closePath();
+    const pts = shape.getPoints().slice(1, -1);
+    wedgeCache.set(
+      radius,
+      new T.ExtrudeGeometry(new T.Shape(pts), {
+        depth: 1,
+        bevelSegments: 1,
+        bevelSize: 0.009,
+        bevelThickness: 0.01,
+      }).translate(0, 0, -0.5),
+    );
+  }
+  for (let i = 0; i < n; i++) {
+    if (broken && i > broken && i < n - 1 - broken) continue;
+    part(
+      0,
+      height,
+      0,
+      1,
+      1,
+      depth * (i === 8 ? 1.12 : 1),
+      pick(stone),
+      wedgeCache.get(radius),
+      0,
+      0,
+      ((i - 8) * pi) / n,
+    );
+  }
+  for (const t of [-1, 1]) {
+    const x = t * (radius + 0.48);
+    for (let i = 0; i < 6; i++)
+      part(
+        x,
+        (height * (i + 0.5)) / 6,
+        0,
+        0.95,
+        height / 6 - 0.015,
+        depth,
+        pick(stone),
+        cube,
+      );
+    part(x, height, 0, 1.24, 0.24, depth + 0.26, trav);
+  }
+  if (!broken) {
+    part(
+      0,
+      height + radius + 0.85,
+      0,
+      2 * radius + 1.9,
+      0.42,
+      depth + 0.36,
+      trav,
+    );
+    if (r() < 0.6)
+      ivy(radius * 0.83, height + radius + 1, depth * 0.5 + 0.18, 8 + r() * 15);
+  }
+}
+function temple() {
+  for (let i = 0; i < 7; i++)
+    for (let j = -4; j <= 4; j++)
+      part(
+        j * 2.7,
+        0.13 + i * 0.26,
+        -i * 0.37,
+        2.695,
+        0.26,
+        18 - i * 0.74,
+        pick(stone),
+      );
+  for (let i = -4; i <= 4; i++)
+    group(i * 2.65, 1.82, 1.8, 0, () =>
+      i === -4 ? column(3, true) : column(9),
+    );
+  for (const t of [-1, 1])
+    for (let i = 1; i <= 5; i++)
+      group(t * 10.6, 1.82, 1.8 - i * 2.65, 0, () =>
+        i % 3 ? column(9) : column(4, true),
+      );
+  for (const t of [-1, 1])
+    for (let j = 0; j < 9; j++)
+      part(t * 5.8, 2.25 + j * 0.88, -6, 1.25, 0.86, 10, limestone, cube);
+  for (let i = -3; i <= 4; i++) {
+    part(i * 2.65, 11.43, 1.8, 2.64, 1.22, 1.98, pick(stone));
+    for (let j = -2; j <= 2; j++)
+      part(i * 2.65 + j * 0.49, 11.88, 2.85, 0.27, 0.32, 0.25, ivory, cube);
+    if (i % 2) ivy(i * 2.65, 12.24, 3.04, 9 + r() * 17);
+  }
+  part(1.3, 12.28, 1.8, 22, 0.48, 2.5, ivory);
+  for (let i = -10; i <= 10; i++) {
+    const h = 3.95 - Math.abs(i) * 0.36;
+    part(1.3 + i, 12.5 + h / 2, 1.8, 0.995, h, 1.42, trav, cube);
+  }
+  for (const t of [-1, 1])
+    link([1.3, 16.78, 2.41], [1.3 + t * 11.5, 12.5, 2.41], 0.59, ivory, block);
+  part(1.3, 14.1, 2.66, 2.45, 2.45, 0.98, ivory, ring);
+  for (const t of [-1, 1])
+    for (let j = 0; j < 7; j++)
+      part(
+        1.3 + t * (1.1 + j * 0.54),
+        14.19 - j * 0.12,
+        2.75,
+        0.38,
+        1.52 - j * 0.12,
+        0.39,
+        ivory,
+        ball,
+        0,
+        0,
+        -t * 0.76,
+      );
+}
+group(0, 0, -18, 0, temple);
+// Dressed figures: rippled marble mantle and individually modelled features.
+const robe = lathe(
+  [
+    [0.5, 0],
+    [0.52, 0.08],
+    [0.42, 0.75],
+    [0.37, 1.34],
+    [0.43, 1.72],
+    [0.31, 2.03],
+    [0.49, 2.46],
+    [0.27, 2.62],
+    [0, 2.64],
+  ],
+  96,
+);
+const rp = robe.attributes.position;
+for (let i = 0; i < rp.count; i++) {
+  const x = rp.getX(i),
+    z = rp.getZ(i),
+    y = rp.getY(i),
+    s = 1 + 0.09 * Math.cos(17 * Math.atan2(z, x) + y * 2.1);
+  rp.setXYZ(i, x * s * 1.45 + 0.08 * Math.sin(y * 3), y, z * s);
+}
+robe.computeVertexNormals();
+function statue() {
+  for (let j = 0; j < 3; j++)
+    part(0, 0.16 + j * 0.32, 0, 2.6 - j * 0.25, 0.32, 2.5 - j * 0.25, trav);
+  part(0, 1.65, 0, 1.72, 1.4, 1.68, limestone);
+  part(0, 2.5, 0, 2.23, 0.31, 2.23, ivory);
+  group(0, 2.66, 0, 0, () => {
+    part(0, 0, 0, 1, 1, 1, ivory, robe);
+    part(0, 2.7, 0, 0.38, 0.51, 0.4, ivory, ball);
+    part(0, 3.05, 0.04, 0.66, 0.87, 0.71, ivory, ball);
+    part(0, 2.9, 0.13, 0.51, 0.51, 0.49, ivory, ball);
+    part(0, 3, 0.395, 0.105, 0.22, 0.145, trav, ball);
+    part(0, 2.86, 0.366, 0.2, 0.04, 0.05, limestone, ball);
+    for (const t of [-1, 1]) {
+      part(t * 0.135, 3.09, 0.36, 0.17, 0.067, 0.05, earth, ball);
+      part(
+        t * 0.135,
+        3.15,
+        0.36,
+        0.25,
+        0.076,
+        0.1,
+        ivory,
+        ball,
+        0,
+        0,
+        t * 0.11,
+      );
+      part(t * 0.32, 3, 0, 0.12, 0.21, 0.15, trav, ball);
+      for (let j = 0; j < 13; j++)
+        part(
+          t * 0.29 * Math.sin(j * 0.25),
+          3.33 + r() * 0.08,
+          0.31 * Math.cos(j * 0.25),
+          0.19,
+          0.22,
+          0.18,
+          trav,
+          rock,
+        );
+      part(t * 0.56, 2.34, 0, 0.54, 0.65, 0.69, ivory, ball);
+    }
+    for (let j = 0; j < 5; j++)
+      part(0, 1.53 + j * 0.15, 0.39, 1.45, 0.16, 0.22, trav, ball, 0, 0, 0.51);
+    link([-0.58, 2.39, 0], [-0.86, 1.78, 0.19], 0.4, ivory);
+    link([-0.86, 1.78, 0.19], [-0.3, 1.88, 0.56], 0.32, ivory);
+    link([0.57, 2.35, 0], [1.09, 2.58, 0.14], 0.38, ivory);
+    link([1.09, 2.58, 0.14], [1.37, 3.12, 0.29], 0.31, ivory);
+    part(1.4, 3.21, 0.3, 0.25, 0.33, 0.22, ivory, ball);
+    for (let j = 0; j < 4; j++)
+      part(
+        1.39 + j * 0.048,
+        3.39,
+        0.31,
+        0.049,
+        0.24,
+        0.056,
+        ivory,
+        ball,
+        0,
+        0,
+        -0.3,
+      );
+  });
+}
+for (const t of [-1, 1]) group(t * 6.6, 0, 1, -t * 0.47, statue);
+for (let j = 0; j < 19; j++)
+  group((j - 9) * 6.36, 0, -43, 0, () => {
+    arch(2.23, 8, 2, j === 5 ? 3 : 0);
+    if (j !== 5)
+      group(0, 11.4, 0, 0, () => arch(2.23, 3, 1.58, j === 6 ? 4 : 0));
+  });
+// Broken elliptical amphitheatre, its open side facing the forum.
+group(36, 0, 4, 0, () => {
+  for (let i = 0; i < 26; i++) {
+    const a = (i * tau) / 26,
+      x = 21 * Math.sin(a),
+      z = 21 * Math.cos(a);
+    const tiers = i === 19 ? 0 : i > 15 && i < 22 ? 1 : i % 7 === 0 ? 2 : 3;
+    for (let j = 0; j < tiers; j++)
+      group(x, j * 6.08, z, a, () => {
+        arch(1.58, 3.44, 2);
+        group(2.46, 0, 1.14, 0, () => column(6.04));
+      });
+    for (let j = 0; j < 6; j++)
+      group(
+        Math.sin(a) * (10 + j),
+        0.4 + j * 0.61,
+        Math.cos(a) * (10 + j),
+        a,
+        () => part(0, 0, 0, (10 + j) * 0.242, 0.73, 1.02, limestone, cube),
+      );
+  }
+});
+for (let i = 0; i < 9; i++)
+  group(-12, 0, 20 - i * 3.8, 0, () => column(i % 4 ? 7 : 2.8, i % 4 === 0));
+for (let j = 0; j < 4; j++)
+  group(-9, 0.67, 12 - j * 6, r(), () => column(4.8, true), -1.48);
+function elevation(x, z) {
+  const d = Math.max(-x - 15, x - 59, z - 27, -z - 48, 0);
+  return (
+    -0.14 +
+    0.08 * Math.sin(x * 0.6) * Math.cos(z * 0.7) +
+    Math.min(d * 0.2, 12) * (1 + 0.48 * Math.sin(x * 0.13 + z * 0.11))
+  );
+}
+const ground = new T.PlaneGeometry(260, 260, 220, 220).rotateX(-pi / 2),
+  pos = ground.attributes.position,
+  colors = [];
+for (let i = 0; i < pos.count; i++) {
+  const x = pos.getX(i),
+    z = pos.getZ(i);
+  pos.setY(i, elevation(x, z));
+  colors.push(
+    ...new T.Color(0x586329)
+      .lerp(
+        new T.Color(earth),
+        0.5 + 0.35 * Math.sin(x * 0.54 + Math.sin(z * 0.29)),
+      )
+      .multiplyScalar(0.68 + r() * 0.5)
+      .toArray(),
+  );
+}
+ground.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+ground.computeVertexNormals();
+const terrain = new T.Mesh(
+  ground,
+  new T.MeshStandardMaterial({ vertexColors: true }),
+);
+terrain.receiveShadow = true;
+scene.add(terrain);
+for (let i = -5; i <= 5; i++)
+  for (let j = -9; j <= 21; j++)
+    if (r() > 0.14)
+      part(
+        i * 1.32,
+        -0.12 + r() * 0.08,
+        j * 1.12,
+        1.29,
+        0.2,
+        1.08,
+        pick(stone),
+        block,
+        r() * 0.04,
+        r() * 0.06,
+        r() * 0.03,
+      );
+// Branches terminate in irregular three-dimensional sprays of folded leaves.
+const spray = new T.BufferGeometry(),
+  vertices = [];
+for (let j = 0; j < 54; j++) {
+  const x = r() - 0.5,
+    y = r() * 0.63 - 0.315,
+    z = r() - 0.5,
+    a = r() * tau;
+  const dx = Math.cos(a) * 0.104,
+    dz = Math.sin(a) * 0.104;
+  vertices.push(
+    x,
+    y,
+    z,
+    x + dx * 0.54 - dz * 0.39,
+    y + 0.028,
+    z + dz * 0.54 + dx * 0.39,
+    x + dx,
+    y - 0.034,
+    z + dz,
+    x,
+    y,
+    z,
+    x + dx,
+    y - 0.034,
+    z + dz,
+    x + dx * 0.54 + dz * 0.39,
+    y + 0.024,
+    z + dz * 0.54 - dx * 0.39,
+  );
+}
+spray.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+spray.computeVertexNormals();
+function tree(h) {
+  const bark = pick([0x56412d, 0x403328, 0x64513c]),
+    x = r() * 1.7 - 1;
+  link([0, -0.35, 0], [x, h * 0.56, 0], h * 0.069, bark);
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.4,
+      dx = Math.cos(a),
+      dz = Math.sin(a);
+    link([0, 0.49, 0], [dx * 1.54, -0.21, dz * 1.54], 0.39, bark);
+    const end = [x + dx * h * 0.21, h * (0.68 + i * 0.052), dz * h * 0.21];
+    link([x * 0.8, h * (0.34 + i * 0.04), 0], end, h * 0.032, bark);
+    const shade = pick(leaf);
+    part(...end, h * 0.36, h * 0.29, h * 0.35, shade, rock, r(), a);
+    if (Math.hypot(frame.elements[12], frame.elements[14]) < 33) {
+      const saved = seed;
+      for (let k = 0; k < 14; k++) {
+        const angle = k * 2.4,
+          radius = h * 0.165;
+        const tip = [
+          end[0] + Math.cos(angle) * radius,
+          end[1] + Math.sin(k * 4) * radius * 0.67,
+          end[2] + Math.sin(angle) * radius,
+        ];
+        part(...tip, h * 0.16, h * 0.12, h * 0.16, pick(leaf), spray, 0, angle);
+      }
+      seed = saved;
+    }
+    if (h > 9) {
+      part(...end, h * 0.47, h * 0.41, h * 0.47, shade, spray, 0, a);
+      const tip = [end[0] + dz * 2, end[1] + 1.3, end[2] - dx * 2];
+      link(end, tip, 0.19, bark);
+      part(...tip, 3, 2.8, 3, pick(leaf), spray);
+    }
+  }
+}
+for (let j = 0; j < 540; j++) {
+  const x = r() * 166 - 76,
+    z = r() * 154 - 82;
+  if (x > -16 && x < 60 && z > -49 && z < 27) continue;
+  group(x, elevation(x, z), z, r() * tau, () => tree(7 + r() * 17));
+}
+for (const [x, z] of [
+  [-9, 15],
+  [10, 16],
+  [-10, -5],
+  [11, -7],
+  [8, 8],
+  [13, -17],
+  [-5, -24],
+  [16, 0],
+  [5, 24],
+])
+  group(x, 0, z, r(), () => tree(13 + r() * 5));
+for (let i = 0; i < 1900; i++) {
+  const x = r() * 85 - 26,
+    z = r() * 70 - 43;
+  if (Math.abs(x) < 4 && r() < 0.91) continue;
+  const y = elevation(x, z),
+    s = 0.1 + r() ** 4 * 1.1;
+  part(x, y, z, s, s * 0.86, s * 0.92, pick(stone), rock, r(), r(), r());
+  for (let j = 0; j < 5; j++)
+    part(
+      x + r() - 0.5,
+      y + 0.26,
+      z + r() - 0.5,
+      0.12,
+      0.43 + r() * 0.72,
+      0.085,
+      pick(leaf),
+      reed,
+      r() - 0.5,
+      j,
+      r() * 1.4 - 0.7,
+    );
+}
+for (let i = 0; i < 140; i++) {
+  const x = r() * 26 - 13,
+    z = r() * 31 - 12;
+  if (Math.abs(x) > 4)
+    part(
+      x,
+      0.28,
+      z,
+      1.24,
+      0.63,
+      0.89,
+      pick(stone),
+      block,
+      r() * 0.53,
+      r() * pi,
+      r() * 0.65,
+    );
+}
+const stoneMat = new T.MeshStandardMaterial({ roughness: 0.94 }),
+  greenMat = new T.MeshStandardMaterial({
+    side: T.DoubleSide,
+    roughness: 0.91,
+  });
+for (const [g, items] of batches) {
+  const chunks = new Map();
+  for (const item of items) {
+    const e = item[0].elements,
+      k = Math.floor(e[12] / 30) + "," + Math.floor(e[14] / 30);
+    if (!chunks.has(k)) chunks.set(k, []);
+    chunks.get(k).push(item);
+  }
+  for (const list of chunks.values()) {
+    const mesh = new T.InstancedMesh(
+      g,
+      g === spray ? greenMat : stoneMat,
+      list.length,
+    );
+    list.forEach(([m, c], i) => {
+      mesh.setMatrixAt(i, m);
+      mesh.setColorAt(i, c);
+    });
+    mesh.castShadow = g !== spray;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+}
+let dirty = true;
+controls.addEventListener("change", () => (dirty = true));
+const views = [
+  [-1, 3, 10, -6.6, 3, 1],
+  [1.8, 3.1, 14, 0, 5.8, -16],
+  [37, 5, 6, 53, 7, -6],
+  [-7, 4, -27, 1, 8, -43],
+];
+const buttons = [...document.querySelectorAll("button")];
+buttons.forEach(
+  (b, i) =>
+    (b.onclick = () => {
+      camera.position.fromArray(views[i]);
+      controls.target.fromArray(views[i], 3);
+      buttons.forEach((o) => o.classList.toggle("on", o === b));
+      controls.update();
+    }),
+);
+buttons[1].click();
+const keys = new Set();
+onkeydown = (e) => keys.add(e.code);
+onkeyup = (e) => keys.delete(e.code);
+onblur = () => keys.clear();
+onresize = () => {
+  dirty = true;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.3));
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+};
+onresize();
+let prev = 0;
+renderer.setAnimationLoop((time) => {
+  const dt = Math.min(0.07, (time - prev) / 1000);
+  prev = time;
+  const v = new V(
+    keys.has("KeyD") - keys.has("KeyA"),
+    0,
+    keys.has("KeyS") - keys.has("KeyW"),
+  )
+    .applyAxisAngle(new V(0, 1, 0), controls.getAzimuthalAngle())
+    .multiplyScalar(dt * 12);
+  controls.target.add(v);
+  camera.position.add(v);
+  controls.update();
+  if (dirty) {
+    renderer.render(scene, camera);
+    dirty = false;
+  }
+});
