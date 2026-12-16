@@ -1,0 +1,1861 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Arcade • Game Library</title>
+
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+
+    <style>
+      :root {
+        --bg: #000;
+        --p: #0b0f0d;
+        --p2: #151b18;
+        --ln: #ffffff1a;
+        --tx: #f2f6f3;
+        --mt: #8d9792;
+        --g: #46ff8b;
+        --r: #ff3d3d;
+        --b: #1f6bff;
+        color-scheme: dark;
+        box-sizing: border-box;
+        padding: env(safe-area-inset-top, 0px) 0
+          env(safe-area-inset-bottom, 0px);
+      }
+      *,
+      ::before,
+      ::after {
+        box-sizing: inherit;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      html {
+        scroll-padding-top: env(safe-area-inset-top, 0px);
+      }
+      body {
+        background: var(--bg);
+        color: var(--tx);
+        font:
+          300 15px/1.45 Outfit,
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        overflow-x: hidden;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+        padding: 0;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--g);
+        outline-offset: 3px;
+      }
+      small {
+        font-size: 12.5px;
+        color: var(--mt);
+      }
+      h2,
+      h3,
+      h4,
+      p {
+        margin: 0;
+        font-weight: 300;
+      }
+      ul {
+        list-style: none;
+      }
+      #app {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 14px 28px;
+        flex-wrap: wrap;
+        border-bottom: 1px solid var(--ln);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 200;
+        letter-spacing: 0.45em;
+        font-size: 15px;
+      }
+      nav {
+        position: relative;
+        display: flex;
+        gap: 4px;
+        margin: 0 auto;
+        padding-bottom: 8px;
+        overflow-x: auto;
+      }
+      nav button {
+        padding: 6px 20px;
+        font-size: 18px;
+        color: var(--mt);
+        white-space: nowrap;
+        transition: color 0.2s;
+      }
+      nav button.on,
+      nav button:hover {
+        color: var(--tx);
+      }
+      #ul {
+        position: absolute;
+        bottom: 0;
+        height: 3px;
+        background: var(--g);
+        box-shadow: 0 0 14px var(--g);
+        transition:
+          left 0.35s cubic-bezier(0.7, 0, 0.2, 1),
+          width 0.35s cubic-bezier(0.7, 0, 0.2, 1);
+      }
+      .rt {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .chip {
+        padding: 9px 16px;
+        border-radius: 99px;
+        background: #ffffff0f;
+        border: 1px solid var(--ln);
+      }
+      .chip b {
+        font-weight: 600;
+        color: var(--g);
+      }
+      .bell {
+        position: relative;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        background: #ffffff0f;
+        display: grid;
+        place-items: center;
+      }
+      .bell[data-n]::after {
+        content: attr(data-n);
+        position: absolute;
+        top: -3px;
+        right: -3px;
+        min-width: 18px;
+        height: 18px;
+        border-radius: 9px;
+        background: var(--g);
+        color: #031a0c;
+        font-size: 11px;
+        font-weight: 600;
+        display: grid;
+        place-items: center;
+      }
+      .av {
+        width: 44px;
+        height: 44px;
+        filter: drop-shadow(0 0 8px var(--rg, transparent));
+      }
+      .av svg {
+        width: 100%;
+        display: block;
+      }
+      main {
+        flex: 1;
+        overflow: auto;
+      }
+      .v {
+        display: none;
+        padding: 28px;
+      }
+      .v.on {
+        display: block;
+      }
+      .ttl {
+        font-size: 32px;
+        font-weight: 200;
+        letter-spacing: 0.12em;
+        margin-bottom: 18px;
+      }
+      .hero {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--ln);
+        border-radius: 30px;
+        padding: 48px;
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 28px;
+        min-height: 470px;
+        background: radial-gradient(
+          90% 70% at 50% 125%,
+          #0e4a27 0,
+          #04120a 45%,
+          #000 75%
+        );
+      }
+      .hero > * {
+        position: relative;
+        z-index: 1;
+      }
+      .hero > .road {
+        position: absolute;
+        z-index: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 52%;
+        perspective: 240px;
+        pointer-events: none;
+        opacity: 0.6;
+        -webkit-mask-image: linear-gradient(transparent, #000 70%);
+        mask-image: linear-gradient(transparent, #000 70%);
+      }
+      .road i {
+        position: absolute;
+        inset: 0 16%;
+        transform: rotateX(60deg);
+        transform-origin: 50% 100%;
+        background:
+          linear-gradient(0deg, transparent 30px, var(--g) 30px) 50% 0/6px 52px
+            repeat-y,
+          linear-gradient(
+            90deg,
+            transparent,
+            #ffffff14 15%,
+            #ffffff14 85%,
+            transparent
+          );
+        animation: rd var(--sp, 3.2s) linear infinite;
+      }
+      @keyframes rd {
+        to {
+          background-position:
+            50% 52px,
+            0 0;
+        }
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+      }
+      .logo svg {
+        width: 64px;
+        fill: #fff;
+        flex: none;
+      }
+      .logo span {
+        font-size: clamp(26px, 5vw, 56px);
+        font-weight: 200;
+        letter-spacing: 0.32em;
+      }
+      .sub {
+        color: var(--mt);
+        font-size: 17px;
+        margin: 16px 0 36px;
+      }
+      .go {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 14px;
+        background: var(--g);
+        color: #031a0c;
+        font-weight: 600;
+        padding: 20px 52px;
+        border-radius: 99px;
+        font-size: 22px;
+        box-shadow: 0 18px 50px -14px #46ff8bcc;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+      }
+      .go:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow:
+          0 0 0 8px #46ff8b22,
+          0 22px 60px -10px #46ff8b;
+      }
+      .go:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      .go small {
+        color: #031a0cb3;
+        font-size: 15px;
+        font-weight: 400;
+      }
+      .go.stop {
+        background: #fff;
+      }
+      .pill {
+        padding: 9px 20px;
+        border-radius: 99px;
+        background: #ffffff14;
+        border: 1px solid var(--ln);
+      }
+      .pill:hover,
+      .pill.on {
+        background: #fff;
+        color: #000;
+      }
+      .pit {
+        align-self: end;
+        background: #0a0f0ccc;
+        backdrop-filter: blur(14px);
+        border: 1px solid var(--ln);
+        border-radius: 24px;
+        padding: 22px;
+      }
+      .lights {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        margin-bottom: 18px;
+      }
+      .lights b {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #1b0d0d;
+        border: 2px solid #ffffff1f;
+        transition: 0.12s;
+      }
+      .lights b.on {
+        background: var(--r);
+        box-shadow: 0 0 26px var(--r);
+      }
+      .lights.go b {
+        background: var(--g);
+        box-shadow: 0 0 26px var(--g);
+        border-color: var(--g);
+      }
+      dl {
+        margin: 0;
+      }
+      dl div {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-top: 1px solid var(--ln);
+      }
+      dt {
+        color: var(--mt);
+      }
+      dd {
+        margin: 0;
+      }
+      .pg {
+        max-width: 460px;
+        display: grid;
+        gap: 4px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .ticks {
+        height: 28px;
+        margin: 10px 0;
+        background: repeating-linear-gradient(
+          90deg,
+          #ffffff1c 0 4px,
+          transparent 4px 9px
+        );
+      }
+      .ticks i {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: repeating-linear-gradient(
+          90deg,
+          var(--g) 0 4px,
+          transparent 4px 9px
+        );
+        filter: drop-shadow(0 0 6px #46ff8b88);
+        transition: width 0.5s linear;
+      }
+      .c {
+        background: linear-gradient(160deg, var(--p2), var(--p));
+        border: 1px solid var(--ln);
+        border-radius: 22px;
+        padding: 22px;
+      }
+      .c h3 {
+        font-size: 44px;
+        margin: 4px 0;
+      }
+      .g3c {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 18px;
+        margin-top: 18px;
+      }
+      .seg {
+        display: flex;
+        gap: 3px;
+        height: 34px;
+        margin: 14px 0;
+      }
+      .seg i {
+        border-radius: 4px;
+      }
+      .lg {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        font-size: 13px;
+        color: var(--mt);
+      }
+      .lg u {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 6px;
+      }
+      .g4 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 12px;
+      }
+      .g4 b {
+        display: block;
+        font-size: 20px;
+        font-weight: 400;
+      }
+      .spk {
+        width: 100%;
+        height: 50px;
+        display: block;
+        margin-bottom: 14px;
+      }
+      .tabs {
+        display: inline-flex;
+        background: var(--p);
+        border: 1px solid var(--ln);
+        border-radius: 99px;
+        padding: 4px;
+        margin-bottom: 22px;
+      }
+      .tabs button {
+        padding: 9px 26px;
+        border-radius: 99px;
+        color: var(--mt);
+      }
+      .tabs button.on {
+        background: var(--tx);
+        color: #000;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 20px;
+      }
+      .tier {
+        aspect-ratio: 1.586;
+        border-radius: 22px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: var(--c);
+        position: relative;
+        overflow: hidden;
+        color: #fff;
+        text-shadow: 0 1px 12px #0007;
+        box-shadow: 0 24px 50px -22px var(--s);
+        transform: perspective(700px) rotateX(var(--rx, 0deg))
+          rotateY(var(--ry, 0deg));
+        transition: transform 0.15s;
+      }
+      .tier::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          220px 220px at var(--mx, 50%) var(--my, 0%),
+          #ffffff45,
+          transparent 60%
+        );
+        pointer-events: none;
+      }
+      .tier b {
+        font-size: 26px;
+        font-weight: 300;
+        letter-spacing: 0.1em;
+      }
+      .tier small {
+        color: #ffffffcc;
+      }
+      .chp {
+        width: 38px;
+        height: 27px;
+        border-radius: 6px;
+        background: linear-gradient(135deg, #fff9, #fff3);
+        border: 1px solid #fff6;
+      }
+      .mk svg {
+        width: 22px;
+        fill: #fff;
+        display: block;
+      }
+      .tc ul {
+        padding: 0;
+        margin: 16px 2px;
+        color: var(--mt);
+      }
+      .tc li {
+        margin: 4px 0;
+      }
+      .tc li::before {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--g);
+        margin-right: 10px;
+      }
+      .buy {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .buy > span,
+      .buy > b {
+        font-size: 23px;
+        font-weight: 600;
+      }
+      .buy small {
+        font-weight: 300;
+      }
+      .sk {
+        background: #242826;
+        border-radius: 30px;
+        padding: 8px 8px 18px;
+      }
+      .pic {
+        position: relative;
+        border-radius: 24px;
+        aspect-ratio: 1.15;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(circle at 50% 40%, #ffffff1f, #131615);
+        box-shadow: inset 0 0 70px -24px var(--a);
+      }
+      .pic svg {
+        width: 60%;
+      }
+      .hrt {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: #262626;
+        color: #fff;
+      }
+      .hrt.on {
+        color: var(--r);
+      }
+      .sk h4 {
+        margin: 14px 14px 0;
+        font-size: 21px;
+        font-weight: 400;
+      }
+      .sk > small,
+      .sk .buy {
+        display: flex;
+        margin: 0 14px;
+      }
+      .sk .buy {
+        margin-top: 10px;
+      }
+      .bag {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        background: #fff;
+        color: #000;
+        display: grid;
+        place-items: center;
+        font-size: 20px;
+      }
+      .bw {
+        background: #000;
+        border: 1px solid var(--ln);
+        border-radius: 34px;
+        padding: 26px 30px;
+        margin-bottom: 22px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .bw h2 {
+        font-size: 42px;
+        font-weight: 400;
+      }
+      .bw .pill {
+        background: #fff;
+        color: #000;
+      }
+      .coin {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: conic-gradient(var(--g), #0b8f6a, var(--g));
+        display: grid;
+        place-items: center;
+        color: #031a0c;
+        font-weight: 600;
+      }
+      .pay {
+        background: var(--b);
+        color: #fff;
+        border-radius: 16px;
+        padding: 12px 22px;
+        font-weight: 600;
+      }
+      .ghost {
+        border: 1px solid var(--ln);
+        border-radius: 16px;
+        padding: 12px 22px;
+      }
+      .wg {
+        display: grid;
+        grid-template-columns: minmax(300px, 1.1fr) 1fr;
+        gap: 32px;
+      }
+      .mt {
+        color: var(--mt);
+        margin-top: 14px;
+      }
+      .wc {
+        background: #000;
+        border-radius: 30px;
+        padding: 12px;
+        box-shadow: 0 30px 60px -30px #1f6bff66;
+      }
+      .wh {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 14px;
+      }
+      .wh b {
+        display: block;
+        font-size: 22px;
+        font-weight: 400;
+      }
+      .pill2 {
+        background: linear-gradient(#2f72ff, #1948b8);
+        border-radius: 99px;
+        padding: 10px 22px;
+      }
+      .wb {
+        border-radius: 24px;
+        min-height: 220px;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        background: radial-gradient(
+          120% 90% at 85% 40%,
+          #2fd0ff 0,
+          #1448ff 38%,
+          #0a1a8a 70%,
+          #050b3c
+        );
+      }
+      .wb small {
+        color: #ffffffbb;
+      }
+      .wb h2 {
+        font-size: 46px;
+      }
+      .wb h2 small {
+        font-size: 18px;
+      }
+      .mc {
+        display: flex;
+        margin-bottom: auto;
+      }
+      .mc u {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      .mc u + u {
+        background: #3a63ff;
+        margin-left: -9px;
+      }
+      .rc {
+        width: 100%;
+        text-align: left;
+        padding: 14px 4px;
+        border-bottom: 1px solid var(--ln);
+      }
+      .rc span {
+        display: block;
+      }
+      .rc small {
+        display: block;
+      }
+      .wg h3 {
+        font-size: 26px;
+        margin-bottom: 6px;
+      }
+      #md {
+        position: fixed;
+        inset: 0;
+        display: none;
+        place-items: center;
+        background: #000c;
+        backdrop-filter: blur(10px);
+        z-index: 30;
+        padding: 20px;
+      }
+      #md.on {
+        display: grid;
+      }
+      .bk {
+        position: absolute;
+        inset: 0;
+      }
+      .sheet {
+        position: relative;
+        width: min(350px, 100%);
+        background: #0a0a0a;
+        border-radius: 30px;
+        padding: 22px;
+        border: 1px solid var(--ln);
+      }
+      .tk {
+        background: #f3f3f3;
+        color: #000;
+        border-radius: 14px;
+      }
+      .tk small {
+        color: #666;
+      }
+      .tkt {
+        padding: 18px;
+      }
+      .tkt h3 {
+        font-size: 23px;
+        font-weight: 600;
+        margin: 2px 0 12px;
+      }
+      .od {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #ccc;
+      }
+      .od b {
+        font-size: 30px;
+        font-weight: 600;
+        display: block;
+      }
+      .g3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px 8px;
+        margin-top: 12px;
+      }
+      .g3 b {
+        display: block;
+        font-weight: 600;
+      }
+      .perf {
+        border-top: 2px dotted #111;
+        margin: 0 12px;
+        position: relative;
+      }
+      .perf::before,
+      .perf::after {
+        content: "";
+        position: absolute;
+        top: -12px;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #0a0a0a;
+      }
+      .perf::before {
+        left: -24px;
+      }
+      .perf::after {
+        right: -24px;
+      }
+      .tkb {
+        padding: 16px 22px;
+      }
+      .tkb svg {
+        width: 100%;
+        height: 60px;
+        fill: #000;
+        display: block;
+      }
+      .bt {
+        display: flex;
+        gap: 10px;
+        margin-top: 16px;
+      }
+      .bt button {
+        flex: 1;
+      }
+      #sc {
+        position: fixed;
+        inset: 0;
+        display: none;
+        z-index: 24;
+        background: #0007;
+      }
+      #sc.on {
+        display: block;
+      }
+      #pn {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(410px, 100%);
+        background: #0b0e0d;
+        border-left: 1px solid var(--ln);
+        transform: translateX(105%);
+        transition: transform 0.4s cubic-bezier(0.7, 0, 0.2, 1);
+        z-index: 25;
+        display: flex;
+        flex-direction: column;
+        padding: env(safe-area-inset-top, 0px) 0
+          env(safe-area-inset-bottom, 0px);
+      }
+      #pn.on {
+        transform: none;
+      }
+      .ph {
+        padding: 22px 24px;
+        border-bottom: 1px solid var(--ln);
+      }
+      .ph h2 {
+        margin: 16px 0 2px;
+        font-size: 30px;
+        font-weight: 400;
+      }
+      .x {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #ffffff12;
+        font-size: 22px;
+      }
+      .pbd {
+        flex: 1;
+        overflow: auto;
+        padding: 10px 24px;
+      }
+      .al {
+        position: relative;
+        padding: 14px 0 14px 18px;
+        border-bottom: 1px solid var(--ln);
+      }
+      .al p {
+        margin: 4px 0 8px;
+        color: var(--mt);
+        font-size: 14px;
+      }
+      .al.u::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 22px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--g);
+        box-shadow: 0 0 10px var(--g);
+      }
+      .al em {
+        font-style: normal;
+        font-size: 12px;
+        color: #b88cff;
+        margin-left: 8px;
+      }
+      .gl {
+        display: block;
+        margin: 18px 0 2px;
+      }
+      .lnk {
+        color: var(--g);
+        padding: 10px 0;
+      }
+      .vt {
+        padding: 4px 14px;
+        border-radius: 99px;
+        border: 1px solid var(--ln);
+        color: var(--mt);
+      }
+      .vt.on {
+        color: var(--r);
+        border-color: var(--r);
+      }
+      .pt {
+        display: flex;
+        border-top: 1px solid var(--ln);
+      }
+      .pt button {
+        flex: 1;
+        padding: 16px;
+        color: var(--mt);
+      }
+      .pt button.on {
+        color: var(--tx);
+        box-shadow: inset 0 2px var(--g);
+      }
+      #ts {
+        position: fixed;
+        left: 50%;
+        bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+        transform: translate(-50%, 20px);
+        background: #fff;
+        color: #000;
+        padding: 12px 24px;
+        border-radius: 99px;
+        opacity: 0;
+        pointer-events: none;
+        transition: 0.3s;
+        z-index: 40;
+        font-weight: 400;
+      }
+      #ts.on {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      @media (max-width: 820px) {
+        .hero {
+          grid-template-columns: 1fr;
+          padding: 28px;
+        }
+        .wg {
+          grid-template-columns: 1fr;
+        }
+        header {
+          padding: 12px 16px;
+        }
+        nav {
+          order: 3;
+          width: 100%;
+          margin: 0;
+        }
+        .v {
+          padding: 16px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+      :root {
+        --bg: #080912;
+        --g: #70fbd0;
+        --p: #121520;
+        --p2: #202435;
+      }
+      header {
+        padding: 20px 5%;
+      }
+      .brand {
+        font-weight: 700;
+      }
+      .v {
+        max-width: 1530px;
+        margin: auto;
+        padding: 30px 5%;
+      }
+      .feature {
+        border-radius: 26px;
+        background:
+          linear-gradient(90deg, #080914ea, transparent 80%),
+          url("./basin.jpg") center 55% / cover;
+        padding: 5%;
+        min-height: 385px;
+        display: flex;
+        align-items: center;
+      }
+      .feature b,
+      .eyebrow {
+        letter-spacing: 3px;
+        color: var(--g);
+        font-size: 12px;
+        font-weight: bold;
+      }
+      .feature h1 {
+        font: 900 clamp(42px, 6vw, 94px)/0.94 system-ui;
+        letter-spacing: -0.06em;
+        margin: 20px 0;
+      }
+      .feature p {
+        margin-bottom: 32px;
+        color: #ebe6e2;
+      }
+      .feature a {
+        background: var(--g);
+        color: #071816;
+        padding: 14px 26px;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 700;
+        display: inline-block;
+      }
+      .feature a:hover {
+        background: white;
+      }
+      .places {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+        margin-bottom: 36px;
+      }
+      .places a {
+        padding: 22px;
+        border-radius: 18px;
+        background: linear-gradient(110deg, #161a2c, #11131d);
+        border: 1px solid #ffffff16;
+        text-decoration: none;
+        color: white;
+        font-weight: 600;
+        font-size: 19px;
+      }
+      .places a:hover {
+        border-color: var(--g);
+      }
+      .places small {
+        display: block;
+        margin-top: 6px;
+        font-weight: 400;
+      }
+      .places span {
+        float: right;
+        color: var(--g);
+      }
+      .heading {
+        margin: 28px 0 16px;
+        font-weight: 600;
+      }
+      .hero {
+        min-height: 340px;
+      }
+      @media (max-width: 650px) {
+        .places {
+          grid-template-columns: 1fr;
+          gap: 8px;
+        }
+        .places a {
+          padding: 15px;
+        }
+        .feature {
+          min-height: 340px;
+        }
+        .feature p {
+          max-width: 210px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <header>
+        <div class="brand">
+          <svg
+            viewBox="0 0 24 24"
+            width="26"
+            height="26"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+          >
+            <rect
+              x="2"
+              y="6"
+              width="20"
+              height="12"
+              rx="6"
+              stroke-dasharray="42 14"
+            />
+            <circle cx="19" cy="6" r="2" fill="#46ff8b" stroke="none" /></svg
+          >ARCADE
+        </div>
+        <nav id="nv">
+          <button class="on" data-a="go" data-x="lib">Library</button
+          ><button data-a="go" data-x="dl">Downloads</button
+          ><button data-a="go" data-x="st">Store</button
+          ><button data-a="go" data-x="wl">Wallet</button><i id="ul"></i>
+        </nav>
+        <div class="rt">
+          <button
+            class="chip"
+            id="bal"
+            data-a="go"
+            data-x="wl"
+            aria-label="Wallet"
+          ></button
+          ><button class="bell" id="bl" data-a="pn" aria-label="Updates">
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+            >
+              <path d="M6 17v-6a6 6 0 1 1 12 0v6l2 2H4zM10 21h4" />
+            </svg></button
+          ><button
+            class="av"
+            id="av"
+            data-a="go"
+            data-x="wl"
+            aria-label="Profile"
+          ></button>
+        </div>
+      </header>
+      <main>
+        <section class="v on" id="lib">
+          <div class="feature">
+            <div>
+              <b>FRONTIER &nbsp; / &nbsp; FREE ROAM</b>
+              <h1>SCRAP<br />BASIN</h1>
+              <p>Explore a sprawling, procedurally generated wasteland.</p>
+              <a href="./basin.html">▶ &nbsp; Launch world</a>
+            </div>
+          </div>
+          <h2 class="heading">Jump into Scrap Basin</h2>
+          <div class="places">
+            <a href="./basin.html?view=town"
+              ><span>↗</span>Shack City<small
+                >Stilt houses & rooftop villages</small
+              ></a
+            ><a href="./basin.html?view=yard"
+              ><span>↗</span>The Boneyard<small
+                >Magnet cranes & cargo drones</small
+              ></a
+            ><a href="./basin.html?view=water"
+              ><span>↗</span>Waterworks<small
+                >Rust towers & salvage fields</small
+              ></a
+            >
+          </div>
+          <h2 class="heading">Autospace <small>Launcher demo</small></h2>
+          <div class="hero">
+            <div class="road"><i></i></div>
+            <div>
+              <div class="logo">
+                <svg viewBox="0 0 100 100">
+                  <path d="M0 100 45 0h17l38 100H78L54 38 22 100z" />
+                  <path d="M40 80 56 50l10 30z" /></svg
+                ><span>AUTOSPACE</span>
+              </div>
+              <p class="sub">A free-to-play racing game</p>
+              <div id="act"></div>
+            </div>
+            <div class="pit">
+              <div class="lights" id="lt">
+                <b></b><b></b><b></b><b></b><b></b>
+              </div>
+              <dl id="pb"></dl>
+            </div>
+          </div>
+          <div class="g3c" id="stt"></div>
+        </section>
+        <section class="v" id="dl"></section>
+        <section class="v" id="st"></section>
+        <section class="v" id="wl"></section>
+      </main>
+    </div>
+    <div id="sc" data-a="pn"></div>
+    <aside id="pn"></aside>
+    <div id="md"></div>
+    <div id="ts"></div>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        $$ = (s) => [...document.querySelectorAll(s)],
+        f = (n) => Math.round(n).toLocaleString("en-US"),
+        pd = (n) => String(n).padStart(2, "0");
+      const M =
+        '<svg viewBox="0 0 100 100"><path d="M0 100 45 0h17l38 100H78L54 38 22 100z"/><path d="M40 80 56 50l10 30z"/></svg>';
+      const BG =
+        '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/></svg>';
+      const TI = [
+        [
+          "Premium",
+          2.99,
+          "linear-gradient(135deg,#0a2cff,#1b84ff 60%,#3ee0ff)",
+          "#1b84ff",
+          5,
+          "Premium tag ring",
+        ],
+        [
+          "Gold",
+          5.99,
+          "linear-gradient(135deg,#6b4a00,#f2c13d 55%,#fff1a6)",
+          "#f2c13d",
+          10,
+          "Gold name glow",
+        ],
+        [
+          "Titanium",
+          9.99,
+          "linear-gradient(135deg,#23282c,#7d878e 55%,#d3d9dd)",
+          "#9aa4ab",
+          15,
+          "Early access builds",
+        ],
+        [
+          "Platinum",
+          19.99,
+          "linear-gradient(135deg,#15151f,#7b7bff 40%,#ece9ff 70%,#8fe9ff)",
+          "#9a9aff",
+          20,
+          "Private lobby slots",
+        ],
+      ];
+      const SK = [
+        [
+          "volt",
+          "Volt",
+          600,
+          "#ff9a3d",
+          "#ff3d6e",
+          '<path d="M55 36 38 60h11l-4 18 18-26H52z"/>',
+        ],
+        [
+          "halo",
+          "Halo",
+          900,
+          "#7a8bff",
+          "#4a3dff",
+          '<circle cx="50" cy="60" r="13" fill="none" stroke="#0d1018" stroke-width="6"/>',
+        ],
+        [
+          "chequer",
+          "Chequer",
+          450,
+          "#f0f0f0",
+          "#69727d",
+          '<path d="M34 48h10v10H34zM54 48h10v10H54zM44 58h10v10H44zM64 58h10v10H64zM34 68h10v10H34zM54 68h10v10H54z"/>',
+        ],
+        [
+          "chevron",
+          "Chevron",
+          1200,
+          "#46ff8b",
+          "#0b8f6a",
+          '<path d="m34 48 16 12 16-12v11L50 71 34 59zM34 64l16 12 16-12v11L50 87 34 75z"/>',
+        ],
+        [
+          "redline",
+          "Redline",
+          1500,
+          "#ff4d4d",
+          "#a30f3a",
+          '<path d="M50 42c9 9 11 15 6 24-3 6-13 6-15-2-2-6 4-9 5-14 2 2 3 3 5 3-2-4-3-8-1-11z"/>',
+        ],
+        [
+          "aurora",
+          "Aurora",
+          2400,
+          "#46e0ff",
+          "#9b5cff",
+          '<path d="m50 44 5 11 12 1-9 8 3 12-11-7-11 7 3-12-9-8 12-1z"/>',
+        ],
+      ];
+      const PK = [
+        [500, 4.99],
+        [1200, 9.99],
+        [2800, 19.99],
+        [6500, 39.99],
+      ];
+      const RM = [
+        ["In progress", "Photo mode and replays", 42],
+        ["In progress", "Cross-save between devices", 31],
+        ["In progress", "Wet-weather tyres", 18],
+        ["Planned", "Team lobbies", 39],
+        ["Planned", "Mod workshop", 27],
+      ];
+      const PN = [
+        [
+          "1.4.2",
+          "Brake-bias tuning screen, lobby rubber-banding fix, smaller install size.",
+        ],
+        [
+          "1.4.1",
+          "New season track, controller dead-zone options, stability fixes.",
+        ],
+      ];
+      const S = {
+        inst: 0,
+        upd: 0,
+        dl: 0,
+        run: 0,
+        lt: 0,
+        sess: 219,
+        min: 8520,
+        bal: 1250,
+        tier: -1,
+        skin: "volt",
+        own: { volt: 1 },
+        wish: {},
+        votes: {},
+        rc: [],
+        tab: "cards",
+        pt: 0,
+        ver: "1.4.1",
+        hist: [],
+        al: [
+          {
+            t: "Welcome to Arcade",
+            d: "Install Autospace to hit the track.",
+            u: 1,
+          },
+          {
+            t: "Cards cut skin prices",
+            d: "Every card tier takes a percentage off all skins. See the Store.",
+            u: 1,
+          },
+        ],
+      };
+      try {
+        Object.assign(S, JSON.parse(localStorage.arcade || "{}"), {
+          run: 0,
+          lt: 0,
+        });
+      } catch {}
+      addEventListener(
+        "pagehide",
+        () => (localStorage.arcade = JSON.stringify(S)),
+      );
+      const dc = () => (S.tier < 0 ? 0 : TI[S.tier][4] / 100);
+      let hu = 0,
+        tt;
+      const hex = (id) => {
+        const s = SK.find((x) => x[0] === id),
+          k = "h" + hu++;
+        return `<svg viewBox="0 0 100 100"><defs><linearGradient id="${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s[3]}"/><stop offset="1" stop-color="${s[4]}"/></linearGradient></defs><path d="M50 3 91 26v48L50 97 9 74V26z" fill="#2d3646"/><path d="M50 9 85 29v42L50 91 15 71V29z" fill="url(#${k})"/><path d="M15 29 50 9l35 20-9 5L50 20 24 34z" fill="#fff" opacity=".9"/><g fill="#0d1018">${s[5]}</g></svg>`;
+      };
+      const bc = (n) => {
+        let x = 0,
+          o = "";
+        for (let i = 0; i < 46; i++) {
+          const w = 1 + (((n * (i + 5) * 37) >> 3) % 4);
+          if (i % 2 == 0) o += `<rect x="${x}" width="${w}" height="64"/>`;
+          x += w + 1;
+        }
+        return `<svg viewBox="0 0 ${x} 64" preserveAspectRatio="none">${o}</svg>`;
+      };
+      function toast(m) {
+        const e = $("#ts");
+        e.textContent = m;
+        e.classList.add("on");
+        clearTimeout(tt);
+        tt = setTimeout(() => e.classList.remove("on"), 2600);
+      }
+      function ul() {
+        const b = $("#nv .on"),
+          u = $("#ul");
+        if (b) {
+          u.style.left = b.offsetLeft + "px";
+          u.style.width = b.offsetWidth + "px";
+        }
+      }
+      function hdr() {
+        $("#bal").innerHTML = "<b>" + f(S.bal) + "</b> Revs";
+        const n = S.al.filter((a) => a.u).length,
+          b = $("#bl");
+        n ? b.setAttribute("data-n", n) : b.removeAttribute("data-n");
+        $("#av").innerHTML = hex(S.skin);
+        $("#av").style.setProperty(
+          "--rg",
+          S.tier < 0 ? "transparent" : TI[S.tier][3],
+        );
+      }
+      function act() {
+        const d = S.dl;
+        let h;
+        if (d)
+          h = `<div class="pg"><div class="row"><b>${d.kind == "update" ? "Updating" : "Downloading"} <span id="pp">0%</span></b><small id="ps"></small></div><div class="ticks"><i></i></div><div><button class="pill" data-a="pz">${d.pz ? "Resume" : "Pause"}</button></div></div>`;
+        else if (S.lt) h = '<button class="go" disabled>Get ready</button>';
+        else if (!S.inst)
+          h =
+            '<button class="go" data-a="ins">Install <small>2.4 GB</small></button>';
+        else if (S.run)
+          h =
+            '<button class="go stop" data-a="stop">Stop <small id="rt">00:00</small></button>';
+        else if (S.upd)
+          h =
+            '<button class="go" data-a="upd">Update <small>380 MB</small></button> <button class="pill" data-a="lch">Launch anyway</button>';
+        else h = '<button class="go" data-a="lch">Launch</button>';
+        $("#act").innerHTML = h;
+      }
+      function pb() {
+        const st = S.dl
+          ? "Downloading"
+          : !S.inst
+            ? "Not installed"
+            : S.lt
+              ? "On the grid"
+              : S.run
+                ? "Running"
+                : S.upd
+                  ? "Update ready"
+                  : "Ready";
+        $("#pb").innerHTML = [
+          ["Status", st],
+          ["Version", S.inst ? S.ver : "Not installed"],
+          ["Size on disk", S.inst ? "2.4 GB" : "None yet"],
+          ["Plan", S.tier < 0 ? "Free" : TI[S.tier][0]],
+        ]
+          .map((x) => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`)
+          .join("");
+      }
+      function stt() {
+        const m = [
+          ["Time Attack", 41, "#3a4540"],
+          ["Online", 38, "#5b6a62"],
+          ["Free Roam", 18, "#98a89f"],
+          ["Drift", 3, "var(--r)"],
+        ];
+        $("#stt").innerHTML =
+          `<div class="c"><small>Sessions</small><h3>${S.sess}</h3><div class="seg">${m.map((x) => `<i style="flex:${x[1]};background:${x[2]}"></i>`).join("")}</div><div class="lg">${m.map((x) => `<span><u style="background:${x[2]}"></u>${x[0]} ${x[1]}%</span>`).join("")}</div></div><div class="c"><small>Time on track</small><h3>${Math.round(S.min / 60)} h</h3><p class="mt">Best lap 1:21.4</p></div><div class="c"><small>Membership</small><h3>${S.tier < 0 ? "No card" : TI[S.tier][0]}</h3><p class="mt"><button class="pill" data-a="card0">${S.tier < 0 ? "Browse cards" : "Change card"}</button></p></div>`;
+      }
+      function dlv() {
+        const d = S.dl;
+        let h = '<h2 class="ttl">Downloads</h2>';
+        if (d)
+          h += `<div class="c"><div class="row"><b>Autospace ${d.kind == "update" ? "1.4.2 update" : "1.4.1"}</b><span><button class="pill" data-a="pz">${d.pz ? "Resume" : "Pause"}</button> <button class="pill" data-a="cx">Cancel</button></span></div><div class="ticks"><i></i></div><svg class="spk" viewBox="0 0 200 50" preserveAspectRatio="none"><polyline id="spl" fill="none" stroke="#46ff8b" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="g4"><div><small>Speed</small><b id="d1">–</b></div><div><small>Downloaded</small><b id="d2">–</b></div><div><small>Remaining</small><b id="d3">–</b></div><div><small>Time left</small><b id="d4">–</b></div></div></div>`;
+        else
+          h += `<div class="c"><div class="row"><b>Autospace${S.inst ? " " + S.ver : ""}</b>${S.inst ? "<small>Up to date</small>" : '<button class="pill" data-a="ins">Install, 2.4 GB</button>'}</div></div>`;
+        if (!d && S.inst && S.upd)
+          h +=
+            '<div class="c" style="margin-top:14px"><div class="row"><b>Autospace 1.4.2</b><button class="pill" data-a="upd">Update, 380 MB</button></div></div>';
+        $("#dl").innerHTML = h;
+      }
+      const cards = () =>
+        `<div class="grid">${TI.map((t, i) => `<div class="tc"><div class="tier" style="--c:${t[2]};--s:${t[3]}"><div class="row"><b>${t[0]}</b><i class="chp"></i></div><div class="row"><small>ARCADE 000${i + 1}</small><span class="mk">${M}</span></div></div><ul><li>${t[4]}% off skins</li><li>+${t[4]}% bonus Revs on top-ups</li><li>${t[5]}</li></ul><div class="buy"><span>$${t[1]}<small>/month</small></span><button class="pill${S.tier == i ? " on" : ""}" data-a="card" data-x="${i}">${S.tier == i ? "Active" : "Get card"}</button></div></div>`).join("")}</div>`;
+      const skins = () =>
+        `<div class="grid">${SK.map((s) => {
+          const o = S.own[s[0]],
+            p = Math.round(s[2] * (1 - dc()));
+          return `<div class="sk"><div class="pic" style="--a:${s[3]}"><button class="hrt${S.wish[s[0]] ? " on" : ""}" data-a="wish" data-x="${s[0]}" aria-label="Wishlist">♥</button>${hex(s[0])}</div><h4>${s[1]}</h4><small>Profile tag</small><div class="buy"><b>${o ? (S.skin == s[0] ? "Equipped" : "Owned") : f(p) + " <small>Revs</small>"}</b><button class="bag" data-a="skin" data-x="${s[0]}" aria-label="${o ? "Equip" : "Buy"}">${o ? "✓" : BG}</button></div></div>`;
+        }).join("")}</div>`;
+      const revs = () =>
+        `<div class="bw"><div><small>Current balance</small><h2>${f(S.bal)} Revs</h2></div><span class="pill">${S.tier < 0 ? "100 Revs = $1" : "Card bonus +" + Math.round(dc() * 100) + "%"}</span></div><div class="grid">${PK.map((p, i) => `<div class="c"><div class="coin">R</div><h3>${f(p[0] * (1 + dc()))} <small>Revs</small></h3><small>${i ? "+" + Math.round((p[0] / (p[1] * 100) - 1) * 100) + "% extra value" : "Starter pack"}</small><div class="buy" style="margin-top:16px"><span>$${p[1]}</span><button class="pay" data-a="rev" data-x="${i}">Top up</button></div></div>`).join("")}</div>`;
+      function stv() {
+        const t = S.tab;
+        $("#st").innerHTML =
+          `<div class="tabs">${[
+            ["cards", "Cards"],
+            ["skins", "Skins"],
+            ["revs", "Revs"],
+          ]
+            .map(
+              (x) =>
+                `<button class="${t == x[0] ? "on" : ""}" data-a="tab" data-x="${x[0]}">${x[1]}</button>`,
+            )
+            .join("")}</div>` +
+          (t == "cards" ? cards() : t == "skins" ? skins() : revs());
+      }
+      function wal() {
+        $("#wl").innerHTML =
+          `<div class="wg"><div><div class="wc"><div class="wh"><div><b>Wallet</b><small>Mastercard ending with 3040</small></div><button class="pill2" data-a="top">Top up</button></div><div class="wb"><i class="mc"><u></u><u></u></i><h2>${f(S.bal)} <small>Revs</small></h2><small>Total balance</small></div></div><p class="mt">${S.tier < 0 ? "No card is active." : TI[S.tier][0] + " card is active, " + TI[S.tier][4] + "% off skins."}</p></div><div><h3>Receipts</h3>${S.rc.length ? S.rc.map((r, i) => `<button class="rc row" data-a="rc" data-x="${i}"><span><b>${r.n}</b><small>${r.date}, ${r.type}</small></span><b>${r.amt}</b></button>`).join("") : '<p class="mt">Purchases show up here as tickets.</p>'}</div></div>`;
+      }
+      function pnl() {
+        const n = S.al.filter((a) => a.u).length;
+        let b;
+        if (S.pt == 0)
+          b =
+            (n
+              ? '<button class="lnk" data-a="rd">Mark all read</button>'
+              : "") +
+            S.al
+              .map(
+                (a) =>
+                  `<div class="al${a.u ? " u" : ""}"><b>${a.t}</b><p>${a.d}</p>${a.a && S.upd ? '<button class="pill" data-a="upd">Update now</button>' : ""}</div>`,
+              )
+              .join("");
+        else if (S.pt == 1)
+          b = ["In progress", "Planned"]
+            .map(
+              (g) =>
+                `<small class="gl">${g}</small>` +
+                RM.map((r, i) =>
+                  r[0] == g
+                    ? `<div class="al row"><b>${r[1]}</b><button class="vt${S.votes[i] ? " on" : ""}" data-a="vote" data-x="${i}">♥ ${r[2] + (S.votes[i] ? 1 : 0)}</button></div>`
+                    : "",
+                ).join(""),
+            )
+            .join("");
+        else
+          b = PN.map(
+            (p) =>
+              `<div class="al"><b>Version ${p[0]}</b>${S.ver == p[0] ? " <em>Installed</em>" : p[0] == "1.4.2" ? " <em>Pending</em>" : ""}<p>${p[1]}</p></div>`,
+          ).join("");
+        $("#pn").innerHTML =
+          `<div class="ph"><button class="x" data-a="pn" aria-label="Close">×</button><h2>Updates</h2><small>What’s new and what’s coming</small></div><div class="pbd">${b}</div><div class="pt">${["Alerts", "Roadmap", "Patch notes"].map((t, i) => `<button class="${S.pt == i ? "on" : ""}" data-a="pt" data-x="${i}">${t}</button>`).join("")}</div>`;
+      }
+      function prog() {
+        const d = S.dl,
+          p = (d.done / d.tot) * 100,
+          sp = d.pz ? 0 : d.sp,
+          eta = sp ? Math.ceil((d.tot - d.done) / sp) + " s" : "Paused",
+          set = (s, v) => {
+            const e = $(s);
+            if (e) e.textContent = v;
+          };
+        set("#pp", Math.floor(p) + "%");
+        set("#ps", sp ? f(sp) + " MB/s, " + eta + " left" : "Paused");
+        set("#d1", sp ? f(sp) + " MB/s" : "Paused");
+        set("#d2", f(d.done) + " of " + f(d.tot) + " MB");
+        set("#d3", f(d.tot - d.done) + " MB");
+        set("#d4", eta);
+        $$(".ticks i").forEach((e) => (e.style.width = p + "%"));
+        const l = $("#spl");
+        if (l)
+          l.setAttribute(
+            "points",
+            S.hist.map((v, i) => `${i * 5},${48 - (v / 160) * 44}`).join(" "),
+          );
+      }
+      function fin() {
+        const k = S.dl.kind;
+        S.dl = 0;
+        if (k == "install") {
+          S.inst = 1;
+          S.al.unshift({
+            t: "Autospace is installed",
+            d: "Version 1.4.1 is ready to launch.",
+            u: 1,
+          });
+          toast("Install complete");
+          setTimeout(() => {
+            S.upd = 1;
+            S.al.unshift({
+              t: "Update 1.4.2 is available",
+              d: "380 MB. Brake-bias tuning and lobby fixes.",
+              u: 1,
+              a: 1,
+            });
+            toast("Update 1.4.2 is available");
+            R();
+          }, 9000);
+        } else {
+          S.upd = 0;
+          S.ver = "1.4.2";
+          S.al.unshift({
+            t: "Updated to 1.4.2",
+            d: "Patch notes are in Updates.",
+            u: 1,
+          });
+          toast("Update complete");
+        }
+        R();
+      }
+      function tick() {
+        const d = S.dl;
+        if (d) {
+          if (!d.pz) {
+            d.sp = 70 + Math.random() * 70;
+            d.done = Math.min(d.tot, d.done + d.sp * 0.5);
+            S.hist = [...S.hist, d.sp].slice(-40);
+            if (d.done >= d.tot) return fin();
+          }
+          prog();
+        }
+        if (S.run) {
+          const e = $("#rt");
+          if (e) {
+            const s = Math.floor((Date.now() - S.run) / 1e3);
+            e.textContent = pd(Math.floor(s / 60)) + ":" + pd(s % 60);
+          }
+        }
+      }
+      function lch() {
+        if (S.lt) return;
+        S.lt = 1;
+        const L = $$("#lt b"),
+          T = $("#lt");
+        L.forEach((b) => (b.className = ""));
+        T.classList.remove("go");
+        $(".hero").style.setProperty("--sp", "1.1s");
+        act();
+        pb();
+        let i = 0;
+        const id = setInterval(() => {
+          if (i < 5) L[i++].classList.add("on");
+          else {
+            clearInterval(id);
+            T.classList.add("go");
+            S.lt = 0;
+            S.run = Date.now();
+            R();
+            toast("Lights out. Autospace is running.");
+            setTimeout(() => {
+              L.forEach((b) => (b.className = ""));
+              T.classList.remove("go");
+            }, 1600);
+          }
+        }, 520);
+      }
+      function stop() {
+        const s = (Date.now() - S.run) / 1e3;
+        S.min += Math.max(5, Math.round(s));
+        S.sess++;
+        S.run = 0;
+        R();
+        toast("Session saved");
+      }
+      function pay(o) {
+        if (o.cur == "R" && S.bal < o.p) {
+          toast("Not enough Revs. Top up in the Store.");
+          S.tab = "revs";
+          stv();
+          return A.go("st");
+        }
+        toast("Processing payment");
+        setTimeout(() => {
+          o.ok();
+          const d = new Date(),
+            id = 10000 + Math.floor(Math.random() * 89999);
+          S.rc.unshift({
+            id,
+            n: o.n,
+            code: o.code,
+            type: o.type,
+            amt: o.cur == "R" ? f(o.p) + " Revs" : "$" + o.p.toFixed(2),
+            date: d.toLocaleDateString("en-GB"),
+            time: pd(d.getHours()) + ":" + pd(d.getMinutes()),
+          });
+          R();
+          A.rc(0);
+        }, 700);
+      }
+      const A = {
+        go(v) {
+          $$(".v").forEach((e) => e.classList.toggle("on", e.id == v));
+          $$("#nv button").forEach((b) =>
+            b.classList.toggle("on", b.dataset.x == v),
+          );
+          ul();
+          $("main").scrollTo(0, 0);
+        },
+        ins() {
+          S.dl = { kind: "install", tot: 2400, done: 0, sp: 90 };
+          S.hist = [];
+          R();
+          toast("Downloading Autospace");
+        },
+        upd() {
+          S.dl = { kind: "update", tot: 380, done: 0, sp: 90 };
+          S.hist = [];
+          if ($("#pn").classList.contains("on")) A.pn();
+          R();
+        },
+        pz() {
+          S.dl.pz = !S.dl.pz;
+          R();
+        },
+        cx() {
+          S.dl = 0;
+          R();
+        },
+        lch,
+        stop,
+        pn() {
+          $("#pn").classList.toggle("on");
+          $("#sc").classList.toggle("on");
+          pnl();
+        },
+        pt(x) {
+          S.pt = +x;
+          pnl();
+        },
+        rd() {
+          S.al.forEach((a) => (a.u = 0));
+          hdr();
+          pnl();
+        },
+        vote(i) {
+          S.votes[i] = !S.votes[i];
+          pnl();
+        },
+        tab(x) {
+          S.tab = x;
+          stv();
+        },
+        card0() {
+          S.tab = "cards";
+          stv();
+          A.go("st");
+        },
+        top() {
+          S.tab = "revs";
+          stv();
+          A.go("st");
+        },
+        wish(id) {
+          S.wish[id] = !S.wish[id];
+          stv();
+        },
+        card(i) {
+          i = +i;
+          if (S.tier == i) return;
+          const t = TI[i];
+          pay({
+            n: t[0] + " card",
+            code: t[0].slice(0, 3).toUpperCase(),
+            type: "Card, monthly",
+            p: t[1],
+            cur: "$",
+            ok() {
+              S.tier = i;
+              S.al.unshift({
+                t: t[0] + " card is active",
+                d:
+                  t[4] +
+                  "% off skins and +" +
+                  t[4] +
+                  "% bonus Revs on top-ups.",
+                u: 1,
+              });
+            },
+          });
+        },
+        rev(i) {
+          const p = PK[+i],
+            b = Math.round(p[0] * (1 + dc()));
+          pay({
+            n: f(b) + " Revs",
+            code: "REV",
+            type: "Currency pack",
+            p: p[1],
+            cur: "$",
+            ok() {
+              S.bal += b;
+            },
+          });
+        },
+        skin(id) {
+          const s = SK.find((x) => x[0] == id);
+          if (S.own[id]) {
+            S.skin = id;
+            hdr();
+            stv();
+            return toast(s[1] + " equipped");
+          }
+          const p = Math.round(s[2] * (1 - dc()));
+          pay({
+            n: s[1] + " tag",
+            code: id.slice(0, 3).toUpperCase(),
+            type: "Profile skin",
+            p,
+            cur: "R",
+            ok() {
+              S.bal -= p;
+              S.own[id] = 1;
+              S.skin = id;
+            },
+          });
+        },
+        rc(i) {
+          const r = S.rc[+i];
+          $("#md").innerHTML =
+            `<div class="bk" data-a="cm"></div><div class="sheet"><div class="tk"><div class="tkt"><small>Ticket number</small><h3>OL${r.id}</h3><div class="od"><div><b>PAY</b><small>Wallet 3040</small></div><span>→</span><div><b>${r.code}</b><small>${r.n}</small></div></div><div class="g3">${[
+              ["Time", r.time],
+              ["Type", r.type.split(",")[0]],
+              ["Status", "Paid"],
+              ["Date", r.date],
+              ["Amount", r.amt],
+              ["Order", "#" + r.id],
+            ]
+              .map((x) => `<div><small>${x[0]}</small><b>${x[1]}</b></div>`)
+              .join(
+                "",
+              )}</div></div><div class="perf"></div><div class="tkb">${bc(r.id)}</div></div><div class="bt"><button class="pay" data-a="sv">Download</button><button class="ghost" data-a="cm">Close</button></div></div>`;
+          $("#md").classList.add("on");
+        },
+        cm() {
+          $("#md").classList.remove("on");
+        },
+        sv() {
+          toast("Receipt saved");
+          A.cm();
+        },
+      };
+      function R() {
+        hdr();
+        act();
+        pb();
+        stt();
+        dlv();
+        stv();
+        wal();
+        pnl();
+        $(".hero").style.setProperty(
+          "--sp",
+          S.run ? ".45s" : S.dl ? "1.3s" : "3.2s",
+        );
+        if (S.dl) prog();
+      }
+      document.addEventListener("click", (e) => {
+        const t = e.target.closest("[data-a]");
+        if (t && A[t.dataset.a]) A[t.dataset.a](t.dataset.x);
+      });
+      document.addEventListener("pointermove", (e) => {
+        const t = e.target.closest(".tier");
+        if (!t) return;
+        const r = t.getBoundingClientRect(),
+          x = (e.clientX - r.left) / r.width,
+          y = (e.clientY - r.top) / r.height;
+        t.style.setProperty("--ry", (x - 0.5) * 16 + "deg");
+        t.style.setProperty("--rx", (0.5 - y) * 12 + "deg");
+        t.style.setProperty("--mx", x * 100 + "%");
+        t.style.setProperty("--my", y * 100 + "%");
+      });
+      document.addEventListener("pointerout", (e) => {
+        const t = e.target.closest(".tier");
+        if (t && !t.contains(e.relatedTarget)) {
+          t.style.setProperty("--rx", "0deg");
+          t.style.setProperty("--ry", "0deg");
+        }
+      });
+      R();
+      ul();
+      document.fonts && document.fonts.ready.then(ul);
+      addEventListener("resize", ul);
+      setInterval(tick, 500);
+    </script>
+  </body>
+</html>
