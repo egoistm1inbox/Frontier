@@ -930,8 +930,8 @@ function view(x, y, z, a, b) {
   controls.target.set(a, 2, b);
   controls.update();
 }
-aircraft(scene, renderer).catch(console.error);
-document.querySelector("#planes").onclick = () => view(112, 17, 107, 77, 160);
+aircraft(scene, renderer);
+document.querySelector("#planes").onclick = () => view(94, 7, 127, 75, 158);
 home.onclick = () => view(1, 4.7, 37, -2, 3);
 town.onclick = () => view(12, 25, 39, -45, 0);
 yard.onclick = () => view(-2, 10, 31, 17, 3);
