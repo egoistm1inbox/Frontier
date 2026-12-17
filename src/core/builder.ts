@@ -202,9 +202,11 @@ export class GeoBuilder {
     c: number[],
     n: number[],
   ) {
+    // wind counter-clockwise when seen from outside, matching three's own
+    // primitives (winding normal == stored normal == outward)
     this.vert(h, a[0], a[1], a[2], n[0], n[1], n[2]);
-    this.vert(h, b[0], b[1], b[2], n[0], n[1], n[2]);
     this.vert(h, c[0], c[1], c[2], n[0], n[1], n[2]);
+    this.vert(h, b[0], b[1], b[2], n[0], n[1], n[2]);
   }
 
   private quad(

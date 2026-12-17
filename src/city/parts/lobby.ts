@@ -343,6 +343,39 @@ function buildInterior(
     });
   }
 
+  // tenancy walls behind the two street frontages so the podium never reads
+  // straight through to the far side of the plate
+  const inset = Math.min(9.5, Math.min(w, d) * 0.3);
+  const segW = (w - 4.5) / 2;
+  for (const sxn of [-1, 1]) {
+    b.box('interior', sxn * (segW / 2 + 2.25), 2.1, -d / 2 + inset, segW, 4.2, 0.26, 0, {
+      cut: fit + 0.002,
+      color: 0xb3ada2,
+      seed: rng.next(),
+    });
+  }
+  const segD = (d - 4.5) / 2;
+  for (const szn of [-1, 1]) {
+    b.box('interior', w / 2 - inset, 2.1, szn * (segD / 2 + 2.25), 0.26, 4.2, segD, 0, {
+      cut: fit + 0.002,
+      color: 0xb3ada2,
+      seed: rng.next(),
+    });
+  }
+  // retail counters along the secondary frontage
+  for (let k = -1; k <= 1; k++) {
+    b.box('interior', w / 2 - inset + 2.4, 0.55, c.oz + k * 4.6, 0.9, 1.0, 3.2, 0, {
+      cut: fit + 0.006,
+      color: 0x6d5f4e,
+      seed: rng.next(),
+    });
+    b.box('interior', w / 2 - inset + 2.4, 1.1, c.oz + k * 4.6, 1.0, 0.08, 3.3, 0, {
+      cut: fit + 0.007,
+      color: 0xcfc6b6,
+      seed: rng.next(),
+    });
+  }
+
   // reception: back wall, counter, lit logo
   const backZ = Math.min(d / 2 - cd - 0.6, c.z1 + 1.2);
   b.box('interior', c.ox, 2.1, backZ, Math.min(w * 0.5, 11), 4.2, 0.24, 0, {
