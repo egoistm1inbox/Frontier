@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <title>FRONTIER — Procedural City & Building Systems</title>
+    <meta name="description" content="Procedural city generator with full building assemblies: structure, rebar, MEP, facades, lobbies — built for construction sequencing and post-nuclear ruins." />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="viewport"></div>
+    <div id="vignette"></div>
+
+    <header id="brand">
+      <div class="logo">FRONTIER<span class="dot"></span></div>
+      <div class="tag">Procedural city · building systems · construction &amp; ruin</div>
+    </header>
+
+    <button id="panel-toggle" aria-label="Toggle controls">
+      <span></span><span></span><span></span>
+    </button>
+
+    <aside id="panel">
+      <div class="group">
+        <div class="label">Mode</div>
+        <div class="modes" id="modes">
+          <button data-mode="build" class="active">Build</button>
+          <button data-mode="complete">Complete</button>
+          <button data-mode="ruined">Ruined</button>
+          <button data-mode="xray">X-Ray</button>
+        </div>
+      </div>
+
+      <div class="group" id="ruin-group">
+        <div class="label">Devastation <span class="val" id="ruin-val">65%</span></div>
+        <input id="ruin" type="range" min="0" max="1" step="0.005" value="0.65" />
+        <div class="hintline" id="ruin-hint">Blast damage: spalled concrete, exposed rebar, torn facades</div>
+      </div>
+
+      <div class="group">
+        <div class="label">Layers</div>
+        <div class="layers" id="layers">
+          <label><input type="checkbox" data-layer="facade" checked /><span>Facade</span></label>
+          <label><input type="checkbox" data-layer="interior" checked /><span>Interior</span></label>
+          <label><input type="checkbox" data-layer="services" checked /><span>MEP / pipes</span></label>
+          <label><input type="checkbox" data-layer="rebar" checked /><span>Rebar</span></label>
+          <label><input type="checkbox" data-layer="site" checked /><span>Site &amp; cranes</span></label>
+          <label><input type="checkbox" data-layer="shadows" checked /><span>Sun shadows</span></label>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="label">Time of day <span class="val" id="time-val">15:00</span></div>
+        <input id="time" type="range" min="0" max="24" step="0.1" value="15.2" />
+      </div>
+
+      <div class="group" id="cut-group">
+        <div class="label">Section cut <span class="val" id="cut-val">off</span></div>
+        <input id="cut" type="range" min="0" max="1" step="0.005" value="0" />
+        <div class="hintline">Slices the selected building to reveal floors, core and services</div>
+      </div>
+
+      <div class="group actions">
+        <button id="regen">New city</button>
+        <button id="export">Export JSON</button>
+      </div>
+    </aside>
+
+    <section id="inspector" class="hidden">
+      <button id="insp-close" aria-label="Close">×</button>
+      <div class="insp-name" id="insp-name">—</div>
+      <div class="insp-sub" id="insp-sub">—</div>
+      <div class="insp-grid" id="insp-grid"></div>
+      <div class="insp-status">
+        <span class="pill" id="insp-state">Under construction</span>
+      </div>
+    </section>
+
+    <section id="timeline">
+      <button id="play" class="play" aria-label="Play / pause">
+        <span class="icon-pause"></span>
+      </button>
+      <div class="timeline-body">
+        <div class="timeline-top">
+          <span id="phase-name">Excavation &amp; piling</span>
+          <span id="phase-day">Day 000</span>
+        </div>
+        <input id="progress" type="range" min="0" max="1" step="0.0005" value="0" />
+      </div>
+      <div class="speeds" id="speeds">
+        <button data-speed="0.5">0.5×</button>
+        <button data-speed="1" class="active">1×</button>
+        <button data-speed="2">2×</button>
+        <button data-speed="4">4×</button>
+      </div>
+    </section>
+
+    <div id="stats">
+      <span><b id="fps">60</b> fps</span>
+      <span><b id="tris">0</b> tris</span>
+      <span><b id="calls">0</b> draws</span>
+      <span><b id="count">0</b> buildings</span>
+    </div>
+
+    <div id="hint">Click a building to inspect · Drag to orbit · Scroll to zoom</div>
+
+    <div id="loading"><div class="spinner"></div><div>Generating district…</div></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
