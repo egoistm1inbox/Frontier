@@ -174,7 +174,7 @@ function end() {
   if (patches.length) root.add(new T.Mesh(mergeGeometries(patches), mat));
   root.children.forEach((o) => (o.castShadow = o.receiveShadow = true));
 }
-function hull(old, cut) {
+function hull(old, cut, kind) {
   const L = old ? 25 : 57,
     W = old ? 6.6 : 10,
     H = old ? 9 : 15;
@@ -225,7 +225,17 @@ function hull(old, cut) {
           const span = Math.min(0.2, hi - u);
           if (span < 0.001) continue;
           const color = old
-            ? pick([wood, oak, wood, 0x70432e])
+            ? kind === "navy"
+              ? [12, 13, 16, 17].includes(j)
+                ? 0xe2ae59
+                : 0x192230
+              : kind === "revenge"
+                ? [14, 18].includes(j)
+                  ? 0x8a2b21
+                  : 0x33201b
+                : kind === "dutchman"
+                  ? pick([0x233c36, 0x36483b, 0x526350])
+                  : pick([wood, oak, wood, 0x70432e])
             : j < 4
               ? rust
               : j === 9
@@ -294,8 +304,98 @@ function hull(old, cut) {
   patch((a, b) => point(-1, a, 2 * b - 1), 12, 1, old ? wood : rust);
   return point;
 }
-function galleon() {
-  const point = hull(true, false);
+// Tiered stern galleries with curved transoms and individually framed lights.
+function gallery(kind, point) {
+  const ghost = kind === "dutchman",
+    navy = kind === "navy",
+    trim = ghost ? 0x648e78 : navy ? 0xdaaa56 : 0xc4863d,
+    paint = ghost ? 0x223f39 : navy ? 0x172539 : 0x651e17;
+  const tiers = navy ? 2 : 3;
+  for (let j = 0; j < tiers; j++) {
+    const y = 13 + j * 1.65,
+      w = 4.3 + j * 0.33;
+    part(0, y + 0.72, -23, w * 2, 1.75, 4.2, paint);
+    part(0, y, -23, w * 2 + 0.6, 0.24, 5, trim);
+    for (let i = -5; i <= 5; i++) {
+      const x = (i * w) / 6;
+      part(x, y + 0.8, -25.13, w / 7, 1.1, 0.12, ghost ? 0x69aaa0 : glass);
+      for (const t of [-1, 1])
+        part(x + (t * w) / 14, y + 0.8, -25.22, 0.08, 1.29, 0.13, trim);
+      part(x, y + 0.83, -25.23, w / 7, 0.065, 0.13, trim);
+    }
+    for (const t of [-1, 1]) {
+      for (let k = 0; k < 4; k++)
+        part(t * w, y + 0.78, -24.45 + k, 0.14, 1, 0.72, glass);
+      beam(
+        [t * (w + 0.22), y, -25.25],
+        [t * (w - 0.45), y - 1.7, -24],
+        0.24,
+        trim,
+      );
+    }
+  }
+  const top = 13 + tiers * 1.65;
+  for (let i = -12; i < 12; i++) {
+    const crown = (k) => [
+      k * 0.45,
+      top + 1.75 * Math.cos((k * pi) / 24),
+      -25.16,
+    ];
+    beam(crown(i), crown(i + 1), 0.24, trim);
+    beam([i * 0.45, top - 0.25, -25], crown(i), 0.43, paint);
+  }
+  for (const t of [-1, 1]) {
+    beam([t * 4, top - 0.35, -24], [t * 4, top + 1.6, -24], 0.16, trim);
+    part(t * 4, top + 1.4, -24, 0.75, 1, 0.75, ghost ? 0x77c3ac : 0xe9ac51, 1);
+    part(t * 4, top + 2, -24, 0.92, 0.26, 0.92, coal, 1);
+    for (let j = 0; j < 14; j++) {
+      const u = 0.32 + j * 0.047,
+        p = point(u, 1, t);
+      if (ghost) {
+        const q = [p[0] * 1.2, p[1] + 1 + r() * 3, p[2] + 1];
+        beam(p, q, 0.32, 0x46594a);
+        beam(q, [q[0] * 0.87, q[1] + 0.65, q[2] + 1], 0.16, 0x718674);
+      }
+    }
+    if (ghost)
+      for (let j = 0; j < 44; j++) {
+        const p = point(r() * 1.85 - 0.94, 1, t);
+        let last = p;
+        for (let k = 1; k <= 5; k++) {
+          const q = [
+            p[0] + t * Math.sin(k * 0.56) * 0.9,
+            p[1] - k * 0.83,
+            p[2] + 0.28 * Math.sin(k + j),
+          ];
+          beam(last, q, 0.26 - k * 0.035, 0x375749);
+          last = q;
+        }
+      }
+  }
+  if (!navy) line([0, top, -24], [-1, 26, -15.2], 0.52, 0.09);
+  if (navy)
+    for (const [z, h] of [
+      [-2, 37],
+      [12, 31],
+    ]) {
+      const foot = [-1, h, z + 0.8];
+      beam(foot, [-1, h + 4, z + 0.8], 0.24, wood, 1);
+      beam([-5, h + 3, z + 0.8], [3, h + 3, z + 0.8], 0.19, oak, 1);
+      patch(
+        (a, b) => [
+          a * 8 - 5,
+          h + 3 - b * (2.8 + 0.3 * Math.sin(a * 7)),
+          z + 0.8 + 0.84 * Math.sin(b * pi),
+        ],
+        24,
+        8,
+        bone,
+      );
+    }
+}
+function galleon(kind) {
+  const point = hull(true, false, kind);
+  if (kind) gallery(kind, point);
   for (const t of [-1, 1]) {
     for (let j = 0; j < 8; j++) {
       const [x, y, z] = point(-0.95 + j * 0.036, 1, t);
@@ -367,7 +467,8 @@ function galleon() {
       for (const t of [-1, 1])
         line([t * span - 1, y + t * span * slope, z], tip, 0.42);
       for (let k = 0; k < 18; k++) {
-        if (r() < 0.26) continue;
+        if (r() < (kind === "navy" ? 0.08 : kind === "dutchman" ? 0.41 : 0.26))
+          continue;
         const len = ((H - 13) / 3) * (0.22 + r() * 0.81);
         patch(
           (a, b) => {
@@ -380,24 +481,21 @@ function galleon() {
           },
           3,
           6,
-          pick([bone, 0xb29c78, 0xc8b38c]),
+          kind === "revenge"
+            ? pick([0x522321, 0x331d20, 0x732a20])
+            : kind === "dutchman"
+              ? pick([0x57756a, 0x324841, 0x708270])
+              : kind === "navy"
+                ? bone
+                : pick([bone, 0xb29c78, 0xc8b38c]),
         );
       }
     }
     line(tip, point((z + 11) / 25, 1, 0), 1.4);
   }
-  line([-1, 31, 12], [0, 17, 37], 1);
-  line([-1, 37, -2], [-1, 31, 12], 2);
-  line([-1, 37, -2], [-1, 26, -16], 1.4);
-}
-function container(x, y, z, c) {
-  part(x, y, z, 3, 3, 9, c);
-  for (const t of [-1, 1]) {
-    for (let j = -9; j <= 9; j++)
-      part(x + t * 1.53, y, z + j * 0.46, 0.076, 2.87, 0.17, c);
-    for (const k of [-1, 1])
-      part(x + k * 0.71, y, z + t * 4.53, 0.09, 2.9, 0.1, iron);
-  }
+  line([-1, 31, 12.8], [0, 17, 37], 1);
+  line([-1, 37, -1.2], [-1, 31, 12.8], 2);
+  line([-1, 37, -1.2], [-1, 26, -15.2], 1.4);
 }
 function schooner() {
   hull(true, false);
@@ -430,122 +528,6 @@ function schooner() {
   }
   line([0, 34, -9], [0, 28, 9], 0.65);
   line([0, 28, 9], [0, 12, 25], 0.4);
-}
-function steamer() {
-  hull(false, false);
-  for (let i = 0; i < 3; i++) {
-    const y = 16.5 + i * 3,
-      d = 66 - i * 12,
-      w = 15 - i * 2;
-    part(0, y, 0, w, 3, d, bone);
-    part(0, y + 1.5, 0, w + 2, 0.22, d + 1, oak);
-    for (const t of [-1, 1])
-      for (let z = -d / 2 + 1; z < d / 2; z += 2) {
-        part((t * w) / 2, y, z, 0.15, 1.4, 1.25, glass);
-        part(t * (w / 2 + 0.9), y + 2, z, 0.08, 1, 0.08, iron);
-        beam(
-          [t * (w / 2 + 0.9), y + 2.5, z - 1],
-          [t * (w / 2 + 0.9), y + 2.5, z + 1],
-          0.085,
-          iron,
-        );
-      }
-  }
-  for (const z of [-14, 0, 14]) {
-    part(0, 29, z, 5, 10, 5, 0xb07638, 1);
-    part(0, 34, z, 5.12, 3, 5.12, coal, 1);
-    for (const t of [-1, 1])
-      for (const k of [-1, 1])
-        line([0, 33, z], [6 * t, 24, z + k * 6], 0.18, 0.075);
-  }
-  for (const z of [-39, 39]) {
-    beam([0, 15, z], [0, 36, z], 0.55, oak, 1);
-    for (const t of [-1, 1]) line([0, 36, z], [6 * t, 15, z], 0.5, 0.09);
-  }
-}
-function manifold() {
-  for (let z = -27; z <= 10; z += 3) {
-    part(0, 15.6, z, 16, 1.4, 0.32, iron);
-    part(0, 18, z, 3, 4, 0.23, rust);
-    part(0, 20, z, 3, 0.2, 3, iron);
-  }
-  for (const t of [-1, 1]) {
-    for (let i = 0; i < 4; i++) {
-      const x = t * (2 + i * 1.6);
-      beam([x, 16.8, -27], [x, 16.8, 10], 1.13, i % 2 ? iron : rust, 1);
-      for (let z = -26; z < 10; z += 6)
-        beam([x, 16.8, z], [x, 16.8, z + 0.18], 1.36, coal, 1);
-    }
-    for (let z = -24; z < 10; z += 6) {
-      part(t * 1.4, 20.6, z, 0.1, 1.3, 0.1, rust);
-      beam([t * 1.4, 21.2, z - 3], [t * 1.4, 21.2, z + 3], 0.1, rust);
-    }
-  }
-}
-function freighter(cut, tanker) {
-  hull(false, cut);
-  part(0, 15.3, -38, 15, 1, 13, iron);
-  part(0, 16, -49, 6, 2, 6, iron);
-  for (let i = 0; i < 5; i++) {
-    const y = 16.96 + i * 3.07,
-      w = i === 4 ? 20 : 15;
-    part(0, y, -38, w, 3.05, 13, bone);
-    part(0, y + 1.54, -38, w + 0.94, 0.18, 14, iron);
-    for (const t of [-1, 1]) {
-      for (let j = -4; j <= 4; j++)
-        part((t * w) / 2, y, -38 + j * 1.37, 0.12, 1.19, 0.84, glass);
-      for (let j = -5; j <= 5; j++)
-        part(
-          (j * w) / 12,
-          y,
-          -38 + t * 6.52,
-          w / 14,
-          i === 4 ? 1.93 : 1,
-          0.18,
-          glass,
-        );
-      if (i < 4) {
-        const x = t * 7.85;
-        beam([x, y - 1.55, -41], [x, y + 1.54, -35], 0.25, iron);
-        beam([x, y - 0.55, -41], [x, y + 2.54, -35], 0.09, rust);
-        for (let j = 0; j <= 8; j++) {
-          const h = y - 1.55 + (j * 3.09) / 8,
-            z = -41 + j * 0.75;
-          part(x, h, z, 1, 0.15, 0.8, iron);
-          part(x, h + 0.5, z, 0.08, 1, 0.08, rust);
-        }
-      }
-    }
-  }
-  part(0, 25, -49, 6.4, 17, 6, rust);
-  part(0, 33, -49, 6.6, 3.2, 6.21, coal);
-  part(0, 35, -37, 0.41, 11, 0.41, iron, 1);
-  part(0, 39, -37, 7, 0.42, 0.65, bone);
-  if (tanker) {
-    manifold();
-    return;
-  }
-  for (let j = 0; j < (cut ? 3 : 7); j++)
-    for (let k = -2; k <= 2; k++)
-      for (let t = 0; t < 2; t++) {
-        if (r() < 0.26) break;
-        if (!t) part(k * 3.15, 15, -24 + j * 9.4, 3, 0.3, 9, iron);
-        container(
-          k * 3.15,
-          16.64 + t * 3,
-          -24 + j * 9.4,
-          pick([rust, 0x285052, 0x705236, 0xb28b45]),
-        );
-      }
-  for (const z of cut ? [6] : [9, 36]) {
-    part(0, 21, z, 2, 13, 2, bone, 1);
-    for (const t of [-1, 1]) {
-      beam([0, 26, z], [t * 11, 32, z + 9], 0.71, rust);
-      line([t * 11, 32, z + 9], [0, 29, z], 0.22);
-      beam([t * 11, 32, z + 9], [t * 11, 18, z + 9], 0.09, coal);
-    }
-    part(0, 28, z, 0.7, 4, 0.7, rust, 1);
-  }
 }
 const wet = new T.Group();
 scene.add(wet);
@@ -587,26 +569,29 @@ function build(ocean) {
     }
     return h;
   }
-  for (const [x, z, yaw, heel, pitch, s] of [
+  for (const [x, z, yaw, heel, pitch, s, kind] of [
     [0, 0, 0.53, -0.22, 0.046, 1],
-    [-67, -48, -0.77, 0.57, -0.11, 0.89],
+    [-67, -48, -0.77, 0.57, -0.11, 0.89, "schooner"],
     [94, 86, 2, 0.83, 0.06, 0.77],
+    [76, -55, -0.16, 0.21, -0.044, 1.28, "navy"],
+    [-57, 43, 1.27, -0.23, 0.09, 1.14, "revenge"],
+    [4, -95, 1.54, -0.24, 0.04, 1.16, "dutchman"],
+    [-94, 3, 0.14, 0.72, -0.16, 0.95],
+    [9, 83, 1.78, -0.48, 0.14, 1.1],
+    [103, 12, 0.9, 0.38, -0.1, 0.86, "navy"],
   ]) {
-    begin(x, ocean ? -2 : -4, z, yaw, heel + (ocean ? 0.17 : 0), pitch, s);
-    bank(x, z, yaw, 25 * s, 7 * s, x === 0 ? 4 : 6);
-    if (x < 0) schooner();
-    else galleon();
-    end();
-  }
-  for (const [x, z, yaw, heel, cut] of [
-    [76, -55, -0.16, 0.31, false],
-    [-57, 36, 1.27, -0.43, true],
-    [6, -117, 1.58, -0.24, false],
-  ]) {
-    begin(x, ocean ? -5 : -6.8, z, yaw, heel, cut ? 0.12 : -0.04);
-    bank(x, z, yaw, cut ? 35 : 57, 12, cut ? 9 : 6);
-    if (z === -117) steamer();
-    else freighter(cut, cut);
+    begin(
+      x,
+      (ocean ? -2 : -3.6) * s,
+      z,
+      yaw,
+      heel + (ocean ? 0.11 : 0),
+      pitch,
+      s,
+    );
+    bank(x, z, yaw, 25 * s, 7 * s, kind ? 3 : 4);
+    if (kind === "schooner") schooner();
+    else galleon(kind);
     end();
   }
   begin(0, 0, 0, 0);
@@ -742,11 +727,11 @@ water.position.y = 49;
 wet.add(water);
 const views = [
   [49, 15, 17, 0, 13, 0],
-  [139, 18, -17, 76, 8, -51],
+  [126, 17, -87, 76, 15, -55],
   [23, 4, -11, 1, 2, -3],
   [-32, 12, -25, -67, 9, -48],
-  [-65, 18, -8, -66, 7, 34],
-  [29, 19, -48, 6, 10, -117],
+  [-88, 16, 84, -57, 12, 43],
+  [-39, 15, -52, 4, 15, -95],
   [119, 128, 140, 0, 0, -12],
 ];
 let ocean = false,
