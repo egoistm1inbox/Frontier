@@ -117,6 +117,22 @@ new GLTFLoader().load("/canvas.glb", ({ scene: loft }) => {
     new T.ConeGeometry(0.5, 1, 6),
     new T.SphereGeometry(0.5, 12, 6),
   ];
+  // Double wrap with crossing turns. Reuse the same tube at every ratline hitch.
+  const turns = [];
+  for (let i = 0; i <= 32; i++) {
+    const a = (i * pi) / 8;
+    turns.push(
+      new V(0.048 * Math.cos(a), 0.006 * i - 0.096, 0.048 * Math.sin(a)),
+    );
+  }
+  turns.push(
+    new V(0.061, -0.065, 0.02),
+    new V(0.03, -0.026, 0.065),
+    new V(0, 0, 0.08),
+  );
+  shapes.push(
+    new T.TubeGeometry(new T.CatmullRomCurve3(turns), 32, 0.014, 5, false),
+  );
   const mat = new T.MeshStandardMaterial({
     vertexColors: true,
     side: T.DoubleSide,
@@ -338,9 +354,9 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
           continue;
         }
         const [x, y, z] = point(u, 1, t);
-        if (kind && kind !== "schooner" && u < -0.79) continue;
+        if (u < -0.79) continue;
         part(x, y + 0.61, z, 0.105, 1.24, 0.105, old ? wood : iron);
-        if (j && !(kind && kind !== "schooner" && u < -0.79)) {
+        if (j && !(u < -0.79)) {
           const [px, py, pz] = point(
             u - (cut ? 1.34 : 2) / (old ? 32 : 42),
             1,
@@ -417,7 +433,7 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
           }
       }
     }
-    for (const z of [kind === "schooner" ? -14 : -10, 5]) {
+    for (const z of [-10, 5]) {
       const y = point(z / 25, 1, 0)[1];
       part(0, y + 0.08, z, 3.32, 0.26, 4, coal);
       for (const t of [-1, 1]) {
@@ -582,19 +598,155 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
       }
   }
   // Wheel, drum and tiller falls on the quarterdeck. All offsets are local to the axle.
-  function helm(point) {
+  const quarterHeight = 11.85;
+  function quarters(point, kind) {
+    const y = quarterHeight,
+      paint =
+        kind === "navy" ? 0x243448 : kind === "dutchman" ? 0x28473e : 0x562b1d;
+    // Raised planked deck on transverse beams and stanchions.
+    for (let i = -20; i < 20; i++)
+      part(
+        (i + 0.5) * 0.22,
+        y - 0.07,
+        -16.45,
+        0.214,
+        0.14,
+        8.9,
+        i % 3 ? oak : wood,
+      );
+    for (let z = -20; z <= -12; z += 2) {
+      part(0, y - 0.25, z, 8.8, 0.22, 0.22, wood);
+      for (const s of [-1, 1]) {
+        beam(
+          [s * 4, point(z / 25, 1, s)[1], z],
+          [s * 4, y - 0.36, z],
+          0.24,
+          wood,
+        );
+        beam([s * 4, y - 1, z], [s * 3.25, y - 0.36, z], 0.17, oak);
+        if (z >= -18) part(s * 4.29, y + 0.49, z, 0.13, 1.1, 0.13, wood);
+      }
+    }
+    for (const s of [-1, 1]) {
+      for (const h of [0.51, 1])
+        part(s * 4.29, y + h, -15, 0.13, 0.12, 6.05, oak);
+      for (let i = 0; i < 10; i++)
+        part(
+          s * 3,
+          y - 0.18 - i * 0.275,
+          -11.86 + i * 0.27,
+          1.14,
+          0.09,
+          0.27,
+          oak,
+        );
+      for (const t of [-1, 1]) {
+        const x = s * 3 + t * 0.51;
+        beam([x, y - 0.1, -12], [x, 9, -9.35], 0.14, wood);
+        beam([x, y + 0.92, -12], [x, 10, -9.35], 0.09, oak);
+        for (let j = 0; j < 3; j++)
+          part(
+            x,
+            y + 0.41 - 1.4 * j,
+            -12 + 1.325 * j,
+            0.075,
+            1.04,
+            0.075,
+            wood,
+          );
+      }
+      // Side panelling and forward bulkhead with glazed lights.
+      for (let i = 0; i < 12; i++)
+        part(s * 4.12, y + 1.36, -20.78 + i * 0.24, 0.16, 2.72, 0.237, paint);
+      for (let i = 0; i < 17; i++)
+        if (i < 7 || i > 10)
+          part(
+            s * (0.123 + i * 0.246),
+            y + 1.36,
+            -18.03,
+            0.243,
+            2.72,
+            0.16,
+            paint,
+          );
+      for (const x of [0.59, 3.39]) {
+        part(s * x, y + 1.5, -17.93, 0.8, 1.1, 0.05, glass);
+        for (const j of [-1, 0, 1]) {
+          part(s * x + j * 0.4, y + 1.5, -17.89, 0.046, 1.16, 0.05, brass);
+          part(s * x, y + 1.5 + j * 0.55, -17.89, 0.83, 0.045, 0.05, brass);
+        }
+      }
+      for (let i = 0; i < 4; i++)
+        part(s * (1.845 + i * 0.246), y + 1.07, -18, 0.242, 2.14, 0.12, oak);
+      part(s * 1.88, y + 1, -17.9, 0.105, 0.105, 0.105, brass, 5);
+      for (const h of [0.32, 1.8])
+        part(s * 2.45, y + h, -17.92, 0.43, 0.08, 0.04, iron);
+    }
+    for (const s of [-1, 1])
+      part(s * 2.214, y + 2.43, -18, 0.984, 0.58, 0.16, paint);
+    part(0, y + 2.8, -19.43, 8.9, 0.16, 3.1, oak);
+    part(0, y + 2.66, -17.91, 8.75, 0.1, 0.15, brass);
+    for (let i = -9; i <= 9; i++)
+      part(i * 0.47, y + 3.29, -18, 0.075, 0.82, 0.075, wood);
+    part(0, y + 3.72, -18, 8.7, 0.1, 0.13, oak);
+    helm();
+  }
+  function bow(point) {
+    const spar = (z) => [0, 9 + (8 * (z - 15)) / 22, z];
+    beam(spar(15), spar(37), 0.55, oak, 1);
+    // Stem follows the actual forward hull profile into the knee of the head.
+    for (let i = 0; i < 16; i++)
+      beam(point(1, i / 16, 0), point(1, (i + 1) / 16, 0), 0.36, wood);
+    for (let i = 0; i < 15; i++) {
+      const q = i / 14,
+        z = 24 + q * 5;
+      beam([0, 8.75 + q * 4.64, z], [0, 11.7 + q * 1.95, z], 0.36, wood);
+    }
+    for (const s of [-1, 1]) {
+      const rail = (i, h) => {
+        const f = i / 20;
+        return [
+          s * (2.64 - 2.34 * f),
+          10.62 + f * 2.9 - 0.84 * Math.sin(f * pi) + h * (1 - f),
+          22 + 7 * f,
+        ];
+      };
+      for (let i = 0; i < 20; i++) {
+        for (const h of [0, 1.12])
+          beam(rail(i, h), rail(i + 1, h), 0.145, h ? brass : oak);
+        if (i % 3 === 0) {
+          beam(rail(i, 0), rail(i, 1.12), 0.105, wood);
+          beam(rail(i, 0), [0, rail(i, 0)[1], rail(i, 0)[2]], 0.12, wood);
+        }
+      }
+      const eye = point(0.8, 0.94, s);
+      part(...eye, 0.29, 0.29, 0.29, iron, 3, 0, pi / 2);
+      line(eye, spar(35), 0.38, 0.064);
+    }
+    for (const z of [17, 21]) beam(point(z / 25, 1, 0), spar(z), 0.44, wood);
+    for (const start of [25.4, 27.15])
+      for (let j = 0; j < 8; j++) {
+        const z = start + j * 0.08,
+          h = spar(z)[1],
+          low = 8.75 + (z - 24) * 0.928;
+        const loop = (a) => [0.315 * Math.cos(a), h + 0.315 * Math.sin(a), z];
+        for (let k = 0; k < 8; k++)
+          beam(loop((k * pi) / 8), loop(((k + 1) * pi) / 8), 0.063, coal, 1);
+        for (const s of [-1, 1])
+          beam(loop(s < 0 ? pi : 0), [s * 0.19, low, z], 0.063, coal, 1);
+        beam([-0.19, low, z], [0.19, low, z], 0.063, coal, 1);
+      }
+    line([0, 9, 24], spar(34), 0.16, 0.09);
+    line(spar(35), [-1, 31, 12.8], 0.49, 0.075);
+  }
+  function helm() {
     const z = -13.72,
-      y = point(z / 25, 1, 0)[1] + 1.16;
+      y = quarterHeight + 1.16;
     for (const s of [-1, 1]) {
       const q = z + 0.53 + s * 0.37;
       part(0, y - 0.62, q, 0.19, 1.49, 0.17, wood);
       for (const t of [-1, 1])
-        beam(
-          [t * 0.54, point(q / 25, 1, 0)[1], q],
-          [0, y - 0.21, q],
-          0.113,
-          oak,
-        );
+        beam([t * 0.54, quarterHeight, q], [0, y - 0.21, q], 0.113, oak);
       part(0, y, q, 0.29, 0.28, 0.21, brass, 1, pi / 2);
     }
     beam([0, y, z - 0.16], [0, y, z + 1.07], 0.135, iron, 1);
@@ -603,12 +755,7 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
       part(0, y, z + 0.29 + i * 0.04, 0.43, 0.43, 0.26, 0xb08b5f, 3);
     for (const t of [-1, 1]) {
       const q = z + (t < 0 ? 0.29 : 0.77);
-      line(
-        [t * 0.19, y, q],
-        [t * 0.46, point(q / 25, 1, 0)[1], q],
-        0.04,
-        0.039,
-      );
+      line([t * 0.19, y, q], [t * 0.46, quarterHeight, q], 0.04, 0.039);
     }
     for (let i = 0; i < 10; i++) {
       const angle = (i * pi) / 5,
@@ -639,7 +786,7 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
       return [-f, y, z + 0.8 * f];
     };
     const top = H * 0.71;
-    const deck = point(z / 25, 1, 0)[1];
+    const deck = z === -16 ? quarterHeight : point(z / 25, 1, 0)[1];
     for (const [h, w, c] of [
       [0, 1.34, wood],
       [0.12, 1.16, iron],
@@ -755,11 +902,13 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
         const knots = ropes.map(({ a, b }) =>
           a.map((v, i) => v + ((b[i] - v) * (y - a[1])) / (top - a[1])),
         );
+        for (const knot of knots)
+          part(...knot, 1, 0.72, 1, 0x986d41, 6, 0, 0, side * 0.36);
         for (let i = 1; i < 5; i++) {
           const a = knots[i - 1],
             b = knots[i],
             mid = a.map((v, k) => (v + b[k]) / 2);
-          mid[1] -= 0.042 * (b[2] - a[2]);
+          mid[1] -= 0.079 * (b[2] - a[2]);
           beam(a, mid, 0.026, 0x735236, 1);
           beam(mid, b, 0.026, 0x735236, 1);
         }
@@ -768,23 +917,9 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
   }
   function galleon(kind) {
     const point = hull(true, false, kind);
-    helm(point);
-    if (kind) gallery(kind, point);
-    for (const t of [-1, 1]) {
-      if (!kind)
-        for (let j = 0; j < 8; j++) {
-          const [x, y, z] = point(-0.95 + j * 0.036, 1, t);
-          part(x, y + 0.82, z, 0.34, 2, 0.85, wood);
-          part(x + t * 0.18, y + 1, z, 0.09, 1, 0.55, glass);
-          part(x, y + 1.95, z, 0.57, 0.17, 0.93, brass);
-        }
-      for (let j = 0; j < 5; j++) {
-        part(t * (0.4 + j * 0.72), 11.6, -25.065, 0.56, 1.06, 0.14, glass);
-        part(t * (0.4 + j * 0.72), 12.18, -25.09, 0.72, 0.12, 0.2, brass);
-      }
-      line([0, 16.36, 35], [t * 4, 9, 12], 0.62);
-    }
-    beam([0, 9, 15], [0, 17, 37], 0.49, wood, 1);
+    gallery(kind, point);
+    quarters(point, kind);
+    bow(point);
     for (const [z, H, w] of [
       [-16, 26, 6],
       [-2, 37, 11],
@@ -816,25 +951,28 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
         ]);
       }
     }
-    line([0, 17, 37], [0, 12, 25], 0.35);
+
     line([-1, 37, -1.2], [-1, 31, 12.8], 2);
     line([-1, 37, -1.2], [-1, 26, -15.2], 1.4);
   }
   function schooner() {
-    hull(true, false, "schooner");
+    const point = hull(true, false, "schooner");
+    quarters(point, "schooner");
+    gallery("schooner", point);
     for (const z of [-9, 9]) {
       const head = [0, z < 0 ? 34 : 28, z];
       beam([0, 8, z], head, 0.56, oak, 1);
       const peak = [0, head[1] - 3, z - 12];
       beam([0, head[1] - 7, z], peak, 0.32, wood, 1);
-      beam([0, 13, z], [0, 13, z - 12], 0.34, wood, 1);
+      const boom = z < 0 ? 16.6 : 13;
+      beam([0, boom, z], [0, boom, z - 12], 0.34, wood, 1);
       line(head, peak, 0.35);
       for (const t of [-1, 1])
         for (const dz of [-3, 0, 3]) line(head, [t * 4, 9, z + dz], 0.35, 0.07);
       sail("schooner", (u, v, d) => {
         const f = (u / (1 + 0.12 * v) + 1) / 2,
           top = head[1] - 7 + 4 * f;
-        return [d, top - (top - 13) * v, z - 12 * f];
+        return [d, top - (top - boom) * v, z - 12 * f];
       });
     }
     line([0, 34, -9], [0, 28, 9], 0.65);
@@ -1044,7 +1182,9 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
     [-88, 16, 84, -57, 12, 43],
     [-39, 15, -52, 4, 15, -95],
     [8, 8, -2, 0, 7, -2],
-    [-0.6, 8.1, -11.6, -5.15, 6.9, -12.7],
+    [1, 11, -9, -5, 9, -12.7],
+    [30, 11, 20, 16, 8, 21],
+    [6, 13, -17, -6, 9, -15],
     [119, 128, 140, 0, 0, -12],
   ];
   let ocean = false,
