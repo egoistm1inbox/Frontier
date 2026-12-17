@@ -30,6 +30,7 @@ src/core/geo.ts    geometry accumulator: box / beam / plate / plate3 / cyl / pan
 src/core/glsl.ts   the GLSL grafted into three's standard material (checked by tools/glslcheck.ts)
 src/core/mat.ts    materials + uniform set + onBeforeCompile injection
 src/hero.ts        the tower: massing, core, frame, slabs, curtain wall, roof plant
+src/city/facade.ts  facade families (brick-and-teal, copper fins, faceted piers) + corner piers
 src/city/scaffold.ts  independent tied scaffold, stepped with the massing; reference facade screens
 src/city/crane.ts  hammerhead tower crane (mast lacing, jib, counter-jib, pendants, trolley, hook)
 src/city/site.ts   hoarding, site offices, plant, materials laydown, hardstanding, rubble field
@@ -60,8 +61,28 @@ Buckets: `concrete steel glass clad timber net crane ground asphalt site rubble 
 
 Three-step massing (30×26 → 26×22 → 22×18 m) on a double-height lobby, 4 m storeys,
 12×9 m shear core poured storey by storey, perimeter and interior columns on a 7.4 m grid,
-unitised curtain wall (spandrel band, dark interior backing, glazing, mullions, transoms, fins,
-corner blades) and a plant roof with parapet, cooling units, lift overrun and mast.
+a plant roof with parapet, cooling units, lift overrun and mast.
+
+### The elevations
+
+Each volume carries its own facade family, generated from `src/city/facade.ts`, so the
+tower reads as three buildings stacked rather than one curtain wall repeated:
+
+| volume | family | built from |
+| --- | --- | --- |
+| podium | **dark brick, teal reveals** | brick field, punched openings, teal anodised reveal frames standing 50 mm proud, projecting stone sills, floor joint shadow line |
+| middle | **bronze curtain wall, copper fins** | continuous glazing, bronze spandrel and head bands, mullions, ribbed copper fins on a 1.25 m pitch with every fifth blade heavy, horizontal shadow band under each slab |
+| top | **white faceted piers** | raking pier faces with deep reveals, recessed glazing, chevron bands stepping out to mid-bay under each slab |
+| base | **stone shopfront** | stone piers on a 6.2 m module, glazing set back behind a stone plinth, mullions, dark head band and a recessed entrance bay |
+
+**Corners.** Every elevation's field stops exactly on the inner face of a solid corner
+pier (`FIELD = 0.5 m`), and that pier is a single box sitting proud of both facade
+planes. The two elevations therefore mitre into one solid member: no notch, no coplanar
+overlap, nothing interpenetrating, and no hole at the corner or where a facade meets a
+setback — the setback itself is closed by a coping band that caps the volume below.
+
+Everything on an elevation is a flat quad (`panel`/`plate3`) except the corner piers, so
+the three families cost about 25 k triangles in total.
 
 ### The scaffold
 

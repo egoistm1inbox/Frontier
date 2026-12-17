@@ -1,4 +1,5 @@
 import { Geo } from './core/geo';
+import { buildFacades } from './city/facade';
 
 /**
  * The hero tower: a 128 m, 32 storey office building with a three step
@@ -40,8 +41,9 @@ export function cutStruct(i: number) {
 }
 /** ruin threshold at which the structure of storey i is lost (top floors) */
 export function damageAt(i: number) {
-  // the tower comes apart from the top down; the podium largely survives
-  return 0.22 + (1 - i / FLOORS) * 0.95 + Math.random() * 0.3;
+  // the tower comes apart from the top down: the top third is gone, the middle
+  // stands as a shell, the podium survives
+  return 0.3 + (1 - i / FLOORS) * 1.55 + Math.random() * 0.3;
 }
 
 /** progress at which the facade of storey i is hung */
@@ -140,126 +142,18 @@ export function buildTower(g: Geo) {
     }
   }
 
-  // ---- curtain wall
-  for (let i = 0; i < FLOORS; i++) {
-    if (i === 0) continue; // lobby handled separately
-    const v = volumeAt(i);
-    const y0 = levelY(i);
-    const y1 = y0 + HERO.floorH;
-    const cut = cutFacade(i);
-    const faces: { len: number; axis: 'x' | 'z'; sign: 1 | -1 }[] = [
-      { len: v.w, axis: 'z', sign: 1 },
-      { len: v.w, axis: 'z', sign: -1 },
-      { len: v.d, axis: 'x', sign: 1 },
-      { len: v.d, axis: 'x', sign: -1 },
-    ];
-    for (const f of faces) {
-      const half = f.axis === 'z' ? v.d / 2 : v.w / 2;
-      const out = 0.1;
-      const along = f.len;
-      const bays = Math.max(2, Math.round(along / 3.4));
-      const bw = along / bays;
-      const spandrel = 0.95;
-      const glassY0 = y0 + 0.34;
-      const glassY1 = y1 - spandrel;
-      const put = (bucket: Parameters<Geo['box']>[0], s: number, y: number, sw: number, sh: number, depth: number, outOff: number, color: number, cutV: number) => {
-        const px = f.axis === 'z' ? s : f.sign * (half + outOff);
-        const pz = f.axis === 'z' ? f.sign * (half + outOff) : s;
-        const sx = f.axis === 'z' ? sw : depth;
-        const sz = f.axis === 'z' ? depth : sw;
-        g.box(bucket, px, y, pz, sx, sh, sz, 0, {
-          cut: cutV,
-          color,
-          pivot: 'bottom',
-          fall: bucket === 'clad' ? 0.34 + Math.random() * 1.05 : 2,
-        });
-      };
-      // spandrel band — tone shifts floor to floor as panels weather
-      const sp = PANEL + ((i * 7) % 5) * 0x030303;
-      put('clad', 0, y1 - spandrel, along - 0.05, spandrel, 0.22, out, sp, cut);
-      // vertical fin every third bay, catching light down the elevation
-      for (let k = 0; k <= bays; k += 3) {
-        const s = -along / 2 + k * bw;
-        put('clad', s, glassY0, 0.22, glassY1 - glassY0, 0.44, out + 0.12, 0x8a8f92, cut);
-      }
-      // sill shadow gap
-      put('clad', 0, y1 - spandrel - 0.06, along - 0.02, 0.06, 0.3, out + 0.02, 0x8b9092, cut);
-      // glazing
-      for (let k = 0; k < bays; k++) {
-        const s = -along / 2 + (k + 0.5) * bw;
-        const px = f.axis === 'z' ? s : f.sign * (half + out - 0.02);
-        const pz = f.axis === 'z' ? f.sign * (half + out - 0.02) : s;
-        const facing = f.axis === 'z' ? (f.sign > 0 ? 'pz' : 'nz') : f.sign > 0 ? 'px' : 'nx';
-        g.panel('clad', px, (glassY0 + glassY1) / 2, pz, bw - 0.12, glassY1 - glassY0, facing, {
-          cut,
-          color: 0x2b3134,
-          fall: 0.55 + Math.random() * 0.45,
-        });
-        g.panel('glass', px, (glassY0 + glassY1) / 2, pz, bw - 0.12, glassY1 - glassY0, facing, {
-          cut,
-          color: GLASS,
-          fall: 0.22 + Math.random() * 1.15,
-        });
-      }
-      // mullions
-      for (let k = 0; k <= bays; k++) {
-        const s = -along / 2 + k * bw;
-        put('clad', s, glassY0, 0.1, glassY1 - glassY0, 0.26, out + 0.06, MULL, cut);
-      }
-      // transom
-      put('clad', 0, glassY0 + (glassY1 - glassY0) * 0.62, along - 0.1, 0.07, 0.2, out + 0.03, MULL, cut);
-      // head trim
-      put('clad', 0, y1 - 0.1, along - 0.04, 0.1, 0.3, out + 0.04, 0x9aa0a2, cut);
-    }
-  }
-
-  // ---- corner posts: a solid clad column on each corner of every volume.
-  // It laps 0.36 m past both facade planes so the two elevations mitre into
-  // one another instead of leaving an open notch at the corner.
-  for (let i = 0; i < FLOORS; i++) {
-    if (i === 0) continue;
-    const v = volumeAt(i);
-    const y0 = levelY(i);
-    const cut = cutFacade(i);
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        const cx = sx * (v.w / 2 + 0.1);
-        const cz = sz * (v.d / 2 + 0.1);
-        g.box('clad', cx, y0, cz, 0.52, HERO.floorH, 0.52, 0, {
-          cut,
-          color: ((Math.round(cx) + Math.round(cz)) % 2 === 0 ? 0xa9aeb0 : 0x9ea3a5),
-          pivot: 'bottom',
-          fall: 0.4 + Math.random() * 0.6,
-        });
-        // shadow reveal either side of the post
-        g.box('clad', cx - sx * 0.3, y0, cz, 0.09, HERO.floorH, 0.5, 0, {
-          cut,
-          color: 0x6f7477,
-          pivot: 'bottom',
-          fall: 0.4 + Math.random() * 0.6,
-        });
-        g.box('clad', cx, y0, cz - sz * 0.3, 0.5, HERO.floorH, 0.09, 0, {
-          cut,
-          color: 0x777c7f,
-          pivot: 'bottom',
-          fall: 0.4 + Math.random() * 0.6,
-        });
-      }
-    }
-  }
-  // corner posts carry down through the double-height base
-  {
-    const v = HERO.volumes[0];
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        g.box('clad', sx * (v.w / 2 + 0.1), 0, sz * (v.d / 2 + 0.1), 0.62, HERO.lobbyH, 0.62, 0, {
-          cut: cutStruct(0),
-          color: 0x9a9fa1,
-          pivot: 'bottom',
-        });
-      }
-    }
-  }
+  // ---- elevations and corners: one facade family per volume, mitred into a
+  // solid corner pier at every corner (see city/facade.ts)
+  buildFacades(g, {
+    volumes: HERO.volumes,
+    floors: FLOORS,
+    lobbyH: HERO.lobbyH,
+    floorH: HERO.floorH,
+    levelY,
+    cutFacade,
+    cutStruct,
+    damageAt,
+  });
 
   // ---- roof plant, parapet and mast
   const top = HERO.volumes[HERO.volumes.length - 1];
@@ -278,14 +172,15 @@ export function buildTower(g: Geo) {
       cut: rCut,
       color: 0xc4c0b6,
       pivot: 'bottom',
+      fall: 0.18,
     });
   }
-  g.box('concrete', 0, y + 0.12, 0, top.w, 0.24, top.d, 0, { cut: rCut, color: 0xb9b4aa });
+  g.box('concrete', 0, y + 0.12, 0, top.w, 0.24, top.d, 0, { cut: rCut, color: 0xb9b4aa, fall: 0.18 });
   // plant room
-  g.box('concrete', -4, y + 0.12, -3, 11, 4.2, 8, 0, { cut: rCut + 0.01, color: 0xcac5ba, pivot: 'bottom' });
+  g.box('concrete', -4, y + 0.12, -3, 11, 4.2, 8, 0, { cut: rCut + 0.01, color: 0xcac5ba, pivot: 'bottom', fall: 0.18 });
   g.box('clad', -4, y + 4.32, -3, 11.4, 0.2, 8.4, 0, { cut: rCut + 0.02, color: 0x9aa0a2 });
   // lift overrun
-  g.box('concrete', 4.5, y + 0.12, 4.5, 6, 5.4, 5, 0, { cut: rCut + 0.01, color: 0xc6c1b6, pivot: 'bottom' });
+  g.box('concrete', 4.5, y + 0.12, 4.5, 6, 5.4, 5, 0, { cut: rCut + 0.01, color: 0xc6c1b6, pivot: 'bottom', fall: 0.18 });
   // cooling units
   for (let k = 0; k < 4; k++) {
     g.box('steel', 6 + (k % 2) * 2.6, y + 0.6, -6 + Math.floor(k / 2) * 2.6, 2.2, 1.1, 2.2, 0, {

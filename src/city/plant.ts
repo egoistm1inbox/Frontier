@@ -328,7 +328,7 @@ export function buildServicesRiser(
   },
 ) {
   const { face, sign, half, at, y0, y1, cut } = opts;
-  const off = half + 0.3 * sign;
+  const off = half + 0.62 * sign;
   const P = (u: number, y: number): [number, number, number] =>
     face === 'x' ? [off, y, at + u] : [at + u, y, off];
   const pipes: { u: number; d: number; c: number }[] = [

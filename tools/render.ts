@@ -151,6 +151,8 @@ const PRESETS: Record<string, { pos: V3; target: V3; fov: number }> = {
   roofclose: { pos: [17, 133, 16], target: [-1.5, 128.5, -1], fov: 48 },
   pipe: { pos: [36, 22, 36], target: [16.4, 14, 14.4], fov: 46 },
   west: { pos: [-46, 20, -34], target: [-15, 16, -8], fov: 46 },
+  mid: { pos: [40, 84, 40], target: [0, 86, 0], fov: 46 },
+  high: { pos: [34, 128, 34], target: [0, 118, 0], fov: 46 },
 };
 const cam = PRESETS[preset] ?? PRESETS.overview;
 
