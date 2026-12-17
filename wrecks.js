@@ -125,18 +125,19 @@ new GLTFLoader().load("/canvas.glb", ({ scene: loft }) => {
   // Geometry-space grain and salt weathering, independent of UV layout.
   mat.onBeforeCompile = (s) => {
     s.vertexShader =
-      "varying vec3 wp;\n" +
+      "varying vec3 wp, timber;\n" +
       s.vertexShader.replace(
         "#include <project_vertex>",
         `vec4 coord=vec4(transformed,1.);
 #ifdef USE_INSTANCING
 coord=instanceMatrix*coord;
 #endif
+timber=coord.xyz;
 wp=(modelMatrix*coord).xyz;
 #include <project_vertex>`,
       );
     s.fragmentShader =
-      `varying vec3 wp;
+      `varying vec3 wp, timber;
 float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float noise3(vec3 p){vec3 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);vec3 a=vec3(1,0,0),b=a.yxz,c=a.yzx;return mix(mix(mix(hash(i),hash(i+a),u.x),mix(hash(i+b),hash(i+a+b),u.x),u.y),mix(mix(hash(i+c),hash(i+a+c),u.x),mix(hash(i+b+c),hash(i+a+b+c),u.x),u.y),u.z);}
 ` +
@@ -144,6 +145,11 @@ float noise3(vec3 p){vec3 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);vec3 a=vec3(1,0,
         "#include <color_fragment>",
         `#include <color_fragment>
 float patina=noise3(wp*vec3(2.,.4,2.))*.58+noise3(wp*6.)*.28+noise3(wp*29.)*.14;
+float warmth=smoothstep(.025,.16,diffuseColor.r-diffuseColor.b);
+vec3 grainAxis=timber*vec3(41.,32.,1.7);
+float grain=noise3(grainAxis+2.*noise3(timber*2.));
+float nearFade=1.-smoothstep(5.,24.,distance(cameraPosition,wp));
+diffuseColor.rgb*=mix(1.,.62+.76*grain,nearFade*warmth);
 diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.045,.016),smoothstep(.65,.79,patina)*.66);`,
       );
   };
@@ -575,6 +581,58 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
         ]);
       }
   }
+  // Wheel, drum and tiller falls on the quarterdeck. All offsets are local to the axle.
+  function helm(point) {
+    const z = -13.72,
+      y = point(z / 25, 1, 0)[1] + 1.16;
+    for (const s of [-1, 1]) {
+      const q = z + 0.53 + s * 0.37;
+      part(0, y - 0.62, q, 0.19, 1.49, 0.17, wood);
+      for (const t of [-1, 1])
+        beam(
+          [t * 0.54, point(q / 25, 1, 0)[1], q],
+          [0, y - 0.21, q],
+          0.113,
+          oak,
+        );
+      part(0, y, q, 0.29, 0.28, 0.21, brass, 1, pi / 2);
+    }
+    beam([0, y, z - 0.16], [0, y, z + 1.07], 0.135, iron, 1);
+    beam([0, y, z + 0.25], [0, y, z + 0.81], 0.36, wood, 1);
+    for (let i = 0; i < 13; i++)
+      part(0, y, z + 0.29 + i * 0.04, 0.43, 0.43, 0.26, 0xb08b5f, 3);
+    for (const t of [-1, 1]) {
+      const q = z + (t < 0 ? 0.29 : 0.77);
+      line(
+        [t * 0.19, y, q],
+        [t * 0.46, point(q / 25, 1, 0)[1], q],
+        0.04,
+        0.039,
+      );
+    }
+    for (let i = 0; i < 10; i++) {
+      const angle = (i * pi) / 5,
+        rad = (d, a = angle) => [d * Math.cos(a), y + d * Math.sin(a), z];
+      beam(rad(0.09), rad(0.92), 0.054, oak, 1);
+      for (const [d, w, c] of [
+        [0.21, 0.09, wood],
+        [0.54, 0.083, wood],
+        [0.74, 0.081, brass],
+        [0.82, 0.093, oak],
+        [0.91, 0.085, oak],
+      ])
+        beam(rad(d - 0.028), rad(d + 0.028), w, c, 1);
+      for (let k = 0; k < 6; k++) {
+        const a = angle + (k * pi) / 30;
+        beam(rad(0.65, a), rad(0.65, a + pi / 30), 0.108, wood);
+        beam(rad(0.711, a), rad(0.711, a + pi / 30), 0.021, brass, 1);
+      }
+      const [x, h] = rad(0.65);
+      part(x, h, z + 0.059, 0.035, 0.035, 0.025, brass, 5);
+    }
+    part(0, y, z, 0.33, 0.23, 0.33, wood, 1, pi / 2);
+    part(0, y, z - 0.123, 0.21, 0.052, 0.21, brass, 1, pi / 2);
+  }
   function rig(z, H, point) {
     const axis = (y) => {
       const f = (y - 8) / (H - 8);
@@ -619,6 +677,39 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
       }
     }
     const [cx, , cz] = axis(top);
+    // Running tackle leading from the trestletrees to the outer belaying pins.
+    for (const side of [-1, 1]) {
+      const x = 0.76 * side,
+        q = z - 0.85,
+        high = top - 0.73;
+      line(
+        [cx + side * 0.92, top - 0.14, cz - 0.6],
+        [x, high + 0.18, q],
+        0.03,
+        0.052,
+      );
+      part(x, high, q, 0.28, 0.45, 0.185, wood, 5);
+      part(x, high, q, 0.31, 0.49, 0.14, coal, 3);
+      for (const t of [-1, 1])
+        line(
+          [x + t * 0.089, high, q],
+          [x + t * 0.07, deck + 1, q],
+          0.025,
+          0.029,
+        );
+      for (let i = 0; i < 5; i++)
+        part(
+          x,
+          deck + 0.69,
+          q - 0.12 - i * 0.039,
+          0.32,
+          0.76,
+          0.25,
+          0xb58a55,
+          3,
+        );
+      beam([x, deck + 1, q], [x, deck + 1, q - 0.29], 0.043, oak, 1);
+    }
     for (let i = -5; i <= 5; i++)
       part(cx + i * 0.23, top, cz, 0.221, 0.13, 2.03 - 0.025 * i * i, oak);
     for (const side of [-1, 1]) {
@@ -677,6 +768,7 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
   }
   function galleon(kind) {
     const point = hull(true, false, kind);
+    helm(point);
     if (kind) gallery(kind, point);
     for (const t of [-1, 1]) {
       if (!kind)
@@ -952,6 +1044,7 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
     [-88, 16, 84, -57, 12, 43],
     [-39, 15, -52, 4, 15, -95],
     [8, 8, -2, 0, 7, -2],
+    [-0.6, 8.1, -11.6, -5.15, 6.9, -12.7],
     [119, 128, 140, 0, 0, -12],
   ];
   let ocean = false,
