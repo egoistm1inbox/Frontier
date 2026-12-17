@@ -29,7 +29,7 @@ export interface MatSet {
   uniforms: BuildUniforms;
 }
 
-function patch(mat: THREE.Material, rule: Rule, u: BuildUniforms) {
+export function patch(mat: THREE.Material, rule: Rule, u: BuildUniforms) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uProgress = u.uProgress;
     shader.uniforms.uRuin = u.uRuin;

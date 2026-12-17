@@ -17,6 +17,7 @@ level is animated from four uniforms (`uProgress`, `uRuin`, `uShearY`, `uNight`)
 npm install
 npm run dev        # http://localhost:5173
 npm run build      # type-check + production bundle
+npm run check      # GLSL snippet parse + three shader injection check
 ```
 
 HUD: **Build** scrubs the construction timeline, **Ruin** switches to the apocalypse state,

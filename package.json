@@ -7,7 +7,10 @@
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
-    "check:glsl": "esbuild tools/glslcheck.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/glslcheck.mjs --log-level=error && node node_modules/.cache/glslcheck.mjs"
+    "check:glsl": "esbuild tools/glslcheck.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/glslcheck.mjs --log-level=error && node node_modules/.cache/glslcheck.mjs",
+    "check:shaders": "esbuild tools/shadercheck.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/shadercheck.mjs --log-level=error && node node_modules/.cache/shadercheck.mjs",
+    "check": "npm run check:glsl && npm run check:shaders",
+    "shots": "esbuild tools/render.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/render.mjs --log-level=error && node node_modules/.cache/render.mjs"
   },
   "repository": {
     "type": "git",
