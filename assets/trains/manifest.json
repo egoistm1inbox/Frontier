@@ -1,0 +1,274 @@
+{
+  "generator": "tools/generate_fleet.py",
+  "conventions": {
+    "units": "metres",
+    "railhead_z": 0.0,
+    "forward": "+Y (Blender) / -Z (glTF yup)",
+    "origin": "rail level, centre of car",
+    "nodes": {
+      "car_root": "root empty; extras carry metadata",
+      "body": "single multi-material mesh (paint/steel/glass/...)",
+      "truck_F/R": "bogie pivot empties (yaw them to steer)",
+      "truck_F/R_frame": "bogie sideframe mesh",
+      "truck_F/R_axle1/2": "wheelset meshes, origin at axle centre (rotate local X to roll)",
+      "coupler_F/R": "coupler snap empties (align F of car A with R of car B to couple)"
+    },
+    "vertex_colors": "COLOR_0 = baked AO + biome weathering, multiplied into flat base colours"
+  },
+  "assets": [
+    {
+      "car_type": "locomotive",
+      "seed": 112,
+      "length_m": 19.6,
+      "width_m": 3.05,
+      "height_m": 4.75,
+      "coupler_snap_m": 10.25,
+      "charred": false,
+      "paint": "paint_railway_blue",
+      "file": "locomotive_v112.glb",
+      "tris": 6390,
+      "lods": [
+        "locomotive_v112_lod1.glb",
+        "locomotive_v112_lod2.glb"
+      ],
+      "tris_lod1": 3220,
+      "tris_lod2": 1086
+    },
+    {
+      "car_type": "locomotive",
+      "seed": 209,
+      "length_m": 19.6,
+      "width_m": 3.05,
+      "height_m": 4.75,
+      "coupler_snap_m": 10.25,
+      "charred": false,
+      "paint": "paint_safety_orange",
+      "file": "locomotive_v209.glb",
+      "tris": 6390,
+      "lods": [
+        "locomotive_v209_lod1.glb",
+        "locomotive_v209_lod2.glb"
+      ],
+      "tris_lod1": 3220,
+      "tris_lod2": 1090
+    },
+    {
+      "car_type": "boxcar",
+      "seed": 142,
+      "length_m": 16.532,
+      "width_m": 3.02,
+      "height_m": 4.31,
+      "coupler_snap_m": 8.716,
+      "charred": false,
+      "paint": "paint_cargo_blue",
+      "file": "boxcar_v142.glb",
+      "tris": 7602,
+      "lods": [
+        "boxcar_v142_lod1.glb",
+        "boxcar_v142_lod2.glb"
+      ],
+      "tris_lod1": 4234,
+      "tris_lod2": 1272
+    },
+    {
+      "car_type": "boxcar",
+      "seed": 239,
+      "length_m": 15.79,
+      "width_m": 3.02,
+      "height_m": 4.347,
+      "coupler_snap_m": 8.345,
+      "charred": false,
+      "paint": "paint_oxide_red",
+      "file": "boxcar_v239.glb",
+      "tris": 7498,
+      "lods": [
+        "boxcar_v239_lod1.glb",
+        "boxcar_v239_lod2.glb"
+      ],
+      "tris_lod1": 4185,
+      "tris_lod2": 1252
+    },
+    {
+      "car_type": "tankcar",
+      "seed": 112,
+      "length_m": 13.8,
+      "width_m": 2.85,
+      "height_m": 4.99,
+      "coupler_snap_m": 7.35,
+      "charred": false,
+      "paint": "paint_grey_green",
+      "file": "tankcar_v112.glb",
+      "tris": 5756,
+      "lods": [
+        "tankcar_v112_lod1.glb",
+        "tankcar_v112_lod2.glb"
+      ],
+      "tris_lod1": 3204,
+      "tris_lod2": 1080
+    },
+    {
+      "car_type": "tankcar",
+      "seed": 209,
+      "length_m": 13.8,
+      "width_m": 2.85,
+      "height_m": 4.99,
+      "coupler_snap_m": 7.35,
+      "charred": false,
+      "paint": "paint_cargo_blue",
+      "file": "tankcar_v209.glb",
+      "tris": 5756,
+      "lods": [
+        "tankcar_v209_lod1.glb",
+        "tankcar_v209_lod2.glb"
+      ],
+      "tris_lod1": 3204,
+      "tris_lod2": 1080
+    },
+    {
+      "car_type": "flatcar",
+      "seed": 133,
+      "length_m": 15.4,
+      "width_m": 3.05,
+      "height_m": 2.9,
+      "coupler_snap_m": 8.15,
+      "charred": false,
+      "paint": "paint_cargo_blue",
+      "cargo": "pipes",
+      "file": "flatcar_v133.glb",
+      "tris": 5322,
+      "lods": [
+        "flatcar_v133_lod1.glb",
+        "flatcar_v133_lod2.glb"
+      ],
+      "tris_lod1": 2743,
+      "tris_lod2": 998
+    },
+    {
+      "car_type": "flatcar",
+      "seed": 230,
+      "length_m": 15.4,
+      "width_m": 3.05,
+      "height_m": 2.9,
+      "coupler_snap_m": 8.15,
+      "charred": false,
+      "paint": "paint_olive",
+      "cargo": "pipes",
+      "file": "flatcar_v230.glb",
+      "tris": 5322,
+      "lods": [
+        "flatcar_v230_lod1.glb",
+        "flatcar_v230_lod2.glb"
+      ],
+      "tris_lod1": 2743,
+      "tris_lod2": 998
+    },
+    {
+      "car_type": "hopper",
+      "seed": 120,
+      "length_m": 14.6,
+      "width_m": 3.05,
+      "height_m": 3.5,
+      "coupler_snap_m": 7.75,
+      "charred": false,
+      "paint": "paint_cargo_blue",
+      "file": "hopper_v120.glb",
+      "tris": 5198,
+      "lods": [
+        "hopper_v120_lod1.glb",
+        "hopper_v120_lod2.glb"
+      ],
+      "tris_lod1": 2751,
+      "tris_lod2": 941
+    },
+    {
+      "car_type": "hopper",
+      "seed": 217,
+      "length_m": 14.6,
+      "width_m": 3.05,
+      "height_m": 3.5,
+      "coupler_snap_m": 7.75,
+      "charred": false,
+      "paint": "paint_olive",
+      "file": "hopper_v217.glb",
+      "tris": 5198,
+      "lods": [
+        "hopper_v217_lod1.glb",
+        "hopper_v217_lod2.glb"
+      ],
+      "tris_lod1": 2751,
+      "tris_lod2": 941
+    },
+    {
+      "car_type": "passenger",
+      "seed": 111,
+      "length_m": 16.9,
+      "width_m": 3.1,
+      "height_m": 4.37,
+      "coupler_snap_m": 8.9,
+      "charred": false,
+      "paint": "paint_cream",
+      "file": "passenger_v111.glb",
+      "tris": 5712,
+      "lods": [
+        "passenger_v111_lod1.glb",
+        "passenger_v111_lod2.glb"
+      ],
+      "tris_lod1": 2925,
+      "tris_lod2": 1015
+    },
+    {
+      "car_type": "passenger",
+      "seed": 208,
+      "length_m": 16.9,
+      "width_m": 3.1,
+      "height_m": 4.37,
+      "coupler_snap_m": 8.9,
+      "charred": false,
+      "paint": "paint_railway_blue",
+      "file": "passenger_v208.glb",
+      "tris": 5736,
+      "lods": [
+        "passenger_v208_lod1.glb",
+        "passenger_v208_lod2.glb"
+      ],
+      "tris_lod1": 2925,
+      "tris_lod2": 1017
+    },
+    {
+      "car_type": "caboose",
+      "seed": 134,
+      "length_m": 12.0,
+      "width_m": 3.0,
+      "height_m": 4.65,
+      "coupler_snap_m": 6.45,
+      "charred": false,
+      "paint": "paint_safety_orange",
+      "file": "caboose_v134.glb",
+      "tris": 5740,
+      "lods": [
+        "caboose_v134_lod1.glb",
+        "caboose_v134_lod2.glb"
+      ],
+      "tris_lod1": 2986,
+      "tris_lod2": 1023
+    },
+    {
+      "car_type": "caboose",
+      "seed": 231,
+      "length_m": 12.0,
+      "width_m": 3.0,
+      "height_m": 4.65,
+      "coupler_snap_m": 6.45,
+      "charred": false,
+      "paint": "paint_oxide_red",
+      "file": "caboose_v231.glb",
+      "tris": 5740,
+      "lods": [
+        "caboose_v231_lod1.glb",
+        "caboose_v231_lod2.glb"
+      ],
+      "tris_lod1": 2984,
+      "tris_lod2": 1023
+    }
+  ]
+}
