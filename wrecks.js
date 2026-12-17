@@ -332,8 +332,9 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
           continue;
         }
         const [x, y, z] = point(u, 1, t);
+        if (kind && kind !== "schooner" && u < -0.79) continue;
         part(x, y + 0.61, z, 0.105, 1.24, 0.105, old ? wood : iron);
-        if (j) {
+        if (j && !(kind && kind !== "schooner" && u < -0.79)) {
           const [px, py, pz] = point(
             u - (cut ? 1.34 : 2) / (old ? 32 : 42),
             1,
@@ -382,17 +383,17 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
           pick([wood, oak, 0x845335, 0x976945]),
         );
       }
-    for (const z of [-10, 5]) {
+    for (const z of [kind === "schooner" ? -14 : -10, 5]) {
       const y = point(z / 25, 1, 0)[1];
-      part(0, y + 0.11, z, 3.2, 0.42, 3.8, coal);
+      part(0, y + 0.08, z, 3.32, 0.26, 4, coal);
       for (const t of [-1, 1]) {
-        part(1.56 * t, y + 0.32, z, 0.2, 0.32, 4, oak);
-        part(0, y + 0.32, z + t * 1.9, 3.2, 0.32, 0.2, oak);
+        part(1.56 * t, y + 0.35, z, 0.2, 0.28, 4, oak);
+        part(0, y + 0.35, z + t * 1.9, 2.92, 0.28, 0.2, oak);
       }
       for (let i = -6; i <= 6; i++)
-        part(i * 0.225, y + 0.35, z, 0.09, 0.13, 3.8, wood);
+        part(i * 0.225, y + 0.27, z, 0.09, 0.12, 3.6, wood);
       for (let i = -8; i <= 8; i++)
-        part(0, y + 0.36, z + i * 0.22, 3.1, 0.11, 0.085, oak);
+        part(0, y + 0.38, z + i * 0.215, 2.92, 0.1, 0.085, oak);
     }
     for (const t of [-1, 1]) {
       for (let i = -9; i <= 9; i++) {
@@ -410,11 +411,11 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
       for (let i = 0; i < 6; i++)
         part(
           3 * t,
-          9.07 + i * 0.04,
+          9.045,
           1,
-          1.45 - i * 0.11,
-          0.6,
-          1.45 - i * 0.11,
+          1.65 - i * 0.22,
+          0.59,
+          1.65 - i * 0.22,
           0xb68b54,
           3,
           pi / 2,
@@ -446,11 +447,23 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
       navy = kind === "navy",
       trim = ghost ? 0x648e78 : navy ? 0xdaaa56 : 0xc4863d,
       paint = ghost ? 0x223f39 : navy ? 0x172539 : 0x651e17;
-    const tiers = navy ? 2 : 3;
+    const tiers = navy ? 2 : 1;
+    // Close the wedge between the sloping quarterdeck and the flat gallery sill.
+    for (const side of [-1, 1])
+      patch(
+        (a, b) => {
+          const p = point(-1 + a * 0.164, 1, side);
+          return [side * 4, p[1] + (13 - p[1]) * b, p[2]];
+        },
+        12,
+        1,
+        paint,
+      );
+    patch((a, b) => [8 * a - 4, 10.65 + 2.35 * b, -20.9], 1, 1, paint);
     for (let j = 0; j < tiers; j++) {
       const y = 13 + j * 1.65,
-        w = 4.3 + j * 0.33;
-      part(0, y + 0.72, -23, w * 2, 1.75, 4.2, paint);
+        w = 4.04 + j * 0.12;
+      part(0, y + 0.825, -23, w * 2, 1.41, 4.2, paint);
       part(0, y, -23, w * 2 + 0.6, 0.24, 5, trim);
       for (let i = -5; i <= 5; i++) {
         const x = (i * w) / 6;
@@ -473,12 +486,12 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
     const top = 13 + tiers * 1.65;
     for (let i = -12; i < 12; i++) {
       const crown = (k) => [
-        k * 0.45,
+        k * 0.35,
         top + 1.75 * Math.cos((k * pi) / 24),
         -25.16,
       ];
       beam(crown(i), crown(i + 1), 0.24, trim);
-      beam([i * 0.45, top - 0.25, -25], crown(i), 0.43, paint);
+      beam([i * 0.35, top - 0.12, -25], crown(i), 0.34, paint);
     }
     for (const t of [-1, 1]) {
       beam([t * 4, top - 0.35, -24], [t * 4, top + 1.6, -24], 0.16, trim);
@@ -525,11 +538,12 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
       ]) {
         const foot = [-1, h, z + 0.8];
         beam(foot, [-1, h + 4, z + 0.8], 0.24, wood, 1);
-        beam([-5, h + 3, z + 0.8], [3, h + 3, z + 0.8], 0.19, oak, 1);
+        beam([-1, h + 3, z + 0.8], [-1, h + 3, z + 1.85], 0.18, oak);
+        beam([-5, h + 3, z + 1.85], [3, h + 3, z + 1.85], 0.19, oak, 1);
         sail("navy", (u, v, d) => [
           u * 4 - 1,
           h + 3 - v * 2.8,
-          z + 0.8 + d * 0.55,
+          z + 1.85 + d * 0.55 + v * 0.65,
         ]);
       }
   }
@@ -537,15 +551,16 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
     const point = hull(true, false, kind);
     if (kind) gallery(kind, point);
     for (const t of [-1, 1]) {
-      for (let j = 0; j < 8; j++) {
-        const [x, y, z] = point(-0.95 + j * 0.036, 1, t);
-        part(x, y + 0.82, z, 0.34, 2, 0.85, wood);
-        part(x + t * 0.18, y + 1, z, 0.09, 1, 0.55, glass);
-        part(x, y + 1.95, z, 0.57, 0.17, 0.93, brass);
-      }
+      if (!kind)
+        for (let j = 0; j < 8; j++) {
+          const [x, y, z] = point(-0.95 + j * 0.036, 1, t);
+          part(x, y + 0.82, z, 0.34, 2, 0.85, wood);
+          part(x + t * 0.18, y + 1, z, 0.09, 1, 0.55, glass);
+          part(x, y + 1.95, z, 0.57, 0.17, 0.93, brass);
+        }
       for (let j = 0; j < 5; j++) {
-        part(t * (0.4 + j * 0.72), 11.6, -25.13, 0.56, 1.06, 0.14, glass);
-        part(t * (0.4 + j * 0.72), 12.24, -25.16, 0.72, 0.12, 0.2, brass);
+        part(t * (0.4 + j * 0.72), 11.6, -25.065, 0.56, 1.06, 0.14, glass);
+        part(t * (0.4 + j * 0.72), 12.18, -25.09, 0.72, 0.12, 0.2, brass);
       }
       line([0, 16.36, 35], [t * 4, 9, 12], 0.62);
     }
@@ -586,40 +601,38 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
           );
         }
       }
-      part(-0.65, H * 0.77, z + 0.55, 3, 0.3, 3, oak, 1);
+      // One yard plane forward of the mast, clear of the shrouds and fighting top.
+      part(-0.65, H * 0.77, z + 0.55, 1.85, 0.18, 1.85, oak, 1);
+      const yardZ = z + 1.85,
+        step = (H - 14) / 3,
+        rake = (r() - 0.5) * 0.075;
       for (let j = 0; j < 3; j++) {
-        const y = H - 2 - (j * (H - 13)) / 3,
-          span = w * (0.58 + j * 0.21),
-          slope = r() * 0.25 - 0.12;
+        const y = H - 2 - j * step,
+          span = w * (0.55 + j * 0.225),
+          f = (y - 8) / (H - 8);
+        beam([-f, y, z + 0.8 * f], [-1, y, yardZ], 0.23, oak);
         beam(
-          [-(y - 8) / (H - 8), y, z + (0.8 * (y - 8)) / (H - 8)],
-          [-1, y, z],
-          0.36,
-          oak,
-        );
-        beam(
-          [-span - 1, y - span * slope, z],
-          [span - 1, y + span * slope, z],
-          0.31,
+          [-1 - span, y - span * rake, yardZ],
+          [-1 + span, y + span * rake, yardZ],
+          0.22,
           wood,
           1,
         );
         for (const t of [-1, 1])
-          line([t * span - 1, y + t * span * slope, z], tip, 0.42);
+          line([t * span - 1, y + t * span * rake, yardZ], tip, 0.18);
         sail(kind, (u, v, d) => [
           u * span - 1,
-          y + u * span * slope - (v * (H - 13)) / 3,
-          z + d * span * 0.16,
+          y + u * span * rake - v * (step - 0.8),
+          yardZ + d * span * 0.14 + v * 0.65,
         ]);
       }
-      line(tip, point((z + 11) / 25, 1, 0), 1.4);
     }
-    line([-1, 31, 12.8], [0, 17, 37], 1);
+    line([0, 17, 37], [0, 12, 25], 0.35);
     line([-1, 37, -1.2], [-1, 31, 12.8], 2);
     line([-1, 37, -1.2], [-1, 26, -15.2], 1.4);
   }
   function schooner() {
-    hull(true, false);
+    hull(true, false, "schooner");
     for (const z of [-9, 9]) {
       const head = [0, z < 0 ? 34 : 28, z];
       beam([0, 8, z], head, 0.56, oak, 1);
