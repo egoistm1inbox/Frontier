@@ -193,7 +193,7 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
         q = a.map(
           (v, i) => v + (b[i] - v) * t - (i === 1 ? 4 * t * (1 - t) * sag : 0),
         );
-      beam(p, q, w, coal);
+      beam(p, q, w, coal, 1);
       p = q;
     }
   }
@@ -373,16 +373,44 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
       1,
       coal,
     );
-    for (let i = 0; i < 36; i++)
-      for (let j = 0; j < 8; j++) {
+    // Parallel strakes clipped at the waterway rather than converging at the bow.
+    for (let i = -30; i < 30; i++) {
+      const x = i * 0.216,
+        offset = ((i + 32) % 4) * 1.54;
+      for (let start = -25 - offset; start < 25; start += 6.16) {
+        const lo = Math.max(-25, start),
+          hi = Math.min(25, start + 6.15);
+        if (hi <= lo) continue;
         patch(
-          (a, b) =>
-            point(-1 + (j + a * 0.997) / 4, 1, -1 + (i + b * 0.966) / 18),
-          8,
+          (a, b) => {
+            const z = lo + (hi - lo) * a,
+              [width, y] = point(z / 25, 1, 1);
+            return [
+              T.MathUtils.clamp(x + 0.004 + b * 0.208, -width, width),
+              y,
+              z,
+            ];
+          },
+          10,
           1,
-          pick([wood, oak, 0x845335, 0x976945]),
+          pick([0x886044, 0x986e4a, 0x805839, 0xa37851]),
         );
+        if (lo > -25 && Math.abs(x) + 0.25 < point(lo / 25, 1, 1)[0])
+          for (const h of [-0.048, 0.048]) {
+            const z = lo + 0.071;
+            part(
+              x + 0.108 + h,
+              point(z / 25, 1, 1)[1],
+              z,
+              0.032,
+              0.009,
+              0.032,
+              coal,
+              1,
+            );
+          }
       }
+    }
     for (const z of [kind === "schooner" ? -14 : -10, 5]) {
       const y = point(z / 25, 1, 0)[1];
       part(0, y + 0.08, z, 3.32, 0.26, 4, coal);
@@ -547,6 +575,106 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
         ]);
       }
   }
+  function rig(z, H, point) {
+    const axis = (y) => {
+      const f = (y - 8) / (H - 8);
+      return [-f, y, z + 0.8 * f];
+    };
+    const top = H * 0.71;
+    const deck = point(z / 25, 1, 0)[1];
+    for (const [h, w, c] of [
+      [0, 1.34, wood],
+      [0.12, 1.16, iron],
+      [0.24, 1.02, oak],
+    ])
+      beam(axis(deck + h), axis(deck + h + 0.12), w, c, 1);
+    // Fife rail and turned belaying pins aft of the mast.
+    for (const side of [-1, 1])
+      part(side * 0.95, deck + 0.47, z - 0.85, 0.17, 1.14, 0.17, wood);
+    part(0, deck + 0.91, z - 0.85, 2.28, 0.13, 0.22, oak);
+    for (let i = -4; i <= 4; i++) {
+      const x = i * 0.19;
+      part(x, deck + 0.9, z - 0.85, 0.044, 0.44, 0.044, wood, 1);
+      part(x, deck + 1.09, z - 0.85, 0.076, 0.165, 0.076, oak, 5);
+    }
+    // Separate spars and iron hoops, sized to the taper of each section.
+    for (const [lo, hi, d] of [
+      [8, top, 0.76],
+      [top, H - 3, 0.48],
+      [H - 3, H, 0.29],
+    ]) {
+      beam(axis(lo), axis(hi), d, oak, 1);
+      for (let y = lo + 0.27; y < hi; y += 1.48) {
+        const width = d * (1 - (0.12 * (y - lo)) / (hi - lo));
+        beam(axis(y), axis(y + 0.095), width + 0.055, iron, 1);
+        if (y < top)
+          for (let i = 0; i < 4; i++)
+            beam(
+              axis(y + 0.11 + i * 0.034),
+              axis(y + 0.142 + i * 0.034),
+              width + 0.032,
+              wood,
+              1,
+            );
+      }
+    }
+    const [cx, , cz] = axis(top);
+    for (let i = -5; i <= 5; i++)
+      part(cx + i * 0.23, top, cz, 0.221, 0.13, 2.03 - 0.025 * i * i, oak);
+    for (const side of [-1, 1]) {
+      beam(
+        [cx - 1.23, top - 0.14, cz + side * 0.6],
+        [cx + 1.23, top - 0.14, cz + side * 0.6],
+        0.16,
+        wood,
+      );
+      beam(
+        axis(top - 1.55),
+        [cx + side, top - 0.14, cz + side * 0.6],
+        0.16,
+        wood,
+      );
+      const ropes = [];
+      for (let j = 0; j < 5; j++) {
+        const u = (z - 3.6 + j * 1.02) / 25,
+          [x, y, q] = point(u, 1, side),
+          foot = x + side * 0.46;
+        beam([x, y - 0.2, q], [foot, y - 0.2, q], 0.18, wood);
+        beam(point(u, 0.81, side), [foot, y - 0.2, q], 0.072, iron);
+        // Paired deadeyes and three passes of lighter lanyard.
+        for (const h of [0.04, 0.73]) {
+          part(foot, y + h, q, 0.36, 0.19, 0.36, wood, 1, 0, 0, pi / 2);
+          part(foot, y + h, q, 0.395, 0.09, 0.395, coal, 1, 0, 0, pi / 2);
+        }
+        for (const offset of [-0.087, 0, 0.087])
+          beam(
+            [foot, y + 0.1, q + offset],
+            [foot, y + 0.68, q + offset],
+            0.034,
+            0xc69d69,
+            1,
+          );
+        const a = [foot, y + 0.85, q],
+          b = [cx + side * 1.05, top, cz + (j - 2) * 0.29];
+        beam(a, b, 0.072, coal, 1);
+        ropes.push({ a, b });
+        if (j % 2 === 0) beam(b, axis(H - 1), 0.044, coal, 1);
+      }
+      for (let y = 11.85; y < top - 0.44; y += 0.41) {
+        const knots = ropes.map(({ a, b }) =>
+          a.map((v, i) => v + ((b[i] - v) * (y - a[1])) / (top - a[1])),
+        );
+        for (let i = 1; i < 5; i++) {
+          const a = knots[i - 1],
+            b = knots[i],
+            mid = a.map((v, k) => (v + b[k]) / 2);
+          mid[1] -= 0.042 * (b[2] - a[2]);
+          beam(a, mid, 0.026, 0x735236, 1);
+          beam(mid, b, 0.026, 0x735236, 1);
+        }
+      }
+    }
+  }
   function galleon(kind) {
     const point = hull(true, false, kind);
     if (kind) gallery(kind, point);
@@ -571,38 +699,7 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
       [12, 31, 8],
     ]) {
       const tip = [-1, H, z + 0.8];
-      beam([0, 8, z], tip, 0.71, wood, 1);
-      for (const t of [-1, 1]) {
-        for (let j = 0; j < 4; j++) {
-          const foot = [t * 5.3, 10, z - 3 + j * 1.32];
-          beam(foot, point(foot[2] / 25, 1, t), 0.17, oak);
-          line(
-            [t * 5.3, 10, z - 3 + j * 1.32],
-            [-0.63, H * 0.77, z + 0.55],
-            0,
-            0.065,
-          );
-        }
-        for (let j = 0; j < 18; j++) {
-          const f = j / 19;
-          beam(
-            [
-              t * 5.3 * (1 - f) - 0.63 * f,
-              10 + (H * 0.77 - 10) * f,
-              z - 3 + 3.55 * f,
-            ],
-            [
-              t * 5.3 * (1 - f) - 0.63 * f,
-              10 + (H * 0.77 - 10) * f,
-              z + 0.96 - 0.41 * f,
-            ],
-            0.043,
-            coal,
-          );
-        }
-      }
-      // One yard plane forward of the mast, clear of the shrouds and fighting top.
-      part(-0.65, H * 0.77, z + 0.55, 1.85, 0.18, 1.85, oak, 1);
+      rig(z, H, point);
       const yardZ = z + 1.85,
         step = (H - 14) / 3,
         rake = (r() - 0.5) * 0.075;
@@ -854,7 +951,7 @@ diffuseColor.rgb*=.57+.75*patina;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,
     [-32, 12, -25, -67, 9, -48],
     [-88, 16, 84, -57, 12, 43],
     [-39, 15, -52, 4, 15, -95],
-    [11, 13, 1, 3, 6, 1],
+    [8, 8, -2, 0, 7, -2],
     [119, 128, 140, 0, 0, -12],
   ];
   let ocean = false,
