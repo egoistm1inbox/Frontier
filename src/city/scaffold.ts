@@ -150,6 +150,29 @@ export function scaffoldRing(g: Geo, c: RingCfg) {
           });
         }
       }
+      // materials landed on the working deck: pallets of cladding, board
+      // bundles, buckets — they read as a site rather than an empty cage
+      if (fi < 4 && (Math.round((y - c.y0) / lift) * 7 + fi * 3) % 9 === 2) {
+        const t = ts[Math.min(ts.length - 1, 3 + (fi % 3))];
+        const p = pt(f, t, y, (dI + dO) / 2);
+        const kind = (Math.round(y / lift) + fi) % 3;
+        if (kind === 0) {
+          g.box('site', p[0], y + 0.12, p[2], 1.15, 0.16, 0.95, 0, { cut, color: 0x8a6a44 });
+          g.box('site', p[0], y + 0.2, p[2], 1.05, 0.5, 0.85, 0, {
+            cut,
+            color: 0x9aa0a2,
+            pivot: 'bottom',
+          });
+        } else if (kind === 1) {
+          g.box('timber', p[0], y + 0.16, p[2], 1.2, 0.22, 0.9, 0, { cut, color: 0x9d7b4b });
+        } else {
+          g.box('site', p[0], y + 0.1, p[2], 0.55, 0.5, 0.55, 0, {
+            cut,
+            color: 0x2f4d63,
+            pivot: 'bottom',
+          });
+        }
+      }
       // toe board
       {
         const p0 = pt(f, -1, y, dO - 0.05);
