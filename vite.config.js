@@ -1,9 +1,9 @@
 export default ({ mode }) => ({
   build: {
-    rollupOptions: { input: ["index.html", "basin.html", "city.html", "ruins.html"] },
+    rollupOptions: { input: ["index.html", "basin.html", "city.html", "ruins.html", "atlas.html"] },
   },
   server: { allowedHosts: [".e2b.app"] },
-  plugins: ["basin", "city", "ruins"].includes(mode)
+  plugins: ["basin", "city", "ruins", "atlas"].includes(mode)
     ? [
         {
           name: "basin-entry",
