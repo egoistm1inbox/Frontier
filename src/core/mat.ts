@@ -196,7 +196,7 @@ export function createMaterials(uniforms?: BuildUniforms): MatSet {
     asphalt: withNoise(std(0x3f4245, 0.9, 0.0, 'NONE'), 0.4),
     site: withNoise(std(0xc2c4c3, 0.8, 0.1, 'SITE'), 1.5),
     rubble: withNoise(std(0x938d84, 0.97, 0.02, 'RUBBLE'), 1.2),
-    light: new THREE.MeshBasicMaterial({ color: 0xffd9a0, vertexColors: true }),
+    light: patch(new THREE.MeshBasicMaterial({ color: 0xffd9a0, vertexColors: true }), 'SITE', u),
   };
   patch(mats.light, 'BUILD', u);
 

@@ -55,12 +55,14 @@ for (const el of [buildEl, ruinEl, nightEl]) {
 }
 
 const VIEWS: Record<string, [[number, number, number], [number, number, number]]> = {
-  overview: [[152, 76, 144], [0, 58, 0]],
+  overview: [[162, 84, 154], [0, 66, 0]],
   scaffold: [[46, 17, 40], [0, 15, 13]],
   facade: [[20, 42, 22], [0, 40, 13]],
   crane: [[44, 150, 66], [-14, 149, 12]],
   ground: [[42, 8, 46], [0, 5, 10]],
   corner: [[30, 33, 28], [14, 30, 12]],
+  pipe: [[36, 22, 36], [16.4, 14, 14.4]],
+  pour: [[46, 152, 42], [0, 128, 2]],
 };
 
 document.querySelectorAll<HTMLButtonElement>('#hud button[data-view]').forEach((b) => {

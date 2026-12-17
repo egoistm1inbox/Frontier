@@ -15,6 +15,12 @@ export interface CraneCfg {
   cjLen: number;
   head: number;
   cut?: number;
+  /** painted structure colour (yellow, red, blue...) */
+  frame?: number;
+  frameDark?: number;
+  /** jib walkway handrail / accent colour */
+  accent?: number;
+  cab?: number;
 }
 
 /** local (x along jib, z across) -> world */
@@ -43,6 +49,10 @@ export function buildCrane(g: Geo, c: CraneCfg) {
   const lift = c.mastTop / nPanel;
   const base = c.cut ?? 0.06;
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+  const YEL = c.frame ?? YELLOW;
+  const YEL_D = c.frameDark ?? YELLOW_D;
+  const ACC = c.accent ?? YEL;
+  const CAB = c.cab ?? 0xe3ddd0;
   const yS = c.mastTop;
   const corners: [number, number][] = [
     [half, half],
@@ -68,7 +78,7 @@ export function buildCrane(g: Geo, c: CraneCfg) {
       const a = P(cx, y0, cz);
       g.beam('crane', [a[0], y0, a[2]], [a[0], y1, a[2]], 0.24, {
         cut,
-        color: rnd(0, 1) > 0.5 ? STEEL : STEEL_D,
+        color: rnd(0, 1) > 0.55 ? YEL : YEL_D,
         pivot: 'bottom',
       });
     }
@@ -84,11 +94,11 @@ export function buildCrane(g: Geo, c: CraneCfg) {
       const [bx, bz] = corners[(s + 1) % 4];
       const p0 = P(ax, y1, az);
       const p1 = P(bx, y1, bz);
-      g.beam('crane', [p0[0], y1, p0[2]], [p1[0], y1, p1[2]], 0.1, { cut, color: STEEL_D });
+      g.beam('crane', [p0[0], y1, p0[2]], [p1[0], y1, p1[2]], 0.1, { cut, color: YEL_D });
       const flipSign = (i + s) % 2 === 0;
       const d0 = P(flipSign ? ax : bx, y0, flipSign ? az : bz);
       const d1 = P(flipSign ? bx : ax, y1, flipSign ? bz : az);
-      g.beam('crane', [d0[0], d0[1], d0[2]], [d1[0], d1[1], d1[2]], 0.09, { cut, color: STEEL });
+      g.beam('crane', [d0[0], d0[1], d0[2]], [d1[0], d1[1], d1[2]], 0.09, { cut, color: YEL });
     }
     // caged ladder on the -Z face
     {
@@ -115,7 +125,7 @@ export function buildCrane(g: Geo, c: CraneCfg) {
   {
     const p = P(0, 0, 0);
     g.box('crane', p[0], yS + 0.25, p[2], 2.9, 0.5, 2.9, c.yaw, { cut: base + 0.52, color: 0x777d81 });
-    g.box('crane', p[0], yS + 0.55, p[2], 2.4, 0.16, 2.4, c.yaw, { cut: base + 0.52, color: YELLOW });
+    g.box('crane', p[0], yS + 0.55, p[2], 2.4, 0.16, 2.4, c.yaw, { cut: base + 0.52, color: YEL });
   }
 
   // ---- machinery deck: winch drums, guards, railing
@@ -134,7 +144,7 @@ export function buildCrane(g: Geo, c: CraneCfg) {
     const e = P(-0.4, 0, 1.5);
     g.box('crane', e[0], yS + 0.7, e[2], 1.8, 1.1, 1.1, c.yaw, {
       cut: base + 0.55,
-      color: YELLOW_D,
+      color: YEL_D,
       pivot: 'bottom',
     });
     // railing round the deck
@@ -157,7 +167,7 @@ export function buildCrane(g: Geo, c: CraneCfg) {
       const pa = P(-3.4 + k * 0.55, yS + 0.6, 1.9);
       g.beam('steel', [pa[0], yS + 0.6, pa[2]], [pa[0], yS + 1.6, pa[2]], 0.045, {
         cut: base + 0.55,
-        color: YELLOW,
+        color: YEL,
       });
     }
   }
@@ -167,18 +177,18 @@ export function buildCrane(g: Geo, c: CraneCfg) {
     const p = P(2.15, 0, 0.55);
     g.box('crane', p[0], yS + 1.1, p[2], 1.6, 1.9, 1.8, c.yaw, {
       cut: base + 0.54,
-      color: 0xe3ddd0,
+      color: CAB,
       pivot: 'bottom',
     });
     // glazed band, door and a grab rail
     const q = P(2.98, 0, 0.55);
-    g.box('glass', q[0], yS + 1.5, q[2], 0.09, 1.2, 1.5, c.yaw, {
+    g.box('crane', q[0], yS + 1.5, q[2], 0.09, 1.2, 1.5, c.yaw, {
       cut: base + 0.55,
       color: 0x8fb3bd,
       pivot: 'bottom',
     });
     const r = P(2.15, 0, 1.47);
-    g.box('glass', r[0], yS + 1.5, r[2], 1.35, 1.05, 0.09, c.yaw, {
+    g.box('crane', r[0], yS + 1.5, r[2], 1.35, 1.05, 0.09, c.yaw, {
       cut: base + 0.55,
       color: 0x8fb3bd,
       pivot: 'bottom',
@@ -189,7 +199,7 @@ export function buildCrane(g: Geo, c: CraneCfg) {
       color: 0xcfcabf,
       pivot: 'bottom',
     });
-    g.box('crane', p[0], yS + 3.05, p[2], 1.7, 0.12, 1.9, c.yaw, { cut: base + 0.55, color: YELLOW });
+    g.box('crane', p[0], yS + 3.05, p[2], 1.7, 0.12, 1.9, c.yaw, { cut: base + 0.55, color: YEL });
   }
 
   // ---- A-frame head + pendants + sensors
@@ -203,14 +213,14 @@ export function buildCrane(g: Geo, c: CraneCfg) {
       [0, -1.55],
     ] as [number, number][]) {
       const a = P(lx, yS + 1.6, lz);
-      g.beam('crane', [a[0], yS + 1.6, a[2]], [top[0], yH, top[2]], 0.22, { cut: base + 0.56, color: YELLOW });
+      g.beam('crane', [a[0], yS + 1.6, a[2]], [top[0], yH, top[2]], 0.22, { cut: base + 0.56, color: YEL });
       // mid bracing
       const m = P(lx * 0.55, yS + (c.head * 0.55) + 1.6, lz * 0.55);
       const a2 = P(lx * 0.55, yS + 1.6 + c.head * 0.45, lz * 0.55);
       void m;
       g.beam('crane', [a2[0], a2[1], a2[2]], [a2[0], a2[1] + 0.9, a2[2]], 0.08, {
         cut: base + 0.57,
-        color: YELLOW_D,
+        color: YEL_D,
       });
     }
     // pendant bars, doubled
@@ -251,28 +261,28 @@ export function buildCrane(g: Geo, c: CraneCfg) {
       for (const s of [-1, 1]) {
         const a = P(x0, yS + 1.5, s * halfW);
         const b = P(x1, yS + 1.5, s * halfW);
-        g.beam('crane', [a[0], yS + 1.5, a[2]], [b[0], yS + 1.5, b[2]], 0.14, { cut: base + 0.58, color: STEEL });
+        g.beam('crane', [a[0], yS + 1.5, a[2]], [b[0], yS + 1.5, b[2]], 0.14, { cut: base + 0.58, color: YEL });
         const ta = P(x0, taper(x0), 0);
         const tb = P(x1, taper(x1), 0);
         if (i === 0) g.beam('crane', [a[0], yS + 1.5, a[2]], [ta[0], ta[1], ta[2]], 0.1, { cut: base + 0.58, color: STEEL });
-        g.beam('crane', [ta[0], ta[1], ta[2]], [tb[0], tb[1], tb[2]], 0.12, { cut: base + 0.58, color: STEEL });
-        g.beam('crane', [tb[0], tb[1], tb[2]], [b[0], yS + 1.5, b[2]], 0.09, { cut: base + 0.58, color: STEEL_D });
-        g.beam('crane', [b[0], yS + 1.5, b[2]], [tb[0], tb[1], tb[2]], 0.07, { cut: base + 0.58, color: STEEL_D });
+        g.beam('crane', [ta[0], ta[1], ta[2]], [tb[0], tb[1], tb[2]], 0.12, { cut: base + 0.58, color: YEL });
+        g.beam('crane', [tb[0], tb[1], tb[2]], [b[0], yS + 1.5, b[2]], 0.09, { cut: base + 0.58, color: YEL_D });
+        g.beam('crane', [b[0], yS + 1.5, b[2]], [tb[0], tb[1], tb[2]], 0.07, { cut: base + 0.58, color: YEL_D });
         // walkway handrail on the outer side
         const hr0 = P(x0, yS + 2.55, s * halfW);
         const hr1 = P(x1, yS + 2.55, s * halfW);
-        g.beam('steel', [hr0[0], hr0[1], hr0[2]], [hr1[0], hr1[1], hr1[2]], 0.05, { cut: base + 0.59, color: YELLOW });
+        g.beam('steel', [hr0[0], hr0[1], hr0[2]], [hr1[0], hr1[1], hr1[2]], 0.05, { cut: base + 0.59, color: ACC });
         if (i % 2 === 0) {
           const pr = P(x0, yS + 1.5, s * halfW);
           g.beam('steel', [pr[0], yS + 1.5, pr[2]], [hr0[0], yS + 2.55, hr0[2]], 0.045, {
             cut: base + 0.59,
-            color: YELLOW,
+            color: YEL,
           });
         }
       }
       const f0 = P(x0, yS + 1.5, -halfW);
       const f1 = P(x0, yS + 1.5, halfW);
-      g.beam('crane', [f0[0], yS + 1.5, f0[2]], [f1[0], yS + 1.5, f1[2]], 0.07, { cut: base + 0.58, color: STEEL_D });
+      g.beam('crane', [f0[0], yS + 1.5, f0[2]], [f1[0], yS + 1.5, f1[2]], 0.07, { cut: base + 0.58, color: YEL_D });
       // walkway grating between the chords
       if (i % 2 === 0) {
         const w0 = P(x0, yS + 1.58, -halfW + 0.1);
@@ -289,7 +299,7 @@ export function buildCrane(g: Geo, c: CraneCfg) {
       const t0 = P(c.jibLen - 0.5, yS + 1.5, 0);
       g.beam('steel', [tip[0], yS + 1.2, tip[2]], [tip[0], yS + 2.2, tip[2]], 0.1, {
         cut: base + 0.6,
-        color: YELLOW,
+        color: YEL,
       });
       g.box('steel', t0[0], yS + 1.8, t0[2], 0.5, 0.5, 0.3, c.yaw, { cut: base + 0.6, color: DARK });
       g.box('light', tip[0], yS + 2.3, tip[2], 0.26, 0.26, 0.26, c.yaw, { cut: base + 0.6, color: 0xff4b2a });
@@ -306,15 +316,15 @@ export function buildCrane(g: Geo, c: CraneCfg) {
       for (const s of [-1, 1]) {
         const a = P(x0, yS + 1.5, s * 0.72);
         const b = P(x1, yS + 1.5, s * 0.72);
-        g.beam('crane', [a[0], yS + 1.5, a[2]], [b[0], yS + 1.5, b[2]], 0.13, { cut: base + 0.58, color: STEEL });
-        g.beam('crane', [b[0], yS + 1.5, b[2]], [b[0], yS + 0.55, b[2]], 0.08, { cut: base + 0.58, color: STEEL_D });
+        g.beam('crane', [a[0], yS + 1.5, a[2]], [b[0], yS + 1.5, b[2]], 0.13, { cut: base + 0.58, color: YEL });
+        g.beam('crane', [b[0], yS + 1.5, b[2]], [b[0], yS + 0.55, b[2]], 0.08, { cut: base + 0.58, color: YEL_D });
         // handrail
         const hr0 = P(x0, yS + 2.4, s * 0.72);
         const hr1 = P(x1, yS + 2.4, s * 0.72);
-        g.beam('steel', [hr0[0], hr0[1], hr0[2]], [hr1[0], hr1[1], hr1[2]], 0.045, { cut: base + 0.59, color: YELLOW });
+        g.beam('steel', [hr0[0], hr0[1], hr0[2]], [hr1[0], hr1[1], hr1[2]], 0.045, { cut: base + 0.59, color: YEL });
         if (i % 2 === 0) {
           const pr = P(x0, yS + 1.5, s * 0.72);
-          g.beam('steel', [pr[0], yS + 1.5, pr[2]], [hr0[0], yS + 2.4, hr0[2]], 0.04, { cut: base + 0.59, color: YELLOW });
+          g.beam('steel', [pr[0], yS + 1.5, pr[2]], [hr0[0], yS + 2.4, hr0[2]], 0.04, { cut: base + 0.59, color: YEL });
         }
       }
       const c0 = P(x0, yS + 0.55, 0);
@@ -326,7 +336,7 @@ export function buildCrane(g: Geo, c: CraneCfg) {
     // counterweight slabs with visible joints and a retaining rail
     for (let k = 0; k < 5; k++) {
       const p = P(-c.cjLen * 0.84 + k * 0.02, 0, 0);
-      g.box('concrete', p[0], yS + 0.2, p[2], 1.05, 1.3, 2.45, c.yaw, {
+      g.box('crane', p[0], yS + 0.2, p[2], 1.05, 1.3, 2.45, c.yaw, {
         cut: base + 0.6,
         color: 0xa8a49a + k * 0x040404,
         pivot: 'bottom',
@@ -335,7 +345,7 @@ export function buildCrane(g: Geo, c: CraneCfg) {
     for (const s of [-1, 1]) {
       const g0 = P(-c.cjLen * 0.9, 0, s * 1.25);
       const g1 = P(-c.cjLen * 0.3, 0, s * 1.25);
-      g.beam('steel', [g0[0], yS + 1.7, g0[2]], [g1[0], yS + 1.7, g1[2]], 0.05, { cut: base + 0.6, color: YELLOW });
+      g.beam('steel', [g0[0], yS + 1.7, g0[2]], [g1[0], yS + 1.7, g1[2]], 0.05, { cut: base + 0.6, color: ACC });
     }
     // hoist winch housing
     const w = P(-c.cjLen * 0.5, 0, 0);
@@ -373,7 +383,7 @@ export function buildCrane(g: Geo, c: CraneCfg) {
     // head sheave + block
     g.box('crane', hp[0], hy, hp[2], 0.62, 0.95, 0.62, c.yaw, {
       cut: base + 0.64,
-      color: YELLOW,
+      color: YEL,
       pivot: 'bottom',
     });
     g.box('steel', hp[0], hy + 0.5, hp[2], 0.66, 0.16, 0.66, c.yaw, { cut: base + 0.64, color: DARK });

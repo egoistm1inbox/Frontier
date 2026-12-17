@@ -65,8 +65,8 @@ corner blades) and a plant roof with parapet, cooling units, lift overrun and ma
 
 ### The scaffold
 
-Five families, each on a different part of the tower, so the elevations read as a real
-site rather than one repeated cage. All of them come out of one generator driven by
+Six families, each on a different part of the tower, so the elevations read as a real
+site where several subcontractors are working rather than one repeated cage. All of them come out of one generator driven by
 `ScaffoldStyle` (spacing, member colour, deck type, bracing interval, netting):
 
 | family | where | reads as |
@@ -74,8 +74,13 @@ site rather than one repeated cage. All of them come out of one generator driven
 | tube and fitting, galvanised, timber boards, netted | podium +Z | the classic wrapped elevation |
 | cuplok system, painted blue, steel decks, node collars | podium +X | blue frames, dark platforms |
 | frame scaffold, green, X-braced every bay | podium −Z | dense zig-zag bracing |
-| tube and fitting, red oxide primer, open (no net) | podium −X | bare primed tube |
+| galvanised SGB cuplok, **red** steel decks, collars | podium −X | silver standards with red boards |
 | cuplok system, yellow, steel decks, netted | upper setback band | the taller band over the step |
+| tube and fitting under a deep **orange** debris screen | top volume, lower floors | the orange-sheeted elevation |
+
+Open slab edges on the working top carry temporary edge protection: orange posts every
+2.1 m, two rails and an orange plastics mesh panel wrapped round the deck, so the pour
+levels read the way they do on site.
 
 Plus, for scale and story: a birdcage scaffold holding the lobby slab, a cantilever
 (needle) scaffold lashed over the roof edge, an aluminium mobile tower at the entrance,
@@ -90,6 +95,26 @@ Each volume gets a solid clad corner post at all four corners, lapped 0.36 m pas
 facade planes, with a shadow reveal either side. The two elevations mitre into it instead
 of leaving an open notch, and the spandrel band wraps behind it.
 
+### Piping and the pour
+
+A real concrete line runs from the trailer pump to the pour, so the elevation has a pipe
+you can follow all the way up:
+
+* **trailer pump** on the ground — chassis, wheels, outriggers with pads, red pump body,
+  hopper and agitator, control panel, delivery hose dropping to the ground line;
+* **ground delivery line** — cradled steel pipe with joint collars, elbows, a red gate
+  valve, timber sleepers and a stack of spare pipe on trestles;
+* **corner riser** — the line is clamped up the outside of the +X/+Z scaffold corner with
+  a coupling and a bracket every 2.4 m, jogs in at the setback and finishes in a roof run;
+* **placing boom** — slewing column, luffing ram and three box sections with the pipeline
+  strapped alongside, ending in the rubber end hose hanging over the deck;
+* **services riser** — a three-pipe bundle (grey water main, white riser, blue conduit)
+  bracketed to the bare upper elevation with a branch stub per floor and a foot manifold.
+
+On the top deck: rebar cages on the columns (four bars, stirrups every 240 mm), a
+two-layer edge-strip mat, bar bundles on the timber, blue water tanks and the boom
+pedestal.
+
 ### The crane
 
 Hammerhead tower crane with: pad footing with holding-down bolts, mast chords with splice
@@ -98,6 +123,11 @@ glazed cab with door and grab rail, A-frame head with anemometer and aviation li
 doubled pendant bars, tapered lattice jib with walkway grating and yellow handrail, jib tip
 sheave and end stop, counter-jib with counterweight slabs and retaining rails, trolley on
 four wheels, twin falls, sheave block and safety hook.
+
+The structure colour is a parameter (`frame`, `frameDark`, `accent`, `cab`), so the site
+carries three cranes in different liveries: the yellow hammerhead on the tower, a red
+124 m crane over the east side and a blue 92 m crane on the laydown — mast, jib and
+counter-jib painted, pendants and walkway rails in contrasting light grey.
 
 ## QA stills
 

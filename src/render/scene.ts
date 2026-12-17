@@ -14,6 +14,16 @@ import {
 } from '../city/scaffold';
 import { buildCrane } from '../city/crane';
 import { buildGroundworks, buildRubble, buildSite } from '../city/site';
+import {
+  buildConcretePump,
+  buildDeckStores,
+  buildEdgeProtection,
+  buildCornerRiser,
+  buildGroundPipeRun,
+  buildRebarCages,
+  buildRingMain,
+  buildServicesRiser,
+} from '../city/plant';
 
 export interface ViewOpts {
   progress: number;
@@ -130,6 +140,60 @@ sun.target.updateMatrixWorld();
   buildMobileTower(g);
   buildMastClimber(g);
   buildCrane(g, { x: -40, z: 27, yaw: 0.58, mastTop: 158, jibLen: 58, cjLen: 20, head: 10 });
+  // two more cranes on their own paint schemes, serving the far sides
+  buildCrane(g, {
+    x: 52,
+    z: -40,
+    yaw: -2.35,
+    mastTop: 124,
+    jibLen: 46,
+    cjLen: 16,
+    head: 9,
+    cut: 0.16,
+    frame: 0xb0392c,
+    frameDark: 0x8c2b21,
+    accent: 0xd9d6cc,
+    cab: 0xe9e6dd,
+  });
+  buildCrane(g, {
+    x: -74,
+    z: -48,
+    yaw: 1.15,
+    mastTop: 92,
+    jibLen: 34,
+    cjLen: 13,
+    head: 7,
+    cut: 0.24,
+    frame: 0x3f6f96,
+    frameDark: 0x2f5675,
+    accent: 0xd9d6cc,
+    cab: 0xe9e6dd,
+  });
+
+  // the working top: orange edge protection, rebar, stores, services, pour
+  buildEdgeProtection(g, { hw: 13, hd: 11, y0: 100, y1: 100 });
+  buildEdgeProtection(g, { hw: 11, hd: 9, y0: TOP_Y, y1: TOP_Y });
+  buildRebarCages(g, { hw: 11, hd: 9, y: TOP_Y, cut: 0.54 });
+  buildDeckStores(g, { x: -7.4, y: TOP_Y, z: -6.3, cut: 0.58 });
+  buildConcretePump(g, { pump: [10, 24], boom: [6.0, TOP_Y, 1.6], boomYaw: 0.95, cut: 0.56 });
+  buildGroundPipeRun(g, {
+    pts: [
+      [12.6, 24],
+      [19.6, 24],
+      [19.6, 17.6],
+      [16.95, 17.6],
+      [16.95, 15.6],
+    ],
+  });
+  buildCornerRiser(g, {
+    foot: [16.95, 14.95],
+    top: [11.6, 9.6],
+    yJog: 99.6,
+    yTop: TOP_Y,
+    boom: [6.0, TOP_Y, 1.6],
+  });
+  buildRingMain(g, { hw: 15, hd: 13, d: 1.85, y: 2.3 });
+  buildServicesRiser(g, { face: 'x', sign: 1, half: 11, at: -1, y0: 112, y1: 127.6, cut: 0.5 });
   buildSite(g);
   buildGroundworks(g);
   buildRubble(g);

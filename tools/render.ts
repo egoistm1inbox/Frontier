@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import type { BufferGeometry } from 'three';
 import { Geo } from '../src/core/geo';
-import { buildTower } from '../src/hero';
+import { buildTower, TOP_Y } from '../src/hero';
 import {
   buildBirdcage,
   buildCantileverScaffold,
@@ -19,6 +19,16 @@ import {
 } from '../src/city/scaffold';
 import { buildCrane } from '../src/city/crane';
 import { buildGroundworks, buildRubble, buildSite } from '../src/city/site';
+import {
+  buildConcretePump,
+  buildDeckStores,
+  buildEdgeProtection,
+  buildCornerRiser,
+  buildGroundPipeRun,
+  buildRebarCages,
+  buildRingMain,
+  buildServicesRiser,
+} from '../src/city/plant';
 
 const argv = process.argv.slice(2);
 const mode = (argv[0] ?? 'complete') as 'build' | 'complete' | 'ruined';
@@ -45,6 +55,57 @@ buildCantileverScaffold(g);
 buildMobileTower(g);
 buildMastClimber(g);
 buildCrane(g, { x: -40, z: 27, yaw: 0.58, mastTop: 158, jibLen: 58, cjLen: 20, head: 10 });
+buildCrane(g, {
+  x: 52,
+  z: -40,
+  yaw: -2.35,
+  mastTop: 124,
+  jibLen: 46,
+  cjLen: 16,
+  head: 9,
+  cut: 0.16,
+  frame: 0xb0392c,
+  frameDark: 0x8c2b21,
+  accent: 0xd9d6cc,
+  cab: 0xe9e6dd,
+});
+buildCrane(g, {
+  x: -74,
+  z: -48,
+  yaw: 1.15,
+  mastTop: 92,
+  jibLen: 34,
+  cjLen: 13,
+  head: 7,
+  cut: 0.24,
+  frame: 0x3f6f96,
+  frameDark: 0x2f5675,
+  accent: 0xd9d6cc,
+  cab: 0xe9e6dd,
+});
+buildEdgeProtection(g, { hw: 13, hd: 11, y0: 100, y1: 100 });
+buildEdgeProtection(g, { hw: 11, hd: 9, y0: TOP_Y, y1: TOP_Y });
+buildRebarCages(g, { hw: 11, hd: 9, y: TOP_Y, cut: 0.66 });
+buildDeckStores(g, { x: -7.4, y: TOP_Y, z: -6.3, cut: 0.58 });
+buildConcretePump(g, { pump: [10, 24], boom: [6.0, TOP_Y, 1.6], boomYaw: 0.95, cut: 0.56 });
+buildGroundPipeRun(g, {
+  pts: [
+    [12.6, 24],
+    [19.6, 24],
+    [19.6, 17.6],
+    [16.95, 17.6],
+    [16.95, 15.6],
+  ],
+});
+buildCornerRiser(g, {
+  foot: [16.95, 14.95],
+  top: [11.6, 9.6],
+  yJog: 99.6,
+  yTop: TOP_Y,
+  boom: [6.0, TOP_Y, 1.6],
+});
+buildRingMain(g, { hw: 15, hd: 13, d: 1.85, y: 2.3 });
+buildServicesRiser(g, { face: 'x', sign: 1, half: 11, at: -1, y0: 112, y1: 127.6, cut: 0.5 });
 buildSite(g);
 buildGroundworks(g);
 buildRubble(g);
@@ -62,7 +123,7 @@ const RULES: Record<string, string> = {
   asphalt: 'NONE',
   site: 'SITE',
   rubble: 'RUBBLE',
-  light: 'NONE',
+  light: 'SITE',
 };
 
 const ORDER = ['ground', 'asphalt', 'concrete', 'clad', 'rubble', 'steel', 'timber', 'crane', 'site', 'light'];
@@ -72,6 +133,8 @@ const ALPHA: Record<string, number> = { glass: 0.58, net: 0.13 };
 type V3 = [number, number, number];
 const PRESETS: Record<string, { pos: V3; target: V3; fov: number }> = {
   overview: { pos: [232, 112, 214], target: [0, 66, 0], fov: 36 },
+  app: { pos: [152, 76, 144], target: [0, 58, 0], fov: 40 },
+  app2: { pos: [162, 84, 154], target: [0, 66, 0], fov: 42 },
   scaffold: { pos: [46, 17, 40], target: [0, 15, 13], fov: 46 },
   facade: { pos: [20, 42, 22], target: [0, 40, 13], fov: 46 },
   crane: { pos: [44, 150, 66], target: [-14, 149, 12], fov: 52 },
@@ -82,6 +145,12 @@ const PRESETS: Record<string, { pos: V3; target: V3; fov: number }> = {
   corner: { pos: [64, 34, 66], target: [0, 28, 0], fov: 42 },
   underside: { pos: [30, 6, 44], target: [-6, 14, 12], fov: 50 },
   cornerclose: { pos: [30, 33, 28], target: [14, 30, 12], fov: 46 },
+  pump: { pos: [40, 17, 52], target: [10, 6, 20], fov: 42 },
+  pour: { pos: [46, 152, 42], target: [0, 128, 2], fov: 40 },
+  roof: { pos: [30, 143, 24], target: [3, 128, 1], fov: 40 },
+  roofclose: { pos: [17, 133, 16], target: [-1.5, 128.5, -1], fov: 48 },
+  pipe: { pos: [36, 22, 36], target: [16.4, 14, 14.4], fov: 46 },
+  west: { pos: [-46, 20, -34], target: [-15, 16, -8], fov: 46 },
 };
 const cam = PRESETS[preset] ?? PRESETS.overview;
 

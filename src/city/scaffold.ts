@@ -65,6 +65,28 @@ export const STYLES: Record<string, ScaffoldStyle> = {
     deck: 'timber',
     braceEvery: 2,
   },
+  /** galvanised SGB cuplok with red steel decks and red collars */
+  silver: {
+    kind: 'system',
+    frame: 0xb6bbbe,
+    frameDark: 0x9aa0a4,
+    board: 0x8a3a2c,
+    deck: 'steel',
+    steelDeck: 0x9c3b2c,
+    braceEvery: 4,
+    collars: true,
+    net: 0xc9cdca,
+  },
+  /** tube and fitting under a deep orange debris screen */
+  screened: {
+    kind: 'tube',
+    frame: 0xa4aaae,
+    frameDark: 0x8b9195,
+    board: 0x8e7452,
+    deck: 'timber',
+    braceEvery: 3,
+    net: 0xcf6b34,
+  },
   /** yellow system scaffold, steel decks, netted */
   yellow: {
     kind: 'system',
@@ -408,12 +430,26 @@ export function buildScaffold(g: Geo) {
   scaffoldRing(g, { hw: v0.w / 2, hd: v0.d / 2, y0: 0, y1: yb, style: STYLES.tube, only: [0] });
   scaffoldRing(g, { hw: v0.w / 2, hd: v0.d / 2, y0: 0, y1: yb, style: STYLES.blue, only: [2] });
   scaffoldRing(g, { hw: v0.w / 2, hd: v0.d / 2, y0: 0, y1: yb, style: STYLES.green, only: [1] });
-  scaffoldRing(g, { hw: v0.w / 2, hd: v0.d / 2, y0: 0, y1: yb, style: STYLES.oxide, only: [3] });
+  scaffoldRing(g, { hw: v0.w / 2, hd: v0.d / 2, y0: 0, y1: yb, style: STYLES.silver, only: [3] });
 
   // upper band wraps the whole setback with the yellow system scaffold and
   // stops at that volume's roof
   const yTop = levelY(HERO.volumes[0].floors + HERO.volumes[1].floors) - 0.4;
   scaffoldRing(g, { hw: v1.w / 2, hd: v1.d / 2, y0: yb, y1: yTop, style: STYLES.yellow });
+
+  // the top volume is where the pour is happening: a shorter orange-screen
+  // band on its lower floors, open slab and rebar above
+  const v2 = HERO.volumes[2];
+  const yo = levelY(v0.floors + v1.floors);
+  scaffoldRing(g, {
+    hw: v2.w / 2,
+    hd: v2.d / 2,
+    y0: yo,
+    y1: yo + 12,
+    style: STYLES.screened,
+    dInner: 0.8,
+    dOuter: 1.5,
+  });
 }
 
 /** birdcage inside the double-height lobby, holding up the podium slab */
