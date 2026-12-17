@@ -3,7 +3,15 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Geo } from '../core/geo';
 import { createMaterials, makeUniforms } from '../core/mat';
 import { buildTower, TOP_Y } from '../hero';
-import { buildScaffold, buildScreens, buildSiteScaffold } from '../city/scaffold';
+import {
+  buildBirdcage,
+  buildCantileverScaffold,
+  buildMastClimber,
+  buildMobileTower,
+  buildScaffold,
+  buildScreens,
+  buildSiteScaffold,
+} from '../city/scaffold';
 import { buildCrane } from '../city/crane';
 import { buildGroundworks, buildRubble, buildSite } from '../city/site';
 
@@ -117,6 +125,10 @@ sun.target.updateMatrixWorld();
   buildScaffold(g);
   buildScreens(g);
   buildSiteScaffold(g);
+  buildBirdcage(g);
+  buildCantileverScaffold(g);
+  buildMobileTower(g);
+  buildMastClimber(g);
   buildCrane(g, { x: -40, z: 27, yaw: 0.58, mastTop: 158, jibLen: 58, cjLen: 20, head: 10 });
   buildSite(g);
   buildGroundworks(g);

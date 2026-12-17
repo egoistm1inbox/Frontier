@@ -49,7 +49,7 @@ export function cutFacade(i: number) {
   return 0.26 + (i / FLOORS) * 0.7;
 }
 
-const GLASS = 0x69858e;
+const GLASS = 0x7b97a2;
 const MULL = 0x3d444a;
 const PANEL = 0x8d9296;
 const CONC = 0xa19c91;
@@ -213,16 +213,48 @@ export function buildTower(g: Geo) {
     }
   }
 
-  // ---- corner blades on the two upper volumes
-  for (let vi = 1; vi < HERO.volumes.length; vi++) {
-    const v = HERO.volumes[vi];
-    const yb = levelY(HERO.volumes.slice(0, vi).reduce((a, x) => a + x.floors, 0));
-    const yt = levelY(HERO.volumes.slice(0, vi + 1).reduce((a, x) => a + x.floors, 0));
+  // ---- corner posts: a solid clad column on each corner of every volume.
+  // It laps 0.36 m past both facade planes so the two elevations mitre into
+  // one another instead of leaving an open notch at the corner.
+  for (let i = 0; i < FLOORS; i++) {
+    if (i === 0) continue;
+    const v = volumeAt(i);
+    const y0 = levelY(i);
+    const cut = cutFacade(i);
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
-        g.box('clad', (sx * v.w) / 2, yb, (sz * v.d) / 2, 0.9, yt - yb, 0.9, 0, {
-          cut: cutFacade(HERO.volumes.slice(0, vi).reduce((a, x) => a + x.floors, 0)),
-          color: 0xbfc4c4,
+        const cx = sx * (v.w / 2 + 0.1);
+        const cz = sz * (v.d / 2 + 0.1);
+        g.box('clad', cx, y0, cz, 0.52, HERO.floorH, 0.52, 0, {
+          cut,
+          color: ((Math.round(cx) + Math.round(cz)) % 2 === 0 ? 0xa9aeb0 : 0x9ea3a5),
+          pivot: 'bottom',
+          fall: 0.4 + Math.random() * 0.6,
+        });
+        // shadow reveal either side of the post
+        g.box('clad', cx - sx * 0.3, y0, cz, 0.09, HERO.floorH, 0.5, 0, {
+          cut,
+          color: 0x6f7477,
+          pivot: 'bottom',
+          fall: 0.4 + Math.random() * 0.6,
+        });
+        g.box('clad', cx, y0, cz - sz * 0.3, 0.5, HERO.floorH, 0.09, 0, {
+          cut,
+          color: 0x777c7f,
+          pivot: 'bottom',
+          fall: 0.4 + Math.random() * 0.6,
+        });
+      }
+    }
+  }
+  // corner posts carry down through the double-height base
+  {
+    const v = HERO.volumes[0];
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        g.box('clad', sx * (v.w / 2 + 0.1), 0, sz * (v.d / 2 + 0.1), 0.62, HERO.lobbyH, 0.62, 0, {
+          cut: cutStruct(0),
+          color: 0x9a9fa1,
           pivot: 'bottom',
         });
       }

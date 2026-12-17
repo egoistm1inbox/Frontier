@@ -8,7 +8,15 @@ import { deflateSync } from 'node:zlib';
 import type { BufferGeometry } from 'three';
 import { Geo } from '../src/core/geo';
 import { buildTower } from '../src/hero';
-import { buildScaffold, buildScreens, buildSiteScaffold } from '../src/city/scaffold';
+import {
+  buildBirdcage,
+  buildCantileverScaffold,
+  buildMastClimber,
+  buildMobileTower,
+  buildScaffold,
+  buildScreens,
+  buildSiteScaffold,
+} from '../src/city/scaffold';
 import { buildCrane } from '../src/city/crane';
 import { buildGroundworks, buildRubble, buildSite } from '../src/city/site';
 
@@ -32,6 +40,10 @@ buildTower(g);
 buildScaffold(g);
 buildScreens(g);
 buildSiteScaffold(g);
+buildBirdcage(g);
+buildCantileverScaffold(g);
+buildMobileTower(g);
+buildMastClimber(g);
 buildCrane(g, { x: -40, z: 27, yaw: 0.58, mastTop: 158, jibLen: 58, cjLen: 20, head: 10 });
 buildSite(g);
 buildGroundworks(g);
@@ -62,13 +74,14 @@ const PRESETS: Record<string, { pos: V3; target: V3; fov: number }> = {
   overview: { pos: [232, 112, 214], target: [0, 66, 0], fov: 36 },
   scaffold: { pos: [46, 17, 40], target: [0, 15, 13], fov: 46 },
   facade: { pos: [20, 42, 22], target: [0, 40, 13], fov: 46 },
-  crane: { pos: [-118, 138, 104], target: [-34, 116, 30], fov: 40 },
+  crane: { pos: [44, 150, 66], target: [-14, 149, 12], fov: 52 },
   ground: { pos: [42, 8, 46], target: [0, 5, 10], fov: 48 },
   wide: { pos: [300, 150, 270], target: [0, 60, 0], fov: 34 },
   ruin: { pos: [150, 62, 146], target: [0, 62, 0], fov: 44 },
-  top: { pos: [110, 168, 104], target: [0, 118, 0], fov: 40 },
+  top: { pos: [122, 176, 116], target: [0, 122, 0], fov: 40 },
   corner: { pos: [64, 34, 66], target: [0, 28, 0], fov: 42 },
   underside: { pos: [30, 6, 44], target: [-6, 14, 12], fov: 50 },
+  cornerclose: { pos: [30, 33, 28], target: [14, 30, 12], fov: 46 },
 };
 const cam = PRESETS[preset] ?? PRESETS.overview;
 

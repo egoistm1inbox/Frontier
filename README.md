@@ -65,13 +65,39 @@ corner blades) and a plant roof with parapet, cooling units, lift overrun and ma
 
 ### The scaffold
 
-Two-row independent tied scaffold, 2.45 m bays, 2.0 m lifts, wrapped in two stepped bands
-(0–40 m and 40–102 m) to follow the setbacks: standards, ledgers, transoms on every standard,
-guard rails and toe boards, deck boards in courses with joints and the odd lifted board,
-face bracing, wall ties into the slab edge, access ladders, base jacks on sole boards and a
-debris-net scrim. The reference facade treatments — orange GRC portals, terracotta baguette screen,
-white render with terracotta reveals, fluted terracotta fins, timber battens — are hung on the
-+Z elevation behind it.
+Five families, each on a different part of the tower, so the elevations read as a real
+site rather than one repeated cage. All of them come out of one generator driven by
+`ScaffoldStyle` (spacing, member colour, deck type, bracing interval, netting):
+
+| family | where | reads as |
+| --- | --- | --- |
+| tube and fitting, galvanised, timber boards, netted | podium +Z | the classic wrapped elevation |
+| cuplok system, painted blue, steel decks, node collars | podium +X | blue frames, dark platforms |
+| frame scaffold, green, X-braced every bay | podium −Z | dense zig-zag bracing |
+| tube and fitting, red oxide primer, open (no net) | podium −X | bare primed tube |
+| cuplok system, yellow, steel decks, netted | upper setback band | the taller band over the step |
+
+Plus, for scale and story: a birdcage scaffold holding the lobby slab, a cantilever
+(needle) scaffold lashed over the roof edge, an aluminium mobile tower at the entrance,
+a climbing work platform on its guide masts, and a materials hoist tower.
+
+Every member is a square-section `beam` and every deck board/toe board a thin `plate3`
+slab — 42 mm boards, 48 mm tube — so nothing reads as a chunky block.
+
+### Corners
+
+Each volume gets a solid clad corner post at all four corners, lapped 0.36 m past both
+facade planes, with a shadow reveal either side. The two elevations mitre into it instead
+of leaving an open notch, and the spandrel band wraps behind it.
+
+### The crane
+
+Hammerhead tower crane with: pad footing with holding-down bolts, mast chords with splice
+plates and a caged access ladder, slew ring, machinery deck with winch drums and railing,
+glazed cab with door and grab rail, A-frame head with anemometer and aviation light,
+doubled pendant bars, tapered lattice jib with walkway grating and yellow handrail, jib tip
+sheave and end stop, counter-jib with counterweight slabs and retaining rails, trolley on
+four wheels, twin falls, sheave block and safety hook.
 
 ## QA stills
 

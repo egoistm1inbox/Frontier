@@ -58,8 +58,9 @@ const VIEWS: Record<string, [[number, number, number], [number, number, number]]
   overview: [[152, 76, 144], [0, 58, 0]],
   scaffold: [[46, 17, 40], [0, 15, 13]],
   facade: [[20, 42, 22], [0, 40, 13]],
-  crane: [[-118, 138, 104], [-40, 116, 27]],
+  crane: [[44, 150, 66], [-14, 149, 12]],
   ground: [[42, 8, 46], [0, 5, 10]],
+  corner: [[30, 33, 28], [14, 30, 12]],
 };
 
 document.querySelectorAll<HTMLButtonElement>('#hud button[data-view]').forEach((b) => {
