@@ -196,37 +196,58 @@ function hull(old, cut) {
   for (const t of [-1, 1]) {
     for (let j = 0; j < rows; j++) {
       const end = cut ? 0.19 + r() * 0.14 : 1;
-      for (let u = -1; u < end; u += 0.2) {
-        const span = Math.min(0.1998, end - u);
-        if (span < 0.001) continue;
-        if (
-          u > -0.42 &&
-          u < 0.1 &&
-          j > rows * 0.3 &&
-          j < rows * 0.86 &&
-          r() < 0.63
-        )
-          continue;
-        const color = old
-          ? pick([wood, oak, wood, 0x70432e])
-          : j < 4
-            ? rust
-            : j === 9
-              ? bone
-              : pick([iron, 0x345154, 0x475857]);
-        patch(
-          (a, b) => point(u + a * span, (j + b * 0.975) / rows, t),
-          8,
-          2,
-          color,
-        );
-      }
+      // Split each strake at a torn edge, keeping a continuous void through both sides.
+      const v = (j + 0.5) / rows;
+      const gap = Math.sqrt(Math.max(0, 1 - ((v - 0.59) / 0.36) ** 2));
+      const left = -0.1 - gap * (0.23 + r() * 0.09),
+        right = -0.1 + gap * (0.2 + r() * 0.08);
+      if (gap)
+        for (const edge of [left, right]) {
+          const tip = point(edge + (edge < -0.1 ? 1 : -1) * r() * 0.06, v, t);
+          tip[0] += t * r() * (old ? 0.55 : 1.6);
+          patch(
+            (a, b) =>
+              point(edge, (j + b * 0.975) / rows, t).map(
+                (x, k) => x + a * (tip[k] - x),
+              ),
+            1,
+            1,
+            old ? oak : rust,
+          );
+        }
+      for (const [lo, hi] of gap
+        ? [
+            [-1, left],
+            [right, end],
+          ]
+        : [[-1, end]])
+        for (let u = lo; u < hi; u += 0.2) {
+          const span = Math.min(0.1998, hi - u);
+          if (span < 0.001) continue;
+          const color = old
+            ? pick([wood, oak, wood, 0x70432e])
+            : j < 4
+              ? rust
+              : j === 9
+                ? bone
+                : pick([iron, 0x345154, 0x475857]);
+          patch(
+            (a, b) => point(u + a * span, (j + b * 0.975) / rows, t),
+            8,
+            2,
+            color,
+          );
+        }
     }
     for (let j = 0; j <= (old ? 32 : 42); j++) {
       const u = -1 + (j * (cut ? 1.34 : 2)) / (old ? 32 : 42);
       let last = point(u, 0, t);
       for (let i = 1; i <= 12; i++) {
         const p = point(u, i / 12, t);
+        if (Math.abs(u + 0.1) < 0.155 && i >= 4 && i <= 9 + (j % 3)) {
+          last = p;
+          continue;
+        }
         p[0] *= 0.955;
         beam(last, p, old ? 0.25 : 0.42, old ? coal : 0x633e30);
         last = p;
@@ -248,7 +269,7 @@ function hull(old, cut) {
             old ? oak : iron,
           );
       }
-      if (old && j % 2 === 0 && u < 0.8) {
+      if (Math.abs(u + 0.1) > 0.36 && old && j % 2 === 0 && u < 0.8) {
         const [x, y, z] = point(u, 0.8, t);
         part(x, y, z, 0.26, 0.93, 1.02, coal);
         part(x, y + 0.55, z, 0.44, 0.13, 1.24, oak);
@@ -258,6 +279,7 @@ function hull(old, cut) {
       for (let j = 0; j < (cut ? 38 : 60); j++) {
         const a = point(j / 30 - 1, v, t),
           b = point((j + 1) / 30 - 1, v, t);
+        if (v < 0.9 && Math.abs(j / 30 - 0.9) < 0.24) continue;
         beam(a, b, 0.19, old ? (v === 0.91 ? brass : coal) : rust);
       }
   }
@@ -432,12 +454,48 @@ scene.add(wet);
 function build(ocean) {
   state = seed;
   const start = scene.children.length;
+  // Sand banks follow the local keel, with a sheltered drift and a scoured flank.
+  const banks = [];
+  function bank(x, z, yaw, length, width, height) {
+    banks.push({
+      x,
+      z,
+      c: Math.cos(yaw),
+      s: Math.sin(yaw),
+      length,
+      width,
+      height,
+    });
+  }
+  function bed(x, z) {
+    let h =
+      0.78 * Math.sin(x * 0.13 + z * 0.092 + Math.sin(x * 0.09)) +
+      0.32 * Math.sin(z * 0.31 + x * 0.09) +
+      0.075 * Math.sin(z * 2.5 + x * 0.46);
+    for (const b of banks) {
+      const dx = x - b.x,
+        dz = z - b.z,
+        u = (dx * b.s + dz * b.c) / b.length;
+      if (Math.abs(u) > 1.65) continue;
+      const side = (dx * b.c - dz * b.s) / b.width;
+      const ridge = side + 0.82 + 0.19 * Math.sin(6 * u);
+      h +=
+        (ocean ? 0.48 : 1) *
+        b.height *
+        Math.exp(-(u ** 4) / 1.4) *
+        (Math.exp(-ridge * ridge * 0.56) *
+          (0.73 + 0.26 * Math.sin(4 * u + 0.5)) +
+          0.78 * Math.exp(-((u - 0.81) ** 2) * 9 - side * side * 0.42));
+    }
+    return h;
+  }
   for (const [x, z, yaw, heel, pitch, s] of [
     [0, 0, 0.53, -0.22, 0.046, 1],
     [-67, -48, -0.77, 0.57, -0.11, 0.89],
     [94, 86, 2, 0.83, 0.06, 0.77],
   ]) {
     begin(x, ocean ? -2 : -4, z, yaw, heel + (ocean ? 0.17 : 0), pitch, s);
+    bank(x, z, yaw, 25 * s, 7 * s, x === 0 ? 4 : 6);
     galleon();
     end();
   }
@@ -447,6 +505,7 @@ function build(ocean) {
     [6, -117, 1.91, 0.65, true],
   ]) {
     begin(x, ocean ? -5 : -6.8, z, yaw, heel, cut ? 0.12 : -0.04);
+    bank(x, z, yaw, cut ? 35 : 57, 12, cut ? 9 : 6);
     freighter(cut);
     end();
   }
@@ -457,7 +516,7 @@ function build(ocean) {
       size = r() ** 4 * 2 + 0.09;
     part(
       x,
-      0,
+      bed(x, z),
       z,
       size,
       size * 0.71,
@@ -488,7 +547,18 @@ function build(ocean) {
   for (let i = 0; i < 130; i++) {
     const x = r() * 90 - 45,
       z = r() * 90 - 45;
-    part(x, 0.24, z, 0.42, 0.27, 1 + r() * 6, wood, 0, r() * 0.25, r() * pi);
+    part(
+      x,
+      bed(x, z) + 0.08,
+      z,
+      0.42,
+      0.27,
+      1 + r() * 6,
+      wood,
+      0,
+      r() * 0.25,
+      r() * pi,
+    );
   }
   if (ocean)
     for (let i = 0; i < 840; i++) {
@@ -497,7 +567,7 @@ function build(ocean) {
       for (let k = 0; k < 7; k++)
         part(
           x + r(),
-          0.62,
+          bed(x, z) + 0.62,
           z + r(),
           0.18,
           1 + r() * 3,
@@ -512,27 +582,24 @@ function build(ocean) {
         const c = pick([0xdc6352, 0xe5933d, 0x96374c]);
         for (let j = 0; j < 7; j++) {
           const u = x + r() * 2,
-            h = 1 + r() * 1.5;
-          beam([x, 0, z], [u, h, z + 0.45], 0.14, c, 1);
+            h = bed(x, z) + 1 + r() * 1.5;
+          beam([x, bed(x, z), z], [u, h, z + 0.45], 0.14, c, 1);
           beam([u, h, z + 0.45], [u + 0.4, h + 0.55, z + 0.54], 0.09, c, 1);
         }
       }
     }
   end();
-  const sand = new T.PlaneGeometry(440, 440, 300, 300).rotateX(-pi / 2),
+  const sand = new T.PlaneGeometry(440, 440, 480, 480).rotateX(-pi / 2),
     p = sand.attributes.position,
     col = [];
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       z = p.getZ(i),
-      h =
-        Math.sin(x * 0.13 + z * 0.092 + Math.sin(x * 0.09)) * 1.55 +
-        Math.sin(z * 0.31 + x * 0.09) * 0.36 +
-        0.095 * Math.sin(z * 2.5 + x * 0.46);
+      h = bed(x, z);
     p.setY(i, h);
     col.push(
       ...new T.Color(ocean ? 0x839a88 : 0xe2ae72)
-        .multiplyScalar(0.83 + r() * 0.19 + h * 0.1)
+        .multiplyScalar(0.83 + r() * 0.19 + h * 0.025)
         .toArray(),
     );
   }
@@ -578,7 +645,7 @@ wet.add(water);
 const views = [
   [49, 15, 17, 0, 13, 0],
   [139, 18, -17, 76, 8, -51],
-  [-16, 5, 30, -44, 4, 31],
+  [23, 4, -11, 1, 2, -3],
   [119, 128, 140, 0, 0, -12],
 ];
 let ocean = false,
