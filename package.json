@@ -11,7 +11,8 @@
     "basin": "vite --host 0.0.0.0 --port 5174 --strictPort --mode basin",
     "city": "vite --host 0.0.0.0 --port 5175 --strictPort --mode city",
     "ruins": "vite --host 0.0.0.0 --port 5176 --strictPort --mode ruins",
-    "atlas": "vite --host 0.0.0.0 --port 5177 --strictPort --mode atlas"
+    "atlas": "vite --host 0.0.0.0 --port 5177 --strictPort --mode atlas",
+    "shuttle": "vite --host 0.0.0.0 --port 5178 --strictPort --mode shuttle"
   },
   "repository": {
     "type": "git",

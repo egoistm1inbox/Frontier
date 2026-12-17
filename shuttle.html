@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Shuttle — Frontier</title
+  ><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(
+        ellipse at 54% 41%,
+        #476273,
+        #192732 53%,
+        #091018 90%
+      );
+      color: #e9f0f3;
+      font: 12px monospace;
+      letter-spacing: 2px;
+    }
+    canvas {
+      display: block;
+    }
+    main {
+      position: absolute;
+      inset: 0;
+      padding: 4vw;
+      pointer-events: none;
+    }
+    b {
+      color: #ffc06c;
+    }
+    h1 {
+      font: 700 clamp(48px, 7vw, 114px)/0.98 "Barlow Condensed";
+      margin: 20px 0 10px;
+      letter-spacing: -2px;
+    }
+    small {
+      color: #acc2ce;
+    }
+    a,
+    button {
+      pointer-events: auto;
+      color: inherit;
+      text-decoration: none;
+      font: inherit;
+      letter-spacing: 1px;
+      cursor: pointer;
+      background: #0b1721a8;
+      border: 1px solid #a1bdcc44;
+      padding: 12px;
+    }
+    a {
+      position: absolute;
+      top: 4vw;
+      right: 4vw;
+    }
+    footer {
+      position: absolute;
+      bottom: 5vh;
+      left: 4vw;
+      right: 4vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    button:hover,
+    .on {
+      background: #ffc06c;
+      color: #15212a;
+    }
+    section {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    #status {
+      position: absolute;
+      bottom: 17%;
+      left: 4vw;
+    }
+    @media (max-width: 720px) {
+      button {
+        padding: 8px;
+        font-size: 10px;
+      }
+      footer {
+        bottom: 2vh;
+      }
+      a {
+        font-size: 10px;
+      }
+      main {
+        padding-top: 7vh;
+      }
+    }
+    body {
+      background: radial-gradient(
+        ellipse at 55% 30%,
+        #eee4dc,
+        #afa39e 65%,
+        #675f5e
+      );
+    }
+    h1 {
+      font-size: clamp(26px, 4vw, 62px);
+    }
+    h1,
+    small,
+    b {
+      color: #302c2a;
+    }
+    main {
+      pointer-events: none;
+    }
+    button.on {
+      background: #eee7da;
+    }
+    footer {
+      bottom: 1vh;
+    }
+    button {
+      padding: 8px;
+    }
+    main {
+      padding: 2vw;
+    }
+    b,
+    h1,
+    small {
+      text-shadow: 0 1px 5px white;
+    }
+  </style>
+  <main>
+    <b>/// FRONTIER &nbsp; / &nbsp; 01</b>
+    <h1>SHUTTLE</h1>
+    <small>ORBITER · LAUNCH STACK</small><a href="/index.html">← LIBRARY</a>
+    <div id="status">LOADING MESH…</div>
+    <footer>
+      <small>DRAG · ORBIT &nbsp; SCROLL · ZOOM</small>
+      <section>
+        <button class="on">REFERENCE</button><button>ORBIT</button
+        ><button>SIDE</button><button>REAR</button><button>DETAIL</button
+        ><button>ROTATE</button><button>WIRE</button> <button>GANTRY</button>
+      </section>
+    </footer>
+  </main>
+  <script type="module" src="/shuttle.js"></script>
+</html>
