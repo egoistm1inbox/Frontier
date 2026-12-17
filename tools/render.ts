@@ -36,7 +36,22 @@ const cams: Record<string, [number, number, number, number, number, number]> = {
   focus: [80, 60, 110, 0, 55, 0],
   west: [-260, 120, 40, 0, 40, 0],
 };
-const [cx, cy, cz, tx, ty, tz] = cams[camName] || cams.aerial;
+let [cx, cy, cz, tx, ty, tz] = cams[camName] || cams.aerial;
+// bldN frames building N's street front for close inspection
+const bm = /^bld(\d+)/.exec(camName);
+if (bm) {
+  const inst = city.buildings[Number(bm[1])];
+  if (inst) {
+    const sp = inst.spec as unknown as { x: number; z: number; lot: { w: number; d: number } };
+    const half = sp.lot.w * 0.5;
+    cx = sp.x + half + 13;
+    cz = sp.z + half + 11;
+    cy = camName.endsWith('eye') ? 1.7 : 3.2;
+    tx = sp.x + half * 0.25;
+    ty = camName.endsWith('eye') ? 2.4 : 4.6;
+    tz = sp.z + half * 0.3;
+  }
+}
 
 const cam = new THREE.PerspectiveCamera(48, W / H, 0.6, 4000);
 cam.position.set(cx, cy, cz);

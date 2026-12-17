@@ -28,7 +28,14 @@ Buckets, one merged mesh each:
 | `site`     | hoarding, spoil heaps, materials, tower crane |
 | `light`    | ceiling light troughs, lobby and street lighting |
 
-Ground floors are modelled as lobbies — double-height glazing, revolving doors, reception desks, planters, canopies — and the top floor gets its own treatment (roof plant, parapet, terraces, antenna mast).
+Ground floors are modelled as real shopfront/lobby systems: stone plinth, concrete piers, a mullioned storefront with transom and kick plate, a spandrel band with shadow reveals above, entrance portal with doors, handles, canopy and soffit lights, entry steps, bollards and signage. Inside there is a raised stone floor, reception with back wall and lit logo, lounge pods, planters, turnstiles, lift bank and ceiling coves; the back faces are solid service walls with slot windows so the podium never reads as a fish tank. Top floors get their own treatment (roof plant, parapet, terraces, antenna mast).
+
+## Construction kit
+
+- **Tower crane** — braced lattice mast that climbs with the structure, slewing unit, A-frame with stepped pendant tie bars, counter-jib with ballast and winch, lattice jib, trolley, hook block, glazed cab, aviation light.
+- **Scaffolding** — standards, ledgers, transoms, guardrails, toe boards and board decks, one lift per storey, climbing with the build front. Four screen treatments (open, netting, louvred panels, printed wrap) plus full-height wrapped scaffolds on the refurbishment lots.
+- **Construction hoist** — twin-mast rack-and-pinion with landing gates and a cage riding the build.
+- **Site plant** — concrete pump truck with folded boom and outriggers, excavator, site cabins, rebar bundles, block pallets, lighting tower, portable toilet, hoarding with gate signage and posters.
 
 ## Two ways to look at the same geometry
 

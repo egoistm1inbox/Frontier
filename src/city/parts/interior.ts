@@ -26,14 +26,14 @@ export function buildInterior(ctx: BuildCtx) {
     b.box('interior', c.ox, ceil - 0.62, c.oz, Math.max(3, w - 0.7), 0.08, Math.max(3, d - 0.7), 0, {
       cut: cut + 0.03,
       fall: fallBase + rng.range(0, 0.3),
-      color: jitter(rng.chance(0.5) ? 0xb6b2a8 : 0xa5a199, rng, 0.03),
+      color: jitter(rng.chance(0.5) ? 0x9a958d : 0x8b8781, rng, 0.03),
       seed: rng.next(),
     });
     for (const s of [-1, 1]) {
       b.box('interior', s * (c.x1 + 1.6), y0 + wallH / 2, c.oz + d * 0.12, 0.16, wallH, clamp(d * 0.3, 3, 9), 0, {
         cut,
         fall: fallBase + rng.range(0, 0.2),
-        color: jitter(0xa8a49b, rng, 0.03),
+        color: jitter(0x8f8b84, rng, 0.03),
         seed: rng.next(),
       });
     }
@@ -117,14 +117,14 @@ export function buildInterior(ctx: BuildCtx) {
     // ceiling grid / services shadow
     b.box('metal', c.ox, ceil - 0.04, c.oz, clamp(w * 0.45, 4, 16), 0.05, 0.05, 0, {
       cut: cut + 0.01,
-      color: 0x9aa0a6,
+      color: 0x7d8288,
       seed: rng.next(),
     });
     // floor finish
     b.box('interior', 0, y0 + 0.03, 0, w - 1.4, 0.06, d - 1.4, 0, {
       cut: cut - 0.02,
       fall: rng.range(0.1, 0.4),
-      color: rng.chance(0.4) ? 0x8e949a : 0x8e887c,
+      color: rng.chance(0.4) ? 0x767b80 : 0x777167,
       seed: rng.next(),
     });
   }

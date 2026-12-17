@@ -1,61 +1,73 @@
 import { clamp } from '../../core/rng';
 import type { BuildCtx } from './ctx';
-import { C, Face, jitter } from './ctx';
+import { C, Face, jitter, shade } from './ctx';
 
 /**
- * Double-height ground floor: structural piers, full-height storefront,
- * revolving door, canopy, reception, lounge, mezzanine and elevator bank.
+ * The ground floor. Two street faces get a proper storefront system (plinth,
+ * piers, mullions, transom, spandrel band above), the back faces are solid
+ * service walls with slot windows, and the entrance is a real portal with
+ * doors, canopy, steps and bollards. Inside: raised stone floor, reception,
+ * lift bank, lounge seating, ceiling coves.
  */
 export function buildLobby(ctx: BuildCtx) {
-  const { plan, b, rng, spec } = ctx;
+  const { plan, b, rng } = ctx;
   const vol = plan.volumes[0];
   const w = vol.w;
   const d = vol.d;
   const h = plan.levels[1];
   const f = vol.facade;
   const cut = plan.struct(0);
+  const glassCut = plan.facade(0);
   const fit = plan.fitout(0);
+
   const glass = jitter(f.glass, rng, 0.02);
-  const mull = jitter(f.mullion, rng, 0.02);
-  const stone = jitter(C.wall, rng, 0.02);
+  const mull = f.mullion;
+  const stone = shade(f.panel, 0.94);
+  const dark = 0x30363c;
+
+  const frontTop = Math.min(h - 1.6, 4.35);
+  const sillH = 0.26;
 
   const faces: Face[] = [
-    new Face('z', 1, w, d),
-    new Face('z', -1, w, d),
-    new Face('x', 1, w, d),
-    new Face('x', -1, w, d),
+    new Face('z', 1, w, d), // entrance
+    new Face('x', 1, w, d), // retail frontage
+    new Face('z', -1, w, d), // service
+    new Face('x', -1, w, d), // service
   ];
-  const entranceFace = 0; // +Z is the street side
 
-  // polished lobby floor
-  b.box('interior', 0, 0.07, 0, w - 1.2, 0.14, d - 1.2, 0, {
-    cut: cut - 0.01,
-    color: 0xbdb5a8,
-    seed: rng.next(),
-  });
-  // stone plinth
+  // ---- base plinth all round
   for (const face of faces) {
-    face.boxAt(b, 'clad', 0, 0.16, face.len, 0.32, 0.45, 0.2, {
+    face.boxAt(b, 'clad', 0, 0.15, face.len - 0.02, 0.3, 0.34, 0.09, {
       cut,
-      color: stone,
+      color: shade(stone, 0.82),
       seed: rng.next(),
     });
   }
 
-  for (let fi = 0; fi < 4; fi++) {
-    const face = faces[fi];
-    const len = face.len;
-    const isEntrance = fi === entranceFace;
-    const portalW = isEntrance ? clamp(len * 0.42, 6, 12) : 0;
+  // ---- corner columns (drawn once, at the true building corners)
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      b.box('concrete', (sx * w) / 2, 0, (sz * d) / 2, 0.72, h, 0.72, 0, {
+        cut,
+        color: jitter(C.col, rng, 0.02),
+        seed: rng.next(),
+        pivot: 'bottom',
+      });
+    }
+  }
 
-    // piers
-    const spacing = clamp(len / Math.round(len / 5.4), 4.2, 6.4);
-    const n = Math.round(len / spacing);
-    const piers: number[] = [];
-    for (let k = 0; k <= n; k++) piers.push(-len / 2 + (len / n) * k);
-    for (const s of piers) {
-      if (isEntrance && Math.abs(s) < portalW / 2 + 0.3) continue;
-      face.boxAt(b, 'concrete', s, 0, 0.5, h, 0.62, 0.24, {
+  // ---- street faces: storefront + spandrel band
+  for (const face of [faces[0], faces[1]]) {
+    const len = face.len;
+    const n = clamp(Math.round(len / 5.7), 2, 8);
+    const bw = len / n;
+    const portal = face === faces[0] ? entranceWidth(bw) : 0;
+
+    // piers between bays
+    for (let k = 1; k < n; k++) {
+      const s = -len / 2 + k * bw;
+      if (portal && Math.abs(s) < portal / 2 + 0.2) continue;
+      face.boxAt(b, 'concrete', s, 0, 0.4, h, 0.52, 0.16, {
         cut,
         color: jitter(C.col, rng, 0.02),
         seed: rng.next(),
@@ -63,243 +75,327 @@ export function buildLobby(ctx: BuildCtx) {
       });
     }
 
-    // storefront glazing between piers
-    for (let k = 0; k < piers.length - 1; k++) {
-      const s0 = piers[k];
-      const s1 = piers[k + 1];
-      let a = s0;
-      let bb = s1;
-      if (isEntrance) {
-        if (s1 <= -portalW / 2 || s0 >= portalW / 2) {
-          // fully outside the portal, keep as is
-        } else {
-          continue; // covered by the entrance portal
-        }
+    for (let k = 0; k < n; k++) {
+      const s = -len / 2 + (k + 0.5) * bw;
+      if (portal && Math.abs(s) < portal / 2 + bw * 0.5) continue;
+      storefrontBay(ctx, face, s, bw, h, frontTop, sillH, { cut, glassCut, fit, glass, mull, stone, dark });
+    }
+
+    // head band and the spandrel storey above the shopfront
+    const bandY = (frontTop + h) / 2;
+    const bandH = h - frontTop;
+    if (bandH > 0.5) {
+      face.boxAt(b, 'clad', 0, bandY, len, bandH, 0.3, 0.13, {
+        cut,
+        color: shade(stone, 0.88),
+        seed: rng.next(),
+      });
+      // horizontal shadow reveals
+      const ribs = Math.max(1, Math.min(4, Math.round(bandH / 0.9)));
+      for (let r = 0; r < ribs; r++) {
+        const ry = frontTop + (bandH * (r + 0.5)) / ribs;
+        face.boxAt(b, 'metal', 0, ry, len - 0.3, 0.06, 0.16, 0.3, {
+          cut,
+          color: shade(stone, 0.62),
+          seed: rng.next(),
+        });
       }
-      const width = bb - a - 0.5;
-      if (width < 0.6) continue;
-      const cx = (a + bb) / 2;
-      face.panel(b, 'glass', cx, 0.4, width, h - 0.9, 0.2, {
-        cut: plan.facade(0),
-        color: glass,
-        seed: rng.next(),
-      });
-      // transom + mid mullion
-      face.boxAt(b, 'metal', cx, 2.95, width, 0.1, 0.2, 0.22, {
-        cut: plan.facade(0),
-        color: mull,
-        seed: rng.next(),
-      });
-      face.boxAt(b, 'metal', cx, 0.4, 0.11, h - 0.9, 0.18, 0.22, {
-        cut: plan.facade(0),
-        color: mull,
-        seed: rng.next(),
-        pivot: 'bottom',
-      });
+      // signage zone on the entrance face
+      if (face === faces[0]) {
+        face.boxAt(b, 'metal', 0, bandY + 0.35, clamp(bw * 1.4, 3, 7), bandH * 0.45, 0.14, 0.3, {
+          cut: fit,
+          color: dark,
+          seed: rng.next(),
+        });
+      }
     }
-
-    // lobby head band / fascia
-    face.boxAt(b, 'metal', 0, h - 0.34, len, 0.68, 0.42, 0.26, {
-      cut,
-      color: mull,
-      seed: rng.next(),
-    });
   }
 
-  buildEntrance(ctx, faces[entranceFace], h, portalWFor(vol.w), cut, fit, glass, mull);
-  buildLobbyInterior(ctx, h, cut, fit, rng);
-
-  // mezzanine on the larger lobbies
-  if (h > 6.8 && plan.floors > 8) {
-    const mw = clamp(w * 0.42, 8, 18);
-    const md = clamp(d * 0.34, 6, 14);
-    const my = h * 0.52;
-    b.box('concrete', 0, my, plan.core.z1 + md / 2 + 1.2, mw, 0.24, md, 0, {
+  // ---- service faces: solid base wall, slot windows, service doors
+  for (const face of [faces[2], faces[3]]) {
+    const len = face.len;
+    face.boxAt(b, 'clad', 0, h / 2, len, h, 0.44, 0.2, {
       cut,
-      color: jitter(C.slab, rng, 0.02),
+      color: shade(stone, 0.78),
       seed: rng.next(),
     });
-    // glass balustrade
-    const zEdge = plan.core.z1 + 1.2;
-    b.panel('glass', 0, my + 0.55, zEdge, mw, 1.0, 'nz', {
+    const slots = clamp(Math.round(len / 4.6), 2, 7);
+    for (let k = 0; k < slots; k++) {
+      const s = -len / 2 + (len / slots) * (k + 0.5);
+      face.boxAt(b, 'metal', s, 2.05, 1.1, 2.5, 0.1, 0.4, {
+        cut,
+        color: dark,
+        seed: rng.next(),
+      });
+      face.panelOne(b, 'glass', s, 2.05, 0.94, 2.34, 0.46, {
+        cut: glassCut,
+        color: shade(glass, 0.7),
+        seed: rng.next(),
+      });
+    }
+    // service door
+    face.boxAt(b, 'metal', len * 0.36, 1.15, 2.2, 2.3, 0.1, 0.42, {
       cut: cut + 0.02,
-      color: 0xbcd2d8,
+      color: 0x4b5157,
       seed: rng.next(),
     });
-    b.box('metal', 0, my + 1.05, zEdge, mw, 0.06, 0.06, 0, { cut, color: C.rail, seed: rng.next() });
-    // feature stair
-    for (let k = 0; k < 6; k++) {
-      b.box('concrete', -mw / 2 + 1.2 + k * 0.6, 0.35 + (k / 6) * (my - 0.4), zEdge - 1.1, 1.4, 0.2, 0.7, 0, {
-        cut: cut + 0.02,
-        color: jitter(C.stair, rng, 0.02),
-        seed: rng.next(),
-      });
-    }
   }
 
-  void spec;
+  buildEntrance(ctx, faces[0], h, frontTop, { cut, glassCut, fit, glass, mull, stone, dark });
+  buildInterior(ctx, h, frontTop, { cut, glassCut, fit, rng });
 }
 
-const portalWFor = (w: number) => clamp(w * 0.42, 6, 12);
+const entranceWidth = (bw: number) => clamp(bw * 1.9, 6.4, 10);
+
+function storefrontBay(
+  ctx: BuildCtx,
+  face: Face,
+  s: number,
+  bw: number,
+  h: number,
+  frontTop: number,
+  sillH: number,
+  m: { cut: number; glassCut: number; fit: number; glass: number; mull: number; stone: number; dark: number },
+) {
+  const { b, rng } = ctx;
+  const gw = bw - 0.44;
+  const glassH = frontTop - sillH - 0.18;
+
+  // sill / kick plate
+  face.boxAt(b, 'clad', s, sillH / 2, gw + 0.1, sillH, 0.3, 0.08, {
+    cut: m.cut,
+    color: shade(m.stone, 0.7),
+    seed: rng.next(),
+  });
+  // glazing
+  face.panelOne(b, 'glass', s, sillH + 0.02 + glassH / 2, gw, glassH, 0.03, {
+    cut: m.glassCut,
+    color: m.glass,
+    seed: rng.next(),
+  });
+  // mullions at the bay edges and one mid mullion
+  for (const off of [-gw / 2, 0, gw / 2]) {
+    face.boxAt(b, 'metal', s + off, sillH + glassH / 2, off === 0 ? 0.075 : 0.13, glassH, 0.2, 0.08, {
+      cut: m.glassCut,
+      color: m.mull,
+      seed: rng.next(),
+    });
+  }
+  // transom
+  face.boxAt(b, 'metal', s, sillH + glassH * 0.72, gw, 0.075, 0.17, 0.07, {
+    cut: m.glassCut,
+    color: m.mull,
+    seed: rng.next(),
+  });
+  // head
+  face.boxAt(b, 'metal', s, frontTop - 0.09, bw, 0.2, 0.26, 0.1, {
+    cut: m.glassCut,
+    color: m.mull,
+    seed: rng.next(),
+  });
+  // interior bulkhead above the shopfront, so the lobby never reads as a tank
+  face.boxAt(b, 'clad', s, frontTop + 0.14, bw, 0.3, 0.34, 0.05, {
+    cut: m.cut,
+    color: shade(m.stone, 0.72),
+    seed: rng.next(),
+  });
+  void h;
+}
 
 function buildEntrance(
   ctx: BuildCtx,
   face: Face,
   h: number,
-  portalW: number,
-  cut: number,
-  fit: number,
-  glass: number,
-  mull: number,
+  frontTop: number,
+  m: { cut: number; glassCut: number; fit: number; glass: number; mull: number; stone: number; dark: number },
 ) {
   const { b, rng } = ctx;
-  const out = 0.2;
+  const portal = entranceWidth(face.len / Math.max(2, Math.round(face.len / 5.7)));
+  const doorH = 2.55;
+
   // portal jambs and header
   for (const side of [-1, 1]) {
-    face.boxAt(b, 'clad', (side * portalW) / 2, 0, 0.6, h - 0.4, 1.1, 0.6, {
-      cut,
-      color: jitter(C.wall, rng, 0.02),
+    face.boxAt(b, 'clad', (side * portal) / 2, h / 2, 0.5, h, 0.62, 0.24, {
+      cut: m.cut,
+      color: shade(m.stone, 1.02),
       seed: rng.next(),
-      pivot: 'bottom',
     });
   }
-  face.boxAt(b, 'clad', 0, h - 0.35, portalW + 0.6, 0.7, 1.2, 0.65, {
-    cut,
-    color: jitter(C.wall, rng, 0.02),
+  face.boxAt(b, 'clad', 0, frontTop + 0.05, portal + 0.5, h - frontTop + 0.1, 0.6, 0.24, {
+    cut: m.cut,
+    color: shade(m.stone, 1.02),
     seed: rng.next(),
   });
 
-  // glazed entrance screens
-  face.panel(b, 'glass', -portalW * 0.28, 0.25, portalW * 0.22, h - 1.1, 1.05, {
-    cut: cut + 0.015,
-    color: glass,
+  // glazed entrance screen: two doors + sidelights
+  face.panelOne(b, 'glass', 0, doorH / 2 + 0.02, portal - 1.0, doorH, 0.06, {
+    cut: m.glassCut,
+    color: m.glass,
     seed: rng.next(),
   });
-  face.panel(b, 'glass', portalW * 0.28, 0.25, portalW * 0.22, h - 1.1, 1.05, {
-    cut: cut + 0.015,
-    color: glass,
+  // door leaves
+  for (const side of [-1, 1]) {
+    face.boxAt(b, 'metal', side * 0.62, doorH / 2, 0.075, doorH - 0.12, 0.12, 0.12, {
+      cut: m.fit,
+      color: m.dark,
+      seed: rng.next(),
+    });
+    // pull handle
+    face.boxAt(b, 'metal', side * 0.22, 1.15, 0.05, 1.05, 0.1, 0.2, {
+      cut: m.fit,
+      color: 0xb9c0c6,
+      seed: rng.next(),
+    });
+  }
+  // door frame
+  for (const side of [-1, 1]) {
+    face.boxAt(b, 'metal', side * 1.02, doorH / 2, 0.1, doorH + 0.1, 0.18, 0.1, {
+      cut: m.glassCut,
+      color: m.mull,
+      seed: rng.next(),
+    });
+  }
+  face.boxAt(b, 'metal', 0, doorH + 0.16, 2.16, 0.16, 0.2, 0.1, {
+    cut: m.glassCut,
+    color: m.mull,
     seed: rng.next(),
   });
-
-  // revolving door
-  const r = 1.4;
-  const dh = 2.55;
-  const [rx, , rz] = face.pt(0, 0, 1.15);
-  b.cyl('glass', rx, 0.05, rz, r, r, dh, 14, {
-    cut: fit - 0.04,
-    color: glass,
-    seed: rng.next(),
-    pivot: 'bottom',
-  });
-  b.cyl('metal', rx, 0.05 + dh, rz, r + 0.06, r + 0.06, 0.12, 14, {
-    cut: fit - 0.04,
-    color: mull,
-    seed: rng.next(),
-  });
-  b.panel('glass', rx, 0.05 + dh / 2, rz, r * 2, dh, 'pz', { cut: fit - 0.04, color: glass, seed: rng.next() });
-  b.panel('glass', rx, 0.05 + dh / 2, rz, r * 2, dh, 'px', { cut: fit - 0.04, color: glass, seed: rng.next() });
 
   // canopy
-  const cy = h - 1.35;
-  face.boxAt(b, 'metal', 0, cy, portalW + 3.6, 0.4, 4.6, 2.3, {
-    cut: cut + 0.03,
-    color: jitter(C.alu, rng, 0.02),
+  const cw = portal + 3.2;
+  const cy = frontTop + 0.16;
+  face.boxAt(b, 'metal', 0, cy, cw, 0.26, 3.6, 1.5, {
+    cut: m.cut + 0.02,
+    color: shade(C.alu, 1.0),
     seed: rng.next(),
   });
-  face.boxAt(b, 'metal', 0, cy - 0.5, portalW + 2.2, 0.55, 3.0, 1.5, {
-    cut: cut + 0.03,
-    color: jitter(mull, rng, 0.02),
+  face.boxAt(b, 'clad', 0, cy - 0.22, cw, 0.34, 0.16, 3.3, {
+    cut: m.cut + 0.02,
+    color: shade(m.stone, 0.6),
     seed: rng.next(),
   });
-  // soffit lights
   for (let k = -2; k <= 2; k++) {
-    face.boxAt(b, 'light', k * (portalW / 4.4), cy - 0.22, 0.22, 0.06, 2.8, 1.6, {
-      cut: fit,
-      color: 0xffe3b0,
+    face.boxAt(b, 'light', (k * cw) / 5.4, cy - 0.14, 0.24, 0.04, 2.6, 1.2, {
+      cut: m.fit,
+      color: 0xffe6bb,
       seed: rng.next(),
-      fall: 0.3,
+      fall: 0.24,
     });
   }
-  // entry steps
-  for (let k = 0; k < 2; k++) {
-    face.boxAt(b, 'clad', 0, 0.06 + k * 0.15, portalW + 2.0, 0.3, 1.3 - k * 0.35, 1.2 + (1 - k) * 0.7, {
-      cut,
-      color: jitter(C.wall, rng, 0.03),
-      seed: rng.next(),
-    });
-  }
-  // bollards
-  for (let k = -4; k <= 4; k++) {
-    face.boxAt(b, 'metal', k * 1.7, 0, 0.18, 0.95, 0.18, 5.4, {
-      cut: cut + 0.02,
-      color: C.darkSteel,
+
+  // entry step and threshold
+  face.boxAt(b, 'clad', 0, 0.075, portal + 2.2, 0.15, 1.5, 1.05, {
+    cut: m.cut,
+    color: shade(m.stone, 0.9),
+    seed: rng.next(),
+  });
+  face.boxAt(b, 'metal', 0, 0.17, 2.3, 0.04, 0.5, 0.35, {
+    cut: m.cut,
+    color: 0x9aa1a7,
+    seed: rng.next(),
+  });
+
+  // bollards along the kerb line
+  for (let k = -3; k <= 3; k++) {
+    face.boxAt(b, 'metal', k * 1.9, 0, 0.13, 0.95, 0.13, 2.7, {
+      cut: m.cut + 0.015,
+      color: 0x50565c,
       seed: rng.next(),
       pivot: 'bottom',
     });
   }
-  void out;
 }
 
-function buildLobbyInterior(ctx: BuildCtx, h: number, cut: number, fit: number, _r: unknown) {
+function buildInterior(
+  ctx: BuildCtx,
+  h: number,
+  frontTop: number,
+  m: { cut: number; glassCut: number; fit: number; rng: unknown },
+) {
   const { b, rng, plan } = ctx;
   const c = plan.core;
+  const vol = plan.volumes[0];
+  const w = vol.w;
+  const d = vol.d;
+  const fit = m.fit;
+  const ceilY = frontTop - 0.22;
 
-  // reception desk facing the entrance
-  const dz = c.z1 + 2.6;
-  b.box('interior', 0, 0.75, dz, 5.2, 1.05, 1.05, 0, {
+  // raised stone floor
+  b.box('interior', c.ox, 0.15, c.oz, w - 1.4, 0.3, d - 1.4, 0, {
+    cut: m.cut - 0.01,
+    color: 0xb6ae9f,
+    seed: rng.next(),
+  });
+  // lobby ceiling over the front third
+  const cd = Math.min(d * 0.45, 12);
+  b.box('interior', c.ox, ceilY, d / 2 - cd / 2 - 0.4, w - 2.2, 0.16, cd, 0, {
     cut: fit,
+    color: 0xcac4b8,
+    seed: rng.next(),
+  });
+  // ceiling coves
+  for (const sx of [-1, 1]) {
+    b.box('light', c.ox + (sx * (w - 2.2)) / 2, ceilY - 0.1, d / 2 - cd / 2 - 0.4, 0.26, 0.05, cd - 0.6, 0, {
+      cut: fit + 0.01,
+      color: 0xffe2b4,
+      seed: rng.next(),
+      fall: 0.24,
+    });
+  }
+
+  // reception: back wall, counter, lit logo
+  const backZ = Math.min(d / 2 - cd - 0.6, c.z1 + 1.2);
+  b.box('interior', c.ox, 2.1, backZ, Math.min(w * 0.5, 11), 4.2, 0.24, 0, {
+    cut: fit,
+    color: 0xcfc8bb,
+    seed: rng.next(),
+  });
+  b.box('interior', c.ox, 0.72, backZ + 1.9, 4.8, 0.36, 1.0, 0, {
+    cut: fit + 0.004,
     color: 0x8a6a4c,
     seed: rng.next(),
   });
-  b.box('interior', 0, 0.5, dz - 0.52, 5.2, 0.95, 0.12, 0, {
-    cut: fit,
-    color: 0x2f3438,
+  b.box('interior', c.ox, 0.95, backZ + 1.9, 4.9, 0.08, 1.08, 0, {
+    cut: fit + 0.005,
+    color: 0xd8d2c6,
     seed: rng.next(),
   });
-  // back wall + illuminated logo
-  b.box('interior', 0, 1.9, c.z1 + 1.1, 6.4, 3.4, 0.2, 0, {
-    cut: fit,
-    color: 0xd7d1c6,
+  b.box('interior', c.ox, 0.18, backZ + 2.5, 4.8, 0.36, 0.18, 0, {
+    cut: fit + 0.004,
+    color: 0x3a3f44,
     seed: rng.next(),
   });
-  b.box('light', 0, 2.6, c.z1 + 1.21, 2.4, 0.42, 0.05, 0, {
-    cut: fit + 0.01,
-    color: 0xfff0cf,
+  b.box('light', c.ox, 3.1, backZ + 0.14, 2.6, 0.5, 0.04, 0, {
+    cut: fit + 0.012,
+    color: 0xfff1d2,
     seed: rng.next(),
     fall: 0.2,
   });
 
-  // lounge seating
-  const seatPositions: [number, number, number][] = [
-    [-3.4, 0.0, c.z1 + 5.6],
-    [3.4, 0.0, c.z1 + 5.6],
-    [-5.0, 0.0, c.z1 + 3.4],
-    [5.0, 0.0, c.z1 + 3.4],
-  ];
-  for (const [x, , z] of seatPositions) {
-    b.box('interior', x, 0.42, z, 1.9, 0.36, 0.85, 0, { cut: fit + 0.005, color: C.fabric, seed: rng.next() });
-    b.box('interior', x, 0.75, z - 0.36, 1.9, 0.62, 0.14, 0, {
-      cut: fit + 0.005,
+  // lounge pods
+  for (const side of [-1, 1]) {
+    const px = c.ox + side * 3.6;
+    const pz = backZ + 4.2;
+    b.box('interior', px, 0.42, pz, 2.0, 0.38, 0.9, 0, { cut: fit + 0.006, color: C.fabric, seed: rng.next() });
+    b.box('interior', px, 0.78, pz - 0.38, 2.0, 0.66, 0.16, 0, {
+      cut: fit + 0.006,
       color: jitter(C.fabric, rng, 0.05),
       seed: rng.next(),
     });
   }
-  b.box('interior', 0, 0.3, c.z1 + 4.6, 1.5, 0.28, 1.5, 0, {
-    cut: fit + 0.006,
-    color: 0x6a6157,
+  // low table
+  b.box('interior', c.ox, 0.42, backZ + 4.4, 1.4, 0.1, 0.8, 0, {
+    cut: fit + 0.008,
+    color: 0x7d6a55,
     seed: rng.next(),
   });
 
-  // planters
+  // planters flanking the doors
   for (const side of [-1, 1]) {
-    const px = side * (plan.volumes[0].w / 2 - 2.2);
-    const pz = c.z1 + 6.2;
-    b.box('interior', px, 0.35, pz, 1.5, 0.7, 1.5, 0, {
-      cut: fit + 0.004,
-      color: 0x4d4a45,
-      seed: rng.next(),
-    });
-    b.cyl('vege', px, 0.75, pz, 0.55, 0.75, 2.2, 7, {
+    const px = c.ox + side * 3.1;
+    const pz = d / 2 - 2.6;
+    b.box('interior', px, 0.55, pz, 1.3, 0.7, 1.3, 0, { cut: fit + 0.004, color: 0x4a4742, seed: rng.next() });
+    b.cyl('vege', px, 0.9, pz, 0.45, 0.72, 2.3, 7, {
       cut: fit + 0.01,
       color: C.green,
       seed: rng.next(),
@@ -308,19 +404,13 @@ function buildLobbyInterior(ctx: BuildCtx, h: number, cut: number, fit: number, 
     });
   }
 
-  // elevator bank on the core face
+  // lift bank on the core face
+  const zs = c.z1 + 0.04;
   for (let k = -1; k <= 1; k++) {
-    b.box('metal', c.ox + k * 2.4, 1.3, c.z1 + 0.03, 1.5, 2.5, 0.1, 0, {
-      cut: fit,
-      color: 0xa8b0b6,
-      seed: rng.next(),
-    });
-    b.box('metal', c.ox + k * 2.4, 2.62, c.z1 + 0.03, 1.9, 0.16, 0.16, 0, {
-      cut: fit,
-      color: 0x6d757c,
-      seed: rng.next(),
-    });
-    b.box('light', c.ox + k * 2.4, 2.95, c.z1 + 0.06, 0.5, 0.14, 0.04, 0, {
+    const lx = c.ox + k * 2.5;
+    b.box('metal', lx, 1.35, zs, 1.55, 2.5, 0.12, 0, { cut: fit, color: 0x9ba3a9, seed: rng.next() });
+    b.box('metal', lx, 2.68, zs, 1.95, 0.14, 0.18, 0, { cut: fit, color: 0x6d757c, seed: rng.next() });
+    b.box('light', lx, 3.0, zs + 0.02, 0.5, 0.12, 0.05, 0, {
       cut: fit + 0.01,
       color: 0xbcd6d8,
       seed: rng.next(),
@@ -328,51 +418,13 @@ function buildLobbyInterior(ctx: BuildCtx, h: number, cut: number, fit: number, 
     });
   }
 
-  // security turnstiles
+  // security turnstiles between reception and lifts
   for (let k = -1; k <= 1; k++) {
-    b.box('metal', k * 1.6, 0.55, c.z1 + 8.2, 1.3, 1.05, 0.28, 0, {
-      cut: fit + 0.008,
+    b.box('metal', c.ox + k * 1.7, 0.6, backZ + 2.9, 1.35, 1.0, 0.3, 0, {
+      cut: fit + 0.009,
       color: 0x9aa1a7,
       seed: rng.next(),
     });
   }
-
-  // ceiling light coves around the lobby
-  const w0 = plan.volumes[0].w;
-  const d0 = plan.volumes[0].d;
-  const ly = h - 0.62;
-  b.box('light', 0, ly, d0 / 2 - 1.6, w0 - 3.2, 0.09, 0.3, 0, {
-    cut: fit + 0.012,
-    color: 0xffe0ae,
-    seed: rng.next(),
-    fall: 0.26,
-  });
-  b.box('light', 0, ly, -d0 / 2 + 1.6, w0 - 3.2, 0.09, 0.3, 0, {
-    cut: fit + 0.012,
-    color: 0xffe0ae,
-    seed: rng.next(),
-    fall: 0.26,
-  });
-  b.box('light', w0 / 2 - 1.6, ly, 0, 0.3, 0.09, d0 - 3.2, 0, {
-    cut: fit + 0.012,
-    color: 0xffe0ae,
-    seed: rng.next(),
-    fall: 0.26,
-  });
-  b.box('light', -w0 / 2 + 1.6, ly, 0, 0.3, 0.09, d0 - 3.2, 0, {
-    cut: fit + 0.012,
-    color: 0xffe0ae,
-    seed: rng.next(),
-    fall: 0.26,
-  });
-  // pendant cluster
-  for (let k = 0; k < 3; k++) {
-    b.box('light', -2 + k * 2, h - 1.7 - k * 0.25, c.z1 + 5.5, 0.5, 0.5, 0.5, 0, {
-      cut: fit + 0.014,
-      color: 0xffedc4,
-      seed: rng.next(),
-      fall: 0.24,
-    });
-  }
-  void cut;
+  void h;
 }

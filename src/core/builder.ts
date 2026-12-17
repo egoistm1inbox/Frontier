@@ -107,6 +107,16 @@ export class GeoBuilder {
   /** optional global seed source for elements added without explicit seed */
   rnd: () => number = Math.random;
 
+  /** diagnostics: boxes authored with a negative extent (they flip their normals) */
+  static negativeDims = 0;
+  static negativeTrace: string | null = null;
+  static noteNegative(sx: number, sy: number, sz: number) {
+    GeoBuilder.negativeDims++;
+    if (!GeoBuilder.negativeTrace) {
+      GeoBuilder.negativeTrace = `${sx.toFixed(2)},${sy.toFixed(2)},${sz.toFixed(2)}\n${new Error().stack ?? ''}`;
+    }
+  }
+
   reset() {
     this.buckets.clear();
   }
@@ -224,13 +234,18 @@ export class GeoBuilder {
     ry = 0,
     o: ElemOpts = {},
   ) {
-    const hy = sy / 2;
+    // negative extents would flip the winding and face the normals inwards
+    if (sx < 0 || sy < 0 || sz < 0) GeoBuilder.noteNegative(sx, sy, sz);
+    const ax = Math.abs(sx);
+    const ay = Math.abs(sy);
+    const az = Math.abs(sz);
+    const hy = ay / 2;
     const cy = o.pivot === 'bottom' ? y + hy : o.pivot === 'top' ? y - hy : y;
     const h = this.head(bucket, 36, o, x, cy, z);
     const c = Math.cos(ry);
     const s = Math.sin(ry);
-    const hx = sx / 2;
-    const hz = sz / 2;
+    const hx = ax / 2;
+    const hz = az / 2;
     // local corners
     const P = [
       [-hx, -hy, -hz],
@@ -361,7 +376,8 @@ export class GeoBuilder {
       n = [-1, 0, 0];
     }
     const h = this.head(bucket, 6, o, x, y, z);
-    this.quad(h, pts[0], pts[1], pts[2], pts[3], n);
+    // reverse the winding: three's front faces are clockwise seen from outside
+    this.quad(h, pts[3], pts[2], pts[1], pts[0], n);
   }
 
   /** Vertical cylinder (no top/bottom caps by default). y is the centre. */

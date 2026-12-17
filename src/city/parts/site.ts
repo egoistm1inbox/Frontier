@@ -22,6 +22,36 @@ export function buildSite(ctx: BuildCtx) {
     color: 0xa8a49b,
     seed: rng.next(),
   });
+  // paving joints and a darker kerb band so the apron is not a blank slab
+  const joints = Math.round((lot.w - 2) / 5.5);
+  for (let k = 1; k < joints; k++) {
+    const t = -lot.w / 2 + (lot.w / joints) * k;
+    b.box('plate', ox + t, 0.082, oz, 0.07, 0.012, lot.d - 1.2, 0, {
+      cut: -0.05,
+      fall: 0.078,
+      color: 0x928d84,
+      seed: rng.next(),
+    });
+    b.box('plate', ox, 0.082, oz + t, lot.w - 1.2, 0.012, 0.07, 0, {
+      cut: -0.05,
+      fall: 0.078,
+      color: 0x928d84,
+      seed: rng.next(),
+    });
+  }
+  for (const [x, z, sx, sz] of [
+    [ox, oz - lot.d / 2 + 0.35, lot.w, 0.7],
+    [ox, oz + lot.d / 2 - 0.35, lot.w, 0.7],
+    [ox - lot.w / 2 + 0.35, oz, 0.7, lot.d],
+    [ox + lot.w / 2 - 0.35, oz, 0.7, lot.d],
+  ] as const) {
+    b.box('plate', x, 0.09, z, sx, 0.02, sz, 0, {
+      cut: -0.05,
+      fall: 0.078,
+      color: 0xb9b3a8,
+      seed: rng.next(),
+    });
+  }
 
   // ---- excavation ----
   const pw = w0 + 4;
@@ -79,12 +109,42 @@ export function buildSite(ctx: BuildCtx) {
       seed: rng.next(),
     });
   }
-  // hoarding posts + posters
+  // hoarding posts, ribs, gate, sign and posters
   for (let k = -3; k <= 3; k++) {
     b.box('site', ox + (k * hw) / 3.4, 0.1, oz + hd, 0.16, hoardH + 0.2, 0.24, 0, {
       cut: -0.05,
       fall: 0.9,
       color: 0x6a7178,
+      seed: rng.next(),
+    });
+  }
+  for (const fy of [0.72, 1.45, 2.12]) {
+    b.box('site', ox, fy, oz + hd + 0.11, hw * 2 - 0.2, 0.06, 0.05, 0, {
+      cut: -0.05,
+      fall: 0.9,
+      color: 0x7b8288,
+      seed: rng.next(),
+    });
+  }
+  // site sign
+  b.box('site', ox - hw * 0.42, 1.65, oz + hd + 0.2, 3.8, 1.5, 0.1, 0, {
+    cut: 0.0,
+    fall: 0.9,
+    color: 0xe9e6df,
+    seed: rng.next(),
+  });
+  b.box('site', ox - hw * 0.42, 2.28, oz + hd + 0.26, 3.8, 0.28, 0.04, 0, {
+    cut: 0.0,
+    fall: 0.9,
+    color: 0xc8443a,
+    seed: rng.next(),
+  });
+  // posters
+  for (let k = 0; k < 3; k++) {
+    b.box('site', ox + hw * (0.15 + k * 0.22), 1.45, oz + hd + 0.2, 0.9, 1.2, 0.06, 0, {
+      cut: 0.0,
+      fall: 0.9,
+      color: [0x2f7fb5, 0xd9862c, 0x4a8f5a][k],
       seed: rng.next(),
     });
   }

@@ -12,6 +12,7 @@ import { buildInterior } from './parts/interior';
 import { buildMEP } from './parts/mep';
 import { buildRebar } from './parts/rebar';
 import { buildSite } from './parts/site';
+import { buildScaffold, buildHoist, buildSitePlant } from './parts/equipment';
 import { buildRubble } from './parts/rubble';
 import { buildCrane } from './parts/crane';
 import type { BuildCtx } from './parts/ctx';
@@ -70,6 +71,9 @@ export function createBuilding(spec: BuildingSpec): BuildingInstance {
   buildMEP(ctx);
   buildRebar(ctx);
   buildSite(ctx);
+  buildScaffold(ctx);
+  buildHoist(ctx);
+  buildSitePlant(ctx);
   buildRubble(ctx);
 
   const geometries = b.build();
