@@ -1,6 +1,6 @@
 import { Rng, clamp } from '../core/rng';
 
-export type FacadeStyle = 'curtain' | 'fins' | 'baguette' | 'band' | 'grid' | 'stone';
+export type FacadeStyle = 'curtain' | 'fins' | 'baguette' | 'band' | 'grid' | 'stone' | 'screen' | 'louvre';
 export type RoofType = 'mech' | 'terrace' | 'crown';
 export type Program = 'office' | 'residential' | 'mixed' | 'retail';
 
@@ -67,7 +67,7 @@ export interface CityPlan {
 const GLASS = [0x9dc0c9, 0x86aebf, 0xa9c9bb, 0x93aecb, 0xc2d0d9, 0x74909f, 0xb0c3cc, 0x6f8b96, 0xa8b8a8];
 const MULLION = [0xb8bec4, 0x4c535c, 0x2f3539, 0xd6d8d6, 0x8f9aa2, 0x6f7a83];
 const PANEL = [0xc6cbce, 0x8f989e, 0x6f787e, 0x9ea6ab, 0x7d878d, 0x9aa1a4, 0x848d93, 0xb4b9bb, 0x77807f, 0xa8adaf];
-const ACCENT = [0xc9a05a, 0x8e9aa4, 0xb2503c, 0x2f5d6b, 0xd8d3c8, 0x6c7f6a];
+const ACCENT = [0xc9a05a, 0x8e9aa4, 0xb2503c, 0x2f5d6b, 0xd8d3c8, 0x6c7f6a, 0xc4623a, 0xa85a37, 0xd08a5c];
 
 const NAMES = [
   'Meridian',
@@ -105,8 +105,8 @@ function makeFacade(rng: Rng, style: FacadeStyle, heightClass: number): FacadeSp
     glass,
     mullion,
     panel,
-    accent: rng.pick(ACCENT),
-    finDepth: rng.range(0.28, 0.55),
+    accent: style === 'screen' || style === 'louvre' ? rng.pick([0xc4623a, 0xa85a37, 0xd08a5c, 0xb2503c]) : rng.pick(ACCENT),
+    finDepth: style === 'screen' ? rng.range(0.45, 0.62) : rng.range(0.28, 0.55),
     bayW: heightClass > 24 ? rng.range(2.9, 3.5) : rng.range(3.2, 3.9),
     balcony: style === 'band' && rng.chance(0.45),
   };
@@ -114,10 +114,10 @@ function makeFacade(rng: Rng, style: FacadeStyle, heightClass: number): FacadeSp
 
 function pickStyle(rng: Rng, floors: number, program: Program): FacadeStyle {
   if (floors >= 34) return rng.chance(0.65) ? 'fins' : 'curtain';
-  if (floors >= 18) return rng.pick(['curtain', 'band', 'fins', 'grid'] as const);
-  if (floors >= 8) return rng.pick(['grid', 'baguette', 'band', 'curtain'] as const);
-  if (program === 'residential') return rng.pick(['band', 'grid'] as const);
-  return rng.pick(['stone', 'grid', 'baguette'] as const);
+  if (floors >= 18) return rng.pick(['curtain', 'band', 'fins', 'grid', 'screen'] as const);
+  if (floors >= 8) return rng.pick(['grid', 'baguette', 'band', 'curtain', 'screen'] as const);
+  if (program === 'residential') return rng.pick(['band', 'grid', 'screen'] as const);
+  return rng.pick(['stone', 'grid', 'baguette', 'louvre'] as const);
 }
 
 interface MakeOpts {

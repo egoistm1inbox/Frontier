@@ -72,14 +72,14 @@ export function buildScaffold(ctx: BuildCtx) {
         color: 0xb0b7bc,
         seed: ctx.rng.next(),
       });
-      face.boxAt(ctx.b, 'clad', 0, y + 0.12, len, 0.16, 0.03, out + 0.7, {
+      face.boxAt(ctx.b, 'site', 0, y + 0.12, len, 0.16, 0.03, out + 0.7, {
         cut,
         fall,
         color: 0x9c7c46,
         seed: ctx.rng.next(),
       });
       // deck boards
-      face.boxAt(ctx.b, 'clad', 0, y + 2.06, len - 0.1, 0.05, 0.8, out + 0.06, {
+      face.boxAt(ctx.b, 'site', 0, y + 2.06, len - 0.1, 0.05, 0.8, out + 0.06, {
         cut,
         fall,
         color: jitter(0xb59a6b, ctx.rng, 0.06),
@@ -126,7 +126,7 @@ export function buildScaffold(ctx: BuildCtx) {
           });
         }
       } else if (screen === 3 && l % 2 === 0) {
-        face.panelOne(ctx.b, 'clad', 0, y + 1.05, len - 0.1, 1.95, out + 0.76, {
+        face.panelOne(ctx.b, 'site', 0, y + 1.05, len - 0.1, 1.95, out + 0.76, {
           cut,
           fall,
           color: jitter(0xe4e7e8, ctx.rng, 0.02),

@@ -37,7 +37,7 @@ export function buildFacade(ctx: BuildCtx) {
       const len = face.len;
       if (isTop) {
         buildSkyLounge(ctx, face, y0, y1, cut, glass, mull);
-      } else if (f.style === 'grid' || f.style === 'stone') {
+      } else if (f.style === 'grid' || f.style === 'stone' || f.style === 'screen' || f.style === 'louvre') {
         buildPunched(ctx, face, y0, y1, cut, f, glass, panel, mull);
       } else {
         buildCurtain(ctx, face, y0, y1, cut, f, glass, panel, mull, i);
@@ -206,8 +206,10 @@ function buildPunched(
   const fh = y1 - y0;
   const len = face.len;
   const stone = f.style === 'stone';
-  const pierW = stone ? 0.62 : 0.34;
-  const spandrelH = stone ? 0.85 : 1.0;
+  const screen = f.style === 'screen';
+  const louvre = f.style === 'louvre';
+  const pierW = screen ? 0.3 : stone ? 0.62 : 0.34;
+  const spandrelH = screen ? 0.62 : stone ? 0.85 : 1.0;
   const top = y1 - 0.02;
   const glassTop = top - spandrelH;
   const winH = Math.max(0.9, glassTop - (y0 + 0.28));
@@ -226,17 +228,63 @@ function buildPunched(
   }
   face.boxAt(b, 'clad', 0, top - spandrelH / 2, len, spandrelH, 0.44, out, {
     cut,
-    color: panelCol,
+    color: screen ? jitter(f.accent, rng, 0.03) : panelCol,
     seed: rng.next(),
   });
   for (let k = 0; k <= n; k++) {
     const s = -len / 2 + (len / n) * k;
     face.boxAt(b, 'clad', s, y0 + 0.28, pierW, winH, 0.44, out, {
       cut,
-      color: jitter(panelCol, rng, 0.025),
+      color: jitter(screen ? f.accent : panelCol, rng, 0.025),
       seed: rng.next(),
       pivot: 'bottom',
     });
+    // the reference look: a deep terracotta blade in front of every pier
+    if (screen && k < n) {
+      face.boxAt(b, 'clad', s, y0 + 0.28, 0.26, winH, f.finDepth, out + f.finDepth / 2, {
+        cut,
+        color: jitter(f.accent, rng, 0.04),
+        seed: rng.next(),
+        pivot: 'bottom',
+      });
+      face.boxAt(b, 'clad', s, y0 + 0.14, 0.5, 0.28, 0.3, out + 0.12, {
+        cut,
+        color: shade(jitter(f.accent, rng, 0.03), 0.88),
+        seed: rng.next(),
+      });
+    }
+  }
+  if (screen) {
+    // reveal shadow behind each blade
+    for (let k = 0; k < n; k++) {
+      const s = -len / 2 + (len / n) * (k + 0.5);
+      face.boxAt(b, 'clad', s, y0 + 0.28, len / n - 0.6, winH, 0.06, out + 0.02, {
+        cut,
+        color: shade(jitter(f.accent, rng, 0.02), 0.72),
+        seed: rng.next(),
+      });
+    }
+  }
+  if (louvre) {
+    // horizontal louvre screen carried by vertical rails in front of the wall
+    const slats = Math.max(3, Math.round(winH / 0.45));
+    const rails = Math.max(2, Math.round(len / 3.2));
+    for (let k = 0; k <= rails; k++) {
+      const rs = -len / 2 + (len / rails) * k;
+      face.boxAt(b, 'clad', rs, y0 + 0.28, 0.12, winH, 0.34, out + 0.17, {
+        cut,
+        color: shade(jitter(f.accent, rng, 0.03), 0.8),
+        seed: rng.next(),
+        pivot: 'bottom',
+      });
+    }
+    for (let k = 0; k < slats; k++) {
+      face.boxAt(b, 'clad', 0, y0 + 0.28 + (winH * (k + 0.5)) / slats, len - 0.2, 0.16, 0.12, out + 0.28, {
+        cut,
+        color: jitter(f.accent, rng, 0.05),
+        seed: rng.next(),
+      });
+    }
   }
   // sill course
   face.boxAt(b, 'clad', 0, y0 + 0.2, len, 0.4, 0.5, out + 0.04, {
