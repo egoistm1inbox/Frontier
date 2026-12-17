@@ -14,7 +14,6 @@ import {
   buildMastClimber,
   buildMobileTower,
   buildScaffold,
-  buildScreens,
   buildSiteScaffold,
 } from '../src/city/scaffold';
 import { buildCrane } from '../src/city/crane';
@@ -48,7 +47,6 @@ const RH = H * SS;
 const g = new Geo();
 buildTower(g);
 buildScaffold(g);
-buildScreens(g);
 buildSiteScaffold(g);
 buildBirdcage(g);
 buildCantileverScaffold(g);

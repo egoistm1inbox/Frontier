@@ -9,7 +9,6 @@ import {
   buildMastClimber,
   buildMobileTower,
   buildScaffold,
-  buildScreens,
   buildSiteScaffold,
 } from '../city/scaffold';
 import { buildCrane } from '../city/crane';
@@ -133,7 +132,6 @@ sun.target.updateMatrixWorld();
   const g = new Geo();
   buildTower(g);
   buildScaffold(g);
-  buildScreens(g);
   buildSiteScaffold(g);
   buildBirdcage(g);
   buildCantileverScaffold(g);

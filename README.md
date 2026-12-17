@@ -31,7 +31,7 @@ src/core/glsl.ts   the GLSL grafted into three's standard material (checked by t
 src/core/mat.ts    materials + uniform set + onBeforeCompile injection
 src/hero.ts        the tower: massing, core, frame, slabs, curtain wall, roof plant
 src/city/facade.ts  facade families (brick-and-teal, copper fins, faceted piers) + corner piers
-src/city/scaffold.ts  independent tied scaffold, stepped with the massing; reference facade screens
+src/city/scaffold.ts  independent tied scaffold, stepped with the massing
 src/city/crane.ts  hammerhead tower crane (mast lacing, jib, counter-jib, pendants, trolley, hook)
 src/city/site.ts   hoarding, site offices, plant, materials laydown, hardstanding, rubble field
 src/render/scene.ts   renderer, sky, sun + shadow map, env map, dust, camera rig
@@ -65,19 +65,20 @@ a plant roof with parapet, cooling units, lift overrun and mast.
 
 ### The elevations
 
-Each volume carries its own facade family, generated from `src/city/facade.ts`, so the
-tower reads as three buildings stacked rather than one curtain wall repeated:
+Each volume carries one of the facade designs from the reference set, generated from
+`src/city/facade.ts`, so the tower reads as three buildings stacked rather than one
+curtain wall repeated:
 
-| volume | family | built from |
+| volume | reference | built as |
 | --- | --- | --- |
-| podium | **dark brick, teal reveals** | brick field, punched openings, teal anodised reveal frames standing 50 mm proud, projecting stone sills, floor joint shadow line |
-| middle | **bronze curtain wall, copper fins** | continuous glazing, bronze spandrel and head bands, mullions, ribbed copper fins on a 1.25 m pitch with every fifth blade heavy, horizontal shadow band under each slab |
-| top | **white faceted piers** | raking pier faces with deep reveals, recessed glazing, chevron bands stepping out to mid-bay under each slab |
-| base | **stone shopfront** | stone piers on a 6.2 m module, glazing set back behind a stone plinth, mullions, dark head band and a recessed entrance bay |
+| podium | charcoal brick, turquoise reveals | dark brick field, two-pane windows with a centre mullion, a turquoise jamb reveal on one side and a pale-blue one on the other (alternating bay to bay), black projecting brow above and shelf below every opening, brick course shadow at each floor line |
+| middle | rose-copper ribbed panels | charcoal frame, wide two-pane windows with a transom, a copper panel on the left of every cell with seven horizontal ribs and returns on all four edges, dark band and head transom running the full elevation |
+| top | white faceted piers | diamonds: each pier is two raked facets meeting proud at mid-storey, flanked by side returns; narrow window strip between perforated dark reveals with two dark slab bands read through the glass, dark band at every floor line |
+| base | stone shopfront + mural | stone piers on a 6.2 m module, glazing behind a stone plinth, mullions, dark head band, recessed entrance bay and the painted mural panel from the reference |
 
 **Corners.** Every elevation's field stops exactly on the inner face of a solid corner
 pier (`FIELD = 0.5 m`), and that pier is a single box sitting proud of both facade
-planes. The two elevations therefore mitre into one solid member: no notch, no coplanar
+planes, painted in the volume's material (charcoal, copper, white). The two elevations therefore mitre into one solid member: no notch, no coplanar
 overlap, nothing interpenetrating, and no hole at the corner or where a facade meets a
 setback — the setback itself is closed by a coping band that caps the volume below.
 

@@ -46,21 +46,29 @@ interface Face {
 }
 
 const C = {
-  brick: 0x4c453e,
-  brickAlt: 0x433c36,
-  brickDark: 0x38322d,
-  teal: 0x2f97ab,
-  tealDark: 0x1d7383,
-  copper: 0x9d6f4e,
-  copperDark: 0x74523a,
-  bronze: 0x53402f,
-  bronzeDark: 0x32261c,
-  white: 0xe7e5de,
-  whiteShade: 0xd5d3ca,
+  // photo 1: charcoal brick with turquoise and pale-blue reveals
+  brick: 0x3d4145,
+  brickAlt: 0x373b3f,
+  brickDark: 0x2c3033,
+  cyan: 0x2fc9d8,
+  paleBlue: 0x9db6c6,
+  blackMetal: 0x23272a,
+  // photo 2: rose-copper ribbed panels in a charcoal frame
+  copper: 0xac6f61,
+  copperDark: 0x824f44,
+  copperRib: 0x7a463c,
+  bronze: 0x3a3d40,
+  bronzeDark: 0x2a2d30,
+  // photo 3: white faceted piers, perforated dark reveals
+  white: 0xe9e7e0,
+  whiteShade: 0xd3d2c9,
   stone: 0xcbc4b5,
-  dark: 0x1e2226,
-  glass: 0x76949f,
-  glassDark: 0x2b3a42,
+  dark: 0x2c3134,
+  perf: 0x3a4147,
+  glass: 0x6f8d9a,
+  glassDeep: 0x455f6b,
+  glassDark: 0x28343b,
+  mural: [0x6b5fa8, 0x2fa8a0, 0xe0dcd2, 0xc2568f, 0x2b2f45, 0x8ec7bd],
 };
 
 function facesOf(v: Vol): Face[] {
@@ -208,50 +216,62 @@ function cornerPier(g: Geo, v: Vol, y0: number, y1: number, protrude: number, co
 }
 
 // ---------------------------------------------------------------------------
-// 1. dark brick with teal reveal frames
+// 1. photo 1 — charcoal brick, turquoise / pale-blue reveals, black brows,
+//    two-pane windows with a centre mullion
 // ---------------------------------------------------------------------------
 function brickFacade(g: Geo, v: Vol, t: TowerCtx, floor: number) {
   const y0 = t.levelY(floor);
   const y1 = y0 + t.floorH;
   const cut = t.cutFacade(floor);
   const fall = 0.34 + Math.random() * 1.05;
-  const sill = y0 + 0.95;
-  const head = y0 + 3.32;
-  const dFace = 0.02;
+  const sill = y0 + 0.86;
+  const head = y0 + 3.3;
+  const dWall = 0.02;
   for (const f of facesOf(v)) {
     const s0 = -(f.len / 2 - FIELD);
     const s1 = f.len / 2 - FIELD;
-    const n = Math.max(2, Math.round((s1 - s0) / 3.6));
-    const bw = (s1 - s0) / n;
     const o = { cut, fall };
-    // walls
-    fq(g, 'clad', f, s0, s1, y0, sill, dFace, floor % 3 === 0 ? C.brickAlt : C.brick, o);
-    fq(g, 'clad', f, s0, s1, head, y1, dFace, C.brick, o);
-    // floor joint
-    fq(g, 'clad', f, s0, s1, y1 - 0.05, y1, dFace + 0.01, C.brickDark, o);
+    const n = Math.max(2, Math.round((s1 - s0) / 3.45));
+    const cell = (s1 - s0) / n;
+    const winW = Math.min(1.75, cell * 0.5);
+    // brick field: continuous wall behind everything, in two tones
+    fq(g, 'clad', f, s0, s1, y0, head, dWall, floor % 4 === 0 ? C.brickAlt : C.brick, o);
+    fq(g, 'clad', f, s0, s1, head, y1, dWall, C.brickAlt, o);
     for (let k = 0; k < n; k++) {
-      const a = s0 + k * bw;
-      const b = a + bw;
-      const w0 = a + bw * 0.24;
-      const w1 = b - bw * 0.24;
-      // brick pier between the openings
-      if (k > 0) fq(g, 'clad', f, a, w0, sill, head, dFace, C.brick, o);
-      // teal anodised reveal frame, proud of the brick
-      const fr = 0.13;
-      const dp = dFace + 0.05;
-      fq(g, 'clad', f, w0 - 0.02, w0 + fr, sill - 0.02, head + 0.02, dp, C.teal, o);
-      fq(g, 'clad', f, w1 - fr, w1 + 0.02, sill - 0.02, head + 0.02, dp, C.teal, o);
-      fq(g, 'clad', f, w0, w1, head - fr + 0.02, head + 0.02, dp, C.teal, o);
-      fq(g, 'clad', f, w0, w1, sill - 0.02, sill + fr - 0.02, dp, C.tealDark, o);
-      opening(g, f, w0 + fr, w1 - fr, sill + fr - 0.02, head - fr + 0.02, dp, dp + 0.22, o);
-      // projecting stone sill
-      hq(g, 'clad', f, w0 - 0.04, w1 + 0.04, sill - 0.03, dp, dp + 0.16, true, C.stone, o);
+      const c = s0 + (k + 0.5) * cell;
+      const a = c - winW / 2;
+      const b = c + winW / 2;
+      // black projecting brow and sill shelf
+      const brow = 0.24;
+      fq(g, 'clad', f, a - 0.14, b + 0.14, head, head + brow, 0.2, C.blackMetal, o);
+      hq(g, 'clad', f, a - 0.14, b + 0.14, head, 0.02, 0.2, false, C.blackMetal, o);
+      hq(g, 'clad', f, a - 0.14, b + 0.14, head + brow, 0.02, 0.2, true, C.blackMetal, o);
+      fq(g, 'clad', f, a - 0.12, b + 0.12, sill - 0.14, sill, 0.16, C.blackMetal, o);
+      hq(g, 'clad', f, a - 0.12, b + 0.12, sill, 0.02, 0.16, true, C.blackMetal, o);
+      // reveal: turquoise one side, pale blue the other, alternating bay to bay
+      const rev = 0.3;
+      const rIn = dWall + 0.16;
+      const left = k % 2 === 0 ? C.cyan : C.paleBlue;
+      const right = k % 2 === 0 ? C.paleBlue : C.cyan;
+      rq(g, 'clad', f, a, sill, head, dWall, rIn, 1, left, o);
+      rq(g, 'clad', f, a + rev, sill, head, dWall, dWall + 0.02, 1, left, o);
+      rq(g, 'clad', f, b, sill, head, dWall, rIn, -1, right, o);
+      rq(g, 'clad', f, b - rev, sill, head, dWall, dWall + 0.02, -1, right, o);
+      // window: dark surround, two panes with a centre mullion
+      const gd = rIn + 0.06;
+      fq(g, 'clad', f, a + rev, b - rev, sill, head, gd, C.blackMetal, o);
+      fq(g, 'glass', f, a + rev + 0.04, c - 0.05, sill + 0.04, head - 0.04, gd + 0.03, C.glass, o);
+      fq(g, 'glass', f, c + 0.05, b - rev - 0.04, sill + 0.04, head - 0.04, gd + 0.03, C.glass, o);
+      fq(g, 'clad', f, c - 0.055, c + 0.055, sill, head, gd + 0.05, C.dark, o);
+      // brick course shadow at the floor line
+      fq(g, 'clad', f, s0, s1, y1 - 0.04, y1, dWall + 0.01, C.brickDark, o);
     }
   }
 }
 
 // ---------------------------------------------------------------------------
-// 2. bronze curtain wall behind vertical copper fins
+// 2. photo 2 — rose-copper ribbed panels between wide two-pane windows, all in
+//    a charcoal frame with a dark band at every floor
 // ---------------------------------------------------------------------------
 function copperFacade(g: Geo, v: Vol, t: TowerCtx, floor: number) {
   const y0 = t.levelY(floor);
@@ -259,50 +279,56 @@ function copperFacade(g: Geo, v: Vol, t: TowerCtx, floor: number) {
   const cut = t.cutFacade(floor);
   const fall = 0.34 + Math.random() * 1.05;
   const o = { cut, fall };
-  const glassY0 = y0 + 0.72;
-  const glassY1 = y0 + 3.58;
+  const band = 0.34;
+  const glassY0 = y0 + band + 0.12;
+  const glassY1 = y1 - 0.18;
   const dG = 0.1;
   for (const f of facesOf(v)) {
     const s0 = -(f.len / 2 - FIELD);
     const s1 = f.len / 2 - FIELD;
-    const n = Math.max(2, Math.round((s1 - s0) / 3.2));
-    const bw = (s1 - s0) / n;
-    // spandrel and head in dark bronze
-    fq(g, 'clad', f, s0, s1, y0, glassY0, dG - 0.02, C.bronzeDark, o);
-    fq(g, 'clad', f, s0, s1, glassY1, y1, dG - 0.02, C.bronze, o);
-    // glazing, bay by bay
+    const n = Math.max(2, Math.round((s1 - s0) / 3.3));
+    const cell = (s1 - s0) / n;
+    const copW = Math.min(0.92, cell * 0.3);
+    // dark base band and head transom running the full elevation
+    fq(g, 'clad', f, s0, s1, y0, glassY0, dG - 0.03, C.bronzeDark, o);
+    fq(g, 'clad', f, s0, s1, glassY1, y1, dG - 0.03, C.bronze, o);
     for (let k = 0; k < n; k++) {
-      const a = s0 + k * bw;
-      const b = a + bw;
-      fq(g, 'clad', f, a, b, glassY0, glassY1, dG, C.glassDark, o);
-      fq(g, 'glass', f, a + 0.02, b - 0.02, glassY0 + 0.02, glassY1 - 0.02, dG + 0.02, C.glass, o);
-      // mullion
-      fq(g, 'clad', f, a - 0.05, a + 0.05, glassY0, glassY1, dG + 0.06, C.bronzeDark, o);
+      const a = s0 + k * cell;
+      // copper ribbed panel on the left of every cell
+      const cp0 = a + 0.02;
+      const cp1 = a + copW;
+      fq(g, 'clad', f, cp0, cp1, glassY0, glassY1, 0.16, C.copper, o);
+      rq(g, 'clad', f, cp0, glassY0, glassY1, dG - 0.02, 0.16, 1, C.copperDark, o);
+      rq(g, 'clad', f, cp1, glassY0, glassY1, dG - 0.02, 0.16, -1, C.copperDark, o);
+      hq(g, 'clad', f, cp0, cp1, glassY1, dG - 0.02, 0.16, false, C.copperDark, o);
+      hq(g, 'clad', f, cp0, cp1, glassY0, dG - 0.02, 0.16, true, C.copperRib, o);
+      // fine horizontal ribs
+      for (let r = 1; r < 7; r++) {
+        const ry = glassY0 + ((glassY1 - glassY0) * r) / 7;
+        fq(g, 'clad', f, cp0, cp1, ry - 0.022, ry + 0.022, 0.165, C.copperRib, o);
+      }
+      // window: two panes in a charcoal frame
+      const w0 = cp1 + 0.12;
+      const w1 = a + cell - 0.02;
+      fq(g, 'clad', f, w0, w1, glassY0, glassY1, dG, C.bronzeDark, o);
+      const mid = (w0 + w1) / 2;
+      for (const [p0, p1] of [
+        [w0 + 0.05, mid - 0.05],
+        [mid + 0.05, w1 - 0.05],
+      ]) {
+        fq(g, 'glass', f, p0, p1, glassY0 + 0.05, glassY1 - 0.05, dG + 0.02, C.glassDeep, o);
+        // horizontal transom inside the glazing
+        const ty = glassY0 + (glassY1 - glassY0) * 0.52;
+        fq(g, 'clad', f, p0, p1, ty - 0.03, ty + 0.03, dG + 0.04, C.bronzeDark, o);
+      }
+      fq(g, 'clad', f, mid - 0.05, mid + 0.05, glassY0, glassY1, dG + 0.06, C.bronzeDark, o);
     }
-    // copper fins
-    const pitch = 1.25;
-    const fins = Math.max(2, Math.round((s1 - s0) / pitch));
-    for (let k = 0; k <= fins; k++) {
-      const s = s0 + (k / fins) * (s1 - s0);
-      const heavy = k % 5 === 0;
-      const w = heavy ? 0.16 : 0.055;
-      const dp = heavy ? 0.46 : 0.33;
-      const d0 = dG + 0.08;
-      const yTop = y1 - 0.02;
-      const yBot = y0 + 0.03;
-      // fin: two side quads + a front quad, so it reads as a ribbed blade
-      rq(g, 'clad', f, s - w / 2, yBot, yTop, d0, d0 + dp, 1, C.copperDark, o);
-      rq(g, 'clad', f, s + w / 2, yBot, yTop, d0, d0 + dp, -1, C.copper, o);
-      fq(g, 'clad', f, s - w / 2, s + w / 2, yBot, yTop, d0 + dp, C.copperDark, o);
-      hq(g, 'clad', f, s - w / 2, s + w / 2, yTop, d0, d0 + dp, false, C.copperDark, o);
-    }
-    // horizontal shadow band under each slab
-    hq(g, 'clad', f, s0, s1, y0 + 0.04, dG, dG + 0.34, true, C.bronzeDark, o);
   }
 }
 
 // ---------------------------------------------------------------------------
-// 3. white faceted piers with deep angled reveals
+// 3. photo 3 — white diamond piers with perforated dark reveals and narrow
+//    three-band window strips
 // ---------------------------------------------------------------------------
 function facetFacade(g: Geo, v: Vol, t: TowerCtx, floor: number) {
   const y0 = t.levelY(floor);
@@ -310,55 +336,74 @@ function facetFacade(g: Geo, v: Vol, t: TowerCtx, floor: number) {
   const cut = t.cutFacade(floor);
   const fall = 0.34 + Math.random() * 1.05;
   const o = { cut, fall };
-  const sill = y0 + 0.78;
-  const head = y0 + 3.42;
-  const dGlass = 0.06;
+  const yM = (y0 + y1) / 2;
+  const dLow = 0.16;
+  const dHigh = 0.54;
+  const sill = y0 + 0.42;
+  const head = y1 - 0.34;
+  const dWall = 0.12;
   for (const f of facesOf(v)) {
     const s0 = -(f.len / 2 - FIELD);
     const s1 = f.len / 2 - FIELD;
-    const n = Math.max(2, Math.round((s1 - s0) / 3.3));
-    const bw = (s1 - s0) / n;
-    // apron under the windows and the head band
-    fq(g, 'clad', f, s0, s1, y0, sill, 0.14, C.whiteShade, o);
-    fq(g, 'clad', f, s0, s1, head, y1, 0.1, C.white, o);
+    const n = Math.max(2, Math.round((s1 - s0) / 3.05));
+    const cell = (s1 - s0) / n;
+    // wall behind, in two tones
+    fq(g, 'clad', f, s0, s1, y0, head, dWall, C.whiteShade, o);
+    fq(g, 'clad', f, s0, s1, head, y1, dWall, C.white, o);
+    // dark band at the floor line
+    fq(g, 'clad', f, s0, s1, y0, y0 + 0.2, dWall + 0.02, C.dark, o);
     for (let k = 0; k <= n; k++) {
-      const s = s0 + k * bw;
-      const a = Math.max(s0, s - 0.3);
-      const b = Math.min(s1, s + 0.3);
-      // faceted pier: front face plus two raking side faces
-      const dp = 0.46;
-      fq(g, 'clad', f, a + 0.1, b - 0.1, y0, y1, dp, C.white, o);
-      rq(g, 'clad', f, a, y0, y1, 0.16, dp, 1, C.whiteShade, o);
-      rq(g, 'clad', f, b, y0, y1, 0.16, dp, -1, C.whiteShade, o);
-      // the raking return into the wall
-      rq(g, 'clad', f, a + 0.1, y0, y1, dp, dp + 0.02, 1, C.whiteShade, o);
-      rq(g, 'clad', f, b - 0.1, y0, y1, dp, dp + 0.02, -1, C.whiteShade, o);
-      // pier shade at the very top and bottom
-      hq(g, 'clad', f, a, b, y1 - 0.02, 0.16, dp, false, C.whiteShade, o);
+      const s = s0 + k * cell;
+      const half = 0.36;
+      const dMid = (dHigh + dLow) / 2;
+      const uW: [number, number, number] = f.axis === 'z' ? [half, 0, 0] : [0, 0, half];
+      // upper facet: from the mid ridge (proud) back to the floor line
+      const cU = at(f, s, dMid);
+      g.plate3(
+        'clad',
+        [cU[0], (yM + y1) / 2, cU[1]],
+        uW,
+        f.axis === 'z'
+          ? [0, (y1 - yM) / 2, ((dLow - dHigh) / 2) * f.sign]
+          : [((dLow - dHigh) / 2) * f.sign, (y1 - yM) / 2, 0],
+        0.05,
+        { cut, color: C.white, fall: rj(fall) },
+      );
+      // lower facet: from the floor line up to the mid ridge
+      const cL = at(f, s, dMid);
+      g.plate3(
+        'clad',
+        [cL[0], (y0 + yM) / 2, cL[1]],
+        uW,
+        f.axis === 'z'
+          ? [0, (yM - y0) / 2, ((dHigh - dLow) / 2) * f.sign]
+          : [((dHigh - dLow) / 2) * f.sign, (yM - y0) / 2, 0],
+        0.05,
+        { cut, color: C.whiteShade, fall: rj(fall) },
+      );
+      // side returns of the pier back to the wall
+      rq(g, 'clad', f, s - half, y0, yM, dWall, dHigh, 1, C.whiteShade, o);
+      rq(g, 'clad', f, s + half, y0, yM, dWall, dHigh, -1, C.white, o);
+      rq(g, 'clad', f, s - half, yM, y1, dWall, dLow, 1, C.white, o);
+      rq(g, 'clad', f, s + half, yM, y1, dWall, dLow, -1, C.whiteShade, o);
     }
     for (let k = 0; k < n; k++) {
-      const a = s0 + k * bw + 0.32;
-      const b = s0 + (k + 1) * bw - 0.32;
-      opening(g, f, a, b, sill, head, 0.16, dGlass + 0.12, o);
-      // chevron: a raking band that steps out from the pier to mid-bay under
-      // every slab, which is what reads as the diamond pattern in elevation
-      const mid = (a + b) / 2;
-      const halfSpan = (b - a) / 2;
-      const yBand = y1 - 0.3;
-      for (const side of [-1, 1] as const) {
-        const sIn = mid;
-        const sOut = mid + side * halfSpan;
-        const [cx, cz] = at(f, (sIn + sOut) / 2, 0.24);
-        const u: [number, number, number] = f.axis === 'z' ? [(sOut - sIn) / 2, 0, 0] : [0, 0, (sOut - sIn) / 2];
-        const v: [number, number, number] = f.axis === 'z' ? [0, 0, 0.16 * f.sign] : [0.16 * f.sign, 0, 0];
-        g.plate3('clad', [cx, yBand, cz], u, v, 0.03, {
-          cut,
-          color: side > 0 ? C.white : C.whiteShade,
-          fall: rj(fall),
-        });
-        // the dark slot that the band shades
-        fq(g, 'clad', f, Math.min(sIn, sOut), Math.max(sIn, sOut), yBand - 0.22, yBand - 0.04, 0.2, C.dark, o);
+      const a = s0 + k * cell + 0.36;
+      const b = s0 + (k + 1) * cell - 0.36;
+      // perforated dark reveal strips either side of the window strip
+      const pr = 0.24;
+      rq(g, 'clad', f, a, sill, head, dWall, 0.32, 1, C.perf, o);
+      rq(g, 'clad', f, b, sill, head, dWall, 0.32, -1, C.perf, o);
+      fq(g, 'clad', f, a + pr, b - pr, sill, head, 0.3, C.glassDark, o);
+      fq(g, 'glass', f, a + pr, b - pr, sill + 0.03, head - 0.03, 0.33, C.glass, o);
+      // dark slabs read through the glass as horizontal bands
+      for (const t of [0.3, 0.62]) {
+        const by = sill + (head - sill) * t;
+        fq(g, 'clad', f, a + pr, b - pr, by - 0.13, by + 0.13, 0.34, C.dark, o);
       }
+      // dark frame top and bottom of the strip
+      fq(g, 'clad', f, a + pr, b - pr, sill, sill + 0.06, 0.35, C.dark, o);
+      fq(g, 'clad', f, a + pr, b - pr, head - 0.06, head, 0.35, C.dark, o);
     }
   }
 }
@@ -395,6 +440,26 @@ function lobbyFacade(g: Geo, v: Vol, t: TowerCtx) {
       for (let j = 1; j < m; j++) {
         const s = a + ((b - a) / m) * j;
         fq(g, 'clad', f, s - 0.04, s + 0.04, y0 + 0.42, y1 - 1.05, dG + 0.05, C.dark, o);
+      }
+      // photo 1: the graffiti mural beside the shopfront
+      if (f.axis === 'z' && f.sign === 1 && k === 1) {
+        const mx0 = a + 0.1;
+        const mx1 = b - 0.1;
+        const my0 = y0 + 0.55;
+        const my1 = y0 + 3.4;
+        fq(g, 'clad', f, mx0, mx1, my0, my1, dG + 0.01, C.dark, o);
+        const cols = 9;
+        const rows = 6;
+        for (let ix = 0; ix < cols; ix++) {
+          for (let iy = 0; iy < rows; iy++) {
+            const x0 = mx0 + ((mx1 - mx0) * ix) / cols;
+            const x1 = mx0 + ((mx1 - mx0) * (ix + 1)) / cols;
+            const yy0 = my0 + ((my1 - my0) * iy) / rows;
+            const yy1 = my0 + ((my1 - my0) * (iy + 1)) / rows;
+            const col = C.mural[(ix * 5 + iy * 3) % C.mural.length];
+            fq(g, 'clad', f, x0, x1, yy0, yy1, dG + 0.03, col, o);
+          }
+        }
       }
       // door in the middle bay
       if (k === Math.floor(n / 2)) {
@@ -434,13 +499,13 @@ export function buildFacades(g: Geo, t: TowerCtx) {
   let floor = 0;
 
   lobbyFacade(g, v0, t);
-  cornerPier(g, v0, 0, t.lobbyH, 0.42, C.stone, { cut: t.cutFacade(0), fall: 0.6 }, C.brickDark);
+  cornerPier(g, v0, 0, t.lobbyH, 0.42, C.stone, { cut: t.cutFacade(0), fall: 0.6 }, C.blackMetal);
   floor = 1;
 
   // podium: dark brick with teal reveals
   for (let i = 1; i < v0.floors; i++, floor++) brickFacade(g, v0, t, floor);
   for (let i = 1; i < v0.floors; i++) {
-    cornerPier(g, v0, t.levelY(i), t.levelY(i) + t.floorH, 0.42, C.brick, { cut: t.cutFacade(i), fall: 0.34 + Math.random() * 1.05 }, C.tealDark);
+    cornerPier(g, v0, t.levelY(i), t.levelY(i) + t.floorH, 0.42, C.brick, { cut: t.cutFacade(i), fall: 0.34 + Math.random() * 1.05 }, C.blackMetal);
   }
   coping(g, v0, t.levelY(v0.floors) - 0.62, t, 0.34, C.stone);
 
