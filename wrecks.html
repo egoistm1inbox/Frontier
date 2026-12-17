@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Frontier — Shipwrecks</title>
+  <style>
+    body {
+      margin: 0;
+      background: #152331;
+      color: #fff8eb;
+      font: 12px monospace;
+      letter-spacing: 1.6px;
+      --accent: #ffc06f;
+    }
+    canvas {
+      display: block;
+    }
+    main {
+      position: fixed;
+      inset: 0;
+      padding: 4vh 4vw;
+      pointer-events: none;
+      background: linear-gradient(
+        #14151b80,
+        transparent 26%,
+        transparent 72%,
+        #07111bc2
+      );
+    }
+    b {
+      color: var(--accent);
+    }
+    h1 {
+      font: 700 clamp(42px, 6vw, 88px)/1 "Barlow Condensed";
+      margin: 9px 0;
+    }
+    footer {
+      position: absolute;
+      bottom: 4vh;
+      left: 4vw;
+      right: 4vw;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      justify-content: space-between;
+    }
+    a,
+    button {
+      pointer-events: auto;
+      color: white;
+      background: #101a21dc;
+      border: 0;
+      padding: 13px 15px;
+      font: bold 12px monospace;
+      letter-spacing: 1px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    button:hover,
+    a:hover,
+    .on {
+      color: #101a21;
+      background: var(--accent);
+    }
+    nav {
+      position: absolute;
+      top: 4vh;
+      right: 4vw;
+    }
+    #location {
+      font-size: 11px;
+    }
+    body > button {
+      top: calc(4vh + 48px) !important;
+    }
+    @media (max-width: 720px) {
+      nav {
+        top: 22vh;
+        left: 4vw;
+      }
+      body > button {
+        top: 3vh !important;
+      }
+      button,
+      a {
+        font-size: 10px;
+        padding: 10px 7px;
+      }
+      footer {
+        font-size: 10px;
+      }
+    }
+  </style>
+  <main>
+    <b>/// FRONTIER &nbsp; / &nbsp; 04</b>
+    <h1>SHIPWRECKS</h1>
+    <span id="location"></span>
+    <nav><button>DUNE SEA</button> <button>OCEAN FLOOR</button></nav>
+    <footer>
+      WASD · MOVE &nbsp; DRAG · ORBIT &nbsp; SCROLL · ZOOM
+      <div>
+        <a href="/index.html">LIBRARY</a> <button>GALLEON</button>
+        <button>FREIGHTER</button> <button>RIBS</button>
+        <button>OVERVIEW</button>
+      </div>
+    </footer>
+  </main>
+  <script type="module" src="/wrecks.js"></script>
+</html>

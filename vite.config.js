@@ -8,11 +8,14 @@ export default ({ mode }) => ({
         "ruins.html",
         "atlas.html",
         "shuttle.html",
+        "wrecks.html",
       ],
     },
   },
   server: { allowedHosts: [".e2b.app"] },
-  plugins: ["basin", "city", "ruins", "atlas", "shuttle"].includes(mode)
+  plugins: ["basin", "city", "ruins", "atlas", "shuttle", "wrecks"].includes(
+    mode,
+  )
     ? [
         {
           name: "basin-entry",
