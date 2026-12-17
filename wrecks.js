@@ -207,7 +207,7 @@ function hull(old, cut) {
           tip[0] += t * r() * (old ? 0.55 : 1.6);
           patch(
             (a, b) =>
-              point(edge, (j + b * 0.975) / rows, t).map(
+              point(edge, (j + b) / rows, t).map(
                 (x, k) => x + a * (tip[k] - x),
               ),
             1,
@@ -222,7 +222,7 @@ function hull(old, cut) {
           ]
         : [[-1, end]])
         for (let u = lo; u < hi; u += 0.2) {
-          const span = Math.min(0.1998, hi - u);
+          const span = Math.min(0.2, hi - u);
           if (span < 0.001) continue;
           const color = old
             ? pick([wood, oak, wood, 0x70432e])
@@ -231,12 +231,7 @@ function hull(old, cut) {
               : j === 9
                 ? bone
                 : pick([iron, 0x345154, 0x475857]);
-          patch(
-            (a, b) => point(u + a * span, (j + b * 0.975) / rows, t),
-            8,
-            2,
-            color,
-          );
+          patch((a, b) => point(u + a * span, (j + b) / rows, t), 8, 2, color);
         }
     }
     for (let j = 0; j <= (old ? 32 : 42); j++) {
@@ -248,11 +243,14 @@ function hull(old, cut) {
           last = p;
           continue;
         }
-        p[0] *= 0.955;
+        p[0] *= 0.994;
         beam(last, p, old ? 0.25 : 0.42, old ? coal : 0x633e30);
         last = p;
       }
-      if (cut && u > 0.18) continue;
+      if (cut && u > 0.18) {
+        beam(point(u, 1, t), point(u, 1, -t), 0.4, rust);
+        continue;
+      }
       const [x, y, z] = point(u, 1, t);
       part(x, y + 0.61, z, 0.105, 1.24, 0.105, old ? wood : iron);
       if (j) {
@@ -272,7 +270,7 @@ function hull(old, cut) {
       if (Math.abs(u + 0.1) > 0.36 && old && j % 2 === 0 && u < 0.8) {
         const [x, y, z] = point(u, 0.8, t);
         part(x, y, z, 0.26, 0.93, 1.02, coal);
-        part(x, y + 0.55, z, 0.44, 0.13, 1.24, oak);
+        part(x, y + 0.51, z, 0.44, 0.13, 1.24, oak);
       }
     }
     for (const v of old ? [0.42, 0.68, 0.91, 1] : [0.39, 0.97])
@@ -287,7 +285,7 @@ function hull(old, cut) {
   for (let i = 0; i < 48; i++) {
     const u = i / 48;
     patch(
-      (a, b) => point(-1 + (u + (a * 0.994) / 48) * (limit + 1), 1, 2 * b - 1),
+      (a, b) => point(-1 + (u + a / 48) * (limit + 1), 1, 2 * b - 1),
       2,
       1,
       old ? pick([oak, wood]) : iron,
@@ -309,9 +307,9 @@ function galleon() {
       part(t * (0.4 + j * 0.72), 11.6, -25.13, 0.56, 1.06, 0.14, glass);
       part(t * (0.4 + j * 0.72), 12.24, -25.16, 0.72, 0.12, 0.2, brass);
     }
-    line([0, 16, 35], [t * 4, 10, 12], 0.62);
+    line([0, 16.36, 35], [t * 4, 9, 12], 0.62);
   }
-  beam([0, 10, 15], [0, 17, 37], 0.49, wood, 1);
+  beam([0, 9, 15], [0, 17, 37], 0.49, wood, 1);
   for (const [z, H, w] of [
     [-16, 26, 6],
     [-2, 37, 11],
@@ -320,13 +318,16 @@ function galleon() {
     const tip = [-1, H, z + 0.8];
     beam([0, 8, z], tip, 0.71, wood, 1);
     for (const t of [-1, 1]) {
-      for (let j = 0; j < 4; j++)
+      for (let j = 0; j < 4; j++) {
+        const foot = [t * 5.3, 10, z - 3 + j * 1.32];
+        beam(foot, point(foot[2] / 25, 1, t), 0.17, oak);
         line(
           [t * 5.3, 10, z - 3 + j * 1.32],
           [-0.63, H * 0.77, z + 0.55],
-          0.3,
+          0,
           0.065,
         );
+      }
       for (let j = 0; j < 18; j++) {
         const f = j / 19;
         beam(
@@ -351,6 +352,12 @@ function galleon() {
         span = w * (0.58 + j * 0.21),
         slope = r() * 0.25 - 0.12;
       beam(
+        [-(y - 8) / (H - 8), y, z + (0.8 * (y - 8)) / (H - 8)],
+        [-1, y, z],
+        0.36,
+        oak,
+      );
+      beam(
         [-span - 1, y - span * slope, z],
         [span - 1, y + span * slope, z],
         0.31,
@@ -368,7 +375,7 @@ function galleon() {
             return [
               f * span - 1 + b * b * 0.86,
               y + f * span * slope - b * (len + 0.26 * Math.sin(a * 7 + k)),
-              z + 0.22 + Math.sin(b * pi) * 1.14 + b * 0.29 * Math.sin(f * 27),
+              z + Math.sin(b * pi) * 1.14 + b * 0.29 * Math.sin(f * 27),
             ];
           },
           3,
@@ -377,7 +384,7 @@ function galleon() {
         );
       }
     }
-    line(tip, [0, 11, z + 11], 1.4);
+    line(tip, point((z + 11) / 25, 1, 0), 1.4);
   }
   line([-1, 31, 12], [0, 17, 37], 1);
   line([-1, 37, -2], [-1, 31, 12], 2);
@@ -389,11 +396,96 @@ function container(x, y, z, c) {
     for (let j = -9; j <= 9; j++)
       part(x + t * 1.53, y, z + j * 0.46, 0.076, 2.87, 0.17, c);
     for (const k of [-1, 1])
-      part(x + k * 0.71, y, z + t * 4.56, 0.09, 2.9, 0.1, iron);
+      part(x + k * 0.71, y, z + t * 4.53, 0.09, 2.9, 0.1, iron);
   }
 }
-function freighter(cut) {
+function schooner() {
+  hull(true, false);
+  for (const z of [-9, 9]) {
+    const head = [0, z < 0 ? 34 : 28, z];
+    beam([0, 8, z], head, 0.56, oak, 1);
+    const peak = [0, head[1] - 3, z - 12];
+    beam([0, head[1] - 7, z], peak, 0.32, wood, 1);
+    beam([0, 13, z], [0, 13, z - 12], 0.34, wood, 1);
+    line(head, peak, 0.35);
+    for (const t of [-1, 1])
+      for (const dz of [-3, 0, 3]) line(head, [t * 4, 9, z + dz], 0.35, 0.07);
+    for (let i = 0; i < 24; i++) {
+      const len = i < 5 ? 1 : 0.44 + r() * 0.52;
+      patch(
+        (a, b) => {
+          const f = (i + a) / 24,
+            top = head[1] - 7 + 4 * f;
+          return [
+            1.5 * Math.sin(pi * b * len) * Math.sin(pi * f),
+            top - (top - 13) * b * len,
+            z - 12 * f,
+          ];
+        },
+        2,
+        10,
+        i % 2 ? bone : 0xcbb497,
+      );
+    }
+  }
+  line([0, 34, -9], [0, 28, 9], 0.65);
+  line([0, 28, 9], [0, 12, 25], 0.4);
+}
+function steamer() {
+  hull(false, false);
+  for (let i = 0; i < 3; i++) {
+    const y = 16.5 + i * 3,
+      d = 66 - i * 12,
+      w = 15 - i * 2;
+    part(0, y, 0, w, 3, d, bone);
+    part(0, y + 1.5, 0, w + 2, 0.22, d + 1, oak);
+    for (const t of [-1, 1])
+      for (let z = -d / 2 + 1; z < d / 2; z += 2) {
+        part((t * w) / 2, y, z, 0.15, 1.4, 1.25, glass);
+        part(t * (w / 2 + 0.9), y + 2, z, 0.08, 1, 0.08, iron);
+        beam(
+          [t * (w / 2 + 0.9), y + 2.5, z - 1],
+          [t * (w / 2 + 0.9), y + 2.5, z + 1],
+          0.085,
+          iron,
+        );
+      }
+  }
+  for (const z of [-14, 0, 14]) {
+    part(0, 29, z, 5, 10, 5, 0xb07638, 1);
+    part(0, 34, z, 5.12, 3, 5.12, coal, 1);
+    for (const t of [-1, 1])
+      for (const k of [-1, 1])
+        line([0, 33, z], [6 * t, 24, z + k * 6], 0.18, 0.075);
+  }
+  for (const z of [-39, 39]) {
+    beam([0, 15, z], [0, 36, z], 0.55, oak, 1);
+    for (const t of [-1, 1]) line([0, 36, z], [6 * t, 15, z], 0.5, 0.09);
+  }
+}
+function manifold() {
+  for (let z = -27; z <= 10; z += 3) {
+    part(0, 15.6, z, 16, 1.4, 0.32, iron);
+    part(0, 18, z, 3, 4, 0.23, rust);
+    part(0, 20, z, 3, 0.2, 3, iron);
+  }
+  for (const t of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const x = t * (2 + i * 1.6);
+      beam([x, 16.8, -27], [x, 16.8, 10], 1.13, i % 2 ? iron : rust, 1);
+      for (let z = -26; z < 10; z += 6)
+        beam([x, 16.8, z], [x, 16.8, z + 0.18], 1.36, coal, 1);
+    }
+    for (let z = -24; z < 10; z += 6) {
+      part(t * 1.4, 20.6, z, 0.1, 1.3, 0.1, rust);
+      beam([t * 1.4, 21.2, z - 3], [t * 1.4, 21.2, z + 3], 0.1, rust);
+    }
+  }
+}
+function freighter(cut, tanker) {
   hull(false, cut);
+  part(0, 15.3, -38, 15, 1, 13, iron);
+  part(0, 16, -49, 6, 2, 6, iron);
   for (let i = 0; i < 5; i++) {
     const y = 16.96 + i * 3.07,
       w = i === 4 ? 20 : 15;
@@ -412,29 +504,35 @@ function freighter(cut) {
           0.18,
           glass,
         );
-      for (let j = 0; j < 7; j++)
-        part(
-          t * 7.95,
-          y - 1.48 + j * 0.4,
-          -31 + j * 0.82,
-          1.1,
-          0.14,
-          0.8,
-          iron,
-        );
+      if (i < 4) {
+        const x = t * 7.85;
+        beam([x, y - 1.55, -41], [x, y + 1.54, -35], 0.25, iron);
+        beam([x, y - 0.55, -41], [x, y + 2.54, -35], 0.09, rust);
+        for (let j = 0; j <= 8; j++) {
+          const h = y - 1.55 + (j * 3.09) / 8,
+            z = -41 + j * 0.75;
+          part(x, h, z, 1, 0.15, 0.8, iron);
+          part(x, h + 0.5, z, 0.08, 1, 0.08, rust);
+        }
+      }
     }
   }
   part(0, 25, -49, 6.4, 17, 6, rust);
   part(0, 33, -49, 6.6, 3.2, 6.21, coal);
   part(0, 35, -37, 0.41, 11, 0.41, iron, 1);
   part(0, 39, -37, 7, 0.42, 0.65, bone);
+  if (tanker) {
+    manifold();
+    return;
+  }
   for (let j = 0; j < (cut ? 3 : 7); j++)
     for (let k = -2; k <= 2; k++)
       for (let t = 0; t < 2; t++) {
         if (r() < 0.26) break;
+        if (!t) part(k * 3.15, 15, -24 + j * 9.4, 3, 0.3, 9, iron);
         container(
           k * 3.15,
-          16.61 + t * 3.07,
+          16.64 + t * 3,
           -24 + j * 9.4,
           pick([rust, 0x285052, 0x705236, 0xb28b45]),
         );
@@ -496,17 +594,19 @@ function build(ocean) {
   ]) {
     begin(x, ocean ? -2 : -4, z, yaw, heel + (ocean ? 0.17 : 0), pitch, s);
     bank(x, z, yaw, 25 * s, 7 * s, x === 0 ? 4 : 6);
-    galleon();
+    if (x < 0) schooner();
+    else galleon();
     end();
   }
   for (const [x, z, yaw, heel, cut] of [
     [76, -55, -0.16, 0.31, false],
     [-57, 36, 1.27, -0.43, true],
-    [6, -117, 1.91, 0.65, true],
+    [6, -117, 1.58, -0.24, false],
   ]) {
     begin(x, ocean ? -5 : -6.8, z, yaw, heel, cut ? 0.12 : -0.04);
     bank(x, z, yaw, cut ? 35 : 57, 12, cut ? 9 : 6);
-    freighter(cut);
+    if (z === -117) steamer();
+    else freighter(cut, cut);
     end();
   }
   begin(0, 0, 0, 0);
@@ -516,7 +616,7 @@ function build(ocean) {
       size = r() ** 4 * 2 + 0.09;
     part(
       x,
-      bed(x, z),
+      bed(x, z) - 0.06,
       z,
       size,
       size * 0.71,
@@ -547,17 +647,15 @@ function build(ocean) {
   for (let i = 0; i < 130; i++) {
     const x = r() * 90 - 45,
       z = r() * 90 - 45;
-    part(
-      x,
-      bed(x, z) + 0.08,
-      z,
-      0.42,
-      0.27,
-      1 + r() * 6,
+    const half = 0.5 + r() * 3,
+      angle = r() * pi,
+      dx = half * Math.sin(angle),
+      dz = half * Math.cos(angle);
+    beam(
+      [x - dx, bed(x - dx, z - dz) - 0.04, z - dz],
+      [x + dx, bed(x + dx, z + dz) - 0.04, z + dz],
+      0.36,
       wood,
-      0,
-      r() * 0.25,
-      r() * pi,
     );
   }
   if (ocean)
@@ -567,7 +665,7 @@ function build(ocean) {
       for (let k = 0; k < 7; k++)
         part(
           x + r(),
-          bed(x, z) + 0.62,
+          bed(x, z) + 0.32,
           z + r(),
           0.18,
           1 + r() * 3,
@@ -646,6 +744,9 @@ const views = [
   [49, 15, 17, 0, 13, 0],
   [139, 18, -17, 76, 8, -51],
   [23, 4, -11, 1, 2, -3],
+  [-32, 12, -25, -67, 9, -48],
+  [-65, 18, -8, -66, 7, 34],
+  [29, 19, -48, 6, 10, -117],
   [119, 128, 140, 0, 0, -12],
 ];
 let ocean = false,
