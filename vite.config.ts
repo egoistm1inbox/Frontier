@@ -4,15 +4,9 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5173,
-    // the sandbox proxies the preview through a *.e2b.app host
-    allowedHosts: ['.e2b.app', '.arena.ai', 'localhost', '127.0.0.1'],
+    strictPort: true,
+    allowedHosts: true as unknown as string[],
+    hmr: { clientPort: 443, protocol: 'wss' },
   },
-  preview: {
-    host: '0.0.0.0',
-    port: 4173,
-    allowedHosts: ['.e2b.app', '.arena.ai', 'localhost', '127.0.0.1'],
-  },
-  build: {
-    target: 'es2022',
-  },
+  build: { target: 'es2020', chunkSizeWarningLimit: 2000 },
 });

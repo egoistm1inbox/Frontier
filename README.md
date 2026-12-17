@@ -1,71 +1,87 @@
-# FRONTIER
+# FRONTIER — Meridian Tower
 
-A procedural city generator where every building is a real assembly — footing, frame, slabs, facade, services, fit-out, roof — so the same geometry can be replayed as a **construction sequence** or torn apart into a **post-nuclear ruin**.
+A procedural, single-building game level for **two paired states of the same geometry**:
+
+* **Construction** — a 128 m, 32-storey office tower rising out of a working site: RC frame,
+  shear core, unitised curtain wall going on behind the scaffold, and a hammerhead tower crane.
+* **Apocalypse** — the same tower after the event: temporary works struck, facade gone,
+  the top half collapsed into a heap around the base.
+
+Nothing is rebuilt between states. One merged `BufferGeometry` per material bucket is built once,
+and every element carries its own construction/ruin thresholds as vertex attributes, so the whole
+level is animated from four uniforms (`uProgress`, `uRuin`, `uShearY`, `uNight`).
+
+## Run
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # type-check + production bundle
+npm run dev        # http://localhost:5173
+npm run build      # type-check + production bundle
 ```
 
-## What's in a building
+HUD: **Build** scrubs the construction timeline, **Ruin** switches to the apocalypse state,
+**Night** relights the scene, the camera buttons jump to inspection views.
 
-Each lot generates a building from a seeded spec: one to three stacked volumes (podium / shaft / crown), a structural grid, a circulation core, and a facade style drawn from a modern palette (glass ribbon with capped spandrels and extruded sills, vertical fins, terracotta baguettes, recessed bands with balconies, or punched stone).
+## Architecture
 
-Buckets, one merged mesh each:
+```
+src/core/geo.ts    geometry accumulator: box / beam / plate / plate3 / cyl / panel
+src/core/glsl.ts   the GLSL grafted into three's standard material (checked by tools/glslcheck.ts)
+src/core/mat.ts    materials + uniform set + onBeforeCompile injection
+src/hero.ts        the tower: massing, core, frame, slabs, curtain wall, roof plant
+src/city/scaffold.ts  independent tied scaffold, stepped with the massing; reference facade screens
+src/city/crane.ts  hammerhead tower crane (mast lacing, jib, counter-jib, pendants, trolley, hook)
+src/city/site.ts   hoarding, site offices, plant, materials laydown, hardstanding, rubble field
+src/render/scene.ts   renderer, sky, sun + shadow map, env map, dust, camera rig
+src/main.ts        HUD wiring
+tools/render.ts    offline CPU rasteriser used for the stills in shots/
+```
 
-| bucket     | contents |
-|------------|----------|
-| `concrete` | footings, piles, columns, shear walls, core, slab edges, parapets, stairs |
-| `rebar`    | column and slab reinforcement, tied into the structural frame |
-| `clad`     | spandrel bands, sills, fins, baguettes, stone piers, parapet capping |
-| `glass`    | one panel per bay per storey, so panes shatter individually |
-| `mullion`  | vertical mullions, transoms, entrance framing |
-| `interior` | floor plates, suspended ceilings, partitions, desks, lift lobbies |
-| `pipe`     | risers, sprinkler mains and branches, plumbing, incoming utilities |
-| `metal`    | ducts, lift cars and rails, plant, canopies, street hardware |
-| `rubble`   | debris fields, collapse mounds, torn reinforcement |
-| `site`     | hoarding, spoil heaps, materials, tower crane |
-| `light`    | ceiling light troughs, lobby and street lighting |
+### Vertex contract
 
-Ground floors are modelled as real shopfront/lobby systems: stone plinth, concrete piers, a mullioned storefront with transom and kick plate, a spandrel band with shadow reveals above, entrance portal with doors, handles, canopy and soffit lights, entry steps, bollards and signage. Inside there is a raised stone floor, reception with back wall and lit logo, lounge pods, planters, turnstiles, lift bank and ceiling coves; the back faces are solid service walls with slot windows so the podium never reads as a fish tank. Top floors get their own treatment (roof plant, parapet, terraces, antenna mast).
+Every triangle is emitted with 15 floats: `position(3) normal(3) color(3) aCenter(3) aCut aFall aSeed`.
+`aCenter` is the element's growth origin, which is what makes a column grow upward while a facade
+panel swings out from its own centre.
 
-## Construction kit
+### Rules
 
-- **Tower crane** — braced lattice mast that climbs with the structure, slewing unit, A-frame with stepped pendant tie bars, counter-jib with ballast and winch, lattice jib, trolley, hook block, glazed cab, aviation light.
-- **Scaffolding** — standards, ledgers, transoms, guardrails, toe boards and board decks, one lift per storey, climbing with the build front. Four screen treatments (open, netting, louvred panels, printed wrap) plus full-height wrapped scaffolds on the refurbishment lots.
-- **Construction hoist** — twin-mast rack-and-pinion with landing gates and a cage riding the build.
-- **Site plant** — concrete pump truck with folded boom and outriggers, excavator, site cabins, rebar bundles, block pallets, lighting tower, portable toilet, hoarding with gate signage and posters.
+| rule | behaviour |
+| --- | --- |
+| `BUILD` | element scales out of `aCenter` as `uProgress` passes `aCut`; above `uShearY` it collapses when ruined |
+| `DAMAGE` | as `BUILD`, plus the element is deleted when `uRuin` passes its per-element `aFall` |
+| `SITE` | temporary works: appear at `aCut`, **always struck** once `uRuin > 0` |
+| `RUBBLE` | appears as `uRuin` passes `aFall` |
+| `NONE` | static (ground, asphalt) |
 
-## Two ways to look at the same geometry
+Buckets: `concrete steel glass clad timber net crane ground asphalt site rubble light`.
 
-Nothing is rebuilt at runtime. Every vertex carries its own `aCut` (when it is built), `aFall` (when it is destroyed) and `aSeed` (how it breaks); the vertex shader collapses hidden elements to a point, and the fragment shader carves holes into surfaces that survive.
+### The building
 
-**Build mode** scrubs a timeline: excavation → footings → frame → slabs → facade → services → fit-out → roof → crane strike. Steel shows at the construction front and is buried as the concrete follows.
+Three-step massing (30×26 → 26×22 → 22×18 m) on a double-height lobby, 4 m storeys,
+12×9 m shear core poured storey by storey, perimeter and interior columns on a 7.4 m grid,
+unitised curtain wall (spandrel band, dark interior backing, glazing, mullions, transoms, fins,
+corner blades) and a plant roof with parapet, cooling units, lift overrun and mast.
 
-**Ruined mode** scrubs devastation. Each building collapses to its own shear line (taller buildings lose more), the break line is slanted and torn, and above it nothing survives. Below it, concrete spalls away in patches to expose rebar, glass panes and cladding panels blow out individually, ceilings tear open to expose ducts, pipes and sprinkler runs, and debris fields grow outward from the footprint.
+### The scaffold
 
-## Controls
+Two-row independent tied scaffold, 2.45 m bays, 2.0 m lifts, wrapped in two stepped bands
+(0–40 m and 40–102 m) to follow the setbacks: standards, ledgers, transoms on every standard,
+guard rails and toe boards, deck boards in courses with joints and the odd lifted board,
+face bracing, wall ties into the slab edge, access ladders, base jacks on sole boards and a
+debris-net scrim. The reference facade treatments — orange GRC portals, terracotta baguette screen,
+white render with terracotta reveals, fluted terracotta fins, timber battens — are hung on the
++Z elevation behind it.
 
-- **Mode** — Build / Complete / Ruined / X-Ray
-- **Timeline** — scrub or play the construction sequence (0.5×–4×)
-- **Devastation** — 0–100% ruin; combines with the timeline state
-- **Layers** — toggle facade, interior, MEP, rebar, site plant, shadows
-- **Time of day** — sun arc, sky, night lighting; lamps switch on after dusk
-- **Section cut** — click a building, then slice it to see floors, core and services
-- **New city** / **Export JSON** — reseed, or dump the generated plan and schedule
+## QA stills
 
-## Development tools
-
-Both run in Node, no browser needed:
+No GPU in this sandbox, so `tools/render.ts` reproduces the vertex rules, the sun shadow map and
+the tone mapping on the CPU at 2× supersampling:
 
 ```bash
-# software rasteriser used to QA renders (no WebGL in the sandbox)
-npx esbuild tools/render.ts --bundle --platform=node --format=esm --outfile=/tmp/render.mjs \
-  && node /tmp/render.mjs 12345 ruined 1 0.9 shots/ruin.png aerial
-
-# parse the generated vertex shaders and every injected fragment snippet
-npm run check:glsl
+npx esbuild tools/render.ts --bundle --platform=node --format=esm --outfile=/tmp/render.mjs
+node /tmp/render.mjs complete corner shots/corner.png 1 0 0   # state, preset, out, progress, ruin, night
+node /tmp/render.mjs ruined  ruin   shots/ruin.png   1 1 0
+node /tmp/render.mjs build   corner  shots/build.png  0.46 0 0
 ```
 
-`tools/render.ts` reads the same geometry and material rules as the app, so geometry and decay-logic regressions show up as pictures.
+Presets: `overview corner scaffold facade ground crane top wide ruin underside`.
