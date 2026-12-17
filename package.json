@@ -1,0 +1,19 @@
+{
+  "name": "frontier-city-generator",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Procedural modern city generator with full building systems (structure, rebar, MEP), construction-sequence simulation and nuclear-decay mode.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  }
+}
