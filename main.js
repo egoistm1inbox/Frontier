@@ -1,3 +1,4 @@
+import { aircraft } from "./aircraft.js";
 import { sheet, foil, landscape } from "./forms.js";
 import { machinery, pads } from "./machines.js";
 import * as T from "three";
@@ -588,73 +589,6 @@ function shack(floors, stilts, courses, lift, row) {
   for (let j = 0; j < 7; j++)
     part(r() * 3, 0.45, 4 + r(), 1, 0.9, 1, pick(metal), 0, r(), 0, j % 2);
 }
-function plane(jet) {
-  let l = jet ? 11 : 19,
-    w = jet ? 2 : 3.7,
-    c = jet ? 0x858780 : white;
-  cyl(0, 0, 0, w, l, c, Math.PI / 2);
-  part(0, 0, l / 2, w, w, 5, c, 0, 0, 0, 4);
-  part(0, (0.66 * w) / 2, l / 2, w * 0.83, w * 0.48, 4, black, 0, 0, 0, 4);
-  for (let i = 0; i < l - 2; i++)
-    for (let t of [-1, 1])
-      part(t * w * 0.49, 0.3, i - l / 2 + 1, 0.12, 0.49, 0.54, black);
-  for (let t of [-1, 1]) {
-    let span = t === 1 ? 8 : 4 + r() * 5;
-    part(
-      0,
-      -0.3,
-      0,
-      span / 8,
-      1,
-      1,
-      c,
-      Math.PI / 2,
-      t === 1 ? 0 : Math.PI,
-      0,
-      7,
-    );
-    for (let j = 0; j < 14; j++) {
-      const a = (j * Math.PI) / 7;
-      part(
-        t * 3 + 0.36 * Math.cos(a),
-        -0.85 + 0.36 * Math.sin(a),
-        2,
-        0.58,
-        0.07,
-        0.1,
-        0x716a60,
-        0.28,
-        0,
-        a,
-      );
-    }
-    part(t * 3, -0.85, 2, 2, 2, 0.8, 0x948474, 0, 0, 0, 5);
-    cyl(t * 3, -0.85, 2.04, 0.41, 0.34, iron, Math.PI / 2);
-    cyl(t * 3, -0.85, 0.4, 1.5, 3, iron, Math.PI / 2);
-    cyl(t * 3, -0.85, 1.93, 1.24, 0.1, black, Math.PI / 2);
-  }
-  cyl(0, 0, -l / 2 + 2, w + 0.06, 1.3, rust, Math.PI / 2);
-  part(0, 0.6, -l / 2, 1, 1, 1, rust, 0, -Math.PI / 2, 0, 8);
-  for (let j = 0; j < 19; j++) {
-    const a = (j * 2 * Math.PI) / 19;
-    part(
-      w * 0.45 * Math.cos(a),
-      w * 0.45 * Math.sin(a),
-      -l / 2 - 0.4,
-      0.09,
-      0.14,
-      0.8 + r() * 1.4,
-      iron,
-      0,
-      0,
-      a,
-    );
-  }
-  for (let j = 0; j < 4; j++)
-    part(0, 0, -l / 2 - j * 0.43, w * 1.24, w * 1.24, 0.23, iron, 0, 0, 0, 5);
-  part(0, 1, -l / 2, 7, 0.2, 2, c);
-  cyl(0, 0, -l / 2, w * 0.88, 0.1, black, Math.PI / 2);
-}
 function rocket() {
   cyl(0, 0, 0, 3, 15, white);
   for (let y of [-6, -4, 5]) cyl(0, y, 0, 3.1, 1, rust);
@@ -874,7 +808,6 @@ function junk() {
     }
   }
   for (const z of [-100, -60, 0, 60, 100]) {
-    group(68, 1, z, r() * 3, () => plane(r() < 0.5));
     group(105, 1, z, r() * 3, z === 0 ? rocket : ship, 1.3 * (z === 0));
   }
 }
@@ -932,6 +865,7 @@ function generate(n) {
     let x = pick([9, 35, 55, 85, 115]) + r() * 6,
       z = r() * 284 - 142;
 
+    if (Math.hypot(x - 57, z - 135) < 13) continue;
     if (pads.some(([a, b]) => Math.hypot(x - a, z - b) < 16)) continue;
     for (let j = 0; j < 75; j++)
       part(
@@ -948,12 +882,8 @@ function generate(n) {
         j % 4 === 0 ? 1 : 0,
       );
   }
-  group(20, 1, 26, -0.64, () => plane(false), 0.07);
-  group(20, 0.8, -19, 0.5, () => plane(true));
   group(21, 1, -34, -0.5, ship, 0.14);
   group(43, 1, 6, 0.35, rocket, 1.21);
-  group(43, 1, 32, -0.4, () => plane(true));
-  group(44, 1, -24, 1, () => plane(false));
   group(18, 2, 38, 1, rocket, 1.63);
   for (let i = 0; i < 7; i++) {
     let z = 35 - i * 13;
@@ -1000,6 +930,8 @@ function view(x, y, z, a, b) {
   controls.target.set(a, 2, b);
   controls.update();
 }
+aircraft(scene, renderer).catch(console.error);
+document.querySelector("#planes").onclick = () => view(112, 17, 107, 77, 160);
 home.onclick = () => view(1, 4.7, 37, -2, 3);
 town.onclick = () => view(12, 25, 39, -45, 0);
 yard.onclick = () => view(-2, 10, 31, 17, 3);
