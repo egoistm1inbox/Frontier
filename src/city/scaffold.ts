@@ -535,8 +535,14 @@ export function buildMobileTower(g: Geo) {
     for (const sx of [-1, 1]) {
       g.beam('steel', [x + sx * w, y, z - d], [x + sx * w, y, z + d], 0.05, { cut: 0.35, color: st.frame });
     }
-    g.beam('steel', [x, y + 0.03, z], [x, y + 0.03, z], 0.05, { cut: 0.35, color: st.frameDark });
-    g.beam('steel', [x - w, y + 0.04, z], [x + w, y + 0.04, z], 1.8, { cut: 0.35, color: st.steelDeck });
+    g.plate3(
+      'steel',
+      [x, y + 0.06, z],
+      [w - 0.04, 0, 0],
+      [0, 0, d - 0.04],
+      0.05,
+      { cut: 0.35, color: st.steelDeck },
+    );
   }
   // diagonal bracing on the two long sides
   for (let y = 0.3; y < h - 0.1; y += 2.1) {
