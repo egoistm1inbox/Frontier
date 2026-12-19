@@ -1,0 +1,17 @@
+{
+  "name": "seeded-modern-library",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Procedural 3D modern library generator - unique seeded architecture, inside and out",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node scripts/test-build.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0",
+    "vite": "^8.4.4"
+  }
+}

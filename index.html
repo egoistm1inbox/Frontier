@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Procedural 3D modern library generator - every seed yields a unique building, inside and out." />
+    <title>SEED · LIBRARY — Procedural Modern Architecture</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene"></canvas>
+
+      <aside class="panel" id="panel">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">▤</div>
+          <div class="brand-text">
+            <h1>SEED · LIBRARY</h1>
+            <p>Procedural modern architecture — inside &amp; out</p>
+          </div>
+        </div>
+
+        <div class="seed-row">
+          <input id="seed" type="text" spellcheck="false" autocomplete="off" placeholder="enter a seed…" aria-label="Library seed" />
+          <button id="go" class="btn primary" title="Build this seed">Build</button>
+          <button id="rand" class="btn icon" title="Random seed (R)">🎲</button>
+        </div>
+
+        <div class="design" id="designBox">
+          <div class="dname" id="designName">—</div>
+          <div class="dseed" id="designSeed"></div>
+        </div>
+
+        <div class="chips" id="chips"></div>
+
+        <div class="group">
+          <label>View</label>
+          <div class="seg" id="viewSeg">
+            <button data-view="exterior" class="on">Exterior</button>
+            <button data-view="interior">Interior</button>
+            <button data-view="cutaway">Cutaway</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <label>Time of day</label>
+          <div class="seg" id="timeSeg">
+            <button data-time="day" class="on">Day</button>
+            <button data-time="dusk">Dusk</button>
+            <button data-time="night">Night</button>
+          </div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div class="foot">
+          Drag to orbit · scroll to zoom<br />
+          <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> views · <kbd>R</kbd> random seed · <kbd>Enter</kbd> build
+        </div>
+      </aside>
+
+      <div class="hint" id="hint"></div>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
