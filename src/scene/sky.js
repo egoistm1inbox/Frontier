@@ -130,7 +130,9 @@ void main() {
   col *= mix(0.75, 1.0, smoothstep(-0.15, 0.35, d.y));
 
   gl_FragColor = vec4(col, 1.0);
-  #include <tonemapping_fragment>
+  #ifdef TONE_MAPPING
+    #include <tonemapping_fragment>
+  #endif
   #include <colorspace_fragment>
 }
 `;

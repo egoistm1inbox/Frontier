@@ -49,6 +49,10 @@ export class Viewer {
     this.controls.maxDistance = 420;
     this.controls.autoRotateSpeed = 0.35;
     this.controls.target.set(0, 8, 0);
+    // grabbing the model cancels any camera fly-through
+    this.controls.addEventListener('start', () => {
+      this.tween = null;
+    });
 
     // ---- sky + lights ------------------------------------------------------
     this.sky = createSky();
