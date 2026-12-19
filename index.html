@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Frontier — Library Atlas</title>
+    <meta name="description" content="Procedural 3D libraries: modern architecture outside and in, filled with books. Every seed grows a different building." />
+    <meta name="theme-color" content="#0b0c0d" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0c0d'/%3E%3Cg fill='%23d9b382'%3E%3Crect x='8' y='8' width='3.4' height='16'/%3E%3Crect x='13.2' y='8' width='3.4' height='16'/%3E%3Crect x='18.4' y='8' width='3.4' height='13'/%3E%3Crect x='23.6' y='8' width='2.4' height='16'/%3E%3C/g%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app" class="stage"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </span>
+        <span class="brand-text">Frontier <em>/</em> Library Atlas</span>
+      </div>
+      <div class="top-actions">
+        <span class="pill" id="archetype-pill">Stacked Atrium</span>
+        <button class="icon-btn" id="share-btn" title="Copy a link to this library">
+          <span>Share</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="title-block">
+      <p class="eyebrow" id="eyebrow">Procedural architecture · No. 001</p>
+      <h1 id="library-name">Northlight Library</h1>
+      <div class="meta">
+        <span class="dot-live" aria-hidden="true"></span>
+        <span id="seed-label">seed</span>
+        <code id="seed-chip">amber-atrium-118</code>
+      </div>
+    </section>
+
+    <aside class="stats" id="stats">
+      <div class="stat">
+        <span class="stat-value" id="stat-books">0</span>
+        <span class="stat-label">Volumes</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value" id="stat-shelves">0</span>
+        <span class="stat-label">Shelf runs</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value" id="stat-area">0</span>
+        <span class="stat-label">m² floor area</span>
+      </div>
+      <div class="stat">
+        <span class="stat-value" id="stat-floors">0</span>
+        <span class="stat-label">Levels · <span id="stat-height">0</span> m</span>
+      </div>
+    </aside>
+
+    <section class="panel" id="panel">
+      <div class="panel-head">
+        <span>Controls</span>
+        <span class="panel-sub">Drag to orbit</span>
+      </div>
+
+      <div class="field">
+        <label for="seed-input">Seed</label>
+        <div class="seed-row">
+          <input id="seed-input" type="text" spellcheck="false" autocomplete="off" placeholder="type a seed…" />
+          <button class="primary" id="grow-btn">Grow</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>View</label>
+        <div class="seg" id="view-seg" role="group" aria-label="Camera view">
+          <button data-view="exterior" class="active">Exterior</button>
+          <button data-view="interior">Interior</button>
+          <button data-view="cutaway">Cutaway</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="time-input">Light <span class="value" id="time-label">Daylight</span></label>
+        <input id="time-input" type="range" min="0" max="100" value="0" step="1" aria-label="Time of day" />
+      </div>
+
+      <div class="field row">
+        <button class="ghost" id="rotate-btn">Auto-rotate</button>
+        <button class="ghost" id="random-btn">New seed</button>
+      </div>
+    </section>
+
+    <div class="hint">
+      <span><kbd>E</kbd> exterior</span>
+      <span><kbd>I</kbd> interior</span>
+      <span><kbd>C</kbd> cutaway</span>
+      <span><kbd>R</kbd> reseed</span>
+      <span class="hint-3d">Hover a spine to read it</span>
+    </div>
+
+    <div class="tooltip" id="tooltip" aria-hidden="true">
+      <p class="tt-title" id="tt-title"></p>
+      <p class="tt-meta" id="tt-meta"></p>
+    </div>
+
+    <div class="loader" id="loader" aria-hidden="true">
+      <div class="loader-inner">
+        <span class="loader-mark"><i></i><i></i><i></i></span>
+        <p id="loader-text">Growing library</p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

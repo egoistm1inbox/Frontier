@@ -1,0 +1,29 @@
+{
+  "name": "frontier-library-atlas",
+  "version": "1.0.0",
+  "description": "Procedural, seed-driven 3D libraries — exterior, interior and cutaway.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "test": "node test/build.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/egoistm1inbox/Frontier.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/egoistm1inbox/Frontier/issues"
+  },
+  "homepage": "https://github.com/egoistm1inbox/Frontier#readme",
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.8"
+  },
+  "type": "module"
+}
