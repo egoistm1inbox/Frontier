@@ -81,6 +81,7 @@ export class Viewer {
     this.resize();
 
     this.clock = new THREE.Clock();
+    this.perf = { acc: 0, frames: 0, settled: false };
     this.fps = 0;
     this.frames = 0;
     this.fpsClock = 0;
@@ -368,6 +369,20 @@ export class Viewer {
 
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
+
+    // one-shot load check: drop to 1x pixel ratio on slower machines
+    if (!this.perf.settled) {
+      this.perf.acc += dt;
+      this.perf.frames++;
+      if (this.perf.acc > 3) {
+        const fps = this.perf.frames / this.perf.acc;
+        if (fps < 34 && this.renderer.getPixelRatio() > 1.01) {
+          this.renderer.setPixelRatio(1);
+          this.resize();
+        }
+        this.perf.settled = true;
+      }
+    }
 
     this.frames++;
     this.fpsClock += dt;
