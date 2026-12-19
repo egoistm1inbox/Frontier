@@ -28,48 +28,536 @@ function footprintOffset(x: number, z: number, fp: HullFootprint): number {
 }
 
 /**
- * Sweeping Namib / Skeleton Coast barchan dune field with crisp curved ridge crests,
- * broad windward troughs, and hull-hugging sand drifts & scour pockets.
+ * Prevailing desert wind (unit vector in XZ). All dune orientation, the baked aeolian
+ * erosion below, sand vertex tinting and the sand micro-detail shader share this regime.
  */
-export function createDesertHeightFn(footprints: HullFootprint[]): HeightFn {
-  return (x: number, z: number): number => {
-    // Broad sweeping barchan ridges oriented diagonally
-    const wx = x + fbm2D(x * 0.0085, z * 0.0085, 3, 411) * 28;
-    const wz = z + fbm2D(x * 0.0085 + 17, z * 0.0085 - 11, 3, 523) * 28;
-    const phase = wx * 0.026 + wz * 0.017;
-    const wave = 1 - Math.abs(Math.sin(phase));
-    const primaryDune = Math.pow(wave, 1.45) * 9.5;
+const DESERT_WIND_LEN = Math.hypot(0.84, 0.54);
+export const DESERT_WIND = { x: 0.84 / DESERT_WIND_LEN, z: 0.54 / DESERT_WIND_LEN };
+const WX = DESERT_WIND.x;
+const WZ = DESERT_WIND.z;
+// Secondary dune set, rotated ~24° off the primary wind.
+const WX2 = WX * Math.cos(0.42) - WZ * Math.sin(0.42);
+const WZ2 = WX * Math.sin(0.42) + WZ * Math.cos(0.42);
 
-    // Secondary crossing ridge for natural desert depth
-    const ridge2 = ridged2D(x * 0.011 + 4.2, z * 0.011 - 2.1, 3, 733, 1.55) * 6.2;
+const fract01 = (v: number): number => v - Math.floor(v);
 
-    // Gentle flattening in the immediate central hero arena so all 13 wrecks compose cleanly
-    const rCenter = Math.hypot(x - 2, z - 2);
-    const bowl = smoothstep(22, 82, rCenter);
-    const midRoll = fbm2D(x * 0.024, z * 0.024, 3, 911) * 2.1;
+/**
+ * Asymmetric barchan profile over one normalized wavelength s ∈ [0,1):
+ * a long gentle windward rise that steepens to a sharp brink, then a steep
+ * slipface (near angle of repose) flattening into a concave toe apron.
+ */
+function duneProfile(s: number, slipStart: number, slipExp: number): number {
+  if (s < slipStart) {
+    const w = s / slipStart;
+    return 0.22 * w + 0.78 * Math.pow(w, 1.65);
+  }
+  const d = clamp((s - slipStart) / (1 - slipStart), 0, 1);
+  return Math.pow(1 - d, slipExp);
+}
 
-    // Subtle sculpted wind-ripple corrugations (visible in low golden-hour sun!)
-    const ripple = Math.sin((wx * 0.72 + wz * 0.48)) * 0.075 * (1 - smoothstep(52, 110, rCenter));
+/**
+ * Analytic (pre-erosion) Namib-style erg: fractal-wandered, crescent-bent primary
+ * barchan/transverse dunes with patch-varying wavelength/amplitude/slipface, a secondary
+ * angled set in the interdune flats, seif + star arms in patchy zones, grain-flow tongues
+ * scalloping slipfaces, deflation corridors where dunes die into flats, and a mega-erg rim.
+ * Footprint pads/offsets are applied by the caller, not here.
+ */
+function desertRawBaseHeight(x: number, z: number): number {
+  const u = x * WX + z * WZ;
+  const v = -x * WZ + z * WX;
+  const rC = Math.hypot(x - 2, z - 2);
 
-    // Distant framing dune rise for majestic horizon silhouette
-    const rimRise = smoothstep(74, 154, rCenter) * (10 + ridged2D(x * 0.012, z * 0.012, 2, 1201, 1.5) * 14);
+  // Large-scale erg patchiness decides which dune species dominates locally.
+  const patch = fbm2D(x * 0.0055 + 3.7, z * 0.0055 - 1.3, 3, 417);
+  const patch2 = fbm2D(x * 0.011 - 6.1, z * 0.011 + 4.4, 3, 523);
+  const bowl = smoothstep(20, 84, rC);
+  const centerScale = lerp(0.45, 1, bowl);
+  const rimScale = lerp(1, 1.35, smoothstep(55, 150, rC));
 
-    let h = lerp(midRoll * 0.65 + (primaryDune + ridge2) * 0.28, primaryDune + ridge2 + midRoll, bowl);
-    h += ripple + rimRise;
+  // Interdune floor undulates broadly so troughs never share one elevation.
+  let h = fbm2D(x * 0.0042 + 9.2, z * 0.0042 - 4.1, 3, 2269) * 2.6
+        + fbm2D(x * 0.016, z * 0.016, 2, 2371) * 0.4;
 
-    // Slightly elevate modern freighter's grounding ridge on the back-left (-X, -Z)
-    const ridgeBump = Math.exp(-Math.pow((x + 12) / 34, 2) - Math.pow((z + 10) / 28, 2)) * 3.4;
-    h += ridgeBump;
+  // --- Primary barchan / transverse set -------------------------------------
+  // Fractal crest wander: mostly a function of position ALONG the crest (v),
+  // slowly varying downwind (u) so neighbouring crests stay coherent.
+  const wander = fbm2D(v * 0.0075, u * 0.0021, 3, 641) * 13
+               + fbm2D(v * 0.035 + 13.7, u * 0.0075, 2, 751) * 2.2
+               + fbm2D(v * 0.11 - 4.2, u * 0.028, 2, 853) * 0.45;
+  const lamBase = clamp(52 * (1 + 0.38 * fbm2D(v * 0.009, u * 0.006, 2, 947)), 32, 88);
+  // Barchan crescents: crest pushed downwind at the horns (periodic in v).
+  const barchanMask = smoothstep(-0.08, 0.45, patch);
+  const bendPhase = (v / (lamBase * 1.45) + 0.4 * fbm2D(v * 0.011, u * 0.005, 2, 3501)) * Math.PI * 2 + fbm2D(v * 0.009, u * 0.01, 2, 1049) * 2.6;
+  const uu = u + wander + fbm2D(u * 0.011 + 5.5, v * 0.011 - 2.2, 2, 3041) * 13 + barchanMask * lamBase * 0.10 * (0.5 - 0.5 * Math.cos(bendPhase));
+  const lam = clamp(lamBase * (1 + 0.14 * patch + 0.20 * barchanMask), 32, 92);
 
-    // Gently lower foreground galleon dune trough (+X, +Z) for dramatic framing
-    const trough = Math.exp(-Math.pow((x - 16) / 24, 2) - Math.pow((z - 14) / 22, 2)) * -1.8;
-    h += trough;
+  // Deflation corridors: in patch lows the erg dies out into open flats.
+  const corridor = smoothstep(-0.5, -0.02, fbm2D(x * 0.0062 - 2.4, z * 0.0062 + 6.8, 3, 1463) * 0.75 + fbm2D(x * 0.016 + 7.7, z * 0.016 - 3.9, 2, 3141) * 0.45);
+  let amp = 6.6 * (0.38 + 0.85 * (0.5 + 0.5 * fbm2D(v * 0.016, u * 0.0035 + 3.1, 3, 1361)));
+  amp *= centerScale * rimScale * lerp(0.22, 1, corridor);
+  const crestSeg = fbm2D(v * 0.011, u * 0.0016, 2, 3300) * 0.7 + fbm2D(v * 0.005, u * 0.001, 2, 3400) * 0.5;
+  amp *= lerp(0.15, 1, smoothstep(-0.7, 0.0, crestSeg));
+  // Real barchans keep height/width ≲ 0.16 — cap amplitude by wavelength so a short
+  // dune can never combine with a tall amplitude into a cliff.
+  amp = Math.min(amp, lam * 0.16);
 
-    for (const fp of footprints) {
-      h += footprintOffset(x, z, fp);
+  const s = fract01(uu / lam);
+  // Slipface run must satisfy angle of repose for this amplitude: run ≳ 1.55·amp
+  // keeps crest slope ≈ amp·slipExp/run ≲ 0.85. Shorter run = steeper slip-start.
+  const minRunFrac = clamp((amp * 1.55) / lam, 0.16, 0.34);
+  const runFrac = clamp(0.22 - 0.07 * fbm2D(v * 0.016, u * 0.0028, 2, 1151) + 0.05 * smoothstep(0.25, 0.8, patch), minRunFrac, 0.36);
+  const slipStart = 1 - runFrac;
+  const slipExp = clamp(1.28 + 0.3 * fbm2D(v * 0.02 + 7.3, u * 0.004, 2, 1259), 1.0, 1.65);
+  const prof = duneProfile(s, slipStart, slipExp);
+  h += prof * amp;
+
+  // Grain-flow tongues scalloping the slipface (avalanche lobes running downslope).
+  let slipMask = 0;
+  if (s >= slipStart) slipMask = clamp((s - slipStart) / 0.05, 0, 1) * clamp((1 - s) / 0.07, 0, 1);
+  h += slipMask * amp * 0.022 * fbm2D(u * 0.02, v * 0.19, 2, 1957);
+
+  // --- Secondary transverse set in interdune flats, angled ~24° -------------
+  const u2 = x * WX2 + z * WZ2;
+  const v2 = -x * WX2 + z * WX2;
+  const lam2 = clamp(34 * (1 + 0.25 * patch2), 24, 48);
+  const s2 = fract01((u2 + fbm2D(v2 * 0.03, u2 * 0.006, 2, 1553) * 6) / lam2);
+  const prof2 = duneProfile(s2, 0.74, 1.2);
+  const amp2 = 0.38 * (0.45 + 0.55 * (0.5 + 0.5 * fbm2D(x * 0.01 + 2.2, z * 0.01 - 5.5, 2, 1657))) * (0.2 + 0.8 * smoothstep(-0.1, 0.5, patch2));
+  h += prof2 * amp2 * (1 - prof * 0.85) * (0.4 + 0.6 * centerScale) * (0.8 + 0.4 * smoothstep(55, 150, rC));
+
+  // --- Seif ridges + star arms in patchy zones ------------------------------
+  const seifMask = smoothstep(0.28, 0.72, patch) * (1 - bowl * 0.3);
+  const seif = Math.max(0, ridged2D(v * 0.03, u * 0.0032, 3, 1751, 1.35) - 0.42);
+  h += seif * 4.6 * seifMask * centerScale * rimScale;
+  const starMask = smoothstep(0.45, 0.85, patch2);
+  const star = Math.max(0, ridged2D((u * 0.8 + v * 0.6) * 0.02, (-u * 0.6 + v * 0.8) * 0.004, 2, 1853, 1.4) - 0.5);
+  h += star * 3.4 * starMask * centerScale;
+
+  // --- Sheet undulation, damped on slipfaces (no corduroy striping) ---------
+  const sheet = fbm2D(x * 0.045, z * 0.045, 2, 2063) * 0.10 + fbm2D(x * 0.11, z * 0.11, 2, 2167) * 0.03;
+  h += sheet * (1 - slipMask * 0.85) * (1 - prof * 0.3) * (0.45 + 0.55 * centerScale);
+
+  // --- Distant mega-erg rim ---------------------------------------------------
+  h += smoothstep(70, 156, rC) * (6.5 + ridged2D(x * 0.0062 + 7.1, z * 0.0062 - 3.3, 3, 2473, 1.55) * 13.5);
+
+  // Landmark siting kept from the original composition (softened).
+  h += Math.exp(-Math.pow((x + 12) / 34, 2) - Math.pow((z + 10) / 28, 2)) * 2.6;
+  h -= Math.exp(-Math.pow((x - 16) / 24, 2) - Math.pow((z - 14) / 22, 2)) * 1.5;
+  return h;
+}
+
+export interface DesertTerrainStats {
+  gridN: number;
+  cellSize: number;
+  iterations: number;
+  meanAbsDelta: number;
+  p95AbsDelta: number;
+  maxAbsDelta: number;
+  erodedCells: number;
+  depositedCells: number;
+  volumeMovedM3: number;
+  netVolumeM3: number;
+  maxSlopeTan: number;
+  bakeMs: number;
+}
+
+export interface DesertTerrainField {
+  /** Final eroded height incl. geometry ripples + hull footprint drifts/scour. */
+  heightFn: HeightFn;
+  /** Analytic pre-erosion height incl. footprint pads (excl. ripples & footprint offsets). */
+  baseHeightFn: HeightFn;
+  /** Eroded minus analytic height (metres): >0 deposition, <0 erosion. */
+  erosionDeltaFn: (x: number, z: number) => number;
+  sampleMeta: (x: number, z: number) => { height: number; baseHeight: number; delta: number; footprint: number };
+  stats: DesertTerrainStats;
+}
+
+export interface DesertTerrainFieldOptions {
+  gridN?: number;
+  iterations?: number;
+  extentHalf?: number;
+  useCache?: boolean;
+}
+
+const desertFieldCache = new Map<string, DesertTerrainField>();
+
+/**
+ * Builds the desert terrain as a baked aeolian erosion simulation on a wind-aligned
+ * grid: the analytic erg is sampled onto (u,v) cells, then swept repeatedly with a
+ * Werner-style saltation-load model — each across-wind row streams downwind carrying
+ * a sediment load that picks up sand on exposed windward faces/crests and drops it in
+ * lee shadow (building slipface aprons), plus gentle row-coherence diffusion and
+ * angle-of-repose (34°) talus relaxation. Some load exits the downwind edge, as real
+ * saltation does. The result is what ships and props sit on, so sand visibly migrated
+ * downwind instead of being a static sine pattern.
+ */
+export function createDesertTerrainField(
+  footprints: HullFootprint[],
+  options: DesertTerrainFieldOptions = {},
+): DesertTerrainField {
+  const gridN = options.gridN ?? 297;
+  const iterations = options.iterations ?? 22;
+  const extentHalf = options.extentHalf ?? 204;
+  const cacheKey = `${gridN}|${iterations}|${extentHalf}|` + footprints
+    .map((fp) => [fp.cx, fp.cz, fp.yaw, fp.halfLen, fp.halfBeam, fp.scourDepth, fp.driftHeight, fp.driftSide].join(','))
+    .join(';');
+  if (options.useCache !== false) {
+    const hit = desertFieldCache.get(cacheKey);
+    if (hit) return hit;
+  }
+
+  const bakeStart = performance.now();
+
+  // Footprint pads: blend the analytic erg toward each hull's centre elevation so no
+  // sharp crest spears a hull; footprintOffset (drifts/scour) is added later, post-erosion.
+  const padCenters = footprints.map((fp) => ({ fp, h: desertRawBaseHeight(fp.cx, fp.cz) }));
+  const baseHeightFn: HeightFn = (x, z) => {
+    let h = desertRawBaseHeight(x, z);
+    for (const { fp, h: hc } of padCenters) {
+      const dx = x - fp.cx;
+      const dz = z - fp.cz;
+      const c = Math.cos(-fp.yaw);
+      const sn = Math.sin(-fp.yaw);
+      const lx = dx * c - dz * sn;
+      const lz = dx * sn + dz * c;
+      const dist = Math.hypot((lx / fp.halfBeam) * 0.88, (lz / fp.halfLen) * 0.92);
+      if (dist >= 2.1) continue;
+      const pad = 0.5 * Math.exp(-(dist * dist) / 1.3225) * (1 - smoothstep(1.3, 2.1, dist));
+      h = lerp(h, hc, pad);
     }
     return h;
   };
+
+  // --- Bake the analytic erg onto a WIND-ALIGNED grid -------------------------
+  // Axes: iu along wind (u, downwind +), iv across wind (v). Erosion streams downwind
+  // in this frame, so reshaping stays coherent along saltation paths instead of
+  // churning cell-to-cell in world axes.
+  const N = gridN;
+  const HALFUV = extentHalf;
+  const CELL = (2 * HALFUV) / (N - 1);
+  const count = N * N;
+  const baseGrid = new Float32Array(count);
+  const hGrid = new Float32Array(count);
+  const erodibility = new Float32Array(count);
+  const edgeFade = new Float32Array(count);
+  for (let iv = 0; iv < N; iv++) {
+    for (let iu = 0; iu < N; iu++) {
+      const idx = iv * N + iu;
+      const u = -HALFUV + iu * CELL;
+      const v = -HALFUV + iv * CELL;
+      const x = WX * u - WZ * v;
+      const z = WZ * u + WX * v;
+      const b = baseHeightFn(x, z);
+      baseGrid[idx] = b;
+      hGrid[idx] = b;
+      erodibility[idx] = 0.82 + 0.36 * (0.5 + 0.5 * fbm2D(x * 0.018 + 11, z * 0.018 - 7, 2, 2681));
+      const bd = Math.min(iu, iv, N - 1 - iu, N - 1 - iv);
+      edgeFade[idx] = smoothstep(0, 14, bd);
+    }
+  }
+
+  const sampleCell = (arr: Float32Array, fu: number, fv: number): number => {
+    const ci = clamp(fu, 0, N - 1);
+    const cj = clamp(fv, 0, N - 1);
+    const i0 = Math.floor(ci);
+    const j0 = Math.floor(cj);
+    const i1 = Math.min(i0 + 1, N - 1);
+    const j1 = Math.min(j0 + 1, N - 1);
+    const tx = ci - i0;
+    const tz = cj - j0;
+    const a = arr[j0 * N + i0];
+    const b = arr[j0 * N + i1];
+    const c = arr[j1 * N + i0];
+    const d = arr[j1 * N + i1];
+    return lerp(lerp(a, b, tx), lerp(c, d, tx), tz);
+  };
+
+  // --- Aeolian saltation sweeps (Werner-style shadow + load transport) --------
+  const TAN_SHADOW = Math.tan((32 * Math.PI) / 180);
+  const QMAX = 1.0;
+  const QSUPPLY = 0.35;
+  const PICKUP = 0.07;
+  const DEPOSIT = 0.18;
+  const maxReposeDrop = Math.tan((34 * Math.PI) / 180) * CELL;
+  const dh = new Float32Array(count);
+
+  for (let iter = 0; iter < iterations; iter++) {
+    // Stream each across-wind row downwind carrying a saltation load q.
+    for (let iv = 1; iv < N - 1; iv++) {
+      let q = QSUPPLY;
+      let surf = -Infinity; // upwind shadow surface height at current u
+      for (let iu = 1; iu < N - 1; iu++) {
+        const idx = iv * N + iu;
+        const fade = edgeFade[idx];
+        if (fade <= 0) { q = QSUPPLY; surf = -Infinity; continue; }
+        surf -= TAN_SHADOW * CELL;
+        const hc = hGrid[idx];
+        if (surf > hc + 0.02) {
+          // Lee shadow: load drops out, building slipface aprons / filling troughs.
+          const depth = clamp((surf - hc) / (2.2 * CELL), 0, 1);
+          const dep = DEPOSIT * q * (0.25 + 0.75 * depth) * fade;
+          hGrid[idx] = hc + dep;
+          q = Math.max(0, q - dep);
+        } else {
+          // Exposed sand: pickup, strongest on windward faces and at crests.
+          const hPrev = hGrid[idx - 1];
+          const hNext = hGrid[idx + 1];
+          const rising = clamp((hc - hPrev) / CELL, 0, 0.8);
+          const crestBonus = hc >= hPrev && hc >= hNext ? 0.7 : 0;
+          let pick = PICKUP * erodibility[idx] * (1 - q / QMAX) * (0.05 + 2.0 * rising + crestBonus) * fade;
+          pick = Math.min(pick, QMAX - q);
+          if (pick > 0) {
+            hGrid[idx] = hc - pick;
+            q += pick;
+          }
+        }
+        const hNow = hGrid[idx];
+        if (hNow > surf) surf = hNow;
+      }
+    }
+    // Gentle cross-wind (rows) + along-wind Jacobi diffusion keeps rows coherent.
+    dh.fill(0);
+    for (let iv = 1; iv < N - 1; iv++) {
+      for (let iu = 1; iu < N - 1; iu++) {
+        const idx = iv * N + iu;
+        const hc = hGrid[idx];
+        dh[idx] = (0.06 * (hGrid[idx - N] + hGrid[idx + N] - 2 * hc)
+                 + 0.02 * (hGrid[idx - 1] + hGrid[idx + 1] - 2 * hc)) * edgeFade[idx];
+      }
+    }
+    for (let iv = 1; iv < N - 1; iv++) {
+      for (let iu = 1; iu < N - 1; iu++) {
+        const idx = iv * N + iu;
+        hGrid[idx] += dh[idx];
+      }
+    }
+    // Angle-of-repose talus relaxation (sand avalanches above ~34°): one pass per
+    // sweep, plus extra passes after the final sweep below.
+    {
+      for (let pass = 0; pass < 1; pass++) {
+        for (let iv = 1; iv < N - 1; iv++) {
+          for (let iu = 1; iu < N - 1; iu++) {
+            const idx = iv * N + iu;
+            let worst = -1;
+            let worstDrop = maxReposeDrop;
+            const n1 = idx - 1, n2 = idx + 1, n3 = idx - N, n4 = idx + N;
+            const d1 = hGrid[idx] - hGrid[n1]; if (d1 > worstDrop) { worstDrop = d1; worst = n1; }
+            const d2 = hGrid[idx] - hGrid[n2]; if (d2 > worstDrop) { worstDrop = d2; worst = n2; }
+            const d3 = hGrid[idx] - hGrid[n3]; if (d3 > worstDrop) { worstDrop = d3; worst = n3; }
+            const d4 = hGrid[idx] - hGrid[n4]; if (d4 > worstDrop) { worstDrop = d4; worst = n4; }
+            if (worst >= 0) {
+              const move = (worstDrop - maxReposeDrop) * 0.22 * edgeFade[idx];
+              hGrid[idx] -= move;
+              hGrid[worst] += move;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Final repose settling so no analytic slipface survives steeper than ~34°.
+  for (let pass = 0; pass < 6; pass++) {
+    for (let iv = 1; iv < N - 1; iv++) {
+      for (let iu = 1; iu < N - 1; iu++) {
+        const idx = iv * N + iu;
+        let worst = -1;
+        let worstDrop = maxReposeDrop;
+        const n1 = idx - 1, n2 = idx + 1, n3 = idx - N, n4 = idx + N;
+        const d1 = hGrid[idx] - hGrid[n1]; if (d1 > worstDrop) { worstDrop = d1; worst = n1; }
+        const d2 = hGrid[idx] - hGrid[n2]; if (d2 > worstDrop) { worstDrop = d2; worst = n2; }
+        const d3 = hGrid[idx] - hGrid[n3]; if (d3 > worstDrop) { worstDrop = d3; worst = n3; }
+        const d4 = hGrid[idx] - hGrid[n4]; if (d4 > worstDrop) { worstDrop = d4; worst = n4; }
+        if (worst >= 0) {
+          const move = (worstDrop - maxReposeDrop) * 0.3 * edgeFade[idx];
+          hGrid[idx] -= move;
+          hGrid[worst] += move;
+        }
+      }
+    }
+  }
+
+  // --- Delta grid + stats (restricted to the world square the mesh covers) -----
+  const deltaGrid = new Float32Array(count);
+  const absDeltas: number[] = [];
+  let sumAbs = 0;
+  let sumDelta = 0;
+  let statCells = 0;
+  let maxAbs = 0;
+  let erodedCells = 0;
+  let depositedCells = 0;
+  let maxSlopeTan = 0;
+  for (let iv = 0; iv < N; iv++) {
+    for (let iu = 0; iu < N; iu++) {
+      const idx = iv * N + iu;
+      const d = hGrid[idx] - baseGrid[idx];
+      deltaGrid[idx] = d;
+      const u = -HALFUV + iu * CELL;
+      const v = -HALFUV + iv * CELL;
+      const x = WX * u - WZ * v;
+      const z = WZ * u + WX * v;
+      if (Math.abs(x) > 176 || Math.abs(z) > 176) continue;
+      statCells++;
+      const ad = Math.abs(d);
+      absDeltas.push(ad);
+      sumAbs += ad;
+      sumDelta += d;
+      if (ad > maxAbs) maxAbs = ad;
+      if (d < -0.02) erodedCells++;
+      else if (d > 0.02) depositedCells++;
+      if (iu > 0 && iu < N - 1 && iv > 0 && iv < N - 1) {
+        const gu = (hGrid[idx + 1] - hGrid[idx - 1]) / (2 * CELL);
+        const gv = (hGrid[idx + N] - hGrid[idx - N]) / (2 * CELL);
+        const sl = Math.hypot(gu, gv);
+        if (sl > maxSlopeTan) maxSlopeTan = sl;
+      }
+    }
+  }
+  absDeltas.sort((a, b) => a - b);
+  const cellArea = CELL * CELL;
+  const stats: DesertTerrainStats = {
+    gridN: N,
+    cellSize: CELL,
+    iterations,
+    meanAbsDelta: sumAbs / Math.max(1, statCells),
+    p95AbsDelta: absDeltas[Math.floor(0.95 * (absDeltas.length - 1))] ?? 0,
+    maxAbsDelta: maxAbs,
+    erodedCells,
+    depositedCells,
+    volumeMovedM3: sumAbs * cellArea,
+    netVolumeM3: sumDelta * cellArea,
+    maxSlopeTan,
+    bakeMs: performance.now() - bakeStart,
+  };
+
+  const footprintSum = (x: number, z: number): number => {
+    let s2 = 0;
+    for (const fp of footprints) s2 += footprintOffset(x, z, fp);
+    return s2;
+  };
+
+  // Eroded core height with a smooth blend back to the analytic erg outside the
+  // baked wind-aligned domain (mesh corners sit in fog there).
+  const coreHeight = (x: number, z: number): number => {
+    const u = x * WX + z * WZ;
+    const v = -x * WZ + z * WX;
+    const w = smoothstep(HALFUV - 26, HALFUV - 2, Math.max(Math.abs(u), Math.abs(v)));
+    if (w <= 0) return sampleCell(hGrid, (u + HALFUV) / CELL, (v + HALFUV) / CELL);
+    const eroded = sampleCell(hGrid, (u + HALFUV) / CELL, (v + HALFUV) / CELL);
+    if (w >= 1) return baseHeightFn(x, z);
+    return lerp(eroded, baseHeightFn(x, z), w);
+  };
+
+  const heightFn: HeightFn = (x, z) => {
+    const hCore = coreHeight(x, z);
+    let rip = 0;
+    const rC = Math.hypot(x - 2, z - 2);
+    const ripFade = 1 - smoothstep(48, 115, rC);
+    if (ripFade > 0) {
+      // Damp ripples on steep lee slopes — slipfaces carry grain-flow stripes, not ripples.
+      const sAhead = coreHeight(x + WX * 1.4, z + WZ * 1.4);
+      const sBehind = coreHeight(x - WX * 1.4, z - WZ * 1.4);
+      const slopeU = (sAhead - sBehind) / 2.8;
+      const leeDamp = 1 - 0.75 * smoothstep(-0.28, -0.50, slopeU);
+      const u = x * WX + z * WZ;
+      const v = -x * WZ + z * WX;
+      const warpR = fbm2D(v * 0.018, u * 0.008, 2, 2561) * 2.4;
+      rip = Math.sin(u * (2 * Math.PI / 3.1) + warpR) * 0.055 * ripFade * leeDamp;
+    }
+    return hCore + rip + footprintSum(x, z);
+  };
+
+  const erosionDeltaFn = (x: number, z: number): number => {
+    const u = x * WX + z * WZ;
+    const v = -x * WZ + z * WX;
+    const w = smoothstep(HALFUV - 26, HALFUV - 2, Math.max(Math.abs(u), Math.abs(v)));
+    if (w >= 1) return 0;
+    const d = sampleCell(deltaGrid, (u + HALFUV) / CELL, (v + HALFUV) / CELL);
+    return w > 0 ? d * (1 - w) : d;
+  };
+
+  const field: DesertTerrainField = {
+    heightFn,
+    baseHeightFn,
+    erosionDeltaFn,
+    sampleMeta: (x, z) => ({
+      height: heightFn(x, z),
+      baseHeight: baseHeightFn(x, z),
+      delta: erosionDeltaFn(x, z),
+      footprint: footprintSum(x, z),
+    }),
+    stats,
+  };
+  desertFieldCache.set(cacheKey, field);
+  console.info(
+    `[desert terrain] aeolian bake ${stats.bakeMs.toFixed(0)} ms · moved ${Math.round(stats.volumeMovedM3)} m³ · ` +
+    `mean|Δ| ${stats.meanAbsDelta.toFixed(3)} m · max|Δ| ${stats.maxAbsDelta.toFixed(2)} m · net ${stats.netVolumeM3.toFixed(1)} m³`,
+  );
+  return field;
+}
+
+/**
+ * Eroded desert height function (compat wrapper). Ships/props sample it for seating,
+ * so everything sits on the post-erosion sand surface.
+ */
+export function createDesertHeightFn(footprints: HullFootprint[]): HeightFn {
+  return createDesertTerrainField(footprints).heightFn;
+}
+
+const SAND_BASE = new THREE.Color('#c8a374');
+const SAND_LIGHT = new THREE.Color('#e3c795');
+const SAND_RED = new THREE.Color('#b0825a');
+const SAND_LAG = new THREE.Color('#8f7358');
+const SAND_FRESH = new THREE.Color('#ecd3a4');
+const sandTmpColor = new THREE.Color();
+
+/**
+ * Per-vertex sand tint (returned as multipliers on the base sand colour so the material
+ * colour stays meaningful for export): broad mineral patchiness, fresh pale deposition
+ * and darker coarse lag in eroded zones (straight from the erosion delta), bright windward
+ * crests, grain-flow tongue striping on slipfaces, and fresh hull-drift sand.
+ */
+export function desertSandVertexColor(
+  field: DesertTerrainField,
+  x: number,
+  z: number,
+  nx: number,
+  ny: number,
+  nz: number,
+): [number, number, number] {
+  sandTmpColor.copy(SAND_BASE);
+  const patch = fbm2D(x * 0.0085 + 31.7, z * 0.0085 - 17.9, 3, 2609);
+  sandTmpColor.lerp(SAND_RED, smoothstep(0.05, 0.85, patch) * 0.38);
+
+  const meta = field.sampleMeta(x, z);
+  if (meta.delta > 0.02) sandTmpColor.lerp(SAND_FRESH, clamp(meta.delta / 0.55, 0, 1) * 0.55);
+  else if (meta.delta < -0.02) sandTmpColor.lerp(SAND_LAG, clamp(-meta.delta / 0.55, 0, 1) * 0.5);
+  if (meta.footprint > 0.25) sandTmpColor.lerp(SAND_FRESH, clamp(meta.footprint / 2.2, 0, 1) * 0.45);
+  else if (meta.footprint < -0.2) sandTmpColor.lerp(SAND_LAG, clamp(-meta.footprint / 1.2, 0, 1) * 0.4);
+
+  const u = x * WX + z * WZ;
+  const v = -x * WZ + z * WX;
+  const steep = clamp(1 - ny, 0, 1);
+  const windFacing = -(nx * WX + nz * WZ);
+  sandTmpColor.lerp(SAND_LIGHT, clamp(windFacing * 1.6, 0, 1) * steep * 0.45);
+
+  // Grain-flow tongues: alternating light/dark streaks elongated along the wind.
+  const leeMask = clamp((nx * WX + nz * WZ - 0.12) / 0.3, 0, 1) * clamp((steep - 0.10) / 0.18, 0, 1);
+  if (leeMask > 0) {
+    const streak = 0.5 + 0.5 * fbm2D(u * 0.016, v * 0.24, 2, 2813);
+    sandTmpColor.lerp(streak > 0.5 ? SAND_LAG : SAND_LIGHT, leeMask * 0.4 * Math.abs(streak - 0.5) * 2);
+  }
+
+  // Fine patchiness (fades with radius as mesh cells grow) + broad tonal drift.
+  const rC = Math.hypot(x - 2, z - 2);
+  const microFade = 1 - smoothstep(55, 125, rC);
+  const micro = 0.5 + 0.5 * fbm2D(x * 0.13 + 3.3, z * 0.13 - 8.8, 2, 2713);
+  const k = (1 + (micro - 0.5) * 0.14 * microFade) * (1 + patch * 0.04);
+  return [
+    clamp((sandTmpColor.r / SAND_BASE.r) * k, 0.45, 1.45),
+    clamp((sandTmpColor.g / SAND_BASE.g) * k, 0.45, 1.45),
+    clamp((sandTmpColor.b / SAND_BASE.b) * k, 0.45, 1.45),
+  ];
 }
 
 /**
@@ -137,7 +625,8 @@ export function buildTerrainMesh(
   mat: THREE.MeshStandardMaterial,
   size = 320,
   segs = 176,
-  materialKey: MaterialKey = 'sand_dune'
+  materialKey: MaterialKey = 'sand_dune',
+  colorFn?: (x: number, z: number, y: number, nx: number, ny: number, nz: number) => readonly [number, number, number]
 ): THREE.Mesh {
   const half = size * 0.5;
   const count = (segs + 1) * (segs + 1);
@@ -181,6 +670,19 @@ export function buildTerrainMesh(
   geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geo.setIndex(indices);
   geo.computeVertexNormals();
+  if (colorFn) {
+    const colors = new Float32Array(count * 3);
+    for (let vi = 0; vi < count; vi++) {
+      const c = colorFn(
+        positions[vi * 3], positions[vi * 3 + 2], positions[vi * 3 + 1],
+        normals[vi * 3], normals[vi * 3 + 1], normals[vi * 3 + 2],
+      );
+      colors[vi * 3] = c[0];
+      colors[vi * 3 + 1] = c[1];
+      colors[vi * 3 + 2] = c[2];
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  }
   geo.computeBoundingSphere();
   geo.computeBoundingBox();
 

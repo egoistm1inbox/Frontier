@@ -29,8 +29,25 @@ import {
   getPropPalette,
 } from './props';
 import { createRng } from './rng';
-import { addSedimentDrift, buildDesertRocks, buildTerrainMesh, createDesertHeightFn } from './terrain';
+import { addSedimentDrift, buildDesertRocks, buildTerrainMesh, createDesertTerrainField, desertSandVertexColor } from './terrain';
 import { DEFAULT_DAMAGE, type AnimatedRig, type BuiltScene, type CameraPreset, type DamageConfig, type HullFootprint, type RacePortal } from './types';
+
+/** Hull footprints for the 13-ship desert graveyard (shared by scene build + verification scripts). */
+export const DESERT_FOOTPRINTS: HullFootprint[] = [
+  { cx: -22, cz: -14, yaw: 0.78, halfLen: 30, halfBeam: 6.4, scourDepth: 1.2, driftHeight: 2.6, driftSide: 1 },
+  { cx: 21.5, cz: 18, yaw: -1.98, halfLen: 19, halfBeam: 5.2, scourDepth: 1.1, driftHeight: 2.2, driftSide: -1 },
+  { cx: -52, cz: 32, yaw: 1.40, halfLen: 8.5, halfBeam: 2.8, scourDepth: 0.7, driftHeight: 1.4, driftSide: 1 },
+  { cx: 28, cz: -28, yaw: -0.68, halfLen: 25, halfBeam: 6.0, scourDepth: 1.1, driftHeight: 2.3, driftSide: -1 },
+  { cx: -54, cz: 6, yaw: 0.85, halfLen: 24, halfBeam: 4.8, scourDepth: 1.0, driftHeight: 2.0, driftSide: 1 },
+  { cx: -8, cz: -42, yaw: -1.40, halfLen: 20, halfBeam: 3.6, scourDepth: 0.9, driftHeight: 1.8, driftSide: 1 },
+  { cx: 52, cz: -2, yaw: -2.45, halfLen: 16, halfBeam: 4.4, scourDepth: 0.9, driftHeight: 1.8, driftSide: -1 },
+  { cx: -22, cz: 34, yaw: 0.55, halfLen: 13.5, halfBeam: 4.2, scourDepth: 0.8, driftHeight: 1.7, driftSide: 1 },
+  { cx: 2, cz: 40, yaw: -1.28, halfLen: 12.5, halfBeam: 3.2, scourDepth: 0.6, driftHeight: 1.3, driftSide: -1 },
+  { cx: -58, cz: -42, yaw: 0.48, halfLen: 25, halfBeam: 6.0, scourDepth: 1.1, driftHeight: 2.3, driftSide: 1 },
+  { cx: 68, cz: 36, yaw: -1.78, halfLen: 28, halfBeam: 6.2, scourDepth: 1.2, driftHeight: 2.4, driftSide: -1 },
+  { cx: 68, cz: -34, yaw: -1.10, halfLen: 16, halfBeam: 5.2, scourDepth: 0.9, driftHeight: 1.8, driftSide: -1 },
+  { cx: 30, cz: 50, yaw: -0.82, halfLen: 15, halfBeam: 3.4, scourDepth: 0.7, driftHeight: 1.4, driftSide: 1 },
+];
 
 export function buildDesertScene(mats: MaterialLibrary, damage: DamageConfig = DEFAULT_DAMAGE): BuiltScene {
   const root = new THREE.Group();
@@ -39,29 +56,15 @@ export function buildDesertScene(mats: MaterialLibrary, damage: DamageConfig = D
   fxGroup.name = 'FX_Desert';
   const animated: AnimatedRig[] = [];
 
-  // Footprints drive realistic hull-hugging windward sand drifts & lee scour hollows across all 13 wrecks
-  const footprints: HullFootprint[] = [
-    { cx: -22, cz: -14, yaw: 0.78, halfLen: 30, halfBeam: 6.4, scourDepth: 1.2, driftHeight: 2.6, driftSide: 1 },
-    { cx: 21.5, cz: 18, yaw: -1.98, halfLen: 19, halfBeam: 5.2, scourDepth: 1.1, driftHeight: 2.2, driftSide: -1 },
-    { cx: -52, cz: 32, yaw: 1.40, halfLen: 8.5, halfBeam: 2.8, scourDepth: 0.7, driftHeight: 1.4, driftSide: 1 },
-    // Tanker, Corvette, Submarine
-    { cx: 28, cz: -28, yaw: -0.68, halfLen: 25, halfBeam: 6.0, scourDepth: 1.1, driftHeight: 2.3, driftSide: -1 },
-    { cx: -54, cz: 6, yaw: 0.85, halfLen: 24, halfBeam: 4.8, scourDepth: 1.0, driftHeight: 2.0, driftSide: 1 },
-    { cx: -8, cz: -42, yaw: -1.40, halfLen: 20, halfBeam: 3.6, scourDepth: 0.9, driftHeight: 1.8, driftSide: 1 },
-    // Brigantine, Caravel, Viking Longship
-    { cx: 52, cz: -2, yaw: -2.45, halfLen: 16, halfBeam: 4.4, scourDepth: 0.9, driftHeight: 1.8, driftSide: -1 },
-    { cx: -22, cz: 34, yaw: 0.55, halfLen: 13.5, halfBeam: 4.2, scourDepth: 0.8, driftHeight: 1.7, driftSide: 1 },
-    { cx: 2, cz: 40, yaw: -1.28, halfLen: 12.5, halfBeam: 3.2, scourDepth: 0.6, driftHeight: 1.3, driftSide: -1 },
-    // v3 New Fleet (+2 Modern, +2 Old): Icebreaker, Ocean Liner, Chinese Junk, Roman Trireme
-    { cx: -58, cz: -42, yaw: 0.48, halfLen: 25, halfBeam: 6.0, scourDepth: 1.1, driftHeight: 2.3, driftSide: 1 },
-    { cx: 68, cz: 36, yaw: -1.78, halfLen: 28, halfBeam: 6.2, scourDepth: 1.2, driftHeight: 2.4, driftSide: -1 },
-    { cx: 68, cz: -34, yaw: -1.10, halfLen: 16, halfBeam: 5.2, scourDepth: 0.9, driftHeight: 1.8, driftSide: -1 },
-    { cx: 30, cz: 50, yaw: -0.82, halfLen: 15, halfBeam: 3.4, scourDepth: 0.7, driftHeight: 1.4, driftSide: 1 },
-  ];
-  const heightFn = createDesertHeightFn(footprints);
+  const footprints = DESERT_FOOTPRINTS;
+  // Baked aeolian erosion field: fractal barchan erg with real windward erosion /
+  // lee deposition (see terrain.ts). Ships, props and rocks all seat on this surface.
+  const terrainField = createDesertTerrainField(footprints);
+  const heightFn = terrainField.heightFn;
 
-  // 1. Sweeping Wind-Sculpted Barchan Sand Dunes
-  const terrain = buildTerrainMesh('Desert_DuneTerrain', heightFn, mats.get('sand_dune'), 320, 176, 'sand_dune');
+  // 1. Sweeping Wind-Sculpted Barchan Sand Dunes (erosion-tinted vertex colours)
+  const terrain = buildTerrainMesh('Desert_DuneTerrain', heightFn, mats.get('sand_terrain'), 320, 192, 'sand_terrain',
+    (x, z, _y, nx, ny, nz) => desertSandVertexColor(terrainField, x, z, nx, ny, nz));
   root.add(terrain);
 
   // 2. Stratified Flat-Topped Sandstone Outcrops & Boulders

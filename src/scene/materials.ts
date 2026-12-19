@@ -13,6 +13,10 @@ export interface FlatMaterialSpec {
   /** Optional constant flat-PBR emissive color (still 0 textures; core glTF 2.0 emissiveFactor). */
   emissive?: string;
   emissiveIntensity?: number;
+  /** True -> geometry must supply per-vertex colors (terrain grids). */
+  vertexColors?: boolean;
+  /** True -> attach procedural sand grain/ripple micro-detail via onBeforeCompile. */
+  sandDetail?: boolean;
   /** True -> instantiate THREE.MeshPhysicalMaterial (real AR-coated optical glass, Fresnel lenses, 0 textures). */
   physical?: boolean;
   transmission?: number;
@@ -736,6 +740,16 @@ export const MATERIAL_SPECS = {
     metalness: 0.0,
     idColor: '#fef3c7',
     category: 'desert',
+  },
+  sand_terrain: {
+    name: 'M_Desert_SandTerrain',
+    color: '#c8a374',
+    roughness: 0.96,
+    metalness: 0.0,
+    idColor: '#f59e0b',
+    category: 'desert',
+    vertexColors: true,
+    sandDetail: true,
   },
   sand_salt_pan: {
     name: 'M_Desert_SaltCrust',
@@ -1500,6 +1514,75 @@ export const MATERIAL_SPECS = {
 
 export type MaterialKey = keyof typeof MATERIAL_SPECS;
 
+/**
+ * Procedural sand micro-detail (still zero textures): baked into the terrain material's
+ * shader as world-space value noise — grain speckle + broad tone drift in albedo, and
+ * wind-ripple normal perturbation (suppressed on lee slipfaces, faded with distance so
+ * distant dunes never alias). Wind dir must match DESERT_WIND in terrain.ts.
+ */
+function attachSandDetailShader(mat: THREE.MeshStandardMaterial): void {
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying vec3 vSandWorldPos;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n\tvSandWorldPos = ( modelMatrix * vec4( position, 1.0 ) ).xyz;',
+    );
+    const fragHeader = [
+      'varying vec3 vSandWorldPos;',
+      'float sandHash21( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }',
+      'float sandNoise2( vec2 p ) {',
+      '\tvec2 i = floor( p ); vec2 f = fract( p ); vec2 u = f * f * ( 3.0 - 2.0 * f );',
+      '\tfloat a = sandHash21( i ); float b = sandHash21( i + vec2( 1.0, 0.0 ) );',
+      '\tfloat c = sandHash21( i + vec2( 0.0, 1.0 ) ); float d = sandHash21( i + vec2( 1.0, 1.0 ) );',
+      '\treturn mix( mix( a, b, u.x ), mix( c, d, u.x ), u.y ); }',
+      'float sandFbm2( vec2 p ) { return sandNoise2( p ) * 0.65 + sandNoise2( p * 2.17 ) * 0.35; }',
+      '',
+    ].join('\n');
+    const colorInject = [
+      '#include <color_fragment>',
+      '{',
+      '\tvec2 sp = vSandWorldPos.xz;',
+      '\tvec2 sandWind = vec2( 0.842, 0.540 );',
+      '\tfloat camDistC = length( vViewPosition );',
+      '\tfloat nearFadeC = exp( - camDistC * 0.016 );',
+      '\tfloat patchN = sandFbm2( sp * 0.045 );',
+      '\tfloat grainN = sandNoise2( sp * 6.5 );',
+      '\tfloat speck = sandHash21( floor( sp * 24.0 ) );',
+      '\tfloat ripPh = dot( sp, sandWind ) * 3.9 + sandNoise2( sp * 0.35 ) * 4.0;',
+      '\tfloat rip = sin( ripPh ) * 0.5 + 0.5;',
+      '\tfloat tone = 0.96 + ( patchN - 0.5 ) * 0.14 + ( grainN - 0.5 ) * 0.07 + ( speck - 0.5 ) * 0.06 + ( rip - 0.5 ) * 0.08 * nearFadeC;',
+      '\tdiffuseColor.rgb *= tone;',
+      '}',
+    ].join('\n');
+    const normalInject = [
+      '#include <normal_fragment_maps>',
+      '{',
+      '\tfloat camDistN = length( vViewPosition );',
+      '\tfloat nearFadeN = exp( - camDistN * 0.028 );',
+      '\tif ( nearFadeN > 0.03 ) {',
+      '\t\tvec2 spN = vSandWorldPos.xz;',
+      '\t\tvec2 sandWindN = vec2( 0.842, 0.540 );',
+      '\t\tvec2 sandPerpN = vec2( - sandWindN.y, sandWindN.x );',
+      '\t\tvec3 wn = inverseTransformDirection( normal, viewMatrix );',
+      '\t\tfloat leeN = smoothstep( 0.10, 0.45, dot( normalize( wn.xz + vec2( 1e-5 ) ), sandWindN ) ) * ( 1.0 - smoothstep( 0.80, 0.95, wn.y ) );',
+      '\t\tfloat ripAmpN = ( 1.0 - leeN * 0.85 ) * nearFadeN;',
+      '\t\tfloat ripPhN = dot( spN, sandWindN ) * 3.9 + sandNoise2( spN * 0.35 ) * 4.0;',
+      '\t\tfloat ripSlopeN = cos( ripPhN );',
+      '\t\tfloat g1N = sandNoise2( spN * 6.0 ) - 0.5;',
+      '\t\tfloat g2N = sandNoise2( spN * 6.0 + vec2( 31.7, 17.3 ) ) - 0.5;',
+      '\t\tvec3 gradW = vec3( sandWindN.x * ripSlopeN * 3.9, 0.0, sandWindN.y * ripSlopeN * 3.9 ) * ( ripAmpN * 0.045 )',
+      '\t\t\t+ vec3( sandPerpN.x, 0.0, sandPerpN.y ) * ( ( g1N * 1.3 + g2N * 0.7 ) * ripAmpN * 0.10 );',
+      '\t\tvec3 gradV = ( viewMatrix * vec4( gradW, 0.0 ) ).xyz;',
+      '\t\tnormal = normalize( normal - gradV );',
+      '\t}',
+      '}',
+    ].join('\n');
+    shader.fragmentShader = fragHeader + shader.fragmentShader
+      .replace('#include <color_fragment>', colorInject)
+      .replace('#include <normal_fragment_maps>', normalInject);
+  };
+  mat.customProgramCacheKey = () => 'sand-terrain-detail-v1';
+}
+
 export class MaterialLibrary {
   private readonly cache = new Map<MaterialKey, THREE.MeshStandardMaterial>();
   private readonly idCache = new Map<MaterialKey, THREE.MeshBasicMaterial>();
@@ -1548,6 +1631,7 @@ export class MaterialLibrary {
           opacity: isTrans ? spec.opacity : 1.0,
           depthWrite: !isTrans,
           flatShading: false,
+          vertexColors: spec.vertexColors ?? false,
           ior: spec.ior ?? 1.5,
           clearcoat: spec.clearcoat ?? 0,
           clearcoatRoughness: spec.clearcoatRoughness ?? 0.02,
@@ -1580,9 +1664,11 @@ export class MaterialLibrary {
           opacity: isTrans ? spec.opacity : 1.0,
           depthWrite: !isTrans,
           flatShading: false,
+          vertexColors: spec.vertexColors ?? false,
           ...(spec.emissive ? { emissive: new THREE.Color(spec.emissive), emissiveIntensity: spec.emissiveIntensity ?? 1.0 } : {}),
         });
       }
+      if (spec.sandDetail) attachSandDetailShader(mat);
       mat.userData.materialKey = key;
       mat.userData.category = spec.category;
       mat.userData.idColor = spec.idColor;
