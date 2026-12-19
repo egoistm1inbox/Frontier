@@ -3,6 +3,9 @@
    Procedural, deterministic generator for a vast desert erg with monumental, smooth-sweeping asymmetric sand dunes (no fake procedural
    sand ripples — pure sculpted 34° lee slipfaces, sweeping convex stoss flanks, star dunes, and linear seif ridges) paired with 0, 1, or
    many (up to 6) geologically authentic desert oases and a 12-desert + arbitrary custom hex sand palette library.
+   Dunes carry fractal crest sinuosity/height pinches, grain-flow slipface tongues, compound secondary barchans, a wind-streaked
+   sand sheet, and patchy deflation lag; a final CPU aeolian conditioning pass (anisotropic wind diffusion + saturation-length
+   curvature deflation/deposition + fine-only repose relaxation, shoreline-aware) pre-erodes the erg so it arrives weathered.
    Outputs directly into GpuErosionEngine5079's [bedrock, coarse, fine, water] + RGBA erosion guide buffers.
 ==========================================================================================================================================*/
 
@@ -323,6 +326,18 @@ function fbm2Fast(x, z, seed)
     );
 }
 
+/** Fractal 1-D noise along a dune crest (t in metres): octaves at ~625 m / 208 m / 71 m
+ *  wavelengths, so crest sinuosity, height pinches and swell vary at every scale a real
+ *  erg shows — never one analytic sine repeated on every ridge. Returns ~0..1. */
+function crestFbm1D(t, seed)
+{
+    return (
+        vnoise2(t * 0.0016 + seed * 0.37, seed * 1.71, seed + 401) * 0.50 +
+        vnoise2(t * 0.0048 + seed * 0.19, seed * 2.29, seed + 431) * 0.30 +
+        vnoise2(t * 0.0140 + seed * 0.53, seed * 0.83, seed + 461) * 0.20
+    );
+}
+
 function smin(a, b, k)
 {
     const h = Math.max(k - Math.abs(a - b), 0.0) / k;
@@ -438,8 +453,8 @@ function buildOasisSite({ type, cx, cz, rot, sc, rng, isHeroDefault, palmAnchors
     const corridors = [];
     // Shape AABBs MUST extend beyond the full dune-damp radius (watBlendHi/corrBlendHi scale with spanRatio) plus the
     // ±42 m domain warp — otherwise the AABB cull slices a live smoothstep transition (axis-aligned rectangle seams).
-    const warpPad = 115.0 * Math.max(0.65, spanRatio * 0.60) + 54.0;  // ≥ watBlendHi + warp margin
-    const corrPad = 185.0 * Math.max(0.65, spanRatio * 0.60) + 54.0;  // ≥ corrBlendHi + warp margin
+    const warpPad = 165.0 * Math.max(0.65, spanRatio * 0.60) + 54.0;  // ≥ watBlendHi + warp margin
+    const corrPad = 265.0 * Math.max(0.65, spanRatio * 0.60) + 54.0;  // ≥ corrBlendHi + warp margin
     const waterLevelBase = 14.0;
 
     if (type === 'braided-channel')
@@ -630,7 +645,7 @@ function buildOasisSite({ type, cx, cz, rot, sc, rng, isHeroDefault, palmAnchors
     // Final pad MUST cover the full interdune dune-damp radius (corrBlendHi/watBlendHi scale with spanRatio) plus the
     // ±42 m warp zone, so every mask fades to exactly 1.0 strictly INSIDE the AABB — the cull then never cuts a live
     // transition short (zero axis-aligned rectangle seams in the heightfield).
-    const blendPad = 185.0 * Math.max(0.65, spanRatio * 0.60) + 84.0;
+    const blendPad = 265.0 * Math.max(0.65, spanRatio * 0.60) + 84.0;
     return {
         type, cx, cz, ca, sa, sc, carveIslands,
         minX: minX - blendPad, maxX: maxX + blendPad, minZ: minZ - blendPad, maxZ: maxZ + blendPad,
@@ -643,22 +658,38 @@ function buildOasisSite({ type, cx, cz, rot, sc, rng, isHeroDefault, palmAnchors
 ------------------------------------------------------------------------------------------------------------------------------------------*/
 function evalAsymDune(u, v, uCenter, ampFrac, wStoss, ph, reliefM, spanM, steepness = 0.58)
 {
-    const sBend = 0.24 * Math.sin(v * 2.15 + ph) + 0.095 * Math.sin(v * 4.35 - ph * 1.15 + 0.7) + 0.035 * Math.cos(v * 7.1 + ph * 0.8);
+    const vm = v * 0.5 * spanM; // metres along the crest
+    const bendSeed = ph * 13.7;
+    // Fractal crest wander (large sweep + medium scallops) — each ridge gets its own
+    // sinuosity instead of sharing one sine formula. RMS bend is ~55 m, extremes ~240 m.
+    const sBend = (crestFbm1D(vm, bendSeed) - 0.5) * 0.34
+        + (vnoise2(vm * 0.0011 + 31.7, bendSeed * 0.31, 733) - 0.5) * 0.10;
     const uBrink = uCenter + sBend;
-    const peakMod = 0.68 + 0.32 * Math.sin(v * 2.25 + ph * 0.6) * Math.cos(v * 1.25 - ph * 0.4);
+    // Segment-wise crest height: pinches and swells at 70-600 m scales along the ridge.
+    const peakMod = Clamp(0.52 + 0.72 * crestFbm1D(vm + 917.0, bendSeed + 7.3), 0.36, 1.14);
     const hCrest = ampFrac * peakMod * reliefM;
+    if (hCrest <= 0.1) return 0.0;
+    // Slipface angle varies along the crest (31-34deg, never past grain-flow repose),
+    // as does the stoss profile shape and length.
+    const steep = Math.min(0.67, steepness * Clamp(0.86 + 0.30 * (crestFbm1D(vm + 401.0, bendSeed + 3.1) - 0.5) * 2.0, 0.82, 1.16));
+    const shapeC = 1.22 + 0.68 * crestFbm1D(vm + 611.0, bendSeed + 11.7);
     const dM = (u - uBrink) * 0.5 * spanM;
     if (dM >= 0.0)
     {
-        const rawLee = hCrest - dM * steepness;
+        // Grain-flow tongues: lobate chutes (~25 m and ~125 m wide) groove the slipface
+        // and fade down-slope, so the lee face is fluted, never a perfect plane.
+        const groove = (vnoise2(vm * 0.038 + bendSeed * 0.61, bendSeed * 1.37, 751) - 0.5)
+            + (vnoise2(vm * 0.0080 + bendSeed * 0.23, bendSeed * 0.97, 761) - 0.5) * 0.8;
+        const dd = dM + groove * 0.085 * hCrest * Math.exp(-dM / Math.max(14.0, 0.42 * hCrest));
+        const rawLee = hCrest - dd * steep;
         if (rawLee <= -10.0) return 0.0;
         const k = 12.0;
         const h = Clamp(0.5 + 0.5 * rawLee / k, 0, 1);
         return Math.max(0, rawLee * h + k * h * (1 - h));
     }
-    const stossM = Math.max(1.0, wStoss * 0.5 * spanM);
+    const stossM = Math.max(1.0, wStoss * 0.5 * spanM * (0.84 + 0.34 * crestFbm1D(vm + 271.0, bendSeed + 5.9)));
     const t = Clamp(-dM / stossM, 0, 1);
-    return hCrest * (1 - t) * (1 - t) * (1 + 1.42 * t);
+    return hCrest * (1 - t) * (1 - t) * (1 + shapeC * t);
 }
 
 function evalStarArm(u, v, ox, oz, armAng, armLen, ampFrac, reliefM, spanM)
@@ -668,12 +699,16 @@ function evalStarArm(u, v, ox, oz, armAng, armLen, ampFrac, reliefM, spanM)
     const px = -az, pz = ax;
     const along = dx * ax + dz * az;
     if (along < -0.10 || along > armLen) return 0.0;
-    const env = Smoothstep(-0.10, 0.08, along) * (1 - Smoothstep(armLen * 0.34, armLen, along));
-    const curveOff = 0.055 * Math.sin(along * 5.6);
+    const alongM = along * 0.5 * spanM;
+    const armSeed = armAng * 91.7 + ox * 37.0 - oz * 53.0;
+    const env = Smoothstep(-0.10, 0.08, along) * (1 - Smoothstep(armLen * 0.34, armLen, along))
+        * Clamp(0.62 + 0.62 * crestFbm1D(alongM, armSeed), 0.45, 1.22);
+    const curveOff = 0.045 * Math.sin(along * 5.6) + (crestFbm1D(alongM + 233.0, armSeed + 4.7) - 0.5) * 0.09;
     const acrossM = ((dx * px + dz * pz) - curveOff) * 0.5 * spanM;
     const hCrest = ampFrac * env * reliefM;
     if (hCrest <= 0.1) return 0.0;
-    if (acrossM >= 0.0) return Math.max(0, hCrest - acrossM * 0.60);
+    const armSteep = Math.min(0.67, 0.60 * (0.90 + 0.20 * crestFbm1D(alongM + 557.0, armSeed + 9.1)));
+    if (acrossM >= 0.0) return Math.max(0, hCrest - acrossM * armSteep);
     const wM = Math.max(1.0, (0.36 * env + 0.10) * 0.5 * spanM);
     const t = Clamp(-acrossM / wM, 0, 1);
     return hCrest * (1 - t) * (1 - t) * (1 + 1.24 * t);
@@ -688,13 +723,21 @@ function evalHeroDuneMound(wx, wz, cx, cz, rx, rz, angRad, heightM, slipDirX, sl
     const along = lx / rx;
     if (Math.abs(along) >= 2.2) return 0.0;
     const ridgeEnv = Math.exp(-along * along * 1.55);
-    const hPeak = heightM * ridgeEnv;
+    // Fractal crest swell/pinch along the mound axis (lx is already in metres).
+    const hPeak = heightM * ridgeEnv
+        * Clamp(0.68 + 0.58 * crestFbm1D(lx + cx * 0.31, angRad * 97.0 + cz * 0.017), 0.52, 1.22);
     if (hPeak <= 0.15) return 0.0;
-    const crestShift = 0.36 * (along * along) * rz;
-    const dSlip = dx * slipDirX + dz * slipDirZ - crestShift * 0.55;
-    if (dSlip >= 0)
+    const crestShift = 0.36 * (along * along) * rz
+        + (crestFbm1D(lx + 811.0, angRad * 57.0 - cx * 0.011) - 0.5) * 0.22 * rz;
+    const dSlipRaw = dx * slipDirX + dz * slipDirZ - crestShift * 0.55;
+    const dSlip = dSlipRaw >= 0
+        ? dSlipRaw + (vnoise2(lx * 0.036 + angRad * 31.0, cz * 0.013, 769) - 0.5)
+            * 0.07 * hPeak * Math.exp(-dSlipRaw / Math.max(14.0, 0.42 * hPeak))
+        : dSlipRaw;
+    if (dSlipRaw >= 0)
     {
-        const raw = hPeak - dSlip * 0.55;
+        const heroSteep = Math.min(0.67, 0.56 * (0.90 + 0.22 * crestFbm1D(lx + 389.0, angRad * 71.0 + 3.3)));
+        const raw = hPeak - dSlip * heroSteep;
         if (raw <= -12.0) return 0.0;
         const k = 16.0;
         const h = Clamp(0.5 + 0.5 * raw / k, 0, 1);
@@ -845,9 +888,16 @@ export function generateSandDunesOasisTerrain({
     const warpFreqM = 0.0024;
     const warpFreqD = 0.0115;
     const warpFreqF = 0.042;
-    const corrBlendHi = 185.0 * Math.max(0.65, spanRatio * 0.60);
-    const watBlendHi = 115.0 * Math.max(0.65, spanRatio * 0.60);
+    const corrBlendHi = 265.0 * Math.max(0.65, spanRatio * 0.60); // widened: gentler valley-mask gradient (no warp-fold scarps)
+    const watBlendHi = 165.0 * Math.max(0.65, spanRatio * 0.60);
     const sMaxK = 22.0 * Math.max(0.6, spanRatio * 0.50);
+
+    // Post-conditioning working set (aeolian bake below): total surface, per-cell water
+    // level / channel mask / distance-to-water for the shoreline-aware relaxation passes.
+    const groundH = new Float32Array(R * R);
+    const levelArr = new Float32Array(R * R).fill(waterLevelBase);
+    const dWaterArr = new Float32Array(R * R).fill(9999.0);
+    const chanArr = new Uint8Array(R * R);
 
     // Evaluate heightfield across R × R (zero fake sand ripples!)
     for (let z = 0; z < R; z++)
@@ -866,6 +916,13 @@ export function generateSandDunesOasisTerrain({
             const nMacroB = fbm2Fast(wx * warpFreqM - 11.8, wz * warpFreqM + 8.3, seed + 41);
             const nMid = fbm2Fast(wx * warpFreqD - 7.4, wz * warpFreqD + 5.2, seed + 73);
             const nFine = vnoise2(wx * warpFreqF + 11.2, wz * warpFreqF - 8.6, seed + 197);
+            // Wind-streaked sand sheet: lanes elongated downwind (180 m x 26 m) over a
+            // broad 140 m undulation — interdune floors are sculpted, never stamped flat.
+            const alongW = wx * wDirX + wz * wDirZ;
+            const acrossW = wx * cDirX + wz * cDirZ;
+            const sheetMacro = fbm2Fast(wx * 0.0045 + 5.3, wz * 0.0045 - 2.9, seed + 331);
+            const sheetStreak = vnoise2(alongW * 0.0055 + 9.2, acrossW * 0.038 - 4.1, seed + 347);
+            const sheetFineN = vnoise2(wx * 0.030 - 7.7, wz * 0.029 + 6.3, seed + 359);
 
             // 1. Evaluate 0..6 AABB-culled oasis sites
             let dWater = 9999.0;
@@ -888,8 +945,10 @@ export function generateSandDunesOasisTerrain({
                 if (inAnySite)
                 {
                     const nMidB = fbm2Fast(wx * warpFreqD + 14.2, wz * warpFreqD - 9.6, seed + 109);
-                    const warpX = (nMacro - 0.5) * 42.0 + (nMid - 0.5) * 18.0 + (nFine - 0.5) * 4.5;
-                    const warpZ = (nMacroB - 0.5) * 42.0 + (nMidB - 0.5) * 18.0 + (nFine - 0.5) * 4.5;
+                    const warpX = (nMacro - 0.5) * 42.0 + (nMid - 0.5) * 18.0 + (nFine - 0.5) * 4.5
+                        + (vnoise2(wx * 0.030 + 3.3, wz * 0.030 - 8.8, seed + 613) - 0.5) * 3.0;
+                    const warpZ = (nMacroB - 0.5) * 42.0 + (nMidB - 0.5) * 18.0 + (nFine - 0.5) * 4.5
+                        + (vnoise2(wx * 0.029 - 6.1, wz * 0.029 + 4.4, seed + 619) - 0.5) * 3.0;
                     qx = wx + warpX;
                     qz = wz + warpZ;
                     const cwx = wx + warpX * 0.50;
@@ -994,7 +1053,9 @@ export function generateSandDunesOasisTerrain({
                 const b3 = evalStarArm(u, v, 0.44, 0.16, -1.05 - seedPh * 0.2, 0.78, 0.72, relM, worldSpan);
                 const c1 = evalAsymDune(u, v, -0.78, 0.62, 0.52, seedPh + 1.1, relM, worldSpan, 0.62);
                 const c2 = evalAsymDune(u, v, 0.78, 0.60, 0.52, seedPh + 3.4, relM, worldSpan, 0.62);
-                duneH = smax(smax(Math.max(a1, a2, a3), Math.max(b1, b2, b3), sMaxK * 0.7), smax(c1, c2, sMaxK), sMaxK);
+                const cs1 = evalAsymDune(u, v, -0.30, 0.18, 0.30, seedPh + 13.1, relM, worldSpan, 0.62);
+                const cs2 = evalAsymDune(u, v, 0.34, 0.15, 0.28, seedPh + 19.3, relM, worldSpan, 0.62);
+                duneH = smax(smax(Math.max(a1, a2, a3), Math.max(b1, b2, b3), sMaxK * 0.7), smax(smax(c1, c2, sMaxK), smax(cs1, cs2, sMaxK * 0.7), sMaxK * 0.7), sMaxK);
             }
             else if (duneStyle === 'linear-seif')
             {
@@ -1002,14 +1063,18 @@ export function generateSandDunesOasisTerrain({
                 const s2 = evalAsymDune(u, v, -0.24, 0.82, 0.42, seedPh + 2.1, relM, worldSpan, 0.64);
                 const s3 = evalAsymDune(u, v, 0.26, 0.78, 0.40, seedPh + 3.9, relM, worldSpan, 0.64);
                 const s4 = evalAsymDune(u, v, 0.74, 0.70, 0.38, seedPh + 5.2, relM, worldSpan, 0.64);
-                duneH = smax(smax(s1, s2, sMaxK * 0.65), smax(s3, s4, sMaxK * 0.65), sMaxK * 0.65);
+                const ss1 = evalAsymDune(u, v, -0.48, 0.17, 0.20, seedPh + 15.7, relM, worldSpan, 0.62);
+                const ss2 = evalAsymDune(u, v, 0.50, 0.15, 0.20, seedPh + 21.9, relM, worldSpan, 0.62);
+                duneH = smax(smax(smax(s1, s2, sMaxK * 0.65), smax(s3, s4, sMaxK * 0.65), sMaxK * 0.65), smax(ss1, ss2, sMaxK * 0.6), sMaxK * 0.6);
             }
             else if (duneStyle === 'rolling-sheets')
             {
                 const r1 = evalAsymDune(u, v, -0.62, 0.64, 0.74, seedPh + 0.7, relM, worldSpan, 0.32);
                 const r2 = evalAsymDune(u, v, 0.02, 0.72, 0.78, seedPh + 2.5, relM, worldSpan, 0.32);
                 const r3 = evalAsymDune(u, v, 0.62, 0.62, 0.74, seedPh + 4.3, relM, worldSpan, 0.32);
-                duneH = smax(smax(r1, r2, sMaxK * 1.2), r3, sMaxK * 1.2) + (nMacro - 0.5) * 26.0;
+                const rs1 = evalAsymDune(u, v, -0.30, 0.14, 0.42, seedPh + 12.9, relM, worldSpan, 0.44);
+                const rs2 = evalAsymDune(u, v, 0.32, 0.12, 0.40, seedPh + 18.1, relM, worldSpan, 0.44);
+                duneH = smax(smax(smax(r1, r2, sMaxK * 1.2), r3, sMaxK * 1.2), smax(rs1, rs2, sMaxK), sMaxK) + (nMacro - 0.5) * 26.0;
             }
             else
             {
@@ -1019,7 +1084,11 @@ export function generateSandDunesOasisTerrain({
                 const d3 = evalAsymDune(u, v, 0.48, 0.76, 0.62, seedPh + 4.1, relM, worldSpan, 0.58);
                 const d4 = evalAsymDune(u, v, 0.94, 0.62, 0.54, seedPh + 5.6, relM, worldSpan, 0.56);
                 const bg = evalAsymDune(wpz, wpx, -0.74, 0.68, 0.64, seedPh + 1.4, relM, worldSpan, 0.42);
-                duneH = smax(smax(smax(d1, d2, sMaxK), smax(d3, d4, sMaxK), sMaxK), bg, sMaxK * 1.15);
+                // Compound secondary barchans riding the stoss flanks & troughs of the mega-dunes
+                const sd1 = evalAsymDune(u, v, -0.38, 0.20, 0.34, seedPh + 11.3, relM, worldSpan, 0.60);
+                const sd2 = evalAsymDune(u, v, 0.24, 0.16, 0.30, seedPh + 17.7, relM, worldSpan, 0.60);
+                const sd3 = evalAsymDune(u, v, 0.72, 0.13, 0.26, seedPh + 23.9, relM, worldSpan, 0.60);
+                duneH = smax(smax(smax(d1, d2, sMaxK), smax(d3, d4, sMaxK), sMaxK), smax(bg, smax(smax(sd1, sd2, sMaxK * 0.8), sd3, sMaxK * 0.8), sMaxK * 0.8), sMaxK * 1.15);
             }
 
             // Sculpt grand flanking barchan mega-domes framing the default single oasis (smooth-max blended, zero creases!)
@@ -1063,14 +1132,22 @@ export function generateSandDunesOasisTerrain({
                     if (d < 1.25)
                     {
                         const m = (1.0 - Smoothstep(0.35, 1.15, d)) * Smoothstep(3.0, 20.0, dWater);
-                        const rh = rb.h * m * (0.72 + 0.35 * nMid);
+                        const rh = rb.h * m * (0.72 + 0.35 * nMid) * (0.72 + 0.55 * sheetFineN);
                         if (rh > rockBenchH) rockBenchH = rh;
                     }
                 }
             }
 
-            // 3. Base flat sandy interdune corridor + crisp incised oasis channel banks + flat hydrostatic water
-            const floorBase = localLevel + 1.90 + (nMacro - 0.5) * 0.72 + (nMid - 0.5) * 0.34 + islandLift;
+            // 3. Sculpted interdune sand sheet + irregular oasis banks + undulating pool beds + flat hydrostatic water.
+            // Sheet undulation fades out at the shoreline (shoreCalm) so beaches stay beach-like, not dry hollows.
+            const shoreCalm = Smoothstep(4.0, 60.0, dWater);
+            // Sheet undulation belongs to the flats: on dune flanks only a whisper of the
+            // broad swell remains (full-amplitude lanes would stripe the stoss faces).
+            const flatMask = 1.0 - Smoothstep(1.5, 14.0, duneSand);
+            const floorBase = localLevel + 1.90
+                + shoreCalm * ((sheetMacro - 0.5) * 4.4 * (0.35 + 0.65 * flatMask)
+                    + (sheetStreak - 0.5) * 1.3 * flatMask + (sheetFineN - 0.5) * 1.1 * (0.30 + 0.70 * flatMask))
+                + (nMacro - 0.5) * 0.72 + (nMid - 0.5) * 0.34 + islandLift * (0.72 + 0.55 * sheetFineN);
             let groundY = floorBase;
             let wDepth = 0.0;
             let inChannel = 0.0;
@@ -1078,8 +1155,11 @@ export function generateSandDunesOasisTerrain({
 
             if (hasOasis && dWater < 40.0)
             {
-                const bankT = Smoothstep(-5.5, 4.8, dWater);
-                const bedTarget = localLevel - localDepth * (0.86 + 0.20 * (1.0 - Smoothstep(-22.0, -2.0, dWater)));
+                // Bank slope width varies around every pool (scalloped beach, no stamped ring at one elevation)
+                const bankVar = (sheetFineN - 0.5) * 2.0;
+                const bankT = Smoothstep(-5.5 - bankVar * 4.5, 4.8 + bankVar * 5.0, dWater);
+                const bedTarget = localLevel - localDepth * (0.86 + 0.20 * (1.0 - Smoothstep(-22.0, -2.0, dWater)))
+                    + ((sheetMacro - 0.5) * 0.38 + (sheetFineN - 0.5) * 0.55) * localDepth * (1.0 - bankT);
                 groundY = Mix(bedTarget, floorBase, bankT);
                 inChannel = 1.0 - Smoothstep(-1.5, 2.5, dWater);
                 onBankOrIsland = (1.0 - Smoothstep(-1.0, 18.0, dWater)) * (1.0 - inChannel)
@@ -1092,13 +1172,27 @@ export function generateSandDunesOasisTerrain({
 
             // Pure smooth sand elevation — zero fake sine-wave ripples!
             const totalGround = Math.max(1.0, groundY + duneSand + rockBenchH);
-            const bedFrac = rockBenchH > 1.5
+            let bedFrac = rockBenchH > 1.5
                 ? totalGround - Math.max(0.12, 0.45 * (1.0 - Smoothstep(2.0, 7.0, rockBenchH)))
                 : Math.max(0.5, totalGround - Math.max(2.8, duneSand + 3.0));
+            // Deflation lag / desert pavement: patchy coarse veneer on the open flats
+            // (never on dune flanks, benches or anywhere near standing water).
+            let coarseLag = 0.0;
+            if (rockBenchH <= 1.5 && duneSand < 6.0 && dWater > 55.0 && islandLift < 0.05)
+            {
+                const lagPatch = fbm2Fast(wx * 0.0062 - 13.1, wz * 0.0062 + 7.9, seed + 701);
+                const lagMask = Smoothstep(0.56, 0.76, lagPatch) * (1.0 - Smoothstep(0.5, 6.0, duneSand));
+                coarseLag = lagMask * (0.15 + 0.55 * sheetFineN);
+            }
+            bedFrac = Math.min(bedFrac, Math.max(0.5, totalGround - coarseLag));
             bed[i] = bedFrac;
-            fine[i] = Math.max(0.0, totalGround - bedFrac);
-            coarse[i] = 0.0;
+            fine[i] = Math.max(0.0, totalGround - bedFrac - coarseLag);
+            coarse[i] = coarseLag;
             water[i] = wDepth;
+            groundH[i] = totalGround;
+            levelArr[i] = localLevel;
+            dWaterArr[i] = dWater;
+            chanArr[i] = (wDepth > 0.001 || (hasOasis && dWater < 2.0)) ? 1 : 0;
 
             // Erosion guide RGBA (B kept <= 199 so it stays completely below the red lock-overlay threshold 219!)
             const gi = i * 4;
@@ -1113,6 +1207,104 @@ export function generateSandDunesOasisTerrain({
             const prot = Clamp(Math.max(inChannel * 0.55, onBankOrIsland * 0.78), 0, 0.78);
             guideBytes[gi + 2] = Math.round(prot * 255);
             guideBytes[gi + 3] = Math.round(Clamp(duneMask, 0, 1) * 255);
+        }
+    }
+
+    /*------------------------------------------------------------------------------------------------------------------------------
+      Baked aeolian conditioning (deterministic CPU pre-erosion, shoreline & bedrock aware):
+      1) anisotropic diffusion — stronger along the wind than across it, so scour tails
+         streak downwind of islands/benches and across-wind noise is kept (never smeared
+         into one glassy slope);
+      2) saturation-length (~14 m) wind-curvature deflation/deposition — convex windward
+         crests lose sand, concave lee hollows gain it (the same Exner balance the GPU
+         saltation pass runs live, pre-baked so the load-time erg is already eroded);
+      3) dry-sand repose relaxation on the fine layer only (bedrock/coarse never move).
+      Channel cells are never raised/lowered across the waterline: water depth is
+      recomputed from the conditioned bed, so pools stay hydrostatic with sandbars.
+    ------------------------------------------------------------------------------------------------------------------------------*/
+    {
+        const satCells = Math.max(2, Math.min(14, Math.round(14.0 / Math.max(step, 0.1))));
+        const sxW = Math.round(wDirX * satCells), szW = Math.round(wDirZ * satCells);
+        const axX = Math.round(wDirX), axZ = Math.round(wDirZ);       // 1-cell along-wind offset
+        const apX = Math.round(cDirX), apZ = Math.round(cDirZ);       // 1-cell across-wind offset
+        const margin = satCells + 2;
+        let src = groundH, dst = new Float32Array(groundH);
+        for (let iter = 0; iter < 2; iter++)
+        {
+            dst.set(src); // borders & channel cells pass through unchanged
+            for (let z = margin; z < R - margin; z++)
+            {
+                const row = z * R;
+                for (let x = margin; x < R - margin; x++)
+                {
+                    const i = row + x;
+                    if (chanArr[i]) { dst[i] = src[i]; continue; }
+                    const h = src[i];
+                    const hWA = src[i + axZ * R + axX], hWB = src[i - axZ * R - axX];
+                    const hPA = src[i + apZ * R + apX], hPB = src[i - apZ * R - apX];
+                    const gx1 = (src[i + 1] - src[i - 1]) / (2.0 * step);
+                    const gz1 = (src[i + R] - src[i - R]) / (2.0 * step);
+                    const slopeTan = Math.sqrt(gx1 * gx1 + gz1 * gz1);
+                    // Keep slipfaces crisp: diffusion/deposition mostly switches off on steep sand.
+                    let gate = 0.15 + 0.85 * (1.0 - Smoothstep(0.40, 0.72, slopeTan));
+                    const dW = dWaterArr[i];
+                    if (dW < 25.0) gate *= 0.35; // gentle near shorelines
+                    const diffAlong = hWA + hWB - 2.0 * h;
+                    const diffAcross = hPA + hPB - 2.0 * h;
+                    const curvW = src[i + szW * R + sxW] + src[i - szW * R - sxW] - 2.0 * h;
+                    const curvDelta = Clamp(curvW * 0.20, -0.6, 0.6) * gate;
+                    dst[i] = h + gate * (0.16 * diffAlong + 0.05 * diffAcross) + curvDelta;
+                }
+            }
+            const tmp = src; src = dst; dst = tmp;
+        }
+        if (src !== groundH) groundH.set(src);
+
+        // Repose relaxation (fine sand only; bedrock and coarse lag are immobile here).
+        // Six sweeps: this is also what heals the warp-fold scarps that appear where the
+        // oasis valley mask gradient steepens (pre-existing 20 m+ single-cell cliffs).
+        const tanRepDry = 0.68, tanRepWet = 0.55;
+        for (let iter = 0; iter < 6; iter++)
+        {
+            for (let z = 1; z < R - 1; z++)
+            {
+                const row = z * R;
+                for (let x = 1; x < R - 1; x++)
+                {
+                    const i = row + x;
+                    if (chanArr[i]) continue;
+                    const tanRep = dWaterArr[i] < 25.0 ? tanRepWet : tanRepDry;
+                    const maxDiff = tanRep * step;
+                    const nbIdx = [i + 1, i - 1, i + R, i - R];
+                    for (let k = 0; k < 4; k++)
+                    {
+                        const j = nbIdx[k];
+                        if (chanArr[j]) continue;
+                        const diff = groundH[i] - groundH[j];
+                        if (diff <= maxDiff) continue;
+                        const avail = groundH[i] - bed[i] - coarse[i];
+                        if (avail <= 0.001) continue;
+                        const move = Math.min((diff - maxDiff) * 0.40, avail, diff * 0.40);
+                        if (move <= 0) continue;
+                        groundH[i] -= move;
+                        groundH[j] += move;
+                    }
+                }
+            }
+        }
+
+        // Re-split layers against the immobile bedrock/lag and recompute hydrostatic depth.
+        for (let i = 0; i < R * R; i++)
+        {
+            const h = groundH[i];
+            const c = coarse[i];
+            let b = bed[i];
+            let f = h - b - c;
+            if (f < 0.0) { b = Math.max(0.5, h - c); f = Math.max(0.0, h - b - c); }
+            bed[i] = b;
+            fine[i] = f;
+            if (chanArr[i]) water[i] = Math.max(0.0, levelArr[i] - h);
+            else if (water[i] > 0.0 && groundH[i] >= levelArr[i]) water[i] = 0.0;
         }
     }
 

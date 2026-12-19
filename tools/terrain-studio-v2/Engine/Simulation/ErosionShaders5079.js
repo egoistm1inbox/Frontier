@@ -1422,6 +1422,11 @@ void main() {
       // dot(grad, wind) > 0 on windward stoss, < -0.18 in leeward shadow.
       float slopeAlongWind = dot(grad, terrainDeflectedWind);
       bool inLeeShadow = slopeAlongWind < -0.18;
+      // Thick dry sand mantles saltate far more mass per grain than a thin dust skin:
+      // scale carrying capacity (and pickup ceiling) by cell size so 2 m+ cells on
+      // deep dune sand exchange visible sediment — thin skins on rock are unchanged.
+      float dryFineMaskP = smoothstep(0.22, 1.60, tC.b) * (1.0 - smoothstep(0.50, 1.02, gradMag));
+      float sandPartBoost = mix(1.0, clamp(cellSize / 0.70, 1.0, 4.5) * 2.0, dryFineMaskP);
       if (inLeeShadow && fineLoad > 1e-6) {
         // Flow separation bubble past the sharp dune brink: saltating grains drop onto upper slipface!
         float dropLee = fineLoad * clamp(0.22 + 0.52 * uWindErodeA.y, 0.0, 0.88) * (1.0 - smoothstep(0.55, 1.15, gradMag));
@@ -1435,7 +1440,7 @@ void main() {
                + 0.55 * smoothstep(0.05, 0.80, tangentialSlope) * (0.35 + 0.65 * uWindErodeB.z),
           0.0, 1.5
         );
-        float capDry = uWindParams.z * 0.036 * stossExpose * (0.28 + uWindErodeB.x) * (0.40 + uWindErodeA.y);
+        float capDry = uWindParams.z * 0.036 * stossExpose * (0.28 + uWindErodeB.x) * (0.40 + uWindErodeA.y) * sandPartBoost;
         float slopeFlatGate = 1.0 - smoothstep(0.45, 0.90, gradMag);
         if (fineLoad > capDry) {
           float sur = (fineLoad - capDry) * clamp(0.18 + 0.38 * uWindErodeA.y, 0.0, 0.78) * slopeFlatGate;
@@ -1443,7 +1448,7 @@ void main() {
           fineLoad -= sur;
         } else if (tC.b > 0.04) {
           // Gentle laminar saltation pickup from windward sand slope (preserves silky smooth stoss!)
-          float pick = min(tC.b * 0.0045, (capDry - fineLoad) * 0.24 * (0.28 + uWindErodeB.w) * dt * 18.0);
+          float pick = min(tC.b * 0.0045 * sandPartBoost, (capDry - fineLoad) * 0.24 * (0.28 + uWindErodeB.w) * dt * 18.0);
           dFine -= pick;
           fineLoad += pick;
         } else {
@@ -2431,6 +2436,17 @@ void main() {
     // in THERMAL_TALUS_FRAG (no analytic sine waves, no non-conservative
     // mass injection, no 1-texel vertical spikes on cliff rims).
     float dryBoost = clamp(uHydrology.w, 0.0, 1.0);
+    // Dry sand-mantle saltation boost. The bare Exner flux below was calibrated for
+    // sub-metre cells on thin sediment skins: on a 2.2 km / 1024 grid (2.15 m cells)
+    // over metres-deep dune sand it moved ~1 mm/step — wind erosion was measurably
+    // running yet invisible on sand. Thick, dry, low-slope fine mantles now transport
+    // at a cell-size-scaled rate (capped per step + repose-monotonicity guard below),
+    // while thin skins on rock keep the original gentle rate untouched.
+    float drySandMaskA = dryBoost
+                       * smoothstep(0.22, 1.60, fine)
+                       * (1.0 - smoothstep(0.50, 1.02, length(hGrad)))
+                       * (1.0 - smoothstep(0.01, 0.08, water));
+    float sandCellBoost = mix(1.0, clamp(cellSize / 0.70, 1.0, 4.5) * 2.0, drySandMaskA);
     float emitUp = smoothstep(-0.14, 0.30, upSlopeW) * min(tUp.b, mix(0.40, 0.72, dryBoost));
     float emitHere = smoothstep(-0.14, 0.30, dnSlopeW) * min(fine, mix(0.40, 0.72, dryBoost));
     float qSatUp = emitUp * (0.35 + 0.65 * fetchFactor);
@@ -2439,11 +2455,11 @@ void main() {
     float saltFluxRate = mix(0.08, 0.15, dryBoost) * wPow * wPow * dt * (0.30 + uWindErodeB.x);
     float slopeHere = length(hGrad);
     float depSlopeGate = 1.0 - smoothstep(0.40, 0.74, slopeHere);
-    float sandIn = min(tUp.b * 0.14, qSatUp * saltFluxRate)
+    float sandIn = min(tUp.b * 0.14, qSatUp * saltFluxRate * sandCellBoost)
                  * (0.25 + uWindErodeA.y)
                  * (1.0 + separatedWake * min(0.85, uWindErodeA.y))
                  * depSlopeGate * guideArmour;
-    float sandOut = min(fine * 0.14, qSaltation * saltFluxRate)
+    float sandOut = min(fine * 0.14, qSaltation * saltFluxRate * sandCellBoost)
                   * (0.25 + uWindErodeB.w)
                   * windExposure
                   * entrainmentGate * guideArmour;
@@ -2455,7 +2471,12 @@ void main() {
     float hCurTot = bedrock + coarse + fine;
     float maxAdd = max(0.0, (maxNbrH + 0.36 * cellSize) - hCurTot);
     sandIn = min(sandIn, maxAdd);
-    fine = max(0.0, fine + sandIn - sandOut);
+    // Exner divergence with a NET cap (not per-term caps, which would pin in/out at
+    // the same limit and cancel the divergence entirely on boosted sand): the net
+    // sand budget per step is bounded, so crest deflation / lee deposition stay
+    // spike-free while the pattern (driven by the gate/exposure gradients) survives.
+    float sandNet = clamp(sandIn - sandOut, -0.004 * cellSize, 0.004 * cellSize);
+    fine = max(0.0, fine + sandNet);
 
     // Differential rock abrasion: soft/fractured strata and warped vertical
     // flutes cut faster than hard caprock, while the saltation curtain
@@ -4230,10 +4251,14 @@ void main() {
   float fineMask   = isSideSkirt ? 0.0 : smoothstep(0.008, 0.18, tC.b);
 
   // ==========================================================================
-  // AEOLIAN DUNE SAND: two flat mineral tones only -- paler windward stoss,
-  // deeper 34° avalanche slipface (identified purely from slope + wind
-  // direction). Slope-gated so loose sand never coats sheer cliff walls,
-  // and uses fineAlluvialCol directly (never washes red rock into white).
+  // AEOLIAN DUNE SAND: paler windward stoss, deeper 34° avalanche slipface
+  // (identified purely from slope + wind direction), plus the continuous tonal
+  // structure real sand has and two flat tones lack: wind-sorted brightness
+  // (bright crest / upper stoss, deeper interdune sheet), grain-flow tongues
+  // striping the slipface down the fall line, and broad mineral patchiness.
+  // Slope-gated so loose sand never coats sheer cliff walls, and uses
+  // fineAlluvialCol directly (never washes red rock into white). Where coarse
+  // deflation lag dominates the cell the sand film thins out so pavement shows.
   // ==========================================================================
   bool isDesertTheme = (uMaterialTheme == 6 || uMaterialTheme == 5 || uMaterialTheme == 9);
   float dryWindVis = clamp(uWindRender.w, 0.0, 1.0);
@@ -4242,16 +4267,38 @@ void main() {
     : 0.0;
   if (sandCover > 0.01) {
     vec2 wDir = safeNorm2(uWindRender.xy, vec2(0.88, 0.47));
+    vec2 wPerp = vec2(-wDir.y, wDir.x);
     vec2 horizN = bedNormal.xz;
     float slopeTan = length(horizN) / max(bedNormal.y, 0.08);
-    float leeSlipMask = smoothstep(0.32, 0.58, slopeTan) * smoothstep(-0.08, 0.28, dot(safeNorm2(horizN, wDir), wDir));
+    float windFacing = dot(safeNorm2(horizN, wDir), wDir);
+    float leeSlipMask = smoothstep(0.32, 0.58, slopeTan) * smoothstep(-0.08, 0.28, windFacing);
     // Palette-aware stoss/slipface contrast (neutralized for white gypsum / dark volcanic palettes so tints never shift!)
     float maxC = max(fineAlluvialCol.r, max(fineAlluvialCol.g, fineAlluvialCol.b));
     float minC = min(fineAlluvialCol.r, min(fineAlluvialCol.g, fineAlluvialCol.b));
     float satF = maxC > 1e-4 ? clamp((maxC - minC) / maxC, 0.0, 1.0) : 0.0;
     vec3 stossSand = fineAlluvialCol * mix(vec3(1.03), vec3(1.06, 1.04, 0.98), satF);
     vec3 slipSand  = fineAlluvialCol * mix(vec3(0.76), vec3(0.80, 0.70, 0.66), satF);
-    surfaceAlbedo = mix(surfaceAlbedo, mix(stossSand, slipSand, leeSlipMask), sandCover * 0.96);
+    vec3 duneSandCol = mix(stossSand, slipSand, leeSlipMask);
+    if (isDesertTheme) {
+      float alongW = dot(vWorldPos.xz, wDir);
+      float acrossW = dot(vWorldPos.xz, wPerp);
+      // Broad mineral patchiness (~250 m) — sand colour is never one flat fill.
+      float patchN = fbm2D(vWorldPos.xz * 0.004 + vec2(uSeed * 0.013, -uSeed * 0.007), 3, 0.5);
+      duneSandCol *= mix(0.94, 1.07, patchN);
+      // Wind sorting: finest palest sand near crests/upper stoss, deeper poorer sheet low down.
+      float sortBright = mix(0.93, 1.05, smoothstep(0.02, 0.38, slopeTan))
+                       * mix(1.0, 1.06, smoothstep(0.06, 0.30, slopeTan) * (1.0 - smoothstep(0.28, 0.55, abs(windFacing))));
+      duneSandCol *= sortBright;
+      // Grain-flow tongues: lobate stripes stretched down the fall line (slow along
+      // wind, fast across it), only on slipfaces where grain flows actually ran.
+      float tongueN = fbm2D(vec2(alongW * 0.010, acrossW * 0.055) + vec2(uSeed * 0.017, 4.7), 3, 0.52);
+      float tongueAmt = leeSlipMask * smoothstep(0.38, 0.62, slopeTan);
+      duneSandCol *= mix(1.0, mix(0.87, 1.10, tongueN), tongueAmt * 0.85);
+    }
+    // Deflation lag: where coarse dominates the sediment column, thin the sand film.
+    float coarseFracSand = tC.g / max(tC.g + tC.b, 1e-4);
+    float sandMix = sandCover * 0.96 * (1.0 - smoothstep(0.08, 0.35, coarseFracSand) * 0.85);
+    surfaceAlbedo = mix(surfaceAlbedo, duneSandCol, clamp(sandMix, 0.0, 0.96));
   }
 
   float wetness = isSideSkirt ? 0.0 : smoothstep(0.002, 0.032, tC.a);

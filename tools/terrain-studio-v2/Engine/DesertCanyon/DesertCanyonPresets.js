@@ -1417,7 +1417,7 @@ export const DESERT_CANYON_PRESETS = [
         defaultOasisCount: 1,
         defaultDuneStyle: 'transverse-erg',
         defaultOasisScale: 1.0,
-        falloff: { inner: 0.78, outer: 0.99, warp: 0.06 },
+        falloff: { inner: 0.86, outer: 0.99, warp: 0.10 }, // dunes reach closer to the tile edge before the organic skirt (narrower squashed rim ring)
         showGrass: false, // Dedicated OasisFoliageSystem provides dense shoreline reeds, date palms & boulders
         hasOasisFoliage: true,
         skipRockRelief: true, // Keep monumental dunes pure & smooth (no rocky cliff fractures or waffle)
@@ -1429,9 +1429,18 @@ export const DESERT_CANYON_PRESETS = [
             relief: 225,
             roughness: 0.34,
             windAzimuth: 164, // [-0.96, +0.28] — sharp 34° lee slipfaces face left/camera under Dune Rake cross-light
-            windSpeed: 0.65,
-            windSandSupply: 0.50,
-            windErosionRate: 0.38,
+            windSpeed: 0.78,
+            windSandSupply: 0.85,
+            windErosionRate: 0.85,
+            windAbrasion: 0.30, // sand-on-sand transport, not rock sandblasting (bedrock stays shielded under the mantle)
+            windDeflation: 0.85,
+            windDeposition: 0.80,
+            windStreamlining: 0.35, // flow rides OVER the smooth dunes (no wrap-around starvation)
+            windFluting: 0.25,
+            windTurbulence: 0.55,
+            windCurtainHeight: 0.30,
+            windGustiness: 0.50,
+            talusAngle: 0.62,
             dryAeolianMode: 0.92,
             windShiftMode: 0,
             oasisSpring: true,
@@ -1465,8 +1474,9 @@ export const DESERT_CANYON_PRESETS = [
             });
         },
         erosionPhases: [
-            // Gentle settle preserves clean smooth mega-dunes (no noisy wind ripples) & flat braided oasis channels
-            { mode: 'wind',  label: 'Aeolian Settle',    steps: 10, params: { windSpeed: 0.50, windSandSupply: 0.42, windErosionRate: 0.30, dryAeolianMode: 0.92, windShiftMode: 0, oasisSpring: true, lakeRetention: 0.98, evaporation: 0.01 } },
+            // Real saltation work on the sand mantle: stoss deflation, crest sharpening and
+            // lee deposition lobes over 64 steps (the old 10-step simmer moved ~1 mm — invisible).
+            { mode: 'wind',  label: 'Aeolian Saltation', steps: 64, params: { windSpeed: 0.78, windSandSupply: 0.85, windErosionRate: 0.85, windAbrasion: 0.30, windDeflation: 0.85, windDeposition: 0.80, windStreamlining: 0.35, windFluting: 0.25, windTurbulence: 0.55, windCurtainHeight: 0.30, dryAeolianMode: 0.92, windShiftMode: 0, oasisSpring: true, lakeRetention: 0.98, evaporation: 0.01 } },
             { mode: 'water', label: 'Oasis Water Table', steps: 16, params: { oasisSpring: true, headwaterFlow: 0.52, lakeRetention: 0.98, evaporation: 0.01, rainIntensity: 0.0 } }
         ],
         strataLayers: [

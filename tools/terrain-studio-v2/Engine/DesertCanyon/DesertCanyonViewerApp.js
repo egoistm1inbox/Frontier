@@ -173,6 +173,13 @@ void main() {
 const DUNE_FIELD_GLSL = `
 uniform float uSpan;
 uniform float uAmp;
+float horizonHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float horizonNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(horizonHash(i), horizonHash(i + vec2(1.0, 0.0)), u.x),
+               mix(horizonHash(i + vec2(0.0, 1.0)), horizonHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
 float horizonDuneHeight(vec2 p)
 {
     float r = max(abs(p.x), abs(p.y));
@@ -181,15 +188,18 @@ float horizonDuneHeight(vec2 p)
     float farFade = 1.0 - smoothstep(7000.0, 15000.0, r) * 0.60;
     float env = rise * farFade;
     if (env <= 0.001) return 0.0;
-    // Primary monumental barchanoid ridge system (crest-normal ~2.6 km wavelength, phase-skewed slipface profile)
-    vec2 ax = vec2(0.910, 0.415);
-    // Secondary oblique set (~1.7 km) — giant star-dune interference
-    vec2 bx = vec2(-0.512, 0.859);
-    // Tertiary streamlined seif set (~3.9 km)
-    vec2 cx = vec2(0.279, -0.960);
-    float t1 = dot(p, ax) * 0.00241;
+    // Primary monumental barchanoid ridge system (crest-normal ~1.85 km wavelength,
+    // phase-skewed slipface profile). Crest-normal aligned with the playable erg's
+    // wind line (azimuth 164deg: (-0.96, +0.28) in xz) so distant ridges run parallel
+    // to the tile's own dunes instead of crossing them at ~40deg across the seam.
+    vec2 ax = vec2(0.961, -0.276);
+    // Secondary oblique set (~72deg rotated) — giant star-dune interference
+    vec2 bx = vec2(0.559, 0.829);
+    // Tertiary streamlined seif set (~48deg rotated the other way)
+    vec2 cx = vec2(0.438, -0.899);
+    float t1 = dot(p, ax) * 0.00340;
     float t2 = dot(p, bx) * 0.00370 + 2.17;
-    float t3 = dot(p, cx) * 0.00161 + 5.63;
+    float t3 = dot(p, cx) * 0.00220 + 5.63;
     // Phase-skewed raised sines → asymmetric windward/slipface crests (smooth everywhere, zero cusps)
     float w1 = pow(max(0.0, 0.5 + 0.5 * sin(t1 + 0.55 * sin(t1))), 2.05);
     float w2 = pow(max(0.0, 0.5 + 0.5 * sin(t2 + 0.45 * sin(t2))), 2.45);
@@ -197,7 +207,10 @@ float horizonDuneHeight(vec2 p)
     // Longitudinal crest swell & pinch like a real erg chain
     float ang = atan(p.y, p.x);
     float swell = 0.80 + 0.26 * sin(ang * 3.0 + 1.7) * sin(r * 0.00050 + 0.9) + 0.10 * sin(ang * 7.0 + 0.4);
-    float h = (w1 * 0.78 + w2 * 0.22 + w3 * 0.30) * swell * env;
+    // Facet the mid-heights toward planar slipfaces (smoothstep remap): distant real
+    // ergs read as long straight shadow facets, not soft sinusoidal swells.
+    float hN = clamp((w1 * 0.78 + w2 * 0.22 + w3 * 0.30) / 1.30, 0.0, 1.0);
+    float h = mix(hN, hN * hN * (3.0 - 2.0 * hN), 0.55) * swell * env;
     // Foothill pediment skirt easing out of the playable tile edge
     h += 0.10 * smoothstep(inner * 1.01, inner + 430.0, r) * (1.0 - smoothstep(inner + 430.0, inner + 1650.0, r));
     return h * uAmp;
@@ -244,6 +257,10 @@ void main() {
     float wrapTerm = clamp((ndl + 0.38) / 1.38, 0.0, 1.0);
     float sunTerm = max(ndl, 0.0) * 0.78 + wrapTerm * wrapTerm * 0.46;
     vec3 lit = uPlainAlbedo * (uSunLin * sunTerm + uSkyAmb);
+    // Broad mineral patchiness so the far erg is not one flat fill (matches the
+    // playable tile's sand toning; fades under the distance haze below).
+    float patchN = horizonNoise(vWorldPos.xz * 0.004) * 0.68 + horizonNoise(vWorldPos.xz * 0.020) * 0.32;
+    lit *= mix(0.93, 1.07, patchN);
     // Distance haze swallows the far erg into the fog horizon
     float camDist = length(uCameraPos - vWorldPos);
     float haze = smoothstep(1500.0, 12500.0, camDist);
@@ -3749,7 +3766,7 @@ export class DesertCanyonViewerApp
             gl.bindVertexArray(this.horizonMesh.vao);
             gl.uniformMatrix4fv(gl.getUniformLocation(this.progHorizon, 'uViewProj'), false, viewProj);
             gl.uniform1f(gl.getUniformLocation(this.progHorizon, 'uSpan'), this.worldSpan);
-            gl.uniform1f(gl.getUniformLocation(this.progHorizon, 'uAmp'), 240.0);
+            gl.uniform1f(gl.getUniformLocation(this.progHorizon, 'uAmp'), 285.0);
             gl.uniform3fv(gl.getUniformLocation(this.progHorizon, 'uCameraPos'), eye);
             gl.uniform3fv(gl.getUniformLocation(this.progHorizon, 'uSunDir'), sunDir);
             gl.uniform3fv(gl.getUniformLocation(this.progHorizon, 'uSunLin'), terrainSunLin);
