@@ -31,7 +31,7 @@ const camera = new THREE.PerspectiveCamera(46, W / H, 0.1, 1200);
 if (mode === 'interior') {
   if (spec.archetype === 'rotunda') {
     const a = Math.PI / 2 + spec.entranceAngle + 1.05;
-    const rad = spec.radius * 0.62;
+    const rad = spec.radius * 0.75;
     const b = a + 0.85;
     camera.position.set(Math.cos(a) * rad, spec.groundBase + 1.7, Math.sin(a) * rad);
     camera.lookAt(Math.cos(b) * rad, spec.groundBase + 1.4, Math.sin(b) * rad);

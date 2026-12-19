@@ -114,7 +114,9 @@ export function floorLamp(b, { x, z, y }) {
 /** Flat woven rug — a cheap way to define a reading zone. */
 export function rug(b, { x, z, y, ry = 0, w = 3.4, d = 2.6, color }) {
   const f = b.frame(x, z, ry, y);
-  const base = new THREE.Color(color || b.spec.palette.fabric).offsetHSL(0, 0.1, -0.05);
+  // Woven wool reads as a warm sand tone in every palette: blend the fabric
+  // colour most of the way towards a greige so it never goes ink-black.
+  const base = new THREE.Color(color || b.spec.palette.fabric).lerp(new THREE.Color(0xb3a58e), 0.62);
   b.boxAt('rug', f, 0, 0.012, 0, w, 0.014, d, 0, base);
-  b.boxAt('rug', f, 0, 0.014, 0, w - 0.34, 0.012, d - 0.34, 0, base.clone().offsetHSL(0, -0.05, 0.07));
+  b.boxAt('rug', f, 0, 0.014, 0, w - 0.34, 0.012, d - 0.34, 0, base.clone().offsetHSL(0, -0.02, 0.05));
 }

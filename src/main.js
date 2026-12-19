@@ -206,7 +206,8 @@ function frameFor(mode) {
     if (spec.archetype === 'rotunda') {
       // Stand in the stacks and look along the curve of the shelves.
       const a = Math.PI / 2 + spec.entranceAngle + 1.05;
-      const rad = spec.radius * 0.62;
+      // Stand in the aisle between the reading tables and the stacks.
+      const rad = spec.radius * 0.75;
       const b = a + 0.85;
       return {
         target: new THREE.Vector3(Math.cos(b) * rad, spec.groundBase + 1.4, Math.sin(b) * rad),
