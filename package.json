@@ -1,0 +1,19 @@
+{
+  "name": "atlas-library-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "ATLAS — a procedural 3D library studio. Every seed grows a different modern library: exterior massing, interiors, shelves and thousands of books.",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 5173 --strictPort",
+    "test": "node test/smoke.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

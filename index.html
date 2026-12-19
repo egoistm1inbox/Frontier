@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ATLAS — Procedural Library Studio</title>
+    <meta
+      name="description"
+      content="ATLAS generates modern libraries in 3D. Every seed is a different building: massing, facade, atrium, interiors and thousands of books."
+    />
+    <meta name="theme-color" content="#0a0b0d" />
+  </head>
+  <body>
+    <canvas id="scene" aria-label="3D library model"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <header class="brand">
+      <div class="brand__mark" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="brand__text">
+        <strong>ATLAS</strong>
+        <em>Procedural Library Studio</em>
+      </div>
+    </header>
+
+    <button class="ghost-btn mobile-only" id="panelToggle" aria-expanded="false">Controls</button>
+    <button class="ghost-btn mobile-only" id="infoToggle" aria-expanded="false">Card</button>
+
+    <!-- ---------------------------------------------------------------- -->
+    <aside class="panel panel--left" id="panel">
+      <div class="field">
+        <div class="field__label">
+          <span>Seed</span>
+          <span class="field__note" id="seedNote">every seed is a different library</span>
+        </div>
+        <div class="seed">
+          <input
+            id="seedInput"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            aria-label="Library seed"
+          />
+          <button class="dice" id="diceBtn" title="Random seed (R)" aria-label="Random seed">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path
+                d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5v-7Z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                stroke-linejoin="round"
+              />
+              <circle cx="12" cy="12" r="1.7" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+        <button class="primary" id="generateBtn">
+          <span>Generate library</span>
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+            <path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="section">
+        <div class="field__label"><span>View</span><span class="field__note">camera</span></div>
+        <div class="views" id="views">
+          <button data-view="exterior" class="is-active"><b>Exterior</b><i>massing</i></button>
+          <button data-view="entrance"><b>Entrance</b><i>portal</i></button>
+          <button data-view="atrium"><b>Atrium</b><i>stair</i></button>
+          <button data-view="reading"><b>Reading</b><i>stacks</i></button>
+          <button data-view="roof"><b>Roof</b><i>terrace</i></button>
+          <button data-view="section"><b>Section</b><i>cutaway</i></button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="field__label"><span>Layers</span><span class="field__note">display</span></div>
+        <label class="switch">
+          <span>Cutaway shell</span>
+          <input type="checkbox" id="cutawayToggle" />
+          <i aria-hidden="true"></i>
+        </label>
+        <label class="switch">
+          <span>Roofscape</span>
+          <input type="checkbox" id="roofToggle" checked />
+          <i aria-hidden="true"></i>
+        </label>
+        <label class="switch">
+          <span>Landscape</span>
+          <input type="checkbox" id="siteToggle" checked />
+          <i aria-hidden="true"></i>
+        </label>
+        <label class="switch">
+          <span>Auto‑orbit</span>
+          <input type="checkbox" id="orbitToggle" />
+          <i aria-hidden="true"></i>
+        </label>
+      </div>
+
+      <div class="section">
+        <div class="field__label">
+          <span>Daylight</span>
+          <span class="field__value" id="clockOut">17:36</span>
+        </div>
+        <input class="range" type="range" id="timeRange" min="0" max="1000" value="620" aria-label="Time of day" />
+        <div class="range__scale"><span>Night</span><span>Dawn</span><span>Noon</span><span>Dusk</span><span>Night</span></div>
+      </div>
+    </aside>
+
+    <!-- ---------------------------------------------------------------- -->
+    <aside class="card" id="card">
+      <div class="card__top">
+        <span class="card__code" id="cardCode">LIB-00000</span>
+        <span class="card__seed" id="cardSeed">seed</span>
+      </div>
+      <h1 class="card__name" id="cardName">—</h1>
+      <p class="card__type" id="cardType">—</p>
+
+      <dl class="stats">
+        <div><dt>Floors</dt><dd id="statFloors">—</dd></div>
+        <div><dt>Gross area</dt><dd id="statGfa">—</dd></div>
+        <div><dt>Volumes</dt><dd id="statVolumes">—</dd></div>
+        <div><dt>Shelf run</dt><dd id="statShelf">—</dd></div>
+        <div><dt>Atrium</dt><dd id="statAtrium">—</dd></div>
+        <div><dt>Bays</dt><dd id="statBays">—</dd></div>
+      </dl>
+
+      <div class="card__meta">
+        <div class="meta-row"><span>Envelope</span><b id="metaFacade">—</b></div>
+        <div class="meta-row"><span>Roof</span><b id="metaRoof">—</b></div>
+        <div class="meta-row"><span>Stair</span><b id="metaStair">—</b></div>
+      </div>
+
+      <div class="palette" id="paletteRow"></div>
+
+      <div class="card__foot">
+        <button class="link-btn" id="copyBtn">Copy seed link</button>
+        <span class="mono" id="triCount">—</span>
+      </div>
+    </aside>
+
+    <!-- ---------------------------------------------------------------- -->
+    <div class="dock">
+      <span class="dock__label">Seeded examples</span>
+      <div class="dock__chips" id="chips"></div>
+    </div>
+
+    <div class="hint" id="hint">Drag to orbit · scroll to zoom · <kbd>R</kbd> for a new seed</div>
+
+    <div class="loader" id="loader" aria-hidden="true">
+      <div class="loader__inner">
+        <div class="loader__title">ATLAS</div>
+        <div class="loader__seed mono" id="loaderSeed">seed</div>
+        <div class="loader__bar"><i></i></div>
+        <div class="loader__text" id="loaderText">Surveying site · laying bays · shelving books</div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
