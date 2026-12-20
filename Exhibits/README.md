@@ -18,4 +18,5 @@ See `Documentation/Rules/Evidence.md` at repository root.
 ## Current validation
 
 - `ControlCentre/`: typography/theme interactions, downloaded font inventory, Windows package inspection.
+- `PixelReserveWalletExchange/`: jsdom behaviour checks for the wallet exchange/receipt coherence rebuild.
 - `UIFoundation/`: historical first-batch foundation, lifecycle, glyph, and CPU raster evidence.

@@ -434,3 +434,27 @@ The new appearance files use Allman braces, flat namespace indentation, and desc
     unattended full-library pass (risk of silently regressing 100+ shipped pattern designs without
     per-pattern visual verification).
 
+## PixelReserve wallet exchange coherence rebuild (2026-12-20, arena/98ceb51d continuing arena/e6fa901f)
+
+- `Experimental/PixelReserve/index.html` — the dark Swap/Send/Buy exchange and boarding-pass receipt added
+  in `389d663` were transcribed from reference images with their own palette, floating pill tabs, 999px
+  CTA, an iOS-blue receipt button, and gradient letter-dots standing in for coins, so they did not read as
+  part of the wallet; the commit also churned ~2,200 unrelated lines of formatting. Rebuilt on the shared
+  design system: `:root` colour tokens (`--text/--muted/--bg/--panel`), the same segmented
+  `tabs()`/`bindTabs()` control as Vault/Market, a `heading()` page title, `.capacity`-style cards
+  (19px radius, `#151517`/`#222226`), `.primary`/`.secondary` geometry for CTA/Share/Done, page-bg ticket
+  notches, and real `coinArt()` thumbnails in the Sell/Buy/Send coin pills and the coin picker instead of
+  gradient letter dots. The boarding-pass ticket design itself is intentionally unchanged.
+- Context coherence: new `openExchange(mode,coinIdx,back,label)`. Home Buy/Exchange/Send resolve the coin
+  under the carousel at click time (swipes respected); coin-detail "Send <coin>"/"Exchange denomination"
+  open the exchange on that coin and Back returns to that coin's page with a matching label; Vault
+  "Buy Pixel Coin" returns to the Vault; receipt Done honours the same origin. Home previously passed the
+  click event as the mode argument (survived only via a type guard).
+- Buy now delivers exactly the chosen denomination: whole coins only (`Whole <coin> coins only — N PXC
+  each.`), amount snapped to a whole-coin amount within capacity headroom on render, credited via
+  `state.counts[exTo] += pxc/value` instead of `credit()`'s greedy breakdown — the Receive pill, receipt
+  route, and history row now agree. Swap/Send flows unchanged (value conservation verified).
+- Checks: `node --check` on the extracted script; jsdom harness 21/21 steps, 0 runtime errors
+  (retained under `Exhibits/PixelReserveWalletExchange/` with `Results/jsdom-checks.txt`). Browser
+  screenshots unavailable in this sandbox (Playwright browser download blocked) — visual confirmation
+  pending the live preview on port 5177.

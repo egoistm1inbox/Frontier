@@ -2234,32 +2234,7 @@ dialog::backdrop{
   backdrop-filter:blur(8px);
 }
 
-/* ===== EXCHANGE (Swap / Send / Buy) — Image 1 design ===== */
-.ex-tabs{
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  gap:8px;
-  margin:4px 0 18px;
-}
-
-.ex-tabs button{
-  padding:8px 18px;
-  border-radius:999px;
-  font-size:13.5px;
-  font-weight:500;
-  color:#8f939e;
-  background:transparent;
-  border:1px solid transparent;
-  transition:all .16s ease;
-}
-
-.ex-tabs button.active{
-  color:#ffffff;
-  background:#222328;
-  border-color:#31333b;
-}
-
+/* ===== EXCHANGE (Swap / Send / Buy) — built on the shared design system ===== */
 .ex-stack{
   position:relative;
   display:flex;
@@ -2268,15 +2243,16 @@ dialog::backdrop{
 }
 
 .ex-card{
-  background:#15161a;
-  border:1px solid #24262d;
-  border-radius:22px;
+  background:#151517;
+  border:1px solid #222226;
+  border-radius:19px;
   padding:16px 16px 14px;
+  box-shadow:inset 0 1px 1px #ffffff08;
 }
 
 .ex-card-label{
   font-size:12.5px;
-  color:#8a8e99;
+  color:var(--muted);
   margin-bottom:8px;
   display:flex;
   justify-content:space-between;
@@ -2296,7 +2272,7 @@ dialog::backdrop{
   background:transparent;
   border:none;
   outline:none;
-  color:#ffffff;
+  color:var(--text);
   font-size:32px;
   font-weight:600;
   letter-spacing:-.02em;
@@ -2311,7 +2287,7 @@ dialog::backdrop{
 .ex-amount-out{
   flex:1;
   min-width:0;
-  color:#ffffff;
+  color:var(--text);
   font-size:32px;
   font-weight:600;
   letter-spacing:-.02em;
@@ -2326,25 +2302,40 @@ dialog::backdrop{
   display:inline-flex;
   align-items:center;
   gap:8px;
-  padding:6px 10px 6px 6px;
+  padding:5px 12px 5px 5px;
   border-radius:999px;
-  background:#0a0b0d;
-  border:1px solid #2b2d35;
-  color:#ffffff;
+  background:#222225;
+  border:1px solid #2e2e33;
+  color:var(--text);
   font-size:13.5px;
   font-weight:600;
 }
 
 .ex-coin-pill .ex-dot{
-  width:24px;
-  height:24px;
+  width:26px;
+  height:26px;
   border-radius:50%;
+  overflow:hidden;
   display:grid;
   place-items:center;
-  font-size:10px;
+  background:#0e0e10;
+  box-shadow:inset 0 0 0 1px #ffffff1c;
+  flex:0 0 auto;
+}
+
+.ex-coin-pill .ex-dot img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+}
+
+.ex-coin-pill .ex-dot.ex-code{
+  background:linear-gradient(135deg,#2dd4a0,#107556);
+  color:#ffffff;
+  font-size:13px;
   font-weight:700;
-  color:#0a0a0c;
-  box-shadow:inset 0 1px 1px #ffffff88;
+  box-shadow:none;
 }
 
 .ex-coin-pill svg{
@@ -2359,7 +2350,7 @@ dialog::backdrop{
   align-items:center;
   justify-content:space-between;
   font-size:12px;
-  color:#7e828d;
+  color:var(--muted);
   font-variant-numeric:tabular-nums;
 }
 
@@ -2370,12 +2361,12 @@ dialog::backdrop{
 }
 
 .ex-max-btn{
-  padding:2px 8px;
+  padding:3px 9px;
   border-radius:999px;
-  background:#23252c;
-  border:1px solid #353842;
-  color:#d0d4de;
-  font-size:10.5px;
+  background:#222225;
+  border:1px solid #2e2e33;
+  color:#ededee;
+  font-size:11px;
   font-weight:600;
 }
 
@@ -2387,9 +2378,9 @@ dialog::backdrop{
   width:38px;
   height:38px;
   border-radius:50%;
-  background:#1c1e23;
-  border:4px solid #09090b;
-  color:#e9ecf2;
+  background:var(--panel);
+  border:4px solid var(--bg);
+  color:var(--text);
   display:grid;
   place-items:center;
   z-index:3;
@@ -2403,27 +2394,26 @@ dialog::backdrop{
 
 .ex-cta{
   width:100%;
-  margin-top:12px;
-  padding:15px 18px;
-  border-radius:999px;
-  background:#ffffff;
-  color:#0b0c0f;
-  font-size:15.5px;
-  font-weight:600;
+  margin-top:14px;
+  min-height:53px;
+  padding:15px;
+  border-radius:17px;
+  background:#f2f2f3;
+  color:#101012;
+  font-size:14px;
+  font-weight:500;
   border:none;
-  box-shadow:0 8px 20px #0005;
 }
 
 .ex-cta:disabled{
-  background:#25272e;
+  background:#222225;
   color:#6c707b;
-  box-shadow:none;
 }
 
 .ex-rate{
   text-align:center;
   font-size:12px;
-  color:#848893;
+  color:var(--muted);
   margin-top:12px;
   font-variant-numeric:tabular-nums;
 }
@@ -2436,12 +2426,12 @@ dialog::backdrop{
 
 .ex-presets button{
   flex:1;
-  padding:6px 0;
-  border-radius:999px;
-  background:#1d1f25;
-  border:1px solid #2e313a;
-  color:#cfd3dd;
-  font-size:11.5px;
+  padding:9px 0;
+  border-radius:14px;
+  background:#1b1b1e;
+  border:1px solid #29292e;
+  color:#ededee;
+  font-size:12px;
   font-weight:500;
 }
 
@@ -2450,7 +2440,7 @@ dialog::backdrop{
   background:transparent;
   border:none;
   outline:none;
-  color:#ffffff;
+  color:var(--text);
   font-size:19px;
   font-weight:500;
   padding:4px 0;
@@ -2463,7 +2453,7 @@ dialog::backdrop{
 .ex-error{
   text-align:center;
   font-size:12px;
-  color:#ff847d;
+  color:#ed9d98;
   min-height:16px;
   margin-top:6px;
 }
@@ -2471,12 +2461,13 @@ dialog::backdrop{
 .ex-pack-link{
   width:100%;
   margin-top:10px;
-  padding:11px;
-  border-radius:14px;
-  background:#141519;
-  border:1px solid #262830;
-  color:#aeb3bf;
-  font-size:12.5px;
+  padding:14px;
+  border-radius:17px;
+  background:#222225;
+  border:none;
+  color:#ededee;
+  font-size:13px;
+  font-weight:500;
 }
 
 /* ===== PURCHASE RECEIPT (Boarding-Pass Ticket) — Image 2 design ===== */
@@ -2487,7 +2478,7 @@ dialog::backdrop{
 .rcpt-head-title{
   font-size:19px;
   font-weight:600;
-  color:#f4f5f7;
+  color:var(--text);
   margin:4px 0 14px;
 }
 
@@ -2591,7 +2582,7 @@ dialog::backdrop{
   width:20px;
   height:20px;
   border-radius:50%;
-  background:#09090b;
+  background:var(--bg);
 }
 
 .rcpt-perf::before{left:-10px;}
@@ -2616,9 +2607,9 @@ dialog::backdrop{
   justify-content:center;
   gap:7px;
   padding:13px 14px;
-  border-radius:12px;
-  background:#1f6bff;
-  color:#ffffff;
+  border-radius:17px;
+  background:#f2f2f3;
+  color:#101012;
   font-size:14px;
   font-weight:600;
   border:none;
@@ -2630,22 +2621,22 @@ dialog::backdrop{
   justify-content:center;
   gap:7px;
   padding:13px 14px;
-  border-radius:12px;
-  background:transparent;
-  color:#ffffff;
+  border-radius:17px;
+  background:#222225;
+  color:#ededee;
   font-size:14px;
   font-weight:500;
-  border:1px solid #484c57;
+  border:1px solid #2e2e33;
 }
 
 .rcpt-done{
   width:100%;
   margin-top:10px;
   padding:12px;
-  border-radius:12px;
-  background:#16171c;
-  border:1px solid #282b33;
-  color:#c8cdd7;
+  border-radius:17px;
+  background:#222225;
+  border:1px solid #2e2e33;
+  color:#ededee;
   font-size:13.5px;
 }
 
@@ -2656,9 +2647,9 @@ dialog::backdrop{
   justify-content:space-between;
   padding:10px 12px;
   border-radius:14px;
-  background:#141519;
-  border:1px solid #24262e;
-  color:#f2f3f6;
+  background:#151517;
+  border:1px solid #222226;
+  color:var(--text);
   margin-bottom:8px;
   text-align:left;
 }
@@ -2670,14 +2661,20 @@ dialog::backdrop{
 }
 
 .ex-picker-dot{
-  width:28px;
-  height:28px;
+  width:30px;
+  height:30px;
   border-radius:50%;
-  display:grid;
-  place-items:center;
-  font-size:10px;
-  font-weight:700;
-  color:#0a0b0d;
+  overflow:hidden;
+  flex:0 0 auto;
+  background:#0e0e10;
+  box-shadow:inset 0 0 0 1px #ffffff1c;
+}
+
+.ex-picker-dot img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
 }
 
 @media(max-width:365px){
@@ -6204,11 +6201,16 @@ function showHome(){
 
   $("plans").onclick=()=>showMembership();
 
-  $("buy").onclick=showBuy;
+  const homeCoin=()=>{
+    const cur=HOME_ITEMS[homeIdx];
+    return cur.isOriginal?cur.coinIndex:undefined;
+  };
 
-  $("exchange").onclick=showExchange;
+  $("buy").onclick=()=>openExchange(2,homeCoin());
 
-  $("send").onclick=showSend;
+  $("exchange").onclick=()=>openExchange(0,homeCoin());
+
+  $("send").onclick=()=>openExchange(1,homeCoin());
 
   $("history").onclick=showHistory;
 
@@ -6537,9 +6539,10 @@ function showVault(tab=vaultTab){
 
   $("vaultAcquire").onclick=()=>{
 
-    if(tab===0)showBuy();
+    if(tab===0)openExchange(2,undefined,()=>showVault(0),"Vault");
 
     else showMarket(tab-1);
+
   };
 
   $("vaultMembership").onclick=()=>showMembership();
@@ -6698,9 +6701,11 @@ function showCoin(i,fromVault=false){
     else showHome();
   };
 
-  $("coinSend").onclick=showSend;
+  const coinBack=()=>showCoin(i,fromVault);
 
-  $("coinExchange").onclick=showSwap;
+  $("coinSend").onclick=()=>openExchange(1,i,coinBack,c.name);
+
+  $("coinExchange").onclick=()=>openExchange(0,i,coinBack,c.name);
 
   $("flip").onclick=()=>{
 
@@ -8918,6 +8923,27 @@ function showReceipt(rcpt){
 let exFrom=selected;
 let exTo=selected===0?1:0;
 let exMode=0;
+let exBack=null;
+let exBackLabel="Home";
+let exUsd=10;
+
+/* Enter the exchange the way the rest of the wallet does: the coin the user
+   is looking at becomes the coin in the card, and Back returns to where they
+   came from instead of always dumping them on Home. */
+function openExchange(mode,coinIdx,back,label){
+  if(typeof mode!=="number"||!Number.isFinite(mode))mode=0;
+  if(Number.isInteger(coinIdx)&&coinIdx>=0&&coinIdx<COINS.length){
+    if(mode===2)exTo=coinIdx;
+    else exFrom=coinIdx;
+    if(exFrom===exTo){
+      if(mode===2)exFrom=exTo===0?1:0;
+      else exTo=exFrom===0?1:0;
+    }
+  }
+  exBack=typeof back==="function"?back:null;
+  exBackLabel=typeof label==="string"?label:"Home";
+  showExchange(mode);
+}
 
 function openCoinPicker(title,currentIdx,onPick){
   openSheet(title,`
@@ -8925,7 +8951,7 @@ function openCoinPicker(title,currentIdx,onPick){
       ${COINS.map((c,i)=>`
         <button class="ex-picker-row" data-pick="${i}" style="${i===currentIdx?"border-color:"+c.light+"88":""}">
           <div class="left">
-            <span class="ex-picker-dot" style="background:radial-gradient(circle at 30% 30%,${c.light},${c.mid})">${COIN_CODES[i][0]}</span>
+            <span class="ex-picker-dot">${coinImage(i)}</span>
             <div>
               <strong style="font-size:13.5px;display:block">${escapeHTML(c.name)}</strong>
               <small style="color:#8b8f9a;font-size:11px">${COIN_CODES[i]} · ${fmt(c.value)} PXC</small>
@@ -8952,10 +8978,9 @@ function chevronDownSVG(){
 }
 
 function coinPillHTML(idx,idAttr){
-  const c=COINS[idx];
   return `
     <button class="ex-coin-pill" id="${idAttr}">
-      <span class="ex-dot" style="background:radial-gradient(circle at 30% 30%,${c.light},${c.mid})">${COIN_CODES[idx][0]}</span>
+      <span class="ex-dot">${coinImage(idx)}</span>
       <span>${COIN_CODES[idx]}</span>
       ${chevronDownSVG()}
     </button>
@@ -9048,14 +9073,23 @@ function showExchange(mode=exMode){
     `;
   }else{
     const tc=COINS[exTo];
+    let pxcNow=Math.round(exUsd/USD_PER_PXC);
+    if(pxcNow<500)pxcNow=500;
+    if(pxcNow%tc.value!==0)pxcNow=Math.ceil(pxcNow/tc.value)*tc.value;
+    const room=Math.max(0,tier().currency-total());
+    if(Math.floor(room/tc.value)*tc.value<pxcNow){
+      pxcNow=Math.floor(room/tc.value)*tc.value;
+      if(pxcNow<tc.value)pxcNow=tc.value;
+    }
+    exUsd=pxcNow*USD_PER_PXC;
     bodyHTML=`
       <div class="ex-stack">
         <div class="ex-card">
           <div class="ex-card-label"><span>Pay</span><span>USD (demo)</span></div>
           <div class="ex-card-main">
-            <input class="ex-amount-input" id="exPayUsd" type="number" min="1" step="0.5" value="10" inputmode="decimal">
+            <input class="ex-amount-input" id="exPayUsd" type="number" min="0.5" step="0.5" value="${exUsd}" inputmode="decimal">
             <span class="ex-coin-pill" style="cursor:default">
-              <span class="ex-dot" style="background:linear-gradient(135deg,#2dd4a0,#107556);color:#fff">$</span>
+              <span class="ex-dot ex-code">$</span>
               <span>USD</span>
             </span>
           </div>
@@ -9085,19 +9119,14 @@ function showExchange(mode=exMode){
   }
 
   page("exchange",`
-    ${header("Home")}
-    <div class="ex-tabs">
-      <button class="${mode===0?"active":""}" data-ex="0">Swap</button>
-      <button class="${mode===1?"active":""}" data-ex="1">Send</button>
-      <button class="${mode===2?"active":""}" data-ex="2">Buy</button>
-    </div>
+    ${header(exBackLabel)}
+    ${heading("Exchange","Swap denominations, send coins, or top up your reserve.")}
+    ${tabs(["Swap","Send","Buy"],mode)}
     ${bodyHTML}
   `,"home");
 
-  $("back").onclick=showHome;
-  $("app").querySelectorAll("[data-ex]").forEach(b=>{
-    b.onclick=()=>showExchange(Number(b.dataset.ex));
-  });
+  $("back").onclick=()=>(exBack||showHome)();
+  bindTabs(showExchange);
 
   if(mode===0){
     const update=()=>{
@@ -9159,7 +9188,7 @@ function showExchange(mode=exMode){
         amount:`${fmt(q*fc.value)} PXC`,
         status:"SWAPPED",
         summary:`Exchanged ${fmt(q)} ${fc.name} for ${fmt(out)} ${tc.name}`,
-        onDone:showHome
+        onDone:()=>(exBack||showHome)()
       });
     };
   }else if(mode===1){
@@ -9205,21 +9234,28 @@ function showExchange(mode=exMode){
         amount:`${fmt(pxc)} PXC`,
         status:"SENT",
         summary:`Transferred ${fmt(q)} ${fc.name} to ${name}`,
-        onDone:showHome
+        onDone:()=>(exBack||showHome)()
       });
     };
   }else{
+    const tc=COINS[exTo];
     const update=()=>{
       const usd=Math.max(0,Number($("exPayUsd").value)||0);
+      exUsd=usd;
       const pxc=Math.round(usd/USD_PER_PXC);
       $("exBuyPxcOut").textContent=fmt(pxc);
-      $("exErr").textContent=total()+pxc>tier().currency?"Exceeds storage capacity.":"";
+      $("exErr").textContent=
+        total()+pxc>tier().currency
+          ?"Exceeds storage capacity."
+          : pxc>0&&pxc%tc.value!==0
+            ?`Whole ${tc.name} coins only — ${fmt(tc.value)} PXC each.`
+            :"";
     };
     $("exPayUsd").oninput=update;
     $("app").querySelectorAll("[data-usd]").forEach(b=>{
       b.onclick=()=>{$("exPayUsd").value=b.dataset.usd;update();};
     });
-    $("exPickTo").onclick=()=>openCoinPicker("Preferred coin",exTo,i=>{
+    $("exPickTo").onclick=()=>openCoinPicker("Receive coin",exTo,i=>{
       exTo=i;
       showExchange(2);
     });
@@ -9227,40 +9263,43 @@ function showExchange(mode=exMode){
     update();
 
     $("exSubmit").onclick=()=>{
-      const usd=Number($("exPayUsd").value);
+      const usd=Math.max(0,Number($("exPayUsd").value)||0);
+      exUsd=usd;
       const pxc=Math.round(usd/USD_PER_PXC);
       if(!Number.isFinite(usd)||usd<0.5||pxc<100){
         $("exErr").textContent="Minimum demo purchase is $0.50 (500 PXC).";
         return;
       }
+      if(pxc%tc.value!==0){
+        $("exErr").textContent=`Whole ${tc.name} coins only — ${fmt(tc.value)} PXC each.`;
+        return;
+      }
+      const q=pxc/tc.value;
       if(total()+pxc>tier().currency){
         $("exErr").textContent="Currency storage limit exceeded.";
         return;
       }
-      if(!credit(pxc)){
-        $("exErr").textContent="Currency storage limit exceeded.";
-        return;
-      }
-      log("Purchased Pixel Coin",pxc,null,exTo);
+      state.counts[exTo]+=q;
+      log(`Bought ${fmt(q)} ${tc.name}`,pxc,null,exTo);
       showReceipt({
         title:"Purchase Receipt",
         fromCode:"USD",
         fromSub:`$${usd.toFixed(2)} Demo`,
-        toCode:"PXC",
-        toSub:`${fmt(pxc)} Pixel Coin`,
-        facility:COINS[exTo].facility.split("/")[0].trim(),
+        toCode:COIN_CODES[exTo],
+        toSub:`${fmt(q)} ${tc.name}`,
+        facility:tc.facility.split("/")[0].trim(),
         amount:`${fmt(pxc)} PXC`,
         status:"PAID",
-        summary:`Demo purchase of ${fmt(pxc)} PXC ($${usd.toFixed(2)})`,
-        onDone:showHome
+        summary:`Demo purchase of ${fmt(q)} ${tc.name} ($${usd.toFixed(2)})`,
+        onDone:()=>(exBack||showHome)()
       });
     };
   }
 }
 
-function showBuy(){showExchange(2);}
-function showSend(){showExchange(1);}
-function showSwap(){showExchange(0);}
+function showBuy(){openExchange(2);}
+function showSend(){openExchange(1);}
+function showSwap(){openExchange(0);}
 
 /* =========================================================
    ACTIVITY & SETTINGS

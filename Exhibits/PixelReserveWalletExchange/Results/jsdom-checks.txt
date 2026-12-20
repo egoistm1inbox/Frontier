@@ -1,0 +1,27 @@
+OK   app booted on home :: balance=
+          33,305
+        
+OK   tabs helper present + exchange renders with shared tabs/heading :: img alt="Gold"
+OK   home Exchange uses current carousel coin :: img alt="Gold"
+OK   home Exchange follows the carousel after a swipe :: pill follows carousel: Sapphire
+OK   home Send/Buy entry points :: send=img alt="Sapphire" buyRecv=img alt="Sapphire"
+OK   coin detail Send is scoped to that coin :: img alt="Ruby"
+OK   Back from coin-scoped exchange returns to coin detail :: Ruby
+OK   coin detail Exchange scoped + back label :: scoped+back OK
+OK   swap tabs switch via shared .tabs (bindTabs) :: tab switch OK
+OK   swap: qty + submit conserves value, receipt routes :: delta -2/200 routeTo=CUP
+OK   receipt Done returns to origin (home) :: home OK
+OK   send: recipient + submit deducts coins :: sent 1 Gold
+OK   send validation: empty recipient blocked :: Enter a recipient name or wallet ID.
+OK   buy: exact whole-coin delivery into chosen denomination :: 100 Gold coins credited
+OK   buy: non-whole amount for denomination is rejected :: Whole Ruby coins only — 500 PXC each.
+OK   buy: amount snaps to whole coins of the chosen coin on render :: $25 = 25000 PXC
+OK   coin picker lists all 12 coins with coin art :: img alt="Ruby"
+OK   flip direction swaps the two coin pills :: flipped
+OK   vault Coins trays still render :: 12 coin slots
+OK   vault Buy returns to vault via Back :: vault round-trip OK
+OK   other screens still render :: all pages OK
+
+==== ERRORS (0) ====
+
+21/21 steps passed
