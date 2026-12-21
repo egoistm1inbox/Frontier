@@ -1,0 +1,16 @@
+Target repository: https://github.com/SultanAladin/Frontier.git
+Target branch: arena/e6fa901f-frontier
+Baseline commit: f79f31327f33e8f9e93056116634d329aabc0dfe
+Comparison: source patch in this package is based on the exact commit above.
+
+SHA-256 of original baseline files:
+c97990abdca3cbaa31686248538e36e805c81f42bab6dd1f23a4dd9650dc2d41  Projects/AutoSpace/Source/Serialization/AutoSpaceSpaceResourceRepository.cpp
+43dd32bfc3705f19477310b2e7fc06ba1de7de64bbe2c1e6b4c35b38b5237d76  Projects/AutoSpace/Source/Serialization/AutoSpaceSpaceResourceRepository.h
+8ddc429e78b265af80cdbc165e07b2d08d67d54c5c67ebbcb2634c1bd47dc9c9  Projects/AutoSpace/CMakeLists.txt
+
+These hashes refer to files from the unmodified baseline tree. Baseline timing runs used the original serial loader from this commit with measurement-only phase instrumentation applied to capture per-phase durations; the timed baseline binary therefore was not byte-for-byte identical to the files hashed above. The instrumentation did not add parallelism or change loading behavior. Full machine-local build paths have been intentionally omitted from the distributed JSONL headers; run records and timings remain unmodified.
+
+The restored ControlVehicle assets are copied byte-for-byte from the fetched branch's `Experimental/SurfelGiStudio/Assets/*.facet` files (source SHA-256 shown below); only the file extension and decoder lookup location differ.
+d8a7516018ba536555bca5933fabfbd1681167ad3908a87be95ad3cfd912134a  Experimental/SurfelGiStudio/Assets/ControlVehicleBody.facet -> EngineContent/EnvironmentArchives/ControlVehicle/ControlVehicleBody.face
+44b50dd7d80c12f68d92b2dbdbd3d911d73334fa1ef10fbc16e07ff1812a8de5  Experimental/SurfelGiStudio/Assets/ControlVehicleRim.facet -> EngineContent/EnvironmentArchives/ControlVehicle/ControlVehicleRim.face
+1cf021cd3f7ef4cbc984bf677247e0ac6722e90f542191a4ca13391fb144387d  Experimental/SurfelGiStudio/Assets/ControlVehicleTyre.facet -> EngineContent/EnvironmentArchives/ControlVehicle/ControlVehicleTyre.face
