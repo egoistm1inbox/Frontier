@@ -1,0 +1,144 @@
+{
+  "format": "frontier-rockformation-2.0",
+  "version": 4,
+  "starterId": "stack-cliff-outcrop",
+  "name": "20 Sentinel",
+  "meshResolution": 160,
+  "sunAzimuthDeg": 46,
+  "sunElevationDeg": 42,
+  "layers": [
+    {
+      "id": "r2_layer_149_1528",
+      "name": "20 Sentinel / 1",
+      "type": "spire_pinnacle",
+      "enabled": true,
+      "solo": false,
+      "isBoolean": false,
+      "booleanOp": "subtract",
+      "nonBoolCombineMode": "union",
+      "combineMode": "union",
+      "blendRadius": 0.35,
+      "params": {
+        "scaleX": 1,
+        "scaleY": 1.14,
+        "scaleZ": 1.32,
+        "stoneTone": "sandstone",
+        "seed": 10740,
+        "posX": 0,
+        "posY": 0,
+        "posZ": -0.4540814971847569,
+        "yawDeg": -7.843723450363344,
+        "pitchDeg": 0,
+        "rollDeg": 0,
+        "width": 2.7199999999999998,
+        "height": 9,
+        "length": 2.4,
+        "spireStyle": "horn",
+        "facetSides": 7,
+        "roundness": 0.16,
+        "taper": 0.58,
+        "buttressRibs": 0,
+        "fluteDepth": 0,
+        "waistPinch": 0,
+        "twistDeg": 14,
+        "bendX": 0.1,
+        "flatCap": 0.08
+      },
+      "generator": {
+        "type": "none",
+        "instanceOverrides": {}
+      }
+    }
+  ],
+  "weatheringPresetId": "basic_weathering",
+  "weatheringStack": [
+    {
+      "id": "r2_wth_93_6115",
+      "name": "Natural Strata & Rind Patina",
+      "type": "basic_weathering",
+      "enabled": true,
+      "solo": false,
+      "params": {
+        "strength": 0.1296,
+        "strataStrength": 0.62,
+        "strataFreq": 5,
+        "cragRoughness": 0.5,
+        "microGrain": 0.46,
+        "edgeSoften": 0.32,
+        "strataTiltDeg": 6,
+        "patinaStrength": 0.6,
+        "seed": 5113,
+        "simDriven": true,
+        "simSensitivity": 0.6
+      }
+    },
+    {
+      "id": "r2_wth_94_5389",
+      "name": "Subtle Weathering Hairlines",
+      "type": "voronoi_cracks",
+      "enabled": true,
+      "solo": false,
+      "params": {
+        "strength": 0.0756,
+        "crackScale": 1.25,
+        "skinDepth": 0.34,
+        "apertureScale": 0.78,
+        "warpAmount": 0.85,
+        "splinterStrength": 0.35,
+        "directionalBias": 0.35,
+        "grikeRound": 0.24,
+        "seed": 2219,
+        "simDriven": true,
+        "simSensitivity": 0.8
+      }
+    }
+  ],
+  "weatheringSim": {
+    "coupled": true,
+    "climate": "arid_exfoliation",
+    "exposureYears": 320,
+    "solarDeltaT": 40,
+    "moisture": 0.45,
+    "aciditySalt": 0.35,
+    "sunAzimuthDeg": 38,
+    "sunElevationDeg": 44,
+    "couplingBlend": 0.65,
+    "simStepCount": 0,
+    "thermalFatigueIndex": 0,
+    "chemicalFluxIndex": 0,
+    "saltStressIndex": 0
+  },
+  "simPresetId": "wind_variable_rose",
+  "simStack": [
+    {
+      "id": "r2s_20_b87t",
+      "type": "wind_erosion",
+      "name": "Variable Wind Rose (5079e133)",
+      "enabled": true,
+      "solo": false,
+      "params": {
+        "windShiftMode": 1,
+        "windAzimuth": 35,
+        "windShiftRange": 55,
+        "windShiftPeriod": 720,
+        "windShiftSectors": 5,
+        "windShiftCycles": 1,
+        "amount": 0.74,
+        "windSpeed": 0.7,
+        "windTurbulence": 0.45,
+        "windStreamlining": 0.65,
+        "windSandSupply": 0.72,
+        "windCurtainHeight": 0.42,
+        "windFluting": 0.68,
+        "edgeProtection": 0.66,
+        "dipAngle": 14,
+        "strikeAngle": 22,
+        "jointDensity": 0.55,
+        "cleavageSharpness": 0.68,
+        "particlesPerFrame": 180,
+        "bakeParticles": 7000,
+        "seed": 4029
+      }
+    }
+  ]
+}

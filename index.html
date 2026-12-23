@@ -1,0 +1,215 @@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" /><title>Frontier / Motion Lab</title><link rel="stylesheet" href="bison.css?v=57" /><style>
+  body {
+    margin: 0;
+    background: #ded0ba;
+    font: 12px monospace;
+    color: #282722;
+  }
+  header,
+  footer {
+    position: fixed;
+    left: 4%;
+    right: 4%;
+    top: 5%;
+    letter-spacing: 2px;
+  }
+  h1 {
+    font: 900 clamp(26px, 4vw, 56px) Arial;
+    margin: 5px 0;
+    letter-spacing: -2px;
+  }
+  footer {
+    top: auto;
+    bottom: 4%;
+    background: #191b1c;
+    color: white;
+    padding: 14px;
+    border-radius: 10px;
+    text-align: center;
+  }
+  button {
+    background: none;
+    border: none;
+    color: white;
+    font: bold 13px Arial;
+    padding: 12px;
+    cursor: pointer;
+    border-radius: 5px;
+  }
+  button:hover,
+  .on {
+    background: #ffb34b;
+    color: black;
+  }
+  input {
+    width: 96%;
+    accent-color: #ffb34b;
+  }
+  aside {
+    float: right;
+    text-align: right;
+    line-height: 2;
+  }
+</style>
+<style>
+  [hidden] {
+    display: none !important;
+  }
+  body:not([data-bot]) header,
+  body:not([data-bot]) footer {
+    display: none;
+  }
+  body:not([data-bot]) {
+    background: radial-gradient(ellipse at 62% 20%, #f4e9d4, #c7b69e);
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+  }
+  main {
+    width: min(760px, 88vw);
+    padding: 40px 0;
+  }
+  main h1 {
+    margin: 18px 0 32px;
+  }
+  main small {
+    letter-spacing: 3px;
+  }
+  nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+    gap: 14px;
+  }
+  nav a {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 25px;
+    background: #202224;
+    color: #fff;
+    text-decoration: none;
+    border-radius: 9px;
+    border-top: 4px solid var(--accent);
+  }
+  nav b {
+    font: 800 25px Arial;
+  }
+  nav span {
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+  nav a:hover,
+  nav a:focus-visible {
+    background: #34373a;
+    transform: translateY(-3px);
+  }
+  nav em {
+    font: 14px Arial;
+    color: #d9d6d2;
+  }
+  #swap {
+    background: #202224;
+    color: white;
+    padding: 7px 11px;
+    text-decoration: none;
+    display: inline-block;
+    border-radius: 4px;
+    letter-spacing: 1px;
+  }
+</style>
+<main id="launcher">
+  <small>FRONTIER &nbsp; // &nbsp; MOTION LAB · R57</small>
+  <h1>Choose a demo</h1>
+  <nav>
+    <a href="?rex" style="--accent: #ff705b"
+      ><span>01 / TYRANNOSAURUS ↗</span><b>T. rex</b
+      ><em>Car chase, stomp and tail strike</em></a
+    >
+    <a href="?scorpion" style="--accent: #ffb34b"
+      ><span>02 / RECOVERY ↗</span><b>Scorpion Bot</b
+      ><em>Winch, tug of war and crush</em></a
+    >
+    <a href="?crab" style="--accent: #67c8c4"
+      ><span>03 / TRANSPORT ↗</span><b>Crab Bot</b
+      ><em>Strafe, lift and carry</em></a
+    >
+    <a href="?eagle" style="--accent: #f19dda"
+      ><span>04 / PLUMAGE ↗</span><b>Eagle 1</b
+      ><em>Idle, walk and feather inspection</em></a
+    >
+    <a href="./leviathan/" style="--accent:#ffa55c"><span>05 / BADLANDS ↗</span><b>Leviathan</b><em>Convoy hunt, sand breach and dive</em></a>
+    <a href="?snake" style="--accent:#3fd2ac"><span>06 / SERPENT ↗</span><b>Viper</b><em>Slither, coil and strike</em></a>
+    <a href="?sharks" style="--accent:#64dafa"><span>07 / UNDERWATER ↗</span><b>Shark Bots</b><em>Wolfpack ambush and rover convoy</em></a>
+    <a href="?mosquito" style="--accent:#ffce59"><span>08 / SWARM ↗</span><b>Mosquito Bot</b><em>Flight, landing and rover siphon</em></a>
+    <a href="?hippo" style="--accent:#75c9de"><span>09 / RIVER ↗</span><b>Hippo</b><em>Charge, bite and water entry</em></a>
+    <a href="?bison" style="--accent:#b87848"><span>10 / PLAINS ↗</span><b>Bison</b><em>Walk, trot, gallop and grazing</em></a>
+  </nav>
+</main>
+<header>
+  <aside>DRAG / ORBIT<br />SCROLL / ZOOM</aside>
+  FRONTIER &nbsp; // &nbsp; MOTION LAB · R57
+  <h1 id="titleBot">CRAB BOT</h1>
+  <a id="swap" href="./">← DEMOS</a>
+  <label
+    ><input style="width: auto" type="checkbox" id="quad" /> 4 PER ARM</label
+  >
+  · <span id="state"></span>
+  <div id="loadPanel" style="margin-top: 12px; letter-spacing: 1px">
+    <label>
+      MASS
+      <input
+        id="mass"
+        type="range"
+        style="width: min(18vw, 155px); vertical-align: middle"
+        min="25"
+        max="400"
+        step="5"
+        value="100" />
+      <output id="weight"></output></label
+    ><br /><label
+      ><input id="zoomDrum" type="checkbox" style="width: auto" checked /> WINCH
+      CAM</label
+    >
+    · <span id="reelInfo"></span>
+  </div>
+</header>
+<footer>
+  <span id="buttons"></span> | <button id="play">Ⅱ Pause</button
+  ><button id="speed">1×</button><br /><input
+    type="range"
+    min="0"
+    max="600"
+    value="0"
+    id="seek"
+  />
+</footer>
+<script type="importmap">
+  { "imports": { "three": "./node_modules/three/build/three.module.js" } }
+</script>
+<script type="module">
+  const demos = {
+    bison: ["BISON", "bison"],
+    hippo: ["HIPPO", "hippo"],
+    mosquito: ["MOSQUITO BOT", "mosquito/lab"],
+    sharks: ["SHARK BOTS", "sharks/lab"],
+    snake: ["VIPER", "snake"],
+    rex: ["T. REX", "rex"],
+    eagle: ["EAGLE 1", "eagle"],
+    crab: ["CRAB BOT", "crab"],
+    scorpion: ["SCORPION BOT", "main"],
+  };
+  const key = Object.keys(demos).find((k) =>
+    new URLSearchParams(location.search).has(k),
+  );
+  if (key) {
+    launcher.hidden = true;
+    document.body.dataset.bot = key;
+    titleBot.textContent = demos[key][0];
+    document.title = `${demos[key][0]} / Frontier Motion Lab`;
+    quad.parentElement.hidden = key !== "scorpion";
+    loadPanel.hidden = !["rex", "scorpion"].includes(key);
+    if (key === "rex") loadPanel.innerHTML = "";
+    await import(`./${demos[key][1]}.js?v=${key === "bison" ? 65 : key === "hippo" ? 70 : 56}`);
+  }
+</script>

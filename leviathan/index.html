@@ -1,0 +1,71 @@
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width, initial-scale=1"
+/><title>Leviathan · Motion Lab</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    font: 14px system-ui;
+    color: #fff;
+  }
+  header,
+  footer {
+    position: fixed;
+    left: 22px;
+    background: #211811e8;
+    border-radius: 14px;
+    padding: 15px;
+  }
+  header {
+    top: 20px;
+  }
+  footer {
+    bottom: 20px;
+    right: 22px;
+    width: fit-content;
+    max-width: calc(100vw - 74px);
+  }
+  a {
+    color: #ffbc73;
+    text-decoration: none;
+  }
+  h2 {
+    margin: 6px 0;
+  }
+  button {
+    border: none;
+    color: white;
+    background: transparent;
+    font: bold 13px system-ui;
+    cursor: pointer;
+    padding: 9px;
+    border-radius: 7px;
+  }
+  button:hover,
+  .on {
+    background: #ffb356;
+    color: #211811;
+  }
+  #pause { background:#ffbb61;color:#211811; }
+</style>
+<header>
+  <a href="../">← DEMOS</a>
+  <h2>Leviathan</h2>
+  Space to pause · Drag to orbit · Right-drag to pan · Scroll to zoom
+</header>
+<footer>
+  <button class="on">Breach</button><button id="face">Face</button
+  ><button>Hunter</button><button>Convoy</button><button>Arena</button> |
+  <button id="pause">Ⅱ Pause</button><button id="slow">1×</button
+  ><button id="reset">Reset</button>
+</footer>
+<script type="importmap">
+  {
+    "imports": {
+      "three": "../node_modules/three/build/three.module.js",
+      "three/addons/": "../node_modules/three/examples/jsm/"
+    }
+  }
+</script>
+<script type="module" src="./main.js?v=41"></script>

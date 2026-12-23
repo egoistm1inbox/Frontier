@@ -1,0 +1,17 @@
+{
+  "name": "frontier-motion-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.js",
+    "asset:bison": "node tools/bison_optimize.mjs .arena/bison bison.bin",
+    "weights:bison": "node tools/bison_weights.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "meshoptimizer": "^1.3.0"
+  }
+}

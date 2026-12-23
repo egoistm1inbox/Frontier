@@ -1,0 +1,182 @@
+{
+  "format": "frontier-rockformation-2.0",
+  "version": 4,
+  "starterId": "stack-cliff-outcrop",
+  "name": "18 Watchtower",
+  "meshResolution": 160,
+  "sunAzimuthDeg": 46,
+  "sunElevationDeg": 42,
+  "layers": [
+    {
+      "id": "r2_layer_139_8931",
+      "name": "18 Watchtower / 1",
+      "type": "hoodoo_column",
+      "enabled": true,
+      "solo": false,
+      "isBoolean": false,
+      "booleanOp": "subtract",
+      "nonBoolCombineMode": "union",
+      "combineMode": "union",
+      "blendRadius": 0.35,
+      "params": {
+        "scaleX": 1,
+        "scaleY": 1.23,
+        "scaleZ": 1.06,
+        "stoneTone": "bryceCoral",
+        "seed": 10466,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0.545578456095409,
+        "yawDeg": -4.993762038565709,
+        "pitchDeg": 0,
+        "rollDeg": 0,
+        "width": 3.36,
+        "height": 7,
+        "length": 2.4,
+        "hoodooStyle": "bulb_cap",
+        "ringCount": 6,
+        "ringSwell": 0.22,
+        "neckPinch": 0.35,
+        "capSize": 1.12,
+        "taper": 0.24,
+        "basalApron": 0.34,
+        "leanX": 0.06,
+        "roundness": 0.3
+      },
+      "generator": {
+        "type": "none",
+        "instanceOverrides": {}
+      }
+    }
+  ],
+  "weatheringPresetId": "al_naslaa_desert",
+  "weatheringStack": [
+    {
+      "id": "r2_wth_81_4875",
+      "name": "Desert Cross-Bedding",
+      "type": "basic_weathering",
+      "enabled": true,
+      "solo": false,
+      "params": {
+        "strength": 0.11159999999999999,
+        "strataStrength": 0.82,
+        "strataFreq": 5.8,
+        "cragRoughness": 0.36,
+        "microGrain": 0.42,
+        "edgeSoften": 0.24,
+        "strataTiltDeg": 4,
+        "patinaStrength": 0.6,
+        "seed": 5113,
+        "simDriven": true,
+        "simSensitivity": 0.6
+      }
+    },
+    {
+      "id": "r2_wth_82_5689",
+      "name": "Desert Rind Onion Peeling",
+      "type": "onion_peel",
+      "enabled": true,
+      "solo": false,
+      "params": {
+        "strength": 0.10439999999999999,
+        "shellCount": 3,
+        "shellThickness": 0.015,
+        "spallCoverage": 0.62,
+        "plateCrackStrength": 0.64,
+        "undercutDepth": 0.85,
+        "coreFreshness": 0.62,
+        "basalHold": 0.75,
+        "seed": 4107,
+        "simDriven": true,
+        "simSensitivity": 0.75
+      }
+    },
+    {
+      "id": "r2_wth_83_1498",
+      "name": "Sheltered Tafoni Alcoves",
+      "type": "tafoni_honeycomb",
+      "enabled": true,
+      "solo": false,
+      "params": {
+        "strength": 0.1008,
+        "cavityScale": 1.05,
+        "cavityDepth": 0.85,
+        "shelterBias": 0.82,
+        "heightMin": 0.06,
+        "heightMax": 0.74,
+        "tier2Weight": 0.7,
+        "ribThickness": 1.08,
+        "stainStrength": 0.66,
+        "seed": 7309,
+        "simDriven": true,
+        "simSensitivity": 0.85
+      }
+    },
+    {
+      "id": "r2_wth_84_2778",
+      "name": "Basal Salt Undercut",
+      "type": "chemical_dissolution",
+      "enabled": true,
+      "solo": false,
+      "params": {
+        "strength": 0.09720000000000001,
+        "basalNotchDepth": 0.72,
+        "basalNotchHeight": 0.11,
+        "cornerRound": 0.38,
+        "solutionPitting": 0.32,
+        "stainStrength": 0.68,
+        "seed": 6203,
+        "simDriven": true,
+        "simSensitivity": 0.9
+      }
+    }
+  ],
+  "weatheringSim": {
+    "coupled": true,
+    "climate": "desert_thermal",
+    "exposureYears": 950,
+    "solarDeltaT": 52,
+    "moisture": 0.24,
+    "aciditySalt": 0.68,
+    "sunAzimuthDeg": 38,
+    "sunElevationDeg": 44,
+    "couplingBlend": 0.65,
+    "simStepCount": 0,
+    "thermalFatigueIndex": 0,
+    "chemicalFluxIndex": 0,
+    "saltStressIndex": 0
+  },
+  "simPresetId": "wind_variable_rose",
+  "simStack": [
+    {
+      "id": "r2s_18_iijv",
+      "type": "wind_erosion",
+      "name": "Variable Wind Rose (5079e133)",
+      "enabled": true,
+      "solo": false,
+      "params": {
+        "windShiftMode": 1,
+        "windAzimuth": 35,
+        "windShiftRange": 55,
+        "windShiftPeriod": 720,
+        "windShiftSectors": 5,
+        "windShiftCycles": 1,
+        "amount": 0.74,
+        "windSpeed": 0.7,
+        "windTurbulence": 0.45,
+        "windStreamlining": 0.65,
+        "windSandSupply": 0.72,
+        "windCurtainHeight": 0.42,
+        "windFluting": 0.68,
+        "edgeProtection": 0.66,
+        "dipAngle": 14,
+        "strikeAngle": 22,
+        "jointDensity": 0.55,
+        "cleavageSharpness": 0.68,
+        "particlesPerFrame": 180,
+        "bakeParticles": 7000,
+        "seed": 4029
+      }
+    }
+  ]
+}

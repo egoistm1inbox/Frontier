@@ -1,0 +1,292 @@
+{
+  "format": "frontier-rockformation-2.0",
+  "version": 4,
+  "starterId": "stack-canyon-swall",
+  "name": "02 Narrows",
+  "meshResolution": 160,
+  "sunAzimuthDeg": 46,
+  "sunElevationDeg": 42,
+  "layers": [
+    {
+      "id": "r2_layer_3_2186",
+      "name": "S-Curve Canyon Escarpment",
+      "type": "cliff_block",
+      "enabled": true,
+      "solo": false,
+      "isBoolean": false,
+      "booleanOp": "subtract",
+      "nonBoolCombineMode": "union",
+      "combineMode": "union",
+      "blendRadius": 0.35,
+      "params": {
+        "scaleX": 1,
+        "scaleY": 0.78,
+        "scaleZ": 0.93,
+        "stoneTone": "sandstone",
+        "seed": 8274,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "yawDeg": 0,
+        "pitchDeg": 0,
+        "rollDeg": 0,
+        "width": 2.9,
+        "height": 5.6,
+        "length": 2.6,
+        "cliffProfile": "overhang",
+        "facetCount": 10,
+        "roundness": 0.12,
+        "overhangLean": 0.22,
+        "basalUndercut": 0,
+        "batterTaper": 0.14,
+        "crestSlope": 0.08,
+        "prowWedge": 0.15
+      },
+      "generator": {
+        "type": "spline",
+        "seed": 701,
+        "splineMode": "wall",
+        "splinePreset": "scurve",
+        "closedLoop": 0,
+        "knots": [
+          {
+            "x": -5.5,
+            "y": 0,
+            "z": 1.265,
+            "scale": 1
+          },
+          {
+            "x": -2.75,
+            "y": 0,
+            "z": -1.7249999999999999,
+            "scale": 1.05
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1
+          },
+          {
+            "x": 2.75,
+            "y": 0,
+            "z": 1.7249999999999999,
+            "scale": 1.05
+          },
+          {
+            "x": 5.5,
+            "y": 0,
+            "z": -1.265,
+            "scale": 1
+          }
+        ],
+        "count": 8,
+        "alignToTangent": 1,
+        "yawOffsetDeg": 0,
+        "spacingJitter": 0.08,
+        "lateralJitter": 0.08,
+        "archPierFlare": 0.42,
+        "archCrownThin": 0.22,
+        "archBeddingBlend": 0.45,
+        "archButtress": 0.45,
+        "archExtrados": 0.35,
+        "rockPoolMode": "varied_base",
+        "shapeVariety": 0.75,
+        "aspectVariation": 0.22,
+        "scaleVariation": 0.14,
+        "heightVariation": 0.2,
+        "yawVariationDeg": 9,
+        "tiltVariationDeg": 3.5,
+        "intraBlend": 0.28,
+        "uniqueSeeds": 1,
+        "instanceOverrides": {}
+      }
+    },
+    {
+      "id": "r2_layer_3_2186-far",
+      "name": "S-Curve Canyon Escarpment",
+      "type": "cliff_block",
+      "enabled": true,
+      "solo": false,
+      "isBoolean": false,
+      "booleanOp": "subtract",
+      "nonBoolCombineMode": "union",
+      "combineMode": "union",
+      "blendRadius": 0.35,
+      "params": {
+        "scaleX": 1,
+        "scaleY": 0.78,
+        "scaleZ": 0.93,
+        "stoneTone": "sandstone",
+        "seed": 8365,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 5.4,
+        "yawDeg": 0,
+        "pitchDeg": 0,
+        "rollDeg": 0,
+        "width": 2.9,
+        "height": 5.6,
+        "length": 2.6,
+        "cliffProfile": "overhang",
+        "facetCount": 10,
+        "roundness": 0.12,
+        "overhangLean": 0.22,
+        "basalUndercut": 0,
+        "batterTaper": 0.14,
+        "crestSlope": 0.08,
+        "prowWedge": 0.15
+      },
+      "generator": {
+        "type": "spline",
+        "seed": 701,
+        "splineMode": "wall",
+        "splinePreset": "scurve",
+        "closedLoop": 0,
+        "knots": [
+          {
+            "x": -5.5,
+            "y": 0,
+            "z": 1.265,
+            "scale": 1
+          },
+          {
+            "x": -2.75,
+            "y": 0,
+            "z": -1.7249999999999999,
+            "scale": 1.05
+          },
+          {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "scale": 1
+          },
+          {
+            "x": 2.75,
+            "y": 0,
+            "z": 1.7249999999999999,
+            "scale": 1.05
+          },
+          {
+            "x": 5.5,
+            "y": 0,
+            "z": -1.265,
+            "scale": 1
+          }
+        ],
+        "count": 8,
+        "alignToTangent": 1,
+        "yawOffsetDeg": 0,
+        "spacingJitter": 0.08,
+        "lateralJitter": 0.08,
+        "archPierFlare": 0.42,
+        "archCrownThin": 0.22,
+        "archBeddingBlend": 0.45,
+        "archButtress": 0.45,
+        "archExtrados": 0.35,
+        "rockPoolMode": "varied_base",
+        "shapeVariety": 0.75,
+        "aspectVariation": 0.22,
+        "scaleVariation": 0.14,
+        "heightVariation": 0.2,
+        "yawVariationDeg": 9,
+        "tiltVariationDeg": 3.5,
+        "intraBlend": 0.28,
+        "uniqueSeeds": 1,
+        "instanceOverrides": {}
+      }
+    }
+  ],
+  "weatheringPresetId": "thermal_90_fin",
+  "weatheringStack": [
+    {
+      "id": "r2_wth_9_8640",
+      "name": "Sandstone Cross-Bedding",
+      "type": "basic_weathering",
+      "enabled": true,
+      "solo": false,
+      "params": {
+        "strength": 0.1008,
+        "strataStrength": 0.76,
+        "strataFreq": 6.2,
+        "cragRoughness": 0.34,
+        "microGrain": 0.36,
+        "edgeSoften": 0.18,
+        "strataTiltDeg": 8,
+        "patinaStrength": 0.52,
+        "seed": 5113,
+        "simDriven": true,
+        "simSensitivity": 0.6
+      }
+    },
+    {
+      "id": "r2_wth_10_6413",
+      "name": "90° Solar Thermal Crazing",
+      "type": "thermal_crazing",
+      "enabled": true,
+      "solo": false,
+      "params": {
+        "strength": 0.1656,
+        "spacing": 0.56,
+        "skinDepth": 0.58,
+        "apertureScale": 1.18,
+        "directionalBias": 0.68,
+        "tier2Weight": 1.12,
+        "grikeRound": 0.08,
+        "angleDeg": 22,
+        "seed": 3341,
+        "simDriven": true,
+        "simSensitivity": 0.85
+      }
+    }
+  ],
+  "weatheringSim": {
+    "coupled": true,
+    "climate": "desert_thermal",
+    "exposureYears": 650,
+    "solarDeltaT": 66,
+    "moisture": 0.16,
+    "aciditySalt": 0.45,
+    "sunAzimuthDeg": 38,
+    "sunElevationDeg": 44,
+    "couplingBlend": 0.65,
+    "simStepCount": 0,
+    "thermalFatigueIndex": 0,
+    "chemicalFluxIndex": 0,
+    "saltStressIndex": 0
+  },
+  "simPresetId": "wind_variable_rose",
+  "simStack": [
+    {
+      "id": "r2s_2_b7xt",
+      "type": "wind_erosion",
+      "name": "Variable Wind Rose (5079e133)",
+      "enabled": true,
+      "solo": false,
+      "params": {
+        "windShiftMode": 1,
+        "windAzimuth": 35,
+        "windShiftRange": 55,
+        "windShiftPeriod": 720,
+        "windShiftSectors": 5,
+        "windShiftCycles": 1,
+        "amount": 0.74,
+        "windSpeed": 0.7,
+        "windTurbulence": 0.45,
+        "windStreamlining": 0.65,
+        "windSandSupply": 0.72,
+        "windCurtainHeight": 0.42,
+        "windFluting": 0.68,
+        "edgeProtection": 0.66,
+        "dipAngle": 14,
+        "strikeAngle": 22,
+        "jointDensity": 0.55,
+        "cleavageSharpness": 0.68,
+        "particlesPerFrame": 180,
+        "bakeParticles": 7000,
+        "seed": 4029
+      }
+    }
+  ]
+}

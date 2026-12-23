@@ -1,0 +1,37 @@
+body[data-bot="bison"] header { z-index: 2; }
+body[data-bot="bison"] footer { z-index: 3; }
+body[data-bot="bison"] #buttons { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+body[data-bot="bison"] #buttons button { padding: 8px 10px; }
+body[data-bot="bison"] footer > button { padding: 8px 10px; }
+#bisonInfo { position: fixed; top: 23%; left: 4%; width: min(215px, 25vw); z-index: 2; padding: 13px 15px; border-left: 3px solid #a65f36; background: #f4e8d4b8; color: #332b23; line-height: 1.45; pointer-events: none; }
+#bisonInfo small { display: block; letter-spacing: 2px; color: #805334; font-size: 10px; }
+#bisonInfo strong { display: block; margin: 3px 0 5px; font: 900 24px Arial; letter-spacing: -0.5px; }
+#bisonInfo span { display: block; font-size: 11px; }
+#bisonHelp { margin-top: 9px; font-size: 9px; letter-spacing: .6px; color: #624a36; }
+#bisonRig { max-width: 36ch; margin-top: 7px; padding-top: 6px; border-top: 1px solid #8b6d4d55; font-size: 9px; letter-spacing: 1px; color: #805334; }
+#bisonReference { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; padding: 20px; background: #191715b8; }
+#bisonReference section { position: relative; width: min(760px, 88vw); max-height: 88vh; overflow: auto; padding: 22px; border-radius: 9px; background: #eee2ca; color: #30271e; box-shadow: 0 18px 60px #0007; }
+#bisonReference h2 { margin: 5px 0 12px; font: 900 28px Arial; }
+#bisonReference img { width: 100%; height: auto; display: block; border-radius: 3px; }
+#bisonReference p { font: 13px/1.5 Arial; }
+#bisonReference a { color: #8c4228; }
+#bisonClose { position: absolute; top: 8px; right: 12px; color: #332b23; font-size: 26px; }
+@media (max-width: 900px) {
+  body[data-bot="bison"] #buttons { gap: 1px; }
+  body[data-bot="bison"] #buttons button { padding: 6px 5px; font-size: 11px; }
+  body[data-bot="bison"] footer { left: 3%; right: 3%; bottom: 2%; padding: 9px 8px; }
+  body[data-bot="bison"] footer > button { padding: 6px 8px; }
+  #bisonInfo { width: 145px; padding: 8px 10px; }
+  #bisonHelp { display: none; }
+  #bisonRig { font-size: 8px; letter-spacing: .5px; }
+}
+@media (max-width: 760px) {
+  body[data-bot="bison"] header { letter-spacing: 1px; }
+  body[data-bot="bison"] header aside { font-size: 9px; }
+  #bisonInfo { top: 19%; width: 125px; padding: 6px 8px; }
+  #bisonInfo strong { margin: 2px 0 0; font-size: 17px; }
+  #bisonInfo small { font-size: 8px; letter-spacing: 1px; }
+  #bisonInfo span, #bisonRig { display: none; }
+  body[data-bot="bison"] #buttons button { padding: 5px 4px; font-size: 10px; }
+  body[data-bot="bison"] footer { padding: 7px 5px; }
+}

@@ -1,0 +1,143 @@
+{
+  "format": "frontier-rockformation-2.0",
+  "version": 4,
+  "starterId": "stack-cliff-outcrop",
+  "name": "17 Sand Chalice",
+  "meshResolution": 160,
+  "sunAzimuthDeg": 46,
+  "sunElevationDeg": 42,
+  "layers": [
+    {
+      "id": "r2_layer_134_3875",
+      "name": "17 Sand Chalice / 1",
+      "type": "pedestal_rock",
+      "enabled": true,
+      "solo": false,
+      "isBoolean": false,
+      "booleanOp": "subtract",
+      "nonBoolCombineMode": "union",
+      "combineMode": "union",
+      "blendRadius": 0.35,
+      "params": {
+        "scaleX": 1,
+        "scaleY": 0.78,
+        "scaleZ": 0.93,
+        "stoneTone": "sandstone",
+        "seed": 10329,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0.5048825908847379,
+        "yawDeg": 6.483627670417677,
+        "pitchDeg": 0,
+        "rollDeg": 0,
+        "width": 3.68,
+        "height": 6,
+        "length": 2.4,
+        "pedestalStyle": "balanced_boulder",
+        "stemHeightRatio": 0.48,
+        "neckWidth": 0.36,
+        "capOverhang": 1.22,
+        "capTiltDeg": 14,
+        "capOffset": 0.08,
+        "stemRibs": 0.14,
+        "plinthFlare": 0.38,
+        "roundness": 0.26
+      },
+      "generator": {
+        "type": "none",
+        "instanceOverrides": {}
+      }
+    }
+  ],
+  "weatheringPresetId": "onion_exfoliation",
+  "weatheringStack": [
+    {
+      "id": "r2_wth_77_1779",
+      "name": "360° Organic Onion-Skin Shells",
+      "type": "onion_peel",
+      "enabled": true,
+      "solo": false,
+      "params": {
+        "strength": 0.1692,
+        "shellCount": 4,
+        "shellThickness": 0.022,
+        "spallCoverage": 0.68,
+        "plateCrackStrength": 0.42,
+        "undercutDepth": 1.15,
+        "coreFreshness": 0.78,
+        "basalHold": 0.18,
+        "seed": 4107,
+        "simDriven": true,
+        "simSensitivity": 0.75
+      }
+    },
+    {
+      "id": "r2_wth_78_9486",
+      "name": "Granite Crystal Grain & Patina",
+      "type": "basic_weathering",
+      "enabled": true,
+      "solo": false,
+      "params": {
+        "strength": 0.061200000000000004,
+        "strataStrength": 0.1,
+        "strataFreq": 5.2,
+        "cragRoughness": 0.28,
+        "microGrain": 0.52,
+        "edgeSoften": 0.1,
+        "strataTiltDeg": 6,
+        "patinaStrength": 0.42,
+        "seed": 5113,
+        "simDriven": true,
+        "simSensitivity": 0.6
+      }
+    }
+  ],
+  "weatheringSim": {
+    "coupled": true,
+    "climate": "arid_exfoliation",
+    "exposureYears": 800,
+    "solarDeltaT": 54,
+    "moisture": 0.26,
+    "aciditySalt": 0.3,
+    "sunAzimuthDeg": 38,
+    "sunElevationDeg": 44,
+    "couplingBlend": 0.65,
+    "simStepCount": 0,
+    "thermalFatigueIndex": 0,
+    "chemicalFluxIndex": 0,
+    "saltStressIndex": 0
+  },
+  "simPresetId": "wind_variable_rose",
+  "simStack": [
+    {
+      "id": "r2s_17_vym8",
+      "type": "wind_erosion",
+      "name": "Variable Wind Rose (5079e133)",
+      "enabled": true,
+      "solo": false,
+      "params": {
+        "windShiftMode": 1,
+        "windAzimuth": 35,
+        "windShiftRange": 55,
+        "windShiftPeriod": 720,
+        "windShiftSectors": 5,
+        "windShiftCycles": 1,
+        "amount": 0.74,
+        "windSpeed": 0.7,
+        "windTurbulence": 0.45,
+        "windStreamlining": 0.65,
+        "windSandSupply": 0.72,
+        "windCurtainHeight": 0.42,
+        "windFluting": 0.68,
+        "edgeProtection": 0.66,
+        "dipAngle": 14,
+        "strikeAngle": 22,
+        "jointDensity": 0.55,
+        "cleavageSharpness": 0.68,
+        "particlesPerFrame": 180,
+        "bakeParticles": 7000,
+        "seed": 4029
+      }
+    }
+  ]
+}
